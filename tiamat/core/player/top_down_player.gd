@@ -11,6 +11,11 @@ extends CharacterBody2D
 ## actions in `_unhandled_input`, checking `is_input_locked()` first. On a
 ## touchscreen it walks with the stick of `TouchControls`, as one of its
 ## `MOVER_GROUP`.
+##
+## A player that moves another way (seen from the side, under gravity) extends
+## it and overrides `_walk()` and `_hold_still()`, the two steps of a physics
+## frame that are not a dash; what reaches, hurts, dodges and shoots with a
+## `TopDownPlayer` then works with it unchanged.
 
 ## Emitted when the player turns to face another way, not while it keeps
 ## walking the way it faces.
@@ -44,7 +49,7 @@ func _physics_process(delta: float) -> void:
 	if _stagger_left > 0.0:
 		_stagger_left = maxf(_stagger_left - delta, 0.0)
 		_dash_left = 0.0
-		velocity = Vector2.ZERO
+		_hold_still(delta)
 		return
 	if _dash_left > 0.0:
 		_dash_left = maxf(_dash_left - delta, 0.0)
@@ -52,13 +57,29 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 	if is_input_locked():
-		velocity = Vector2.ZERO
+		_hold_still(delta)
 		return
-	var direction := Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
-	velocity = direction * move_speed * GameStats.get_multiplier(MOVE_SPEED_STAT)
+	_walk(delta, Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down"))
+
+## Moves the player for `delta` seconds of a frame the controls lead, toward
+## `direction` (the move controls, each axis from -1 to 1): seen from above,
+## straight that way at `get_move_speed()`, facing it.
+func _walk(_delta: float, direction: Vector2) -> void:
+	velocity = direction * get_move_speed()
 	move_and_slide()
 	if direction.length_squared() > 0.01:
 		face(direction)
+
+## Keeps the player from walking for `delta` seconds of a frame, while a
+## stagger holds them or something holds the controls: seen from above, it
+## stands where it is.
+func _hold_still(_delta: float) -> void:
+	velocity = Vector2.ZERO
+
+## How fast the player walks now: `move_speed` times the `MOVE_SPEED_STAT`
+## stat.
+func get_move_speed() -> float:
+	return move_speed * GameStats.get_multiplier(MOVE_SPEED_STAT)
 
 ## Stops the player walking for `seconds`, while a hit's knockback carries
 ## them (combat's `PlayerHurtbox`). A longer stagger under way stays.
