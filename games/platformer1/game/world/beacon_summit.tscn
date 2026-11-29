@@ -289,7 +289,7 @@ collision_layer = 0
 collision_mask = 2
 script = ExtResource("6_checkpoint")
 lit = NodePath("Lit")
-actions = PackedStringArray("UNLOCK_ACHIEVEMENT beacon_keeper")
+actions = PackedStringArray("UNLOCK_ACHIEVEMENT beacon_keeper", "KEEP_FASTEST_PLAY_TIME fastest_climb", "ADD_PROFILE_FLAG beacons_lit")
 world_flag = &"beacon:summit"
 
 [node name="Shape" type="CollisionShape2D" parent="Beacon"]

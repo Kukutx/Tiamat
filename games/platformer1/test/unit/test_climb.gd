@@ -154,6 +154,9 @@ func test_the_beacon_summit_is_climbed_and_its_beacon_lit() -> void:
 	assert_true(beacon.is_reached(), "the beacon is lit")
 	assert_true(WorldState.get_bool(beacon.world_flag), "and stays lit in this world")
 	assert_true(GameProfile.is_unlocked(&"beacon_keeper"), "which is Beacon Keeper")
+	assert_eq(GameProfile.get_int(&"beacons_lit"), 1, "counted among the beacons lit")
+	assert_true(GameProfile.has_int(&"fastest_climb"), "and the climb's time kept as the fastest yet")
+	assert_string_contains(RecordData.find(&"fastest_climb").get_value_text(), ":", "which reads as a time")
 
 func test_a_feather_found_stays_found_and_all_six_make_a_feather_finder() -> void:
 	var player := await _play(&"cliff_foot")

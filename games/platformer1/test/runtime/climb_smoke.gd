@@ -66,6 +66,7 @@ func _run() -> void:
 	_check(bool(beacon.call("is_reached")) and (beacon.get_node("Lit") as CanvasItem).visible, "Touching the beacon did not light it")
 	_check(bool(world_state.get_bool(BEACON_FLAG)), "The lit beacon is not remembered")
 	_check(bool(profile.call("is_unlocked", &"beacon_keeper")), "Lighting the beacon did not unlock Beacon Keeper")
+	_check(int(profile.call("get_int", &"beacons_lit")) == 1 and bool(profile.call("has_int", &"fastest_climb")), "Lighting the beacon did not keep the records of the climb")
 	var feather := current_scene.get_node("Feather2") as Node2D
 	(get_first_node_in_group("player") as Node2D).global_position = feather.global_position
 	if not await _settle(func() -> bool: return bool(feather.call("is_taken"))):

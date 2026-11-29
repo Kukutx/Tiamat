@@ -278,7 +278,7 @@ func _achievement_lines() -> PackedStringArray:
 	if not records.is_empty():
 		lines.append("[b]%s[/b]" % tr(AchievementsMenu.RECORDS_HEADING))
 		for record: RecordData in records:
-			lines.append("  " + tr("%s: %d") % [tr(record.display_name), record.get_value()])
+			lines.append("  " + tr("%s: %s") % [tr(record.display_name), record.get_value_text()])
 	return lines
 
 ## What item `item_id` is, what it does (`ItemData.describe_effects()`: what

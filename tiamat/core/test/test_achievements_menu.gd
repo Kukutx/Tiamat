@@ -115,6 +115,21 @@ func test_records_show_under_the_achievements_with_what_the_profile_counts() -> 
 	assert_eq(menu.get_entries().size(), 1, "the records are not achievements")
 	pause.close()
 
+func test_a_record_of_a_time_reads_as_minutes_and_seconds() -> void:
+	var fastest := _record(&"fixture_fastest", "Fastest", 0)
+	fastest.shows_time = true
+	ContentFixture.use(self, [fastest])
+	assert_eq(fastest.get_value_text(), "-", "a dash until a time is kept")
+	GameProfile.lower_int(&"fixture_fastest", 75)
+	assert_eq(fastest.get_value_text(), "1:15")
+	GameProfile.set_flag(&"fixture_fastest", 3725)
+	assert_eq(fastest.get_value_text(), "1:02:05", "hours too, past one")
+	var pause := _pause()
+	pause.open()
+	pause.achievements_button.pressed.emit()
+	assert_eq(pause.achievements_menu.get_records(), PackedStringArray(["Fastest: 1:02:05"]))
+	pause.close()
+
 func test_a_game_with_records_alone_offers_them() -> void:
 	ContentFixture.use(self, [_record(&"fixture_runs", "Runs", 0)])
 	var pause := _pause()

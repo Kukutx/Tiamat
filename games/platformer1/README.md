@@ -33,6 +33,7 @@ test/runtime/      The climb smoke: the three levels, a fall, a stomp, the beaco
 - The Beacon Summit has spikes (`RespawnZone`), a lift that rises to a ledge, and a ladder to the summit, where touching the beacon lights it (a `SideViewCheckpoint` with a `world_flag`, which stays lit in that save, and the actions that unlock Beacon Keeper)
 - Two feathers in each level, six in all, on the way or a little off it (the core's `Collectible`): a feather found stays found in that save, and the HUD counts them from the first (`CountLine`)
 - Four achievements: Into the Wind and Above the Clouds for reaching the levels, Feather Finder for all six feathers (triggers in `game/data/triggers/`), and Beacon Keeper for the beacon
+- Two records under the achievements, kept across saves: the Fastest Climb, the time played to the beacon in the fastest save (`KEEP_FASTEST_PLAY_TIME`, a `RecordData` that `shows_time`), and the Beacons Lit, one for each save that lights it
 - The game saves on its own after each travel between levels (`AutoSave`); the clock stands still
 
 Everything else is the foundation's: the title, pause and settings menus, the controls (jump on Space or A, the touch controls' Jump button on a phone), travel, saving, the profile and the triggers.
