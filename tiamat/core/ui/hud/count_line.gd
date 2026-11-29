@@ -10,11 +10,17 @@ extends HudLine
 @export var title := ""
 ## The world flag that holds the count.
 @export var count_flag: StringName = &""
-## How many there are to find; 0 shows the count alone.
+## How many there are to find; 0 shows the count alone. When the locations
+## hold any `Collectible` of `count_flag`, validation holds them to this
+## number (`ContentRegistry`), so a feather added or taken away shows.
 @export var total := 0
 
 func _watch() -> void:
 	watch(WorldState.changed)
+
+## The tally it shows out of a total, for `ContentRegistry`'s check.
+func get_tally_totals() -> Dictionary:
+	return {count_flag: total} if count_flag != &"" and total > 0 else {}
 
 func _get_parts() -> PackedStringArray:
 	var count := WorldState.get_int(count_flag) if count_flag != &"" else 0

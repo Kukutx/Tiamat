@@ -2,7 +2,8 @@ extends GutTest
 
 ## The content registry's own mechanics, on content the test builds: the kinds
 ## the core registers, which entries `index()` takes, how content is found,
-## and the cycle detector the modules' content checks share.
+## the checks of the locations' scenes (one player, the tallies a HUD counts
+## out of a total) and the cycle detector the modules' content checks share.
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 
@@ -194,18 +195,30 @@ func test_a_location_holds_one_player_or_none() -> void:
 	registry = ContentFixture.use(self, [_location_with_spawn(&"fixture_crowded", &"gate", 2)])
 	assert_eq(_player_problems(registry), PackedStringArray(["location 'fixture_crowded' scene must contain at most one player node, found 2"]))
 
+func test_a_tally_s_total_is_as_many_as_the_locations_hold_to_find() -> void:
+	var registry := ContentFixture.use(self, [_location_with_spawn(&"fixture_shore", &"gate", 0, 2, 3), _location_with_spawn(&"fixture_cove", &"gate", 0, 1)])
+	assert_eq(_problems_with(registry, "out of"), PackedStringArray(), "three shells in all, counted out of three")
+	registry = ContentFixture.use(self, [_location_with_spawn(&"fixture_bay", &"gate", 0, 2, 3), _location_with_spawn(&"fixture_reef", &"gate", 0, 2)])
+	assert_eq(_problems_with(registry, "out of"), PackedStringArray(["location 'fixture_bay' node 'Tally' counts 'fixture_shells' out of 3, but the locations hold 4 to count toward it"]), "a shell added and the total left behind")
+	registry = ContentFixture.use(self, [_location_with_spawn(&"fixture_dune", &"gate", 0, 0, 3)])
+	assert_eq(_problems_with(registry, "out of"), PackedStringArray(), "a tally nothing in the world counts toward is the game's to fill")
+
 static func _player_problems(registry: ContentRegistry) -> PackedStringArray:
+	return _problems_with(registry, "player")
+
+static func _problems_with(registry: ContentRegistry, text: String) -> PackedStringArray:
 	var problems := PackedStringArray()
 	registry.call("_check_locations", problems)
 	var found := PackedStringArray()
 	for problem: String in problems:
-		if problem.contains("player"):
+		if problem.contains(text):
 			found.append(problem)
 	return found
 
-# A location whose scene holds one spawn point, `spawn_id`, and `players`
-# nodes of the player group.
-func _location_with_spawn(id: StringName, spawn_id: StringName, players := 0) -> WorldLocationData:
+# A location whose scene holds one spawn point, `spawn_id`, `players` nodes
+# of the player group, `shells` collectibles of a tally and, with a `total`,
+# a HUD line that counts it out of that total.
+func _location_with_spawn(id: StringName, spawn_id: StringName, players := 0, shells := 0, total := 0) -> WorldLocationData:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SCENE_DIRECTORY))
 	var root := Node2D.new()
 	root.name = "Place"
@@ -220,6 +233,19 @@ func _location_with_spawn(id: StringName, spawn_id: StringName, players := 0) ->
 		player.add_to_group(&"player", true)
 		root.add_child(player)
 		player.owner = root
+	for index: int in shells:
+		var shell := Collectible.new()
+		shell.name = "Shell%d" % index
+		shell.count_flag = &"fixture_shells"
+		root.add_child(shell)
+		shell.owner = root
+	if total > 0:
+		var tally := CountLine.new()
+		tally.name = "Tally"
+		tally.count_flag = &"fixture_shells"
+		tally.total = total
+		root.add_child(tally)
+		tally.owner = root
 	var scene := PackedScene.new()
 	assert_eq(scene.pack(root), OK)
 	root.free()
