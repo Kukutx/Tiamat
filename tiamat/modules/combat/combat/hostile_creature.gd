@@ -219,14 +219,19 @@ func _strike(player: Node2D, offset: Vector2) -> void:
 		_attack_time_left = data.attack_cooldown
 
 # Whether `player`, `offset` from it, is within its `attack_range` or touches
-# its body (one step of `TOUCH_REACH` toward them meets theirs).
+# its body, however large theirs: stopped (winding up, or walking into them),
+# one step of `TOUCH_REACH` toward them meets them; moving, this frame's step
+# slid along them.
 func _in_reach(player: Node2D, offset: Vector2) -> bool:
 	if offset.length() <= data.attack_range:
 		return true
-	if offset.length() > data.attack_range + data.collision_size.length() * _elite_scale(&"size_scale"):
-		return false
-	var contact := KinematicCollision2D.new()
-	return test_move(global_transform, offset.normalized() * TOUCH_REACH, contact) and contact.get_collider() == player
+	if velocity.is_zero_approx():
+		var contact := KinematicCollision2D.new()
+		return test_move(global_transform, offset.normalized() * TOUCH_REACH, contact) and contact.get_collider() == player
+	for index: int in get_slide_collision_count():
+		if get_slide_collision(index).get_collider() == player:
+			return true
+	return false
 
 # The location's player, looked up again only when it left the tree.
 func _find_player() -> Node2D:

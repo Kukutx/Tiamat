@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ControlAction" format=3]
+
+[ext_resource type="Script" path="res://tiamat/core/input/control_action.gd" id="1_control"]
+
+[resource]
+script = ExtResource("1_control")
+action = &"attack"
+display_name = "Attack"
+key = 74
+secondary_key = 32
+gamepad_button = 2
+touch_button = true

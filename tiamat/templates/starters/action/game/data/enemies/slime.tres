@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://tiamat/modules/combat/combat/enemy_data.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"slime"
+display_name = "Slime"
+fallback_color = Color(0.36, 0.76, 0.4, 1)
+max_health = 12
+move_speed = 30.0
+chase_radius = 90.0
+attack_range = 14.0
+contact_damage = 4
+attack_cooldown = 1.2
+combat_xp = 5

@@ -1,0 +1,4 @@
+{
+  "description": "A world seen from above with a fight in it: the combat module's player swings a stick in the hotbar and rolls aside, and a slime waits at the lookout",
+  "modules": ["combat"]
+}

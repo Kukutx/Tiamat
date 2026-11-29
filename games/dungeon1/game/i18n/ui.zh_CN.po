@@ -47,9 +47,6 @@ msgstr "营地商人"
 msgid "Drink Potion"
 msgstr "喝药水"
 
-msgid "Dodge"
-msgstr "闪避"
-
 msgid "Next Item"
 msgstr "下一个物品"
 
