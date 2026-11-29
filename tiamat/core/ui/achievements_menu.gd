@@ -168,6 +168,6 @@ func _fill_records() -> void:
 	_list.add_child(heading)
 	for record: RecordData in records:
 		var entry := MenuEntry.new()
-		entry.add_line(tr("%s: %d") % [tr(record.display_name), record.get_value()], false)
+		entry.add_line(tr("%s: %s") % [tr(record.display_name), record.get_value_text()], false)
 		_list.add_child(entry)
 		_record_entries.append(entry)

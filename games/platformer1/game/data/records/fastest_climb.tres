@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="RecordData" format=3]
+
+[ext_resource type="Script" path="res://tiamat/core/profile/record_data.gd" id="1_record"]
+
+[resource]
+script = ExtResource("1_record")
+id = &"fastest_climb"
+display_name = "Fastest Climb"
+flag = &"fastest_climb"
+order = 0
+shows_time = true

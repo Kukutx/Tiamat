@@ -14,6 +14,7 @@ static func register(rules: GameRulesService) -> void:
 	rules.register_action(&"SET_PROFILE_FLAG", _set_profile_flag, 1, 2, [GameRulesService.ARG_TEXT, GameRulesService.ARG_FLAG_VALUE])
 	rules.register_action(&"ADD_PROFILE_FLAG", _add_profile_flag, 1, 2, [GameRulesService.ARG_TEXT, GameRulesService.ARG_INT])
 	rules.register_action(&"RAISE_PROFILE_FLAG", _raise_profile_flag, 2, 2, [GameRulesService.ARG_TEXT, GameRulesService.ARG_INT])
+	rules.register_action(&"KEEP_FASTEST_PLAY_TIME", _keep_fastest_play_time, 1, 1, [GameRulesService.ARG_TEXT])
 	rules.register_action(&"SHOW_HINT", _show_hint, 1, 1, [HintData.KIND])
 
 ## ACHIEVEMENT_UNLOCKED <achievement>: the player unlocked it, in any save.
@@ -59,6 +60,14 @@ static func _add_profile_flag(args: PackedStringArray, _context: Dictionary) -> 
 ## beats it, for a best such as the deepest floor reached.
 static func _raise_profile_flag(args: PackedStringArray, _context: Dictionary) -> bool:
 	GameProfile.raise_int(StringName(args[0]), int(args[1]))
+	return true
+
+## KEEP_FASTEST_PLAY_TIME <key>: lowers the profile's counter to the seconds
+## played in this save (`GameSession.get_play_seconds()`) when it holds none
+## yet or they beat it, for a fastest finish such as a climb to the summit; a
+## `RecordData` that `shows_time` shows it.
+static func _keep_fastest_play_time(args: PackedStringArray, _context: Dictionary) -> bool:
+	GameProfile.lower_int(StringName(args[0]), GameSession.get_play_seconds())
 	return true
 
 ## SHOW_HINT <hint>: shows the hint (`GameEvents.hint_requested`) unless it

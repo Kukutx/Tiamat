@@ -144,6 +144,24 @@ func test_a_best_only_ever_rises() -> void:
 	var problems := "\n".join(GameRules.validate_actions(PackedStringArray(["RAISE_PROFILE_FLAG fixture_deepest"])))
 	assert_false(problems.is_empty(), "a best needs its value")
 
+func test_a_fastest_play_time_is_kept_and_only_ever_falls() -> void:
+	var played := float(GameSession.get("_play_seconds"))
+	assert_false(GameProfile.has_int(&"fixture_fastest"), "no finish yet")
+	GameSession.set("_play_seconds", 95.4)
+	assert_true(GameRules.run_actions(PackedStringArray(["KEEP_FASTEST_PLAY_TIME fixture_fastest"])))
+	assert_eq(GameProfile.get_int(&"fixture_fastest"), 95, "the first finish is the fastest yet")
+	GameSession.set("_play_seconds", 120.0)
+	assert_true(GameRules.run_actions(PackedStringArray(["KEEP_FASTEST_PLAY_TIME fixture_fastest"])))
+	assert_eq(GameProfile.get_int(&"fixture_fastest"), 95, "a slower one beats nothing")
+	GameSession.set("_play_seconds", 61.0)
+	assert_true(GameRules.run_actions(PackedStringArray(["KEEP_FASTEST_PLAY_TIME fixture_fastest"])))
+	assert_eq(GameProfile.get_int(&"fixture_fastest"), 61, "a faster one is kept")
+	GameSession.set("_play_seconds", played)
+	assert_eq(GameProfile.lower_int(&"fixture_instant", 0), 0)
+	assert_true(GameProfile.has_int(&"fixture_instant"), "a best of nothing at all is still kept")
+	var problems := "\n".join(GameRules.validate_actions(PackedStringArray(["KEEP_FASTEST_PLAY_TIME"])))
+	assert_false(problems.is_empty(), "it names the counter it keeps")
+
 func test_an_achievement_names_itself() -> void:
 	var nameless := AchievementData.new()
 	nameless.id = &"fixture_nameless"

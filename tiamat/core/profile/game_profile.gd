@@ -91,6 +91,11 @@ func get_int(key: StringName) -> int:
 	var value: Variant = _flags.get(key, 0)
 	return int(value) if typeof(value) == TYPE_INT else 0
 
+## Whether the profile holds a counter under `key`, as a best that is least
+## holds one once it is first set (`lower_int()`).
+func has_int(key: StringName) -> bool:
+	return typeof(_flags.get(key)) == TYPE_INT
+
 ## Sets a flag to a boolean or an integer.
 func set_flag(key: StringName, value: Variant) -> void:
 	if key == &"" or (typeof(value) != TYPE_BOOL and typeof(value) != TYPE_INT):
@@ -112,6 +117,13 @@ func add_int(key: StringName, amount: int) -> int:
 ## floor, the longest run. Returns the counter.
 func raise_int(key: StringName, value: int) -> int:
 	if value > get_int(key):
+		set_flag(key, value)
+	return get_int(key)
+
+## Lowers a counter to `value` when it holds none yet or that beats it, for a
+## best that is least: the fastest finish. Returns the counter.
+func lower_int(key: StringName, value: int) -> int:
+	if not has_int(key) or value < get_int(key):
 		set_flag(key, value)
 	return get_int(key)
 

@@ -505,8 +505,8 @@ msgstr "已解锁 %d / %d"
 msgid "Records"
 msgstr "记录"
 
-msgid "%s: %d"
-msgstr "%s：%d"
+msgid "%s: %s"
+msgstr "%s：%s"
 
 msgid "Hidden Achievement"
 msgstr "隐藏成就"

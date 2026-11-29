@@ -99,3 +99,9 @@ msgstr "寻羽人"
 
 msgid "Find all six feathers."
 msgstr "找到全部六根羽毛。"
+
+msgid "Fastest Climb"
+msgstr "最快登顶"
+
+msgid "Beacons Lit"
+msgstr "点燃烽火次数"

@@ -125,13 +125,14 @@ The kinds of content the core and the modules define. An entry is a `.tres` reso
 
 ## record
 
-`RecordData` (core). A number the player's profile keeps across every save, shown under Records in the achievements menu (`AchievementsMenu`): crops harvested, the deepest depth reached. It reads a profile counter (`GameProfile`, `flag`) that content raises with `ADD_PROFILE_FLAG` (a count) or `RAISE_PROFILE_FLAG` (a best), usually from a trigger (`TriggerData`) on what the player does, or that the game's code sets.
+`RecordData` (core). A number the player's profile keeps across every save, shown under Records in the achievements menu (`AchievementsMenu`): crops harvested, the deepest depth reached. It reads a profile counter (`GameProfile`, `flag`) that content raises with `ADD_PROFILE_FLAG` (a count) or `RAISE_PROFILE_FLAG` (a best), usually from a trigger (`TriggerData`) on what the player does, or that the game's code sets. One that `shows_time` reads a time in seconds, such as the fastest finish `KEEP_FASTEST_PLAY_TIME` keeps.
 
 | Field | Type | Default | What it is |
 | --- | --- | --- | --- |
 | `display_name` | `String` | `""` | The name the player reads under Records. |
 | `flag` | `StringName` |  | The profile counter it shows. |
 | `order` | `int` | `0` | Where it stands among the records: lower first, then by id. |
+| `shows_time` | `bool` | `false` | Whether the counter is a time in seconds, which reads as minutes and seconds (hours too, past one), and as a dash until it is first kept. |
 
 ## region
 

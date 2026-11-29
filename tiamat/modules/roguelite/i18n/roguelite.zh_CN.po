@@ -55,6 +55,9 @@ msgstr "中途放弃"
 msgid "%s: %d · New best"
 msgstr "%s：%d · 新纪录"
 
+msgid "%s: %d"
+msgstr "%s：%d"
+
 msgid "Boons: %s"
 msgstr "祝福：%s"
 
