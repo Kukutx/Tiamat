@@ -3,8 +3,8 @@ extends GutTest
 ## The HUD's lines (`HudLine`): told again once at the end of a frame in which
 ## what they watch changed, an empty part left out and the line hidden while
 ## empty when it says so; the core's `ControlsLine` names each control the
-## game has on the device in use, and its `CountLine` tells a tally of the
-## world.
+## game has on the device in use, its `CountLine` tells a tally of the
+## world, and its `PlaceLine` the time played, each second.
 
 signal fixture_changed(value: int)
 
@@ -54,6 +54,25 @@ func test_the_count_line_tells_a_tally_of_the_world_out_of_its_total() -> void:
 	WorldState.erase(&"test_hud:found")
 	await get_tree().process_frame
 	assert_eq(line.text, "0", "or the count alone")
+
+func test_the_place_line_tells_the_time_played_each_second() -> void:
+	var played := float(GameSession.get("_play_seconds"))
+	GameSession.set("_play_seconds", 75.0)
+	var line := PlaceLine.new()
+	line.shows_place = false
+	line.shows_time = false
+	line.shows_play_time = true
+	add_child_autofree(line)
+	await get_tree().process_frame
+	assert_eq(line.text, "1:15")
+	GameSession.set("_play_seconds", 76.2)
+	line._process(0.0)
+	assert_eq(line.text, "1:16", "told again as the second turns")
+	GameSession.set("_play_seconds", played)
+	var still := PlaceLine.new()
+	still.shows_place = false
+	add_child_autofree(still)
+	assert_false(still.is_processing(), "a line that tells no time played waits on what it watches")
 
 func test_a_line_is_told_once_at_the_end_of_a_frame_in_which_what_it_watches_changed() -> void:
 	var line := _FixtureLine.new()

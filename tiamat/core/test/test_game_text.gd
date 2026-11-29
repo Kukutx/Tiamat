@@ -35,6 +35,12 @@ func test_a_line_of_parts_wraps_after_a_dot_never_before_one() -> void:
 		for part: String in parts:
 			assert_true(Array(lines).any(func(line: String) -> bool: return line.contains(part.replace(" ", GameText.NO_BREAK_SPACE))), "%s stays on one line" % part)
 
+func test_a_time_reads_as_a_clock_reads_it() -> void:
+	assert_eq(GameText.duration(0), "0:00")
+	assert_eq(GameText.duration(75), "1:15")
+	assert_eq(GameText.duration(3725), "1:02:05", "hours past one")
+	assert_eq(GameText.duration(-4), "0:00", "never less than nothing")
+
 func test_a_line_put_together_elsewhere_keeps_its_dots_off_the_start_of_a_line() -> void:
 	assert_eq(GameText.keep_dots("Hp 30 · Hits for 8 · Drops Gel"), "Hp 30\u00a0· Hits for 8\u00a0· Drops Gel")
 	assert_eq(GameText.keep_dots("Hp 30\u00a0· Drops Gel"), "Hp 30\u00a0· Drops Gel", "a dot kept already stays as it is")
