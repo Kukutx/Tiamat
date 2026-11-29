@@ -2,7 +2,8 @@ extends GutTest
 
 ## Beacon Climb as it is played: the definition and its content, the ways
 ## between the levels, and each level climbed on real physics frames by the
-## moves a player makes (a run, a jump at the edge, a ride, a climb), so a
+## moves a player makes (a run, a jump at the edge, a ride, a climb, a stomp,
+## a spring), so a
 ## change to the player's jump or to a level that leaves a gap too wide or a
 ## ledge too high fails here.
 
@@ -86,8 +87,11 @@ func test_the_windy_ledges_are_crossed_on_the_platform_and_the_planks() -> void:
 	await _walk_to(player, 240.0)
 	assert_true(await _until(func() -> bool: return lift.global_position.x > 423.0, CLIMB_FRAMES), "and carries the player")
 	assert_almost_eq(_feet(player), 0.0, 1.0, "standing on it")
+	assert_true(await _stomp(player, _node(&"Beetle1") as SideViewPatroller), "onto the far side and onto the beetle there")
+	assert_true(await _until(func() -> bool: return player.is_on_floor(), 120), "and down again")
+	Input.action_release(&"move_right")
+	await _walk_to(player, 500.0)
 	Input.action_press(&"move_right")
-	assert_true(await _until(func() -> bool: return player.global_position.x > 460.0, 60), "onto the far side")
 	assert_true(await _jump_at(player, 548.0, -40.0), "onto the first plank")
 	assert_true((_node(&"Checkpoint1") as SideViewCheckpoint).is_reached(), "past a flag")
 	assert_true(await _jump_at(player, 612.0, -80.0), "the second")
@@ -97,6 +101,15 @@ func test_the_windy_ledges_are_crossed_on_the_platform_and_the_planks() -> void:
 	await _walk_to(player, 1060.0)
 	assert_true((_node(&"Checkpoint2") as SideViewCheckpoint).is_reached(), "past the second flag")
 	assert_almost_eq(_feet(player), -120.0, 1.0, "at the way on")
+
+func test_the_spring_by_the_ladder_throws_the_player_onto_the_plank() -> void:
+	var player := await _play(&"cliff_foot")
+	player.global_position = Vector2(536.0, -9.0)
+	await _frames(2)
+	watch_signals(player)
+	await _walk_to(player, 592.0)
+	assert_signal_emit_count(player, "bounced", 1, "the spring throws the player")
+	assert_true(await _until(func() -> bool: return player.is_on_floor() and absf(_feet(player) + 80.0) < 1.5, 120), "who lands on the plank")
 
 func test_the_beacon_summit_is_climbed_and_its_beacon_lit() -> void:
 	var player := await _play(&"beacon_summit")
@@ -150,6 +163,20 @@ func _walk_to(player: SideViewPlayer, x: float) -> void:
 	assert_true(await _until(ahead, CLIMB_FRAMES), "the player reaches %s" % x)
 	Input.action_release(action)
 	await _until(func() -> bool: return is_zero_approx(player.velocity.x), 30)
+
+# Runs right at `beetle` and jumps to come down on it: false when the beetle
+# is not stomped.
+func _stomp(player: SideViewPlayer, beetle: SideViewPatroller) -> bool:
+	Input.action_press(&"move_right")
+	# A jump comes down to a beetle's height about this long after it leaves.
+	var seconds := 0.58
+	var close := func() -> bool: return beetle.global_position.x - player.global_position.x <= (player.get_move_speed() - beetle.speed * beetle.get_direction()) * seconds
+	if not await _until(close, CLIMB_FRAMES):
+		return false
+	player.press_jump()
+	var stomped := await _until(func() -> bool: return not is_instance_valid(beetle) or beetle.is_defeated(), 90)
+	player.release_jump()
+	return stomped
 
 # Jumps once the player, running right, is at `x` (at once for 0), holding
 # the jump, and waits until they stand with their feet at `height`, past

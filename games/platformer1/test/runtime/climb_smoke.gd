@@ -2,7 +2,8 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 
 ## Plays Beacon Climb from a new game: the Cliff Foot names itself on the HUD,
 ## its way leads to the Windy Ledges (Into the Wind), a fall there brings the
-## player back where they came in and then at the flag they touched, the way
+## player back where they came in and then at the flag they touched, coming
+## down on the beetle there stomps it, the way
 ## on leads to the Beacon Summit (Above the Clouds), touching the beacon lights
 ## it (Beacon Keeper), and a save made then loads back with the beacon still
 ## lit after the player went down to the foot.
@@ -46,6 +47,11 @@ func _run() -> void:
 	player.global_position = (current_scene.get_node("Fall") as Node2D).global_position
 	if not await _settle(func() -> bool: return player.global_position.distance_to(flag.global_position) < 1.0):
 		_fail("A fall did not bring the player back at the flag they touched")
+
+	var beetle := current_scene.get_node("Beetle1") as Node2D
+	player.global_position = beetle.global_position + Vector2(0, -30)
+	if not await _settle(func() -> bool: return not is_instance_valid(beetle) or bool(beetle.call("is_defeated"))):
+		_fail("Coming down on the beetle did not stomp it")
 
 	await _walk_into(current_scene.get_node("Way2"))
 	if not await _arrive(SUMMIT_SCENE):
