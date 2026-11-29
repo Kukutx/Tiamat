@@ -65,8 +65,9 @@ func test_one_whose_reward_cannot_be_given_yet_stays_until_it_can() -> void:
 	assert_false(held.is_queued_for_deletion(), "it stays where it is")
 	assert_false(WorldState.get_bool(&"test_collectible:held"))
 	assert_eq(WorldState.get_int(FOUND), 0, "uncounted")
-	assert_eq(WorldState.get_int(&"test_collectible:held:actions_done"), 1, "its world remembers how far its actions got")
+	assert_eq((WorldState.get_value(&"test_collectible:held:actions_done", {}) as Dictionary).get("done"), 1, "its world remembers how far its actions got")
 	assert_false(held.take(), "a touch with still no room gives nothing again")
+	assert_eq(WorldState.get_int(&"test_collectible:given"), 1, "nor what it gave before")
 	WorldState.set_value(&"test_collectible:room", true)
 	assert_true(held.take(), "once there is room it is taken")
 	assert_eq([WorldState.get_int(&"test_collectible:given"), WorldState.get_int(&"test_collectible:after")], [1, 1], "each action given once")
@@ -74,6 +75,20 @@ func test_one_whose_reward_cannot_be_given_yet_stays_until_it_can() -> void:
 	assert_true(WorldState.get_bool(&"test_collectible:held"))
 	assert_false(WorldState.has_value(&"test_collectible:held:actions_done"), "and its progress let go")
 	assert_signal_emit_count(held, "collected", 1)
+	GameRules._actions.erase(&"FIXTURE_WHEN_ROOM")
+
+func test_how_far_its_actions_got_is_forgotten_once_they_change() -> void:
+	GameRules.register_action(&"FIXTURE_WHEN_ROOM", func(_args: PackedStringArray, _context: Dictionary) -> bool:
+		return WorldState.get_bool(&"test_collectible:room"), 0, 0)
+	var first := _collectible(Vector2(-1000, -8000), &"test_collectible:changed", ["ADD_FLAG test_collectible:first", "FIXTURE_WHEN_ROOM"])
+	assert_false(first.take())
+	assert_eq(WorldState.get_int(&"test_collectible:first"), 1)
+	first.free()
+	# An update put an action before the one that failed.
+	var updated := _collectible(Vector2(-1000, -8000), &"test_collectible:changed", ["ADD_FLAG test_collectible:inserted", "ADD_FLAG test_collectible:first", "FIXTURE_WHEN_ROOM"])
+	WorldState.set_value(&"test_collectible:room", true)
+	assert_true(updated.take())
+	assert_eq([WorldState.get_int(&"test_collectible:inserted"), WorldState.get_int(&"test_collectible:first")], [1, 2], "the changed actions run from the start")
 	GameRules._actions.erase(&"FIXTURE_WHEN_ROOM")
 
 func test_its_actions_are_checked_with_its_location() -> void:

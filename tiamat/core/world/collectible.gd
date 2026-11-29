@@ -13,7 +13,7 @@ extends Area2D
 ## A reward that cannot be given yet (an `ADD_ITEM` with the bag full) leaves
 ## it where it is, untaken: the player's next touch runs the actions on from
 ## the one that failed, so none is given twice, and with a `world_flag` the
-## world remembers how far they got.
+## world remembers how far they got, unless an update changed the actions.
 ##
 ## Its shape and its look are the game's, and its `collision_mask` must see
 ## the player's layer.
@@ -90,14 +90,26 @@ func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player"):
 		take()
 
-# How many of its actions ran on an earlier touch that one of them failed.
+# How many of its actions ran on an earlier touch that one of them failed:
+# none when the world kept it for actions other than these, as after an
+# update changed them.
 func _get_actions_done() -> int:
-	return WorldState.get_int(_done_key()) if world_flag != &"" else _actions_done
+	if world_flag == &"":
+		return _actions_done
+	var saved: Variant = WorldState.get_value(_done_key())
+	if not saved is Dictionary or (saved as Dictionary).get("actions") != _actions_fingerprint():
+		return 0
+	var done: Variant = SaveValues.whole_number((saved as Dictionary).get("done"))
+	return clampi(int(done), 0, GameRules.count_actions(actions)) if done != null else 0
 
 func _set_actions_done(done: int) -> void:
 	_actions_done = done
 	if world_flag != &"":
-		WorldState.set_value(_done_key(), done)
+		WorldState.set_value(_done_key(), {"done": done, "actions": _actions_fingerprint()})
+
+# What tells these actions from others, kept with how far they got.
+func _actions_fingerprint() -> String:
+	return "\n".join(actions).sha256_text()
 
 # Where the world keeps how far its actions got.
 func _done_key() -> StringName:

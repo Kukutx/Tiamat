@@ -12,9 +12,10 @@ extends TopDownPlayer
 ## moment ago (`coyote_seconds`), a press a moment before they land jumps as
 ## they land (`jump_buffer_seconds`), and letting go of the control early
 ## ends the rise `min_jump_height` on, so a tap hops and a hold leaps. It
-## jumps again in the air `air_jumps` times before it lands, and down with
-## jump on a platform of `drop_through_mask` (a one-way platform, whose
-## shapes have `one_way_collision`) drops it through.
+## jumps again in the air `air_jumps` times before it lands (more with jump
+## assist, `ASSIST_OPTION`, which also forgives a late or an early press
+## longer), and down with jump on a platform of `drop_through_mask` (a
+## one-way platform, whose shapes have `one_way_collision`) drops it through.
 ##
 ## In all else it is a `TopDownPlayer`, so what reaches, hurts, dodges and
 ## shoots with one works with it: it faces left or right, and its reach and
@@ -47,6 +48,10 @@ signal bounced
 const JUMP_ACTION := &"jump"
 ## How long down and jump let the player through the platform under them.
 const DROP_SECONDS := 0.25
+## The player's option of jump assist (`GameOption`, the module's): on, the
+## player jumps in the air `assist_air_jumps` more times and a late or an
+## early press is forgiven `assist_timing` times as long.
+const ASSIST_OPTION := &"jump_assist"
 
 @export_group("Run")
 ## Pixels a second the run gains each second, toward the speed the controls ask.
@@ -78,6 +83,12 @@ const DROP_SECONDS := 0.25
 @export_group("Climb")
 ## How fast the player climbs a ladder, in pixels a second.
 @export var climb_speed := 70.0
+@export_group("Assist")
+## How many more times the player jumps in the air with jump assist on.
+@export var assist_air_jumps := 1
+## How many times as long jump assist forgives a late jump off a ledge and an
+## early one before landing.
+@export var assist_timing := 2.0
 @export_group("")
 ## The player's drawing, made facing right, which turns to face left as the
 ## player does (its scale's x the other way); none for a look that turns
@@ -117,8 +128,8 @@ func _physics_process(delta: float) -> void:
 		set_respawn_point(global_position)
 	_buffer_left = maxf(_buffer_left - delta, 0.0)
 	if is_on_floor():
-		_coyote_left = coyote_seconds
-		_air_jumps_left = air_jumps
+		_coyote_left = coyote_seconds * _forgiveness()
+		_air_jumps_left = get_air_jumps()
 	else:
 		_coyote_left = maxf(_coyote_left - delta, 0.0)
 	if _drop_left > 0.0:
@@ -146,7 +157,7 @@ func press_jump() -> bool:
 		return false
 	_jump_held = true
 	_press_waiting = true
-	_buffer_left = jump_buffer_seconds
+	_buffer_left = jump_buffer_seconds * _forgiveness()
 	return true
 
 ## Lets go of jump: a jump still rising rises `min_jump_height` more at most.
@@ -184,8 +195,17 @@ func bounce(height: float, cut_by_release := false) -> void:
 	velocity.y = -_speed_to_rise(height)
 	_rising = cut_by_release
 	_coyote_left = 0.0
-	_air_jumps_left = air_jumps
+	_air_jumps_left = get_air_jumps()
 	bounced.emit()
+
+## Whether the player turned on jump assist (`ASSIST_OPTION`).
+func is_assisted() -> bool:
+	return GameSettings.get_option(ASSIST_OPTION) == true
+
+## How many times the player jumps in the air before they land: `air_jumps`,
+## and `assist_air_jumps` more with jump assist.
+func get_air_jumps() -> int:
+	return air_jumps + (assist_air_jumps if is_assisted() else 0)
 
 ## Whether the player climbs a ladder.
 func is_climbing() -> bool:
@@ -298,6 +318,10 @@ func _jump(from_hold := false) -> void:
 	_buffer_left = 0.0
 	_rising = true
 	jumped.emit()
+
+# How many times as long a late or an early press is forgiven.
+func _forgiveness() -> float:
+	return maxf(assist_timing, 1.0) if is_assisted() else 1.0
 
 # The speed that rises `height` pixels under the rise's gravity.
 func _speed_to_rise(height: float) -> float:

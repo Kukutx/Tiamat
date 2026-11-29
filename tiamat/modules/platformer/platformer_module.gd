@@ -9,10 +9,16 @@ extends GameModule
 ## `CrumblingPlatform`, `SideViewLadder`, `SideViewSpring`,
 ## `SideViewPatroller`). In a side view the gamepad's lower face button jumps, as players expect, so the module
 ## moves interacting to the left one (`INTERACT_CONTROL`, the core's interact
-## on the same key); a game that lists either action places it elsewhere.
+## on the same key); a game that lists either action places it elsewhere. The
+## player may turn on jump assist in the settings
+## (`SideViewPlayer.ASSIST_OPTION`): an extra jump in the air and more
+## forgiving timing, for whoever finds the jumps too hard.
 
 const JUMP_CONTROL := "res://tiamat/modules/platformer/controls/jump.tres"
 const INTERACT_CONTROL := "res://tiamat/modules/platformer/controls/interact.tres"
+const OPTIONS: Array[String] = [
+	"res://tiamat/modules/platformer/options/jump_assist.tres",
+]
 
 func install() -> void:
 	pass
@@ -20,3 +26,9 @@ func install() -> void:
 func get_controls() -> Array[ControlAction]:
 	var controls: Array[ControlAction] = [load(JUMP_CONTROL) as ControlAction, load(INTERACT_CONTROL) as ControlAction]
 	return controls
+
+func get_options() -> Array[GameOption]:
+	var options: Array[GameOption] = []
+	for path: String in OPTIONS:
+		options.append(load(path) as GameOption)
+	return options
