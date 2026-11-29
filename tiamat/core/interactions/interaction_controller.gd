@@ -3,6 +3,9 @@ extends Area2D
 
 signal focus_changed(target: Interactable)
 
+## The group of the controllers in the tree, which `is_in_reach()` reads.
+const GROUP := &"interaction_controllers"
+
 @export var action: StringName = &"interact"
 @export var actor: Node
 @export var prompt_label: Label
@@ -13,6 +16,7 @@ var _focused: Interactable
 var _focused_id := 0
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	area_entered.connect(_on_area_entered)
 	area_exited.connect(_on_area_exited)
 	InputPrompts.input_method_changed.connect(_on_prompt_context_changed)
@@ -84,6 +88,15 @@ func _refresh_focus() -> void:
 func get_focused() -> Interactable:
 	_refresh_focus()
 	return _focused
+
+## Whether a controller in `tree` that reads `action` stands at something to
+## use with it.
+static func is_in_reach(tree: SceneTree, action: StringName) -> bool:
+	for node: Node in tree.get_nodes_in_group(GROUP):
+		var controller := node as InteractionController
+		if controller != null and controller.action == action and controller.get_focused() != null:
+			return true
+	return false
 
 func _update_prompt() -> void:
 	if prompt_label == null:

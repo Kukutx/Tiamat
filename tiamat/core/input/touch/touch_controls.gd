@@ -4,7 +4,9 @@ extends CanvasLayer
 ## The controls of a touchscreen, drawn over the game while the player plays
 ## by touch (`InputPrompts.using_touch`): a stick at the lower left that walks
 ## (`TouchStick`), a button at the lower right for each control the game marks
-## `ControlAction.touch_button` (`TouchButton`), and a button that goes back as
+## `ControlAction.touch_button` (`TouchButton`; one marked
+## `touch_button_in_reach` shows only while the player stands at something it
+## uses, keeping its place), and a button that goes back as
 ## Android's back button does (`go_back()`): a pause button at the left edge
 ## in play, a close button at the top right over a menu.
 ##
@@ -90,8 +92,10 @@ var _fingers: Dictionary[int, Control] = {}
 # What shows: {"stick": bool, "actions": Array[StringName], "back": StringName}.
 var _shown: Dictionary = {}
 var _applied := false
-# The game's touch actions (`game_touch_actions()`), until the controls change.
+# The game's touch actions (`game_touch_actions()`), and those of them shown
+# only in reach of something to use, until the controls change.
 var _game_actions: Array[StringName] = []
+var _reach_actions: Array[StringName] = []
 var _game_actions_known := false
 # The finger whose touches go on as mouse events (`FINGER_MOUSE_DEVICE`), or
 # -1; and where it last was, in the view.
@@ -185,7 +189,12 @@ func is_showing() -> bool:
 
 ## The actions of the buttons that show, in order.
 func get_shown_actions() -> Array[StringName]:
-	return _button_actions.duplicate() if is_showing() else []
+	var shown: Array[StringName] = []
+	if is_showing():
+		for button: TouchButton in _buttons:
+			if button.visible:
+				shown.append(button.action)
+	return shown
 
 ## Where the controls that show sit, in the view's coordinates: the stick's,
 ## each button's and the corner button's square. Empty while none shows.
@@ -278,9 +287,17 @@ func _wanted() -> Dictionary:
 	if back == PAUSE_ACTION:
 		if not _game_actions_known:
 			_game_actions = game_touch_actions()
+			_reach_actions.clear()
+			for control: ControlAction in GameSettings.bindings.get_controls():
+				if control.touch_button_in_reach and _game_actions.has(control.action):
+					_reach_actions.append(control.action)
 			_game_actions_known = true
 		var walks := get_tree().get_first_node_in_group(MOVER_GROUP) != null
-		return {"stick": walks, "actions": _game_actions, "back": back}
+		var idle: Array[StringName] = []
+		for action: StringName in _reach_actions:
+			if not InteractionController.is_in_reach(get_tree(), action):
+				idle.append(action)
+		return {"stick": walks, "actions": _game_actions, "idle": idle, "back": back}
 	return {}
 
 func _show(wanted: Dictionary) -> void:
@@ -297,6 +314,13 @@ func _show(wanted: Dictionary) -> void:
 	actions.assign(wanted.get("actions", []))
 	if actions != _button_actions:
 		_set_buttons(actions)
+	# A button with nothing in reach to use waits hidden in its place.
+	var idle: Array = wanted.get("idle", [])
+	for button: TouchButton in _buttons:
+		button.visible = not idle.has(button.action)
+		if not button.visible:
+			button.release()
+			_drop_fingers(button)
 	var back := StringName(wanted.get("back", &""))
 	_corner.visible = not back.is_empty()
 	if _corner.action != back:

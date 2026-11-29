@@ -6,7 +6,8 @@ extends GutTest
 ## menu only the corner button shows, and it cancels; on the title nothing
 ## shows; going back, as Android's back button does, closes what is open or
 ## pauses play, and on the title has the scene go back a step before the game
-## quits; a HUD line with a `TouchClearance` draws back from the controls that
+## quits; a button shown only in reach of something to use waits hidden
+## until the player stands at one; a HUD line with a `TouchClearance` draws back from the controls that
 ## show; and the player's size and side of them, which the settings offer on a
 ## device played by touch, place them.
 
@@ -24,11 +25,20 @@ var _menu: PauseMenu
 var _touch_size: GameSettingsService.TouchSize
 var _touch_stick_right := false
 var _touch_opacity := 1.0
+# The game's controls whose buttons show only in reach of something to use:
+# here every button shows, as the tests ask of the core's interact.
+var _in_reach: Array[ControlAction] = []
 
 func before_each() -> void:
 	_touch_size = GameSettings.touch_size
 	_touch_stick_right = GameSettings.touch_stick_right
 	_touch_opacity = GameSettings.touch_opacity
+	_in_reach.clear()
+	for control: ControlAction in GameSettings.bindings.get_controls():
+		if control.touch_button_in_reach:
+			_in_reach.append(control)
+			control.touch_button_in_reach = false
+	TouchControls._game_actions_known = false
 	InputPrompts.call("_set_using_touch", false)
 	TouchControls._process(0.0)
 
@@ -36,6 +46,9 @@ func after_each() -> void:
 	GameSettings.touch_size = _touch_size
 	GameSettings.touch_stick_right = _touch_stick_right
 	GameSettings.touch_opacity = _touch_opacity
+	for control: ControlAction in GameSettings.bindings.get_controls():
+		control.touch_button_in_reach = _in_reach.has(control)
+	TouchControls._game_actions_known = false
 	InputPrompts.call("_set_using_touch", false)
 	InputPrompts.call("_set_using_gamepad", false)
 	InputLock.clear()
@@ -163,6 +176,38 @@ func test_a_finger_on_a_button_that_goes_lets_go_and_lifts_on_nothing() -> void:
 	Input.flush_buffered_events()
 	assert_false(Input.is_action_pressed(&"interact"), "the finger still down moves and lifts on nothing")
 	assert_true(_menu.visible, "and touches nothing")
+
+func test_a_button_shown_in_reach_waits_hidden_in_its_place_until_something_is() -> void:
+	var interact: ControlAction = null
+	for control: ControlAction in GameSettings.bindings.get_controls():
+		if control.action == &"interact":
+			interact = control
+	interact.touch_button_in_reach = true
+	TouchControls._game_actions_known = false
+	_play()
+	_use_touch()
+	var button := TouchControls.get_node("Button_interact") as TouchButton
+	var place := button.get_rect()
+	assert_false(button.visible, "with nothing to use, the button waits hidden")
+	assert_false(TouchControls.get_shown_actions().has(&"interact"))
+	assert_false(TouchControls.get_covered_rects().any(func(rect: Rect2) -> bool: return rect.is_equal_approx(place)), "and covers nothing")
+	var controller := InteractionController.new()
+	add_child_autofree(controller)
+	var item := Interactable.new()
+	add_child_autofree(item)
+	controller._on_area_entered(item)
+	TouchControls._process(0.0)
+	assert_true(button.visible, "the player stands at something, so it shows")
+	assert_true(button.get_rect().is_equal_approx(place), "in its own place")
+	assert_true(TouchControls.get_shown_actions().has(&"interact"))
+	TouchControls._input(_touch(3, button.get_center(), true))
+	Input.flush_buffered_events()
+	assert_true(Input.is_action_pressed(&"interact"))
+	item.enabled = false
+	TouchControls._process(0.0)
+	Input.flush_buffered_events()
+	assert_false(button.visible, "and hides once nothing is left to use")
+	assert_false(Input.is_action_pressed(&"interact"), "letting go of a finger still on it")
 
 func test_a_finger_on_the_stick_as_it_hides_lets_go_and_moves_nothing() -> void:
 	_play()

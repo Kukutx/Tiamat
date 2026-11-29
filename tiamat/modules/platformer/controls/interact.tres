@@ -9,3 +9,4 @@ display_name = "Interact"
 key = 69
 gamepad_button = 2
 touch_button = true
+touch_button_in_reach = true

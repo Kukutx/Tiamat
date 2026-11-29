@@ -51,6 +51,11 @@ const ALL_DEVICES := -1
 ## room for a few. The moves are the touch stick and the pause is its corner
 ## button, so they need none.
 @export var touch_button := false
+## With `touch_button`, whether its button shows only while the player stands
+## at something the control uses (an `InteractionController` of the action
+## has a focus), for a use few spots of a world have, as a platformer's,
+## whose button would otherwise take room on a phone for nothing.
+@export var touch_button_in_reach := false
 
 ## The declared key or mouse button, as `ControlBindings` holds a binding:
 ## `{"key": key}`, `{"mouse": button}` or {} for neither.
