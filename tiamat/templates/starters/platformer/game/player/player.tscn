@@ -11,17 +11,24 @@ size = Vector2(10, 18)
 [sub_resource type="CircleShape2D" id="Circle_interaction"]
 radius = 20.0
 
-[node name="Player" type="CharacterBody2D" groups=["player"]]
+[node name="Player" type="CharacterBody2D" groups=["player"] node_paths=PackedStringArray("turned_look")]
 z_index = 10
 collision_layer = 2
 collision_mask = 33
 script = ExtResource("1_player")
 reach_nodes = Array[NodePath]([NodePath("InteractionController")])
 drop_through_mask = 32
+turned_look = NodePath("Look")
 
-[node name="Body" type="Polygon2D" parent="."]
+[node name="Look" type="Node2D" parent="."]
+
+[node name="Body" type="Polygon2D" parent="Look"]
 polygon = PackedVector2Array(-5, -9, 5, -9, 5, 9, -5, 9)
 color = Color(0.36, 0.58, 0.86, 1)
+
+[node name="Eye" type="Polygon2D" parent="Look"]
+polygon = PackedVector2Array(1, -6, 3, -6, 3, -4, 1, -4)
+color = Color(0.1, 0.12, 0.2, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("Rect_player")

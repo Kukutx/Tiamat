@@ -17,10 +17,10 @@ extends TopDownPlayer
 ## shapes have `one_way_collision`) drops it through.
 ##
 ## In all else it is a `TopDownPlayer`, so what reaches, hurts, dodges and
-## shoots with one works with it: it faces left or right and its reach turns
-## with it, a stagger or held controls (`InputLock`) stop its run and its
-## jumps while it still falls, and a dash (combat's dodge roll) carries it
-## along the ground. A game's player that reads input of its own in
+## shoots with one works with it: it faces left or right, and its reach and
+## its drawing (`turned_look`) turn with it; a stagger or held controls
+## (`InputLock`) stop its run and its jumps while it still falls; and a dash
+## (combat's dodge roll) carries it along the ground. A game's player that reads input of its own in
 ## `_unhandled_input` calls `super(event)` there, which reads the jump.
 ##
 ## Up on a `SideViewLadder` it overlaps, or down from the top of one, has the player
@@ -78,6 +78,11 @@ const DROP_SECONDS := 0.25
 @export_group("Climb")
 ## How fast the player climbs a ladder, in pixels a second.
 @export var climb_speed := 70.0
+@export_group("")
+## The player's drawing, made facing right, which turns to face left as the
+## player does (its scale's x the other way); none for a look that turns
+## itself.
+@export var turned_look: Node2D
 
 ## Where `respawn()` puts the player back: where they first stood in the scene
 ## (the spawn point a travel or a load put them at), until a checkpoint moves
@@ -217,8 +222,11 @@ func is_falling() -> bool:
 ## Seen from the side, the player faces only left or right; a direction with
 ## no left or right in it keeps the facing.
 func face(direction: Vector2) -> void:
-	if absf(direction.x) > 0.01:
-		super(Vector2(signf(direction.x), 0.0))
+	if absf(direction.x) <= 0.01:
+		return
+	super(Vector2(signf(direction.x), 0.0))
+	if turned_look != null:
+		turned_look.scale.x = absf(turned_look.scale.x) * facing.x
 
 ## A dash runs along the ground, the way it leans left or right or else the
 ## way the player faces, as fast as asked.

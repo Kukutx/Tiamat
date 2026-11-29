@@ -5,7 +5,7 @@ extends GutTest
 ## jumps as high as asked and lower on a tap, forgives a late jump off a
 ## ledge and an early one before landing, jumps in the air as often as
 ## allowed, drops through a one-way platform, runs up to speed and stops,
-## and faces and dashes only left or right.
+## and faces and dashes only left or right, its drawing turned with it.
 
 const FLOOR_Y := 9000.0
 const HALF_HEIGHT := 8.0
@@ -153,11 +153,17 @@ func test_running_picks_up_speed_and_stops() -> void:
 
 func test_the_player_faces_left_or_right_and_dashes_along_the_ground() -> void:
 	var player := _player(Vector2(-9000, FLOOR_Y - HALF_HEIGHT))
+	var look := Node2D.new()
+	look.scale = Vector2(2, 2)
+	player.add_child(look)
+	player.turned_look = look
 	assert_eq(player.facing, Vector2.RIGHT, "it starts facing right")
 	player.face(Vector2.DOWN)
 	assert_eq(player.facing, Vector2.RIGHT, "up or down keeps the facing")
+	assert_eq(look.scale, Vector2(2, 2), "and its drawing, made facing right")
 	player.face(Vector2(-1, 1))
 	assert_eq(player.facing, Vector2.LEFT)
+	assert_eq(look.scale, Vector2(-2, 2), "which turns with it")
 	# A physics frame starts, so the one after the dash is its first.
 	await _frames(player, 1)
 	player.dash(Vector2(0, 300), 0.1)
