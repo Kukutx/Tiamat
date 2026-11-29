@@ -90,3 +90,12 @@ msgstr "跳到甲虫头上就能打倒它。"
 
 msgid "Loose stones give way. Keep running."
 msgstr "松动的石块会塌落，别停下脚步。"
+
+msgid "Feathers"
+msgstr "羽毛"
+
+msgid "Feather Finder"
+msgstr "寻羽人"
+
+msgid "Find all six feathers."
+msgstr "找到全部六根羽毛。"

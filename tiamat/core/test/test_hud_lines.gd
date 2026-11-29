@@ -3,7 +3,8 @@ extends GutTest
 ## The HUD's lines (`HudLine`): told again once at the end of a frame in which
 ## what they watch changed, an empty part left out and the line hidden while
 ## empty when it says so; the core's `ControlsLine` names each control the
-## game has on the device in use.
+## game has on the device in use, and its `CountLine` tells a tally of the
+## world.
 
 signal fixture_changed(value: int)
 
@@ -23,12 +24,36 @@ class _FixtureLine:
 		return parts
 
 var _using_gamepad := false
+var _world: Dictionary
 
 func before_each() -> void:
 	_using_gamepad = InputPrompts.using_gamepad
+	_world = WorldState.to_save_data()
 
 func after_each() -> void:
 	InputPrompts.using_gamepad = _using_gamepad
+	WorldState.load_save_data(_world)
+
+func test_the_count_line_tells_a_tally_of_the_world_out_of_its_total() -> void:
+	WorldState.erase(&"test_hud:found")
+	var line := CountLine.new()
+	line.title = "Found"
+	line.count_flag = &"test_hud:found"
+	line.total = 6
+	line.hides_when_empty = true
+	add_child_autofree(line)
+	await get_tree().process_frame
+	assert_false(line.visible, "it hides until the first one is found")
+	WorldState.add_int(&"test_hud:found", 2)
+	await get_tree().process_frame
+	assert_true(line.visible)
+	assert_eq(line.text, "Found 2/6", "then tells the count of its total")
+	line.total = 0
+	line.title = ""
+	line.hides_when_empty = false
+	WorldState.erase(&"test_hud:found")
+	await get_tree().process_frame
+	assert_eq(line.text, "0", "or the count alone")
 
 func test_a_line_is_told_once_at_the_end_of_a_frame_in_which_what_it_watches_changed() -> void:
 	var line := _FixtureLine.new()

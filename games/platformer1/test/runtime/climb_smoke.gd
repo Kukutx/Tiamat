@@ -5,13 +5,15 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## player back where they came in and then at the flag they touched, coming
 ## down on the beetle there stomps it, the way
 ## on leads to the Beacon Summit (Above the Clouds), touching the beacon lights
-## it (Beacon Keeper), and a save made then loads back with the beacon still
-## lit after the player went down to the foot.
+## it (Beacon Keeper), a feather taken there shows on the HUD, and a save made
+## then loads back with the beacon still lit and the feather still found after
+## the player went down to the foot.
 
 const FOOT_SCENE := "res://game/world/cliff_foot.tscn"
 const LEDGES_SCENE := "res://game/world/windy_ledges.tscn"
 const SUMMIT_SCENE := "res://game/world/beacon_summit.tscn"
 const BEACON_FLAG := &"beacon:summit"
+const FEATHERS := &"feathers"
 
 func _init() -> void:
 	smoke_name = "Climb smoke"
@@ -64,6 +66,13 @@ func _run() -> void:
 	_check(bool(beacon.call("is_reached")) and (beacon.get_node("Lit") as CanvasItem).visible, "Touching the beacon did not light it")
 	_check(bool(world_state.get_bool(BEACON_FLAG)), "The lit beacon is not remembered")
 	_check(bool(profile.call("is_unlocked", &"beacon_keeper")), "Lighting the beacon did not unlock Beacon Keeper")
+	var feather := current_scene.get_node("Feather2") as Node2D
+	(get_first_node_in_group("player") as Node2D).global_position = feather.global_position
+	if not await _settle(func() -> bool: return bool(feather.call("is_taken"))):
+		_fail("Touching a feather did not take it")
+	await process_frame
+	var feathers := current_scene.get_node("Player/HUD/Feathers") as Label
+	_check(feathers.visible and feathers.text == "Feathers 1/6", "The HUD does not count the feather: '%s'" % feathers.text)
 
 	var problem: String = save_manager.write_save()
 	_check(problem.is_empty(), "Save failed: %s" % problem)
@@ -71,11 +80,15 @@ func _run() -> void:
 	if not await _arrive(FOOT_SCENE):
 		return
 	world_state.set_value(BEACON_FLAG, false)
+	world_state.set_value(FEATHERS, 0)
 	var loaded: bool = await save_manager.load_game()
 	_check(loaded, "Load failed")
 	if not await _arrive(SUMMIT_SCENE):
 		return
 	_check(bool(current_scene.get_node("Beacon").call("is_reached")), "The beacon was not lit after loading")
+	var kept := current_scene.get_node_or_null("Feather2")
+	_check(kept == null or kept.is_queued_for_deletion(), "The feather came back after loading")
+	_check(int(world_state.get_int(FEATHERS)) == 1, "The feathers found were not kept")
 
 func _player_at(spawn: Node2D) -> bool:
 	return (get_first_node_in_group("player") as Node2D).global_position.distance_to(spawn.global_position) < 1.0

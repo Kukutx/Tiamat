@@ -48,6 +48,11 @@ func find_scene_problems(_registry: ContentRegistry, _location: WorldLocationDat
 		problems.append("checkpoint '%s': %s" % [name, problem])
 	return problems
 
+## The world state the node saves, for `ContentRegistry`'s check that no two
+## nodes share it.
+func get_persistent_keys() -> PackedStringArray:
+	return PackedStringArray([String(world_flag)]) if world_flag != &"" else PackedStringArray()
+
 func _on_body_entered(body: Node2D) -> void:
 	var player := body as SideViewPlayer
 	if player == null:

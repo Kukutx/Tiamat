@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="PackedScene" path="res://game/player/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://tiamat/core/world/world_spawn_point.gd" id="2_spawn"]
@@ -8,12 +8,16 @@
 [ext_resource type="Script" path="res://tiamat/modules/platformer/side_view/side_view_checkpoint.gd" id="6_checkpoint"]
 [ext_resource type="Script" path="res://tiamat/modules/platformer/side_view/respawn_zone.gd" id="7_respawn"]
 [ext_resource type="Script" path="res://tiamat/modules/platformer/side_view/moving_platform.gd" id="8_platform"]
+[ext_resource type="Script" path="res://tiamat/core/world/collectible.gd" id="12_collectible"]
 
 [sub_resource type="RectangleShape2D" id="Rect_12x86"]
 size = Vector2(12, 86)
 
 [sub_resource type="RectangleShape2D" id="Rect_1360x40"]
 size = Vector2(1360, 40)
+
+[sub_resource type="RectangleShape2D" id="Rect_16x16"]
+size = Vector2(16, 16)
 
 [sub_resource type="RectangleShape2D" id="Rect_16x30"]
 size = Vector2(16, 30)
@@ -206,6 +210,52 @@ color = Color(0.58, 0.4, 0.23, 1.0)
 [node name="Plank1Shade" type="Polygon2D" parent="Art"]
 polygon = PackedVector2Array(560, -211, 624, -211, 624, -209, 560, -209)
 color = Color(0.36, 0.24, 0.14, 1.0)
+
+[node name="Feather1" type="Area2D" parent="."]
+position = Vector2(496, -176)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("12_collectible")
+count_flag = &"feathers"
+world_flag = &"feather:summit_spikes"
+
+[node name="Shape" type="CollisionShape2D" parent="Feather1"]
+shape = SubResource("Rect_16x16")
+
+[node name="Glow" type="Polygon2D" parent="Feather1"]
+polygon = PackedVector2Array(0, -9, 6, -4, 6, 4, 0, 9, -6, 4, -6, -4)
+color = Color(1.0, 0.95, 0.7, 0.35)
+
+[node name="Vane" type="Polygon2D" parent="Feather1"]
+polygon = PackedVector2Array(-3, 6, -4, 1, -2, -4, 2, -7, 4, -5, 3, 0, 0, 4)
+color = Color(0.96, 0.97, 1.0, 1.0)
+
+[node name="Quill" type="Polygon2D" parent="Feather1"]
+polygon = PackedVector2Array(-4, 7, -3, 6, 2, -5, 3, -5, -3, 7)
+color = Color(0.55, 0.7, 0.85, 1.0)
+
+[node name="Feather2" type="Area2D" parent="."]
+position = Vector2(760, -228)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("12_collectible")
+count_flag = &"feathers"
+world_flag = &"feather:summit_peak"
+
+[node name="Shape" type="CollisionShape2D" parent="Feather2"]
+shape = SubResource("Rect_16x16")
+
+[node name="Glow" type="Polygon2D" parent="Feather2"]
+polygon = PackedVector2Array(0, -9, 6, -4, 6, 4, 0, 9, -6, 4, -6, -4)
+color = Color(1.0, 0.95, 0.7, 0.35)
+
+[node name="Vane" type="Polygon2D" parent="Feather2"]
+polygon = PackedVector2Array(-3, 6, -4, 1, -2, -4, 2, -7, 4, -5, 3, 0, 0, 4)
+color = Color(0.96, 0.97, 1.0, 1.0)
+
+[node name="Quill" type="Polygon2D" parent="Feather2"]
+polygon = PackedVector2Array(-4, 7, -3, 6, 2, -5, 3, -5, -3, 7)
+color = Color(0.55, 0.7, 0.85, 1.0)
 
 [node name="Ladder1" type="Area2D" parent="."]
 position = Vector2(584, -179)

@@ -1,4 +1,4 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="PackedScene" path="res://game/player/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://tiamat/core/world/world_spawn_point.gd" id="2_spawn"]
@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://tiamat/modules/platformer/side_view/moving_platform.gd" id="8_platform"]
 [ext_resource type="Script" path="res://tiamat/modules/platformer/side_view/side_view_patroller.gd" id="9_patroller"]
 [ext_resource type="Script" path="res://tiamat/modules/platformer/side_view/crumbling_platform.gd" id="11_crumbling"]
+[ext_resource type="Script" path="res://tiamat/core/world/collectible.gd" id="12_collectible"]
 
 [sub_resource type="RectangleShape2D" id="Rect_128x168"]
 size = Vector2(128, 168)
@@ -18,6 +19,9 @@ size = Vector2(12, 10)
 
 [sub_resource type="RectangleShape2D" id="Rect_1520x40"]
 size = Vector2(1520, 40)
+
+[sub_resource type="RectangleShape2D" id="Rect_16x16"]
+size = Vector2(16, 16)
 
 [sub_resource type="RectangleShape2D" id="Rect_16x30"]
 size = Vector2(16, 30)
@@ -359,6 +363,52 @@ color = Color(0.55, 0.62, 0.38, 1.0)
 polygon = PackedVector2Array(-8, -1, -6, -1, -4, 5, -6, 5, 6.4, 0, 8.4, 0, 6.4, 7, 4.4, 7)
 color = Color(0.24, 0.2, 0.17, 1.0)
 polygons = [PackedInt32Array(0, 1, 2, 3), PackedInt32Array(4, 5, 6, 7)]
+
+[node name="Feather1" type="Area2D" parent="."]
+position = Vector2(680, -92)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("12_collectible")
+count_flag = &"feathers"
+world_flag = &"feather:ledges_plank"
+
+[node name="Shape" type="CollisionShape2D" parent="Feather1"]
+shape = SubResource("Rect_16x16")
+
+[node name="Glow" type="Polygon2D" parent="Feather1"]
+polygon = PackedVector2Array(0, -9, 6, -4, 6, 4, 0, 9, -6, 4, -6, -4)
+color = Color(1.0, 0.95, 0.7, 0.35)
+
+[node name="Vane" type="Polygon2D" parent="Feather1"]
+polygon = PackedVector2Array(-3, 6, -4, 1, -2, -4, 2, -7, 4, -5, 3, 0, 0, 4)
+color = Color(0.96, 0.97, 1.0, 1.0)
+
+[node name="Quill" type="Polygon2D" parent="Feather1"]
+polygon = PackedVector2Array(-4, 7, -3, 6, 2, -5, 3, -5, -3, 7)
+color = Color(0.55, 0.7, 0.85, 1.0)
+
+[node name="Feather2" type="Area2D" parent="."]
+position = Vector2(944, -132)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("12_collectible")
+count_flag = &"feathers"
+world_flag = &"feather:ledges_stones"
+
+[node name="Shape" type="CollisionShape2D" parent="Feather2"]
+shape = SubResource("Rect_16x16")
+
+[node name="Glow" type="Polygon2D" parent="Feather2"]
+polygon = PackedVector2Array(0, -9, 6, -4, 6, 4, 0, 9, -6, 4, -6, -4)
+color = Color(1.0, 0.95, 0.7, 0.35)
+
+[node name="Vane" type="Polygon2D" parent="Feather2"]
+polygon = PackedVector2Array(-3, 6, -4, 1, -2, -4, 2, -7, 4, -5, 3, 0, 0, 4)
+color = Color(0.96, 0.97, 1.0, 1.0)
+
+[node name="Quill" type="Polygon2D" parent="Feather2"]
+polygon = PackedVector2Array(-4, 7, -3, 6, 2, -5, 3, -5, -3, 7)
+color = Color(0.55, 0.7, 0.85, 1.0)
 
 [node name="Rock4" type="CollisionShape2D" parent="Ground"]
 position = Vector2(1056, -36)

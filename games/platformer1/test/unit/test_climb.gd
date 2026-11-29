@@ -3,24 +3,32 @@ extends GutTest
 ## Beacon Climb as it is played: the definition and its content, the ways
 ## between the levels, and each level climbed on real physics frames by the
 ## moves a player makes (a run, a jump at the edge, a ride, a climb, a stomp,
-## a spring, a run over loose stones), so a change to the player's jump or to
-## a level that leaves a gap too wide or a ledge too high fails here.
+## a spring, a run over loose stones), finding the two feathers of each on
+## the way, so a change to the player's jump or to a level that leaves a gap
+## too wide, a ledge too high or a feather out of reach fails here.
 
 const LEVELS: Array[StringName] = [&"cliff_foot", &"windy_ledges", &"beacon_summit"]
 const MOVES: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
 ## How long a level's climb may take at most, in physics frames.
 const CLIMB_FRAMES := 60 * 20
+## The world tally of the feathers found.
+const FEATHERS := &"feathers"
 
 var _state: Dictionary
+var _profile: Dictionary
 var _level: Node
 
 func before_each() -> void:
 	_state = WorldState.to_save_data()
+	WorldState.erase(FEATHERS)
+	_profile = GameProfile.to_save_data()
+	GameProfile.load_save_data({})
 
 func after_each() -> void:
 	for action: StringName in MOVES:
 		Input.action_release(action)
 	WorldState.load_save_data(_state)
+	GameProfile.load_save_data(_profile)
 
 func test_definition_names_registered_locations() -> void:
 	var definition := GameDefinition.current()
@@ -77,6 +85,9 @@ func test_the_cliff_foot_is_climbed_with_jumps_a_plank_and_the_ladder() -> void:
 	assert_almost_eq(_feet(player), -80.0, 1.0, "on the cliff's height")
 	await _walk_to(player, 900.0)
 	assert_almost_eq(_feet(player), -80.0, 1.0, "which leads to the way on")
+	assert_eq(WorldState.get_int(FEATHERS), 2, "the climb finds the level's feathers, on the rock and atop the ladder")
+	await get_tree().process_frame
+	assert_eq((player.get_node("HUD/Feathers") as Label).text, "Feathers 2/6", "which the HUD counts")
 
 func test_the_windy_ledges_are_crossed_on_the_platform_the_planks_and_the_stones() -> void:
 	var player := await _play(&"windy_ledges")
@@ -106,6 +117,7 @@ func test_the_windy_ledges_are_crossed_on_the_platform_the_planks_and_the_stones
 	await _walk_to(player, 1060.0)
 	assert_true((_node(&"Stone2") as CrumblingPlatform).is_gone(), "a run over the stones outruns them")
 	assert_almost_eq(_feet(player), -120.0, 1.0, "to the way on")
+	assert_eq(WorldState.get_int(FEATHERS), 2, "the crossing finds the level's feathers, on a plank and over the stones")
 
 func test_the_spring_by_the_ladder_throws_the_player_onto_the_plank() -> void:
 	var player := await _play(&"cliff_foot")
@@ -138,9 +150,25 @@ func test_the_beacon_summit_is_climbed_and_its_beacon_lit() -> void:
 	assert_true(await _until(func() -> bool: return not player.is_climbing() and player.is_on_floor(), 180), "and climbs to the summit")
 	Input.action_release(&"move_up")
 	await _walk_to(player, 900.0)
+	assert_eq(WorldState.get_int(FEATHERS), 2, "the climb finds the level's feathers, over the spikes and on the summit")
 	assert_true(beacon.is_reached(), "the beacon is lit")
 	assert_true(WorldState.get_bool(beacon.world_flag), "and stays lit in this world")
 	assert_true(GameProfile.is_unlocked(&"beacon_keeper"), "which is Beacon Keeper")
+
+func test_a_feather_found_stays_found_and_all_six_make_a_feather_finder() -> void:
+	var player := await _play(&"cliff_foot")
+	var feather := _node(&"Feather1") as Collectible
+	player.global_position = feather.global_position
+	assert_true(await _until(func() -> bool: return feather.is_taken(), 10), "the player takes a feather")
+	assert_true(WorldState.get_bool(feather.world_flag), "for good in this world")
+	_level.queue_free()
+	await get_tree().process_frame
+	await _play(&"cliff_foot")
+	assert_false(_level.has_node(^"Feather1") and not (_node(&"Feather1") as Collectible).is_queued_for_deletion(), "it is gone when the level loads again")
+	assert_true(_level.has_node(^"Feather2"), "while the other waits")
+	assert_false(GameProfile.is_unlocked(&"feather_finder"), "Feather Finder starts locked")
+	WorldState.set_value(FEATHERS, 6)
+	assert_true(GameProfile.is_unlocked(&"feather_finder"), "six feathers make a Feather Finder")
 
 # Puts the level `id` in the tree, with its player standing where they come
 # in.
