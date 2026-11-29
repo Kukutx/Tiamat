@@ -7,9 +7,12 @@ extends GameModule
 ## checkpoints, pits, moving and crumbling platforms, ladders, springs and
 ## creatures to stomp (`SideViewCheckpoint`, `RespawnZone`, `MovingPlatform`,
 ## `CrumblingPlatform`, `SideViewLadder`, `SideViewSpring`,
-## `SideViewPatroller`). In a side view the gamepad's lower face button jumps, as players expect, so the module
-## moves interacting to the left one (`INTERACT_CONTROL`, the core's interact
-## on the same key); a game that lists either action places it elsewhere. The
+## `SideViewPatroller`). In a side view the gamepad's lower face button
+## jumps, as players expect, so the module moves interacting to the left one
+## (`INTERACT_CONTROL`, the core's interact on the same key), whose button on
+## a phone shows only while the player stands at something to use, since few
+## spots of a level have one; a game that lists either action places it
+## elsewhere. The
 ## player may turn on jump assist in the settings
 ## (`SideViewPlayer.ASSIST_OPTION`): an extra jump in the air and more
 ## forgiving timing, for whoever finds the jumps too hard.
