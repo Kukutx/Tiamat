@@ -14,7 +14,12 @@ extends Node
 ##   that lead to existing spawn points, and what its nodes report about
 ##   themselves (`find_scene_problems()`). A node with a
 ##   `get_persistent_keys() -> PackedStringArray` method names the world state
-##   it saves; no two nodes of any locations may share a key;
+##   it saves; no two nodes of any locations may share a key. A node that
+##   counts toward a world tally (`get_tally_counts() -> Dictionary`, flag to
+##   how many: a `Collectible`) and one that shows a tally out of a total
+##   (`get_tally_totals() -> Dictionary`, flag to total: a `CountLine` on a
+##   HUD the locations hold) must agree: when the locations hold any to count
+##   toward a flag, they hold as many as its total;
 ## - the registered checks, and of the game's `GameDefinition` the start and
 ##   home locations and the home spawn, the controls, the options, weather,
 ##   module settings and the events and cues of its sounds.
@@ -383,6 +388,9 @@ func _check_locations(problems: PackedStringArray) -> void:
 		_location_spawn_ids[String(location.id)] = spawn_counts
 	# persistent key -> "location 'x' node 'y'"
 	var key_owners: Dictionary = {}
+	# flag -> how many count toward it; flag -> {total: who shows it}.
+	var tally_counts: Dictionary = {}
+	var tally_totals: Dictionary = {}
 	for location: WorldLocationData in locations:
 		if not roots.has(String(location.id)):
 			continue
@@ -410,6 +418,12 @@ func _check_locations(problems: PackedStringArray) -> void:
 		for problem: String in find_scene_problems(root, location):
 			problems.append("location '%s' %s" % [location.id, problem])
 		_collect_persistent_keys(root, location, key_owners, problems)
+		_collect_tallies(root, location, tally_counts, tally_totals)
+	for flag: Variant in tally_totals:
+		var held := int(tally_counts.get(flag, 0))
+		for total: int in tally_totals[flag]:
+			if held > 0 and held != total:
+				problems.append("%s counts '%s' out of %d, but the locations hold %d to count toward it" % [tally_totals[flag][total], flag, total, held])
 	for root: Node in roots.values():
 		root.free()
 
@@ -445,6 +459,19 @@ func _collect_persistent_keys(node: Node, location: WorldLocationData, key_owner
 				key_owners[key] = holder
 	for child: Node in node.get_children():
 		_collect_persistent_keys(child, location, key_owners, problems)
+
+func _collect_tallies(node: Node, location: WorldLocationData, counts: Dictionary, totals: Dictionary) -> void:
+	if node.has_method(&"get_tally_counts"):
+		var added: Dictionary = node.call(&"get_tally_counts")
+		for flag: Variant in added:
+			counts[flag] = int(counts.get(flag, 0)) + int(added[flag])
+	if node.has_method(&"get_tally_totals"):
+		var shown: Dictionary = node.call(&"get_tally_totals")
+		for flag: Variant in shown:
+			var by_total: Dictionary = totals.get_or_add(flag, {})
+			by_total.get_or_add(int(shown[flag]), "location '%s' node '%s'" % [location.id, node.name])
+	for child: Node in node.get_children():
+		_collect_tallies(child, location, counts, totals)
 
 func _collect_spawn_counts(node: Node, counts: Dictionary) -> void:
 	if node is WorldSpawnPoint:

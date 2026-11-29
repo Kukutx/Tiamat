@@ -81,6 +81,11 @@ func find_scene_problems(_registry: ContentRegistry, _location: WorldLocationDat
 		problems.append("collectible '%s': %s" % [name, problem])
 	return problems
 
+## The world tally it counts toward, for `ContentRegistry`'s check that a
+## HUD's total (`CountLine`) is as many as the locations hold.
+func get_tally_counts() -> Dictionary:
+	return {count_flag: 1} if count_flag != &"" else {}
+
 ## The world state the node saves, for `ContentRegistry`'s check that no two
 ## nodes share it.
 func get_persistent_keys() -> PackedStringArray:
