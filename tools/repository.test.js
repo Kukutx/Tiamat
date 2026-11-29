@@ -10,7 +10,7 @@ const { ENGINE_VERSION_RE, removeRecursive, rootPath, tempFile } = require("./li
 const { assertAutoloadScripts, checkFoundation, checkGameAutoloads, gamePath, gameVersion, listGameIds, loadGame, parseReleaseTag, projectString, readFoundation, releaseTag, resolveGames, templateGame } = require("./lib/games");
 const { desiredLinks } = require("./link");
 const { desiredAddonExcludes, desiredAutoloads, desiredTestDirs, moduleOrder, poTranslation, projectInSync, stampedProject, syncedExportPresets, syncedGutConfig, syncedProject } = require("./lib/project");
-const { createGame, listStarters } = require("./new_game");
+const { createGame, describeStarters, listStarters } = require("./new_game");
 const { PRESET_NAMES, androidVersionCode, applicationId } = require("./lib/targets");
 const { runWithin, selectGames } = require("./ci");
 const { callArguments, classSummary, contentKinds, enumsOf, fieldsOf, pages, ruleKeys, signalsOf, stalePages } = require("./generate_reference");
@@ -146,6 +146,17 @@ test("a new game begins from a starter: its files over the template's and the mo
   } finally {
     removeRecursive(out);
   }
+});
+
+test("--starters names each starter with what it begins and the modules it adds", () => {
+  const lines = describeStarters();
+  assert.equal(lines.length, listStarters().length, "a line for each starter");
+  for (const [index, name] of listStarters().entries()) {
+    const manifest = JSON.parse(fs.readFileSync(rootPath("tiamat", "templates", "starters", name, "starter.json"), "utf8"));
+    assert.ok(manifest.description, `${name}'s starter.json says what it begins`);
+    assert.ok(lines[index].startsWith(name) && lines[index].includes(manifest.description), `${name}'s line gives its description`);
+  }
+  assert.ok(lines.find((line) => line.startsWith("action")).endsWith("(modules: combat, damage, items)"), "with the modules the starter's require");
 });
 
 test("a new game begins from the action starter: a player who fights, a slime at the lookout and the combat module's controls", () => {

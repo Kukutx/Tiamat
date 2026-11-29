@@ -45,7 +45,7 @@ path: tools/**
 
 ```
 node tools/link.js [--game <id>]...
-node tools/new_game.js --id <id> --name "<Game Name>" [--description "<One line>"] [--modules <module>[,<module>...]] [--starter <starter>]
+node tools/new_game.js --id <id> --name "<Game Name>" [--description "<One line>"] [--modules <module>[,<module>...]] [--starter <starter>] | --starters
 node tools/new_module.js --id <id> [--requires <module>[,<module>...]]
 node tools/add_content.js --game <id> <file>... | --missing
 node tools/new_content.js --game <id> --kind <kind> --id <id> [--set <field>=<value>]... | --kinds

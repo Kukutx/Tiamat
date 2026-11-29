@@ -52,6 +52,7 @@ Create a new game, a small one that plays on the core and the modules it names (
 
 ```text
 node tools/new_game.js --id <id> --name "<Game Name>" [--description "<One line>"] [--modules <module>[,<module>...]] [--starter <starter>]
+node tools/new_game.js --starters
 ```
 
 Start a new module, a piece of gameplay games share, with its class, catalog, test and declaration ([docs/MODULES.md](docs/MODULES.md) says what it can register):
