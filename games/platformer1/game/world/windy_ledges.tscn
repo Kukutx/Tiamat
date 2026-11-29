@@ -1,16 +1,19 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="PackedScene" path="res://game/player/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://tiamat/core/world/world_spawn_point.gd" id="2_spawn"]
 [ext_resource type="Script" path="res://tiamat/core/world/scene_portal.gd" id="3_portal"]
 [ext_resource type="Script" path="res://tiamat/core/camera/camera_bounds.gd" id="4_bounds"]
-[ext_resource type="Script" path="res://tiamat/modules/platformer/side_view/side_view_ladder.gd" id="5_ladder"]
 [ext_resource type="Script" path="res://tiamat/modules/platformer/side_view/side_view_checkpoint.gd" id="6_checkpoint"]
 [ext_resource type="Script" path="res://tiamat/modules/platformer/side_view/respawn_zone.gd" id="7_respawn"]
 [ext_resource type="Script" path="res://tiamat/modules/platformer/side_view/moving_platform.gd" id="8_platform"]
+[ext_resource type="Script" path="res://tiamat/modules/platformer/side_view/side_view_patroller.gd" id="9_patroller"]
 
 [sub_resource type="RectangleShape2D" id="Rect_112x168"]
 size = Vector2(112, 168)
+
+[sub_resource type="RectangleShape2D" id="Rect_12x10"]
+size = Vector2(12, 10)
 
 [sub_resource type="RectangleShape2D" id="Rect_1520x40"]
 size = Vector2(1520, 40)
@@ -164,6 +167,28 @@ color = Color(0.42, 0.4, 0.37, 1.0)
 polygon = PackedVector2Array(1, -21, 15, -17, 1, -12)
 color = Color(0.96, 0.72, 0.2, 1.0)
 
+[node name="Beetle1" type="CharacterBody2D" parent="."]
+position = Vector2(600, -5)
+collision_layer = 4
+script = ExtResource("9_patroller")
+start_direction = -1
+
+[node name="Shape" type="CollisionShape2D" parent="Beetle1"]
+shape = SubResource("Rect_12x10")
+
+[node name="Shell" type="Polygon2D" parent="Beetle1"]
+polygon = PackedVector2Array(-7, 5, -7, 1, -5, -3, -2, -5, 2, -5, 5, -3, 7, 1, 7, 5)
+color = Color(0.36, 0.22, 0.42, 1.0)
+
+[node name="Stripe" type="Polygon2D" parent="Beetle1"]
+polygon = PackedVector2Array(-1, -5, 1, -5, 1, 5, -1, 5)
+color = Color(0.22, 0.12, 0.28, 1.0)
+
+[node name="Eyes" type="Polygon2D" parent="Beetle1"]
+polygon = PackedVector2Array(-6, 0, -4, 0, -4, 2, -6, 2, 4, 0, 6, 0, 6, 2, 4, 2)
+color = Color(0.98, 0.9, 0.5, 1.0)
+polygons = [PackedInt32Array(0, 1, 2, 3), PackedInt32Array(4, 5, 6, 7)]
+
 [node name="Plank1" type="CollisionShape2D" parent="Planks"]
 position = Vector2(592, -37)
 shape = SubResource("Rect_64x6")
@@ -311,6 +336,18 @@ text = "A flag you touch is where you come back after a fall."
 horizontal_alignment = 1
 autowrap_mode = 3
 
+[node name="Sign4" type="Label" parent="."]
+offset_left = 460
+offset_top = -124
+offset_right = 660
+offset_bottom = -100
+theme_override_colors/font_outline_color = Color(0.05, 0.05, 0.08, 1.0)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 9
+text = "Jump on a beetle to beat it."
+horizontal_alignment = 1
+autowrap_mode = 3
+
 [node name="Way2" type="Area2D" parent="."]
 position = Vector2(1112, -140)
 collision_layer = 0
@@ -326,7 +363,7 @@ shape = SubResource("Rect_16x40")
 polygon = PackedVector2Array(-8, 20, -8, -12, -4, -18, 4, -18, 8, -12, 8, 20)
 color = Color(0.08, 0.07, 0.1, 0.85)
 
-[node name="Sign4" type="Label" parent="."]
+[node name="Sign5" type="Label" parent="."]
 offset_left = 993
 offset_top = -172
 offset_right = 1103

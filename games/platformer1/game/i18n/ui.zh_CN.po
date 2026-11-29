@@ -25,8 +25,8 @@ msgstr "跳过缺口。按住跳跃能跳得更高。"
 msgid "Down and jump drop through a plank."
 msgstr "按住下再跳，就能穿过木板落下。"
 
-msgid "Hold up on a ladder to climb."
-msgstr "在梯子旁按住上就能攀爬。"
+msgid "Hold up on a ladder to climb, or take the spring."
+msgstr "在梯子旁按住上就能攀爬，也可以踩弹簧。"
 
 msgid "To the Windy Ledges"
 msgstr "前往风之岩架"
@@ -84,3 +84,6 @@ msgstr "跳跃"
 
 msgid "Day"
 msgstr "白昼"
+
+msgid "Jump on a beetle to beat it."
+msgstr "跳到甲虫头上就能打倒它。"

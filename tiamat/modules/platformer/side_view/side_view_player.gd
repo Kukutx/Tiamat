@@ -30,7 +30,9 @@ extends TopDownPlayer
 ##
 ## A fall into a pit or onto spikes (a `RespawnZone`) puts the player back at
 ## `respawn_point` (`respawn()`): where they first stood in the scene, until a
-## `SideViewCheckpoint` they touch moves it.
+## `SideViewCheckpoint` they touch moves it. A spring (`SideViewSpring`)
+## throws them up (`bounce()`), and so does a creature they come down on
+## (`SideViewPatroller`), higher with jump held.
 
 ## Emitted as the player leaves the ground or the air in a jump.
 signal jumped
@@ -38,6 +40,8 @@ signal jumped
 signal landed
 ## Emitted when the player is put back at `respawn_point` (`respawn()`).
 signal respawned
+## Emitted when something throws the player up (`bounce()`).
+signal bounced
 
 ## The action the player jumps with (the module's `jump` control).
 const JUMP_ACTION := &"jump"
@@ -162,6 +166,18 @@ func respawn() -> void:
 	reset_physics_interpolation()
 	GameCamera.snap_all(get_tree())
 	respawned.emit()
+
+## Throws the player up `height` pixels, as a spring does. With
+## `cut_by_release` letting go of jump cuts the rise short as it cuts a
+## jump's, so the player bounces off a creature they stomp higher with jump
+## held. It ends a climb and gives back the air jumps.
+func bounce(height: float, cut_by_release := false) -> void:
+	_stop_climbing()
+	velocity.y = -_speed_to_rise(height)
+	_rising = cut_by_release
+	_coyote_left = 0.0
+	_air_jumps_left = air_jumps
+	bounced.emit()
 
 ## Whether the player climbs a ladder.
 func is_climbing() -> bool:
