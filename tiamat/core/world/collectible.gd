@@ -97,7 +97,10 @@ func _get_actions_done() -> int:
 	if world_flag == &"":
 		return _actions_done
 	var saved: Variant = WorldState.get_value(_done_key())
-	if not saved is Dictionary or (saved as Dictionary).get("actions") != _actions_fingerprint():
+	if not saved is Dictionary:
+		return 0
+	var fingerprint: Variant = (saved as Dictionary).get("actions")
+	if not fingerprint is String or fingerprint != _actions_fingerprint():
 		return 0
 	var done: Variant = SaveValues.whole_number((saved as Dictionary).get("done"))
 	return clampi(int(done), 0, GameRules.count_actions(actions)) if done != null else 0

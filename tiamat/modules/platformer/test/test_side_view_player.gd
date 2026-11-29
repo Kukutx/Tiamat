@@ -4,7 +4,8 @@ extends GutTest
 ## from anything else, moved by real physics frames: it falls and lands,
 ## jumps as high as asked and lower on a tap, forgives a late jump off a
 ## ledge and an early one before landing, jumps in the air as often as
-## allowed (once more with jump assist on, which forgives a press longer),
+## allowed (once more with jump assist on, which forgives a press longer,
+## and turned on or off in the air counts at once),
 ## drops through a one-way platform, runs up to speed and stops, and faces
 ## and dashes only left or right, its drawing turned with it.
 
@@ -14,11 +15,17 @@ const HALF_HEIGHT := 8.0
 const PLATFORM_LAYER := 2
 const MOVES: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
 
+var _assist_was: Variant
+
+func before_each() -> void:
+	_assist_was = GameSettings.get_option(SideViewPlayer.ASSIST_OPTION)
+	GameSettings.set_option(SideViewPlayer.ASSIST_OPTION, false)
+
 func after_each() -> void:
 	for action: StringName in MOVES:
 		Input.action_release(action)
 	InputLock.unlock(&"test_side_view_player")
-	GameSettings.set_option(SideViewPlayer.ASSIST_OPTION, false)
+	GameSettings.set_option(SideViewPlayer.ASSIST_OPTION, _assist_was)
 
 func test_the_player_falls_onto_the_floor_and_lands() -> void:
 	var player := _player(Vector2(-9000, FLOOR_Y - 80.0))
@@ -129,6 +136,35 @@ func test_jump_assist_jumps_again_in_the_air_and_forgives_a_later_press() -> voi
 	late.press_jump()
 	await _frames(late, 1)
 	assert_signal_emit_count(late, "jumped", 1, "and a later press still jumps")
+
+func test_turning_jump_assist_on_or_off_in_the_air_counts_at_once() -> void:
+	var player := await _standing(Vector2(-9000, 0))
+	watch_signals(player)
+	player.press_jump()
+	await _frames(player, 10)
+	player.release_jump()
+	GameSettings.set_option(SideViewPlayer.ASSIST_OPTION, true)
+	player.press_jump()
+	await _frames(player, 1)
+	assert_signal_emit_count(player, "jumped", 2, "turned on in the air, its jump is there at once")
+	player.release_jump()
+	GameSettings.set_option(SideViewPlayer.ASSIST_OPTION, false)
+	GameSettings.set_option(SideViewPlayer.ASSIST_OPTION, true)
+	player.press_jump()
+	await _frames(player, 1)
+	assert_signal_emit_count(player, "jumped", 2, "and turning it off and on again gives no second one")
+	player.release_jump()
+	GameSettings.set_option(SideViewPlayer.ASSIST_OPTION, true)
+	var late := await _standing(Vector2(-7000, 0), -140.0)
+	late.assist_air_jumps = 0
+	watch_signals(late)
+	Input.action_press(&"move_right")
+	assert_true(await _frames_until(late, func() -> bool: return not late.is_on_floor(), 60), "it runs off the ledge")
+	await _frames(late, 9)
+	GameSettings.set_option(SideViewPlayer.ASSIST_OPTION, false)
+	late.press_jump()
+	await _frames(late, 1)
+	assert_signal_not_emitted(late, "jumped", "turned off, the longer grace off a ledge ends with it")
 
 func test_down_and_jump_drop_through_a_one_way_platform() -> void:
 	var platform_y := FLOOR_Y - 60.0
