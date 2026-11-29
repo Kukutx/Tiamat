@@ -56,6 +56,7 @@ func test_a_goal_runs_its_actions_once_and_its_world_remembers_it() -> void:
 	goal.actions = PackedStringArray(["ADD_FLAG test_course:goal_runs"])
 	goal.world_flag = &"test_course:goal"
 	assert_true(goal.find_scene_problems(ContentDB, null).is_empty(), "its actions pass validation")
+	assert_eq(goal.get_persistent_keys(), PackedStringArray(["test_course:goal"]), "and its flag is the state it keeps")
 	_area(goal, Vector2(-6000.0 + 60.0, FLOOR_Y - 20.0))
 	await _frames(2)
 	player.global_position = goal.global_position
@@ -143,6 +144,10 @@ func test_a_crumbling_platform_comes_back_only_once_no_one_is_where_it_stood() -
 	player.global_position = platform.global_position
 	await _frames(30)
 	assert_true(platform.is_gone(), "it waits while the player is where it stood")
+	# Just touching its lower edge.
+	player.global_position = platform.global_position + Vector2(0, 4.0 + HALF_HEIGHT - 1.0)
+	await _frames(10)
+	assert_true(platform.is_gone(), "or grazes its lower edge")
 	player.global_position += Vector2(0, 100)
 	assert_true(await _frames_until(func() -> bool: return not platform.is_gone(), 5), "and comes back once they leave")
 	var lasting := _crumbling(Vector2(0, FLOOR_Y), 0.0)

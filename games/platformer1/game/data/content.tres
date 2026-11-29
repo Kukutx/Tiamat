@@ -11,7 +11,9 @@
 [ext_resource type="Resource" path="res://game/data/achievements/above_the_clouds.tres" id="9_achievement_clouds"]
 [ext_resource type="Resource" path="res://game/data/triggers/achievement_above_the_clouds.tres" id="10_trigger_clouds"]
 [ext_resource type="Resource" path="res://game/data/achievements/beacon_keeper.tres" id="11_achievement_beacon"]
+[ext_resource type="Resource" path="res://game/data/achievements/feather_finder.tres" id="12_achievement_feathers"]
+[ext_resource type="Resource" path="res://game/data/triggers/achievement_feather_finder.tres" id="13_trigger_feathers"]
 
 [resource]
 script = ExtResource("1_pack")
-entries = [ExtResource("2_cliff_foot"), ExtResource("3_windy_ledges"), ExtResource("4_beacon_summit"), ExtResource("5_hint_start"), ExtResource("6_trigger_hint_start"), ExtResource("7_achievement_wind"), ExtResource("8_trigger_wind"), ExtResource("9_achievement_clouds"), ExtResource("10_trigger_clouds"), ExtResource("11_achievement_beacon")]
+entries = [ExtResource("2_cliff_foot"), ExtResource("3_windy_ledges"), ExtResource("4_beacon_summit"), ExtResource("5_hint_start"), ExtResource("6_trigger_hint_start"), ExtResource("7_achievement_wind"), ExtResource("8_trigger_wind"), ExtResource("9_achievement_clouds"), ExtResource("10_trigger_clouds"), ExtResource("11_achievement_beacon"), ExtResource("12_achievement_feathers"), ExtResource("13_trigger_feathers")]

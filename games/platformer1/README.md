@@ -31,7 +31,8 @@ test/runtime/      The climb smoke: the three levels, a fall, a stomp, the beaco
 - The Cliff Foot teaches the moves: a rock to hop on, a gap, a plank to jump up through and drop through, and a ladder up to the cliff (`SideViewLadder`), or a spring beside it (`SideViewSpring`)
 - The Windy Ledges carry the player over a wide chasm on a platform (`MovingPlatform`), past a beetle that walks its ledge (`SideViewPatroller`: coming down on it stomps it, and its touch otherwise puts the player back), then up a stair of planks and over loose stones that give way under a player who stops on them (`CrumblingPlatform`), with a flag at each stretch (`SideViewCheckpoint`): a fall (the levels' `Fall`, a `RespawnZone` under them) brings the player back at the last flag they touched, or where they came in
 - The Beacon Summit has spikes (`RespawnZone`), a lift that rises to a ledge, and a ladder to the summit, where touching the beacon lights it (a `SideViewCheckpoint` with a `world_flag`, which stays lit in that save, and the actions that unlock Beacon Keeper)
-- Three achievements: Into the Wind and Above the Clouds for reaching the levels (triggers in `game/data/triggers/`), and Beacon Keeper for the beacon
+- Two feathers in each level, six in all, on the way or a little off it (the core's `Collectible`): a feather found stays found in that save, and the HUD counts them from the first (`CountLine`)
+- Four achievements: Into the Wind and Above the Clouds for reaching the levels, Feather Finder for all six feathers (triggers in `game/data/triggers/`), and Beacon Keeper for the beacon
 - The game saves on its own after each travel between levels (`AutoSave`); the clock stands still
 
 Everything else is the foundation's: the title, pause and settings menus, the controls (jump on Space or A, the touch controls' Jump button on a phone), travel, saving, the profile and the triggers.

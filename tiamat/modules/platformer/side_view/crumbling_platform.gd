@@ -53,14 +53,17 @@ func _ready() -> void:
 	_touch.collision_layer = 0
 	_touch.collision_mask = touch_mask
 	_touch.monitorable = false
+	# Each shape twice: a little above it, to find who stands on it, and where
+	# it is, so it does not come back into anyone.
 	for child: Node in get_children():
 		var shape := child as CollisionShape2D
 		if shape != null:
-			var copy := CollisionShape2D.new()
-			copy.shape = shape.shape
-			copy.transform = shape.transform.translated(Vector2(0.0, -FEET_REACH))
-			copy.disabled = shape.disabled
-			_touch.add_child(copy)
+			for lift: float in [FEET_REACH, 0.0]:
+				var copy := CollisionShape2D.new()
+				copy.shape = shape.shape
+				copy.transform = shape.transform.translated(Vector2(0.0, -lift))
+				copy.disabled = shape.disabled
+				_touch.add_child(copy)
 	add_child(_touch)
 
 ## Whether it is gone, crumbled and not yet back.
