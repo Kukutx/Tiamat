@@ -37,7 +37,8 @@ const KIND := &"enemy"
 @export_range(1.0, 300.0, 1.0) var move_speed := 36.0
 ## How near the player must come for it to chase them; farther, it gives up.
 @export_range(8.0, 400.0, 1.0) var chase_radius := 110.0
-## How near the player must be for it to strike, or to shoot (`shot_speed`).
+## How near the player must be for it to strike, or to shoot (`shot_speed`);
+## pushing against the player, it strikes them however short this is.
 @export_range(4.0, 320.0, 1.0) var attack_range := 16.0
 ## The damage of each strike or shot.
 @export_range(0, 999, 1) var contact_damage := 8
