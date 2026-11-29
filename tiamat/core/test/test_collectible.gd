@@ -91,6 +91,12 @@ func test_how_far_its_actions_got_is_forgotten_once_they_change() -> void:
 	assert_eq([WorldState.get_int(&"test_collectible:inserted"), WorldState.get_int(&"test_collectible:first")], [1, 2], "the changed actions run from the start")
 	GameRules._actions.erase(&"FIXTURE_WHEN_ROOM")
 
+func test_progress_kept_in_a_shape_it_does_not_know_starts_over() -> void:
+	WorldState.set_value(&"test_collectible:odd:actions_done", {"done": 1, "actions": {}})
+	var odd := _collectible(Vector2(-2000, -8000), &"test_collectible:odd", ["ADD_FLAG test_collectible:odd_first", "ADD_FLAG test_collectible:odd_second"])
+	assert_true(odd.take(), "it is taken")
+	assert_eq([WorldState.get_int(&"test_collectible:odd_first"), WorldState.get_int(&"test_collectible:odd_second")], [1, 1], "its actions all ran from the start")
+
 func test_its_actions_are_checked_with_its_location() -> void:
 	var good := _collectible(Vector2(-4000, -8000), &"", ["ADD_FLAG test_collectible:ran"])
 	assert_eq(good.find_scene_problems(ContentDB, null), PackedStringArray())

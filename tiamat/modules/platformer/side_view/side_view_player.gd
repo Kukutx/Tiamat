@@ -100,12 +100,20 @@ const ASSIST_OPTION := &"jump_assist"
 ## it (`set_respawn_point()`).
 var respawn_point := Vector2.ZERO
 
-var _coyote_left := 0.0
-var _buffer_left := 0.0
+# How long ago the player last stood on the floor, for the grace of a late
+# jump off a ledge (`coyote_seconds`); INF once a jump, a drop or a bounce
+# used it up, or before they first stood.
+var _off_floor_for := INF
+# How long ago the player pressed jump, for the grace of an early press before
+# landing (`jump_buffer_seconds`); INF once something used it or let it go.
+var _since_press := INF
 # A press of jump that the next frame of the controls has not seen yet.
 var _press_waiting := false
 var _jump_held := false
-var _air_jumps_left := 0
+# How many jumps in the air the player took since they last stood or bounced,
+# against `get_air_jumps()` as it is now, so turning assist on or off counts
+# at once and never gives a jump twice.
+var _air_jumps_spent := 0
 # Whether the player rises in a jump that letting go may still cut short.
 var _rising := false
 var _drop_left := 0.0
@@ -126,12 +134,12 @@ func _physics_process(delta: float) -> void:
 	# first frame is where it came in.
 	if not _has_respawn_point:
 		set_respawn_point(global_position)
-	_buffer_left = maxf(_buffer_left - delta, 0.0)
+	_since_press += delta
 	if is_on_floor():
-		_coyote_left = coyote_seconds * _forgiveness()
-		_air_jumps_left = get_air_jumps()
+		_off_floor_for = 0.0
+		_air_jumps_spent = 0
 	else:
-		_coyote_left = maxf(_coyote_left - delta, 0.0)
+		_off_floor_for += delta
 	if _drop_left > 0.0:
 		_drop_left = maxf(_drop_left - delta, 0.0)
 		_update_passing()
@@ -157,7 +165,7 @@ func press_jump() -> bool:
 		return false
 	_jump_held = true
 	_press_waiting = true
-	_buffer_left = jump_buffer_seconds * _forgiveness()
+	_since_press = 0.0
 	return true
 
 ## Lets go of jump: a jump still rising rises `min_jump_height` more at most.
@@ -178,7 +186,7 @@ func respawn() -> void:
 	velocity = Vector2.ZERO
 	_rising = false
 	_press_waiting = false
-	_buffer_left = 0.0
+	_since_press = INF
 	reset_physics_interpolation()
 	GameCamera.snap_all(get_tree())
 	respawned.emit()
@@ -191,11 +199,11 @@ func respawn() -> void:
 func bounce(height: float, cut_by_release := false) -> void:
 	_stop_climbing()
 	_press_waiting = false
-	_buffer_left = 0.0
+	_since_press = INF
 	velocity.y = -_speed_to_rise(height)
 	_rising = cut_by_release
-	_coyote_left = 0.0
-	_air_jumps_left = get_air_jumps()
+	_off_floor_for = INF
+	_air_jumps_spent = 0
 	bounced.emit()
 
 ## Whether the player turned on jump assist (`ASSIST_OPTION`).
@@ -261,7 +269,7 @@ func _walk(delta: float, direction: Vector2) -> void:
 		return
 	var run := Input.get_axis(&"move_left", &"move_right")
 	_run(delta, run)
-	if _press_waiting or _buffer_left > 0.0:
+	if _press_waiting or _has_buffered_press():
 		if direction.y > 0.5 and _stands_on_drop_through():
 			_drop()
 		elif _can_jump():
@@ -273,7 +281,7 @@ func _walk(delta: float, direction: Vector2) -> void:
 
 func _hold_still(delta: float) -> void:
 	_press_waiting = false
-	_buffer_left = 0.0
+	_since_press = INF
 	if _climbing:
 		velocity = Vector2.ZERO
 		move_and_slide()
@@ -307,15 +315,25 @@ func _pull(seconds: float) -> void:
 	velocity.y = minf(velocity.y + gravity * seconds, max_fall_speed)
 
 func _can_jump() -> bool:
-	return is_on_floor() or _coyote_left > 0.0 or _air_jumps_left > 0
+	return is_on_floor() or _in_coyote_time() or _air_jumps_spent < get_air_jumps()
+
+# Whether the player ran off a ledge late enough ago to still jump from it,
+# forgiven as long as jump assist forgives now.
+func _in_coyote_time() -> bool:
+	return _off_floor_for < coyote_seconds * _forgiveness()
+
+# Whether the player pressed jump early enough ago to still jump as they
+# land, forgiven as long as jump assist forgives now.
+func _has_buffered_press() -> bool:
+	return _since_press < jump_buffer_seconds * _forgiveness()
 
 # Jumps; from the air, unless `from_hold` (a ladder), it takes an air jump.
 func _jump(from_hold := false) -> void:
-	if not from_hold and not is_on_floor() and _coyote_left <= 0.0:
-		_air_jumps_left -= 1
+	if not from_hold and not is_on_floor() and not _in_coyote_time():
+		_air_jumps_spent += 1
 	velocity.y = -get_jump_speed()
-	_coyote_left = 0.0
-	_buffer_left = 0.0
+	_off_floor_for = INF
+	_since_press = INF
 	_rising = true
 	jumped.emit()
 
@@ -340,8 +358,8 @@ func _stands_on_drop_through() -> bool:
 func _drop() -> void:
 	_drop_left = DROP_SECONDS
 	_update_passing()
-	_buffer_left = 0.0
-	_coyote_left = 0.0
+	_since_press = INF
+	_off_floor_for = INF
 
 # Takes the platforms of `drop_through_mask` off the collision mask while the
 # player drops or climbs through them, and gives them back after.
@@ -372,7 +390,7 @@ func _climb(delta: float, direction: Vector2) -> void:
 		_rising = false
 		_update_passing()
 		global_position.x = _ladders[0].global_position.x
-	if _press_waiting or _buffer_left > 0.0:
+	if _press_waiting or _has_buffered_press():
 		_press_waiting = false
 		_stop_climbing()
 		_jump(true)
