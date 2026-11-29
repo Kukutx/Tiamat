@@ -1,0 +1,108 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="PackedScene" path="res://game/player/player.tscn" id="1_player"]
+[ext_resource type="Script" path="res://tiamat/core/world/world_spawn_point.gd" id="2_spawn"]
+[ext_resource type="PackedScene" path="res://tiamat/core/player/sleep_spot.tscn" id="3_sleep"]
+[ext_resource type="PackedScene" path="res://tiamat/core/world/scene_portal.tscn" id="4_portal"]
+[ext_resource type="Script" path="res://tiamat/core/camera/camera_bounds.gd" id="91_bounds"]
+
+[sub_resource type="RectangleShape2D" id="Rect_floor"]
+size = Vector2(480, 48)
+
+[sub_resource type="RectangleShape2D" id="Rect_wall"]
+size = Vector2(20, 400)
+
+[sub_resource type="RectangleShape2D" id="Rect_plank"]
+size = Vector2(64, 6)
+
+[node name="Start" type="Node2D"]
+
+[node name="Background" type="ColorRect" parent="."]
+offset_left = -400.0
+offset_top = -460.0
+offset_right = 880.0
+offset_bottom = 400.0
+mouse_filter = 2
+color = Color(0.42, 0.6, 0.78, 1)
+
+[node name="Ground" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(0, 0, 480, 0, 480, 400, 0, 400)
+color = Color(0.36, 0.3, 0.25, 1)
+
+[node name="Grass" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(0, 0, 480, 0, 480, 4, 0, 4)
+color = Color(0.4, 0.6, 0.3, 1)
+
+[node name="Plank" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(176, -40, 240, -40, 240, -35, 176, -35)
+color = Color(0.58, 0.4, 0.23, 1)
+
+[node name="Bounds" type="StaticBody2D" parent="."]
+collision_mask = 0
+
+[node name="Floor" type="CollisionShape2D" parent="Bounds"]
+position = Vector2(240, 24)
+shape = SubResource("Rect_floor")
+
+[node name="Left" type="CollisionShape2D" parent="Bounds"]
+position = Vector2(-10, -152)
+shape = SubResource("Rect_wall")
+
+[node name="Right" type="CollisionShape2D" parent="Bounds"]
+position = Vector2(490, -152)
+shape = SubResource("Rect_wall")
+
+[node name="Planks" type="StaticBody2D" parent="."]
+collision_layer = 32
+collision_mask = 0
+
+[node name="Plank" type="CollisionShape2D" parent="Planks"]
+position = Vector2(208, -37)
+shape = SubResource("Rect_plank")
+one_way_collision = true
+
+[node name="ArrivalSpawn" type="Marker2D" parent="."]
+position = Vector2(40, -9)
+script = ExtResource("2_spawn")
+spawn_id = &"arrival"
+
+[node name="FromLookoutSpawn" type="Marker2D" parent="."]
+position = Vector2(424, -9)
+script = ExtResource("2_spawn")
+spawn_id = &"from_lookout"
+
+[node name="Welcome" type="Label" parent="."]
+offset_left = 140.0
+offset_top = -110.0
+offset_right = 340.0
+offset_bottom = -70.0
+theme_override_font_sizes/font_size = 9
+text = "Welcome! The way east leads up to the lookout."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Bed" parent="." instance=ExtResource("3_sleep")]
+position = Vector2(100, -12)
+
+[node name="ToLookout" parent="." instance=ExtResource("4_portal")]
+position = Vector2(468, -10)
+target_location_id = &"lookout"
+target_spawn_id = &"from_start"
+
+[node name="Label" type="Label" parent="ToLookout"]
+offset_left = -108.0
+offset_top = -34.0
+offset_right = -8.0
+offset_bottom = -20.0
+theme_override_font_sizes/font_size = 9
+text = "To the lookout"
+horizontal_alignment = 2
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+position = Vector2(40, -9)
+
+[node name="CameraBounds" type="ReferenceRect" parent="."]
+offset_top = -200.0
+offset_right = 480.0
+offset_bottom = 48.0
+script = ExtResource("91_bounds")

@@ -1,0 +1,4 @@
+{
+  "description": "A world seen from the side: the platformer module's player, who runs and jumps, in two rooms joined by portals",
+  "modules": ["platformer"]
+}

@@ -170,9 +170,12 @@ func respawn() -> void:
 ## Throws the player up `height` pixels, as a spring does. With
 ## `cut_by_release` letting go of jump cuts the rise short as it cuts a
 ## jump's, so the player bounces off a creature they stomp higher with jump
-## held. It ends a climb and gives back the air jumps.
+## held. It ends a climb, gives back the air jumps and takes up a press of
+## jump still waiting, which would otherwise spend one at once.
 func bounce(height: float, cut_by_release := false) -> void:
 	_stop_climbing()
+	_press_waiting = false
+	_buffer_left = 0.0
 	velocity.y = -_speed_to_rise(height)
 	_rising = cut_by_release
 	_coyote_left = 0.0

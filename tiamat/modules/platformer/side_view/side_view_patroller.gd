@@ -39,12 +39,12 @@ signal hurt_player(player: SideViewPlayer)
 ## The physics layers of the players it touches.
 @export_flags_2d_physics var touch_mask := 2
 
-## How far below the ground ahead may be for it to walk on.
+## How far below its feet the ground ahead may be for it to walk on.
 const EDGE_PROBE := 4.0
 
 var _direction := -1.0
-# How wide its shapes are together: how far ahead it looks for ground.
-var _width := 0.0
+# The shapes it stands on, whose front foot looks for the ground ahead.
+var _shapes: Array[CollisionShape2D] = []
 var _defeated := false
 var _touch: Area2D
 
@@ -63,7 +63,7 @@ func _ready() -> void:
 			copy.transform = shape.transform
 			_touch.add_child(copy)
 			if shape.shape != null:
-				_width = maxf(_width, shape.shape.get_rect().size.x)
+				_shapes.append(shape)
 	add_child(_touch)
 	_touch.body_entered.connect(_on_body_entered)
 
@@ -97,10 +97,26 @@ func _physics_process(delta: float) -> void:
 		_direction = -_direction
 
 # Whether its front stands at the edge of what it walks on: there is no ground
-# under the next stretch as wide as itself ahead.
+# just past its front foot.
 func _at_edge() -> bool:
-	var ahead := Transform2D(0.0, global_position + Vector2(_direction * (_width + 1.0), 0.0))
-	return not test_move(ahead, Vector2(0.0, EDGE_PROBE))
+	var foot := _front_foot() + Vector2(_direction, 0.0)
+	var query := PhysicsRayQueryParameters2D.create(foot + Vector2(0.0, -2.0), foot + Vector2(0.0, EDGE_PROBE), collision_mask, [get_rid()])
+	return get_world_2d().direct_space_state.intersect_ray(query).is_empty()
+
+# The lowest point of its shapes' front, as they stand in the world, turned
+# and scaled with it.
+func _front_foot() -> Vector2:
+	var front := -INF
+	var bottom := -INF
+	for shape: CollisionShape2D in _shapes:
+		var rect := shape.shape.get_rect()
+		for corner: Vector2 in [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]:
+			var point := shape.global_transform * corner
+			front = maxf(front, point.x * _direction)
+			bottom = maxf(bottom, point.y)
+	if is_inf(front):
+		return global_position
+	return Vector2(front * _direction, bottom)
 
 func _on_body_entered(body: Node2D) -> void:
 	var player := body as SideViewPlayer

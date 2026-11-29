@@ -1,0 +1,92 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="PackedScene" path="res://game/player/player.tscn" id="1_player"]
+[ext_resource type="Script" path="res://tiamat/core/world/world_spawn_point.gd" id="2_spawn"]
+[ext_resource type="PackedScene" path="res://tiamat/core/world/scene_portal.tscn" id="3_portal"]
+[ext_resource type="Script" path="res://tiamat/core/camera/camera_bounds.gd" id="91_bounds"]
+
+[sub_resource type="RectangleShape2D" id="Rect_floor"]
+size = Vector2(480, 48)
+
+[sub_resource type="RectangleShape2D" id="Rect_wall"]
+size = Vector2(20, 400)
+
+[sub_resource type="RectangleShape2D" id="Rect_step"]
+size = Vector2(56, 24)
+
+[sub_resource type="RectangleShape2D" id="Rect_ledge"]
+size = Vector2(224, 48)
+
+[node name="Lookout" type="Node2D"]
+
+[node name="Background" type="ColorRect" parent="."]
+offset_left = -400.0
+offset_top = -460.0
+offset_right = 880.0
+offset_bottom = 400.0
+mouse_filter = 2
+color = Color(0.3, 0.36, 0.56, 1)
+
+[node name="Ground" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(0, 0, 200, 0, 200, -24, 256, -24, 256, -48, 480, -48, 480, 400, 0, 400)
+color = Color(0.42, 0.39, 0.32, 1)
+
+[node name="Bounds" type="StaticBody2D" parent="."]
+collision_mask = 0
+
+[node name="Floor" type="CollisionShape2D" parent="Bounds"]
+position = Vector2(240, 24)
+shape = SubResource("Rect_floor")
+
+[node name="Step" type="CollisionShape2D" parent="Bounds"]
+position = Vector2(228, -12)
+shape = SubResource("Rect_step")
+
+[node name="Ledge" type="CollisionShape2D" parent="Bounds"]
+position = Vector2(368, -24)
+shape = SubResource("Rect_ledge")
+
+[node name="Left" type="CollisionShape2D" parent="Bounds"]
+position = Vector2(-10, -152)
+shape = SubResource("Rect_wall")
+
+[node name="Right" type="CollisionShape2D" parent="Bounds"]
+position = Vector2(490, -152)
+shape = SubResource("Rect_wall")
+
+[node name="FromStartSpawn" type="Marker2D" parent="."]
+position = Vector2(56, -9)
+script = ExtResource("2_spawn")
+spawn_id = &"from_start"
+
+[node name="View" type="Label" parent="."]
+offset_left = 268.0
+offset_top = -120.0
+offset_right = 468.0
+offset_bottom = -90.0
+theme_override_font_sizes/font_size = 9
+text = "The whole valley lies below."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ToStart" parent="." instance=ExtResource("3_portal")]
+position = Vector2(12, -10)
+target_location_id = &"starting_point"
+target_spawn_id = &"from_lookout"
+
+[node name="Label" type="Label" parent="ToStart"]
+offset_left = 8.0
+offset_top = -34.0
+offset_right = 128.0
+offset_bottom = -20.0
+theme_override_font_sizes/font_size = 9
+text = "Back to the start"
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+position = Vector2(56, -9)
+
+[node name="CameraBounds" type="ReferenceRect" parent="."]
+offset_top = -200.0
+offset_right = 480.0
+offset_bottom = 48.0
+script = ExtResource("91_bounds")

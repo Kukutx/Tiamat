@@ -105,16 +105,18 @@ async function validateProject(godot, game, { label, skipImport = false, skipSoa
   await runGodotStep(godot, `${label}: main scene boot`, ["--headless", "--path", project, "--quit-after", "120"]);
 }
 
-// Creates two games from the new-game template outside games/ and runs every
-// game check on each: one on the core and no module, and one with every module
-// of tiamat.json and no content, weather or settings of its own. The core must
-// work on its own, every module in any game that links it (its tests assume
-// nothing of a game), and a new game must pass validation as it is created.
+// Creates games from the new-game template outside games/ and runs every game
+// check on each: one on the core and no module, one with every module of
+// tiamat.json and no content, weather or settings of its own, and one from
+// each starter (tiamat/templates/starters/). The core must work on its own,
+// every module in any game that links it (its tests assume nothing of a game),
+// and a new game must pass validation as it is created, from any starter.
 async function validateScaffold(godot) {
-  const { createGame } = require("./new_game");
+  const { createGame, listStarters } = require("./new_game");
   const scaffolds = [
     { id: "scaffold-check", name: "Tiamat New Game Check", modules: [] },
     { id: "scaffold-modules", name: "Tiamat Modules Check", modules: Object.keys(readFoundation().modules).sort() },
+    ...listStarters().map((starter) => ({ id: `scaffold-${starter}`, name: `Tiamat ${starter} Starter Check`, starter })),
   ];
   for (const scaffold of scaffolds) {
     const out = tempFile(`tiamat-${scaffold.id}`);
