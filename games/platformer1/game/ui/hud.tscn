@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://tiamat/core/ui/hud/place_line.gd" id="1_place_line"]
 [ext_resource type="Script" path="res://tiamat/core/events/status_line.gd" id="2_status_line"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://tiamat/core/ui/hud/controls_line.gd" id="5_controls_line"]
 [ext_resource type="Script" path="res://tiamat/core/ui/hud/hud_safe_area.gd" id="6_safe_area"]
 [ext_resource type="Script" path="res://tiamat/core/ui/hud/count_line.gd" id="7_count_line"]
+[ext_resource type="Script" path="res://tiamat/core/input/touch/touch_clearance.gd" id="8_touch_clearance"]
 
 [node name="HUD" type="CanvasLayer"]
 layer = 20
@@ -52,6 +53,9 @@ grow_horizontal = 0
 grow_vertical = 0
 theme_override_font_sizes/font_size = 9
 horizontal_alignment = 2
+
+[node name="TouchClearance" type="Node" parent="SaveIndicator"]
+script = ExtResource("8_touch_clearance")
 
 [node name="Status" type="Label" parent="."]
 script = ExtResource("2_status_line")

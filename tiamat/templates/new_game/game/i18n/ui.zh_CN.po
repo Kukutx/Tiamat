@@ -36,3 +36,6 @@ msgstr "尽收眼底"
 
 msgid "Reach the lookout."
 msgstr "抵达瞭望台。"
+
+msgid "Flowers"
+msgstr "野花"

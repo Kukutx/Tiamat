@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://tiamat/core/ui/hud/place_line.gd" id="1_place_line"]
 [ext_resource type="Script" path="res://tiamat/core/events/status_line.gd" id="2_status_line"]
@@ -6,6 +6,8 @@
 [ext_resource type="PackedScene" path="res://tiamat/core/ui/pause_menu.tscn" id="4_pause"]
 [ext_resource type="Script" path="res://tiamat/core/ui/hud/controls_line.gd" id="5_controls_line"]
 [ext_resource type="Script" path="res://tiamat/core/ui/hud/hud_safe_area.gd" id="6_safe_area"]
+[ext_resource type="Script" path="res://tiamat/core/ui/hud/count_line.gd" id="7_count_line"]
+[ext_resource type="Script" path="res://tiamat/core/input/touch/touch_clearance.gd" id="8_touch_clearance"]
 
 [node name="HUD" type="CanvasLayer"]
 layer = 20
@@ -19,17 +21,40 @@ offset_bottom = 22.0
 theme_override_font_sizes/font_size = 11
 text = ""
 
-[node name="SaveIndicator" type="Label" parent="."]
-script = ExtResource("3_save_indicator")
+[node name="Flowers" type="Label" parent="."]
+script = ExtResource("7_count_line")
+title = "Flowers"
+count_flag = &"flowers"
+total = 2
+hides_when_empty = true
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -100.0
-offset_top = 8.0
+offset_left = -140.0
+offset_top = 6.0
 offset_right = -8.0
 offset_bottom = 22.0
 grow_horizontal = 0
+theme_override_font_sizes/font_size = 11
+text = ""
+horizontal_alignment = 2
+
+[node name="SaveIndicator" type="Label" parent="."]
+script = ExtResource("3_save_indicator")
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -100.0
+offset_top = -36.0
+offset_right = -8.0
+offset_bottom = -22.0
+grow_horizontal = 0
+grow_vertical = 0
 theme_override_font_sizes/font_size = 9
 horizontal_alignment = 2
+
+[node name="TouchClearance" type="Node" parent="SaveIndicator"]
+script = ExtResource("8_touch_clearance")
 
 [node name="Status" type="Label" parent="."]
 script = ExtResource("2_status_line")

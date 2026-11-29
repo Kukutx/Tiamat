@@ -39,3 +39,6 @@ msgstr "抵达瞭望台。"
 
 msgid "jump"
 msgstr "跳跃"
+
+msgid "Flowers"
+msgstr "野花"
