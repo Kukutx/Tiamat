@@ -1,0 +1,6 @@
+{
+  "id": "platformer1",
+  "modules": [
+    "platformer"
+  ]
+}

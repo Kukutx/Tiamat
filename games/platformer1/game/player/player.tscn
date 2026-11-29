@@ -1,0 +1,63 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://tiamat/modules/platformer/side_view/side_view_player.gd" id="1_player"]
+[ext_resource type="Script" path="res://tiamat/core/interactions/interaction_controller.gd" id="2_interaction"]
+[ext_resource type="PackedScene" path="res://game/ui/hud.tscn" id="3_hud"]
+[ext_resource type="Script" path="res://tiamat/core/camera/game_camera.gd" id="90_camera"]
+
+[sub_resource type="RectangleShape2D" id="Rect_player"]
+size = Vector2(10, 18)
+
+[sub_resource type="CircleShape2D" id="Circle_interaction"]
+radius = 20.0
+
+[node name="Player" type="CharacterBody2D" groups=["player"]]
+z_index = 10
+collision_layer = 2
+collision_mask = 33
+script = ExtResource("1_player")
+reach_nodes = Array[NodePath]([NodePath("InteractionController")])
+drop_through_mask = 32
+
+[node name="Coat" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-5, -2, 5, -2, 6, 7, 2, 7, 2, 9, -2, 9, -2, 7, -6, 7)
+color = Color(0.78, 0.32, 0.24, 1)
+
+[node name="Boots" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-5, 7, -1, 7, -1, 9, -5, 9, 1, 7, 5, 7, 5, 9, 1, 9)
+polygons = [PackedInt32Array(0, 1, 2, 3), PackedInt32Array(4, 5, 6, 7)]
+color = Color(0.24, 0.18, 0.15, 1)
+
+[node name="Head" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-4, -9, 4, -9, 4, -2, -4, -2)
+color = Color(0.95, 0.8, 0.64, 1)
+
+[node name="Hat" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-5, -8, -3, -11, 3, -11, 5, -8)
+color = Color(0.3, 0.42, 0.55, 1)
+
+[node name="Scarf" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-5, -3, 5, -3, 5, -1, -5, -1)
+color = Color(0.96, 0.78, 0.25, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("Rect_player")
+
+[node name="InteractionController" type="Area2D" parent="." node_paths=PackedStringArray("actor", "prompt_label")]
+collision_layer = 0
+collision_mask = 16
+monitoring = true
+monitorable = false
+script = ExtResource("2_interaction")
+actor = NodePath("..")
+prompt_label = NodePath("../HUD/Prompt")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractionController"]
+shape = SubResource("Circle_interaction")
+
+[node name="Camera" type="Camera2D" parent="."]
+script = ExtResource("90_camera")
+hud_room_top = 40.0
+hud_room_bottom = 40.0
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]

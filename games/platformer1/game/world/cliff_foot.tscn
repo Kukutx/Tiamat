@@ -1,0 +1,267 @@
+[gd_scene load_steps=19 format=3]
+
+[ext_resource type="PackedScene" path="res://game/player/player.tscn" id="1_player"]
+[ext_resource type="Script" path="res://tiamat/core/world/world_spawn_point.gd" id="2_spawn"]
+[ext_resource type="Script" path="res://tiamat/core/world/scene_portal.gd" id="3_portal"]
+[ext_resource type="Script" path="res://tiamat/core/camera/camera_bounds.gd" id="4_bounds"]
+[ext_resource type="Script" path="res://tiamat/modules/platformer/side_view/side_view_ladder.gd" id="5_ladder"]
+[ext_resource type="Script" path="res://tiamat/modules/platformer/side_view/side_view_checkpoint.gd" id="6_checkpoint"]
+[ext_resource type="Script" path="res://tiamat/modules/platformer/side_view/respawn_zone.gd" id="7_respawn"]
+[ext_resource type="Script" path="res://tiamat/modules/platformer/side_view/moving_platform.gd" id="8_platform"]
+
+[sub_resource type="RectangleShape2D" id="Rect_12x86"]
+size = Vector2(12, 86)
+
+[sub_resource type="RectangleShape2D" id="Rect_1360x40"]
+size = Vector2(1360, 40)
+
+[sub_resource type="RectangleShape2D" id="Rect_16x40"]
+size = Vector2(16, 40)
+
+[sub_resource type="RectangleShape2D" id="Rect_20x648"]
+size = Vector2(20, 648)
+
+[sub_resource type="RectangleShape2D" id="Rect_280x48"]
+size = Vector2(280, 48)
+
+[sub_resource type="RectangleShape2D" id="Rect_288x48"]
+size = Vector2(288, 48)
+
+[sub_resource type="RectangleShape2D" id="Rect_352x128"]
+size = Vector2(352, 128)
+
+[sub_resource type="RectangleShape2D" id="Rect_64x6"]
+size = Vector2(64, 6)
+
+[sub_resource type="RectangleShape2D" id="Rect_64x72"]
+size = Vector2(64, 72)
+
+[sub_resource type="RectangleShape2D" id="Rect_80x6"]
+size = Vector2(80, 6)
+
+[node name="CliffFoot" type="Node2D"]
+
+[node name="Sky" type="ColorRect" parent="."]
+offset_left = -400
+offset_top = -600
+offset_right = 1360
+offset_bottom = 400.0
+mouse_filter = 2
+color = Color(0.47, 0.66, 0.82, 1.0)
+
+[node name="Mountains" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-400, 60, -280, -150, -160, -90, -40, -150, 80, -90, 200, -150, 320, -90, 440, -150, 560, -90, 680, -150, 800, -90, 920, -150, 1040, -90, 1160, -150, 1280, -90, 1400, -150, 1360, 60)
+color = Color(0.36, 0.47, 0.6, 1.0)
+
+[node name="Cloud1" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(90, -150, 98, -158, 114, -162, 130, -160, 146, -155, 152, -150, 144, -146, 96, -146)
+color = Color(1, 1, 1, 0.55)
+
+[node name="Cloud2" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(400, -170, 408, -178, 424, -182, 440, -180, 456, -175, 462, -170, 454, -166, 406, -166)
+color = Color(1, 1, 1, 0.55)
+
+[node name="Cloud3" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(750, -140, 758, -148, 774, -152, 790, -150, 806, -145, 812, -140, 804, -136, 756, -136)
+color = Color(1, 1, 1, 0.55)
+
+[node name="Depths" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-400, 40, 1360, 40, 1360, 400, -400, 400)
+color = Color(0.13, 0.12, 0.15, 1.0)
+
+[node name="Ground" type="StaticBody2D" parent="."]
+collision_mask = 0
+
+[node name="Planks" type="StaticBody2D" parent="."]
+collision_layer = 32
+collision_mask = 0
+
+[node name="Art" type="Node2D" parent="."]
+
+[node name="LeftWall" type="CollisionShape2D" parent="Ground"]
+position = Vector2(-10, -276)
+shape = SubResource("Rect_20x648")
+
+[node name="RightWall" type="CollisionShape2D" parent="Ground"]
+position = Vector2(970, -276)
+shape = SubResource("Rect_20x648")
+
+[node name="Fall" type="Area2D" parent="."]
+position = Vector2(480, 130)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("7_respawn")
+
+[node name="Shape" type="CollisionShape2D" parent="Fall"]
+shape = SubResource("Rect_1360x40")
+
+[node name="Rock1" type="CollisionShape2D" parent="Ground"]
+position = Vector2(144, 24)
+shape = SubResource("Rect_288x48")
+
+[node name="Rock1" type="Polygon2D" parent="Art"]
+polygon = PackedVector2Array(0, 0, 288, 0, 288, 400, 0, 400)
+color = Color(0.4, 0.33, 0.27, 1.0)
+
+[node name="Edge1" type="Polygon2D" parent="Art"]
+polygon = PackedVector2Array(0, 0, 288, 0, 288, 4, 0, 4)
+color = Color(0.43, 0.62, 0.3, 1.0)
+
+[node name="Rock2" type="CollisionShape2D" parent="Ground"]
+position = Vector2(224, 12)
+shape = SubResource("Rect_64x72")
+
+[node name="Rock2" type="Polygon2D" parent="Art"]
+polygon = PackedVector2Array(192, -24, 256, -24, 256, 400, 192, 400)
+color = Color(0.4, 0.33, 0.27, 1.0)
+
+[node name="Edge2" type="Polygon2D" parent="Art"]
+polygon = PackedVector2Array(192, -24, 256, -24, 256, -20, 192, -20)
+color = Color(0.43, 0.62, 0.3, 1.0)
+
+[node name="Rock3" type="CollisionShape2D" parent="Ground"]
+position = Vector2(468, 24)
+shape = SubResource("Rect_280x48")
+
+[node name="Rock3" type="Polygon2D" parent="Art"]
+polygon = PackedVector2Array(328, 0, 608, 0, 608, 400, 328, 400)
+color = Color(0.4, 0.33, 0.27, 1.0)
+
+[node name="Edge3" type="Polygon2D" parent="Art"]
+polygon = PackedVector2Array(328, 0, 608, 0, 608, 4, 328, 4)
+color = Color(0.43, 0.62, 0.3, 1.0)
+
+[node name="Rock4" type="CollisionShape2D" parent="Ground"]
+position = Vector2(784, -16)
+shape = SubResource("Rect_352x128")
+
+[node name="Rock4" type="Polygon2D" parent="Art"]
+polygon = PackedVector2Array(608, -80, 960, -80, 960, 400, 608, 400)
+color = Color(0.4, 0.33, 0.27, 1.0)
+
+[node name="Edge4" type="Polygon2D" parent="Art"]
+polygon = PackedVector2Array(608, -80, 960, -80, 960, -76, 608, -76)
+color = Color(0.43, 0.62, 0.3, 1.0)
+
+[node name="Plank1" type="CollisionShape2D" parent="Planks"]
+position = Vector2(432, -37)
+shape = SubResource("Rect_64x6")
+one_way_collision = true
+
+[node name="Plank1" type="Polygon2D" parent="Art"]
+polygon = PackedVector2Array(400, -40, 464, -40, 464, -35, 400, -35)
+color = Color(0.58, 0.4, 0.23, 1.0)
+
+[node name="Plank1Shade" type="Polygon2D" parent="Art"]
+polygon = PackedVector2Array(400, -35, 464, -35, 464, -33, 400, -33)
+color = Color(0.36, 0.24, 0.14, 1.0)
+
+[node name="Plank2" type="CollisionShape2D" parent="Planks"]
+position = Vector2(568, -77)
+shape = SubResource("Rect_80x6")
+one_way_collision = true
+
+[node name="Plank2" type="Polygon2D" parent="Art"]
+polygon = PackedVector2Array(528, -80, 608, -80, 608, -75, 528, -75)
+color = Color(0.58, 0.4, 0.23, 1.0)
+
+[node name="Plank2Shade" type="Polygon2D" parent="Art"]
+polygon = PackedVector2Array(528, -75, 608, -75, 608, -73, 528, -73)
+color = Color(0.36, 0.24, 0.14, 1.0)
+
+[node name="Ladder1" type="Area2D" parent="."]
+position = Vector2(568, -43)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("5_ladder")
+
+[node name="Shape" type="CollisionShape2D" parent="Ladder1"]
+shape = SubResource("Rect_12x86")
+
+[node name="Art" type="Polygon2D" parent="Ladder1"]
+polygon = PackedVector2Array(-7, -43, -5, -43, -5, 43, -7, 43, 5, -43, 7, -43, 7, 43, 5, 43, -5, -39, 5, -39, 5, -37, -5, -37, -5, -32, 5, -32, 5, -30, -5, -30, -5, -25, 5, -25, 5, -23, -5, -23, -5, -18, 5, -18, 5, -16, -5, -16, -5, -11, 5, -11, 5, -9, -5, -9, -5, -4, 5, -4, 5, -2, -5, -2, -5, 3, 5, 3, 5, 5, -5, 5, -5, 10, 5, 10, 5, 12, -5, 12, -5, 17, 5, 17, 5, 19, -5, 19, -5, 24, 5, 24, 5, 26, -5, 26, -5, 31, 5, 31, 5, 33, -5, 33, -5, 38, 5, 38, 5, 40, -5, 40)
+color = Color(0.66, 0.48, 0.27, 1.0)
+polygons = [PackedInt32Array(0, 1, 2, 3), PackedInt32Array(4, 5, 6, 7), PackedInt32Array(8, 9, 10, 11), PackedInt32Array(12, 13, 14, 15), PackedInt32Array(16, 17, 18, 19), PackedInt32Array(20, 21, 22, 23), PackedInt32Array(24, 25, 26, 27), PackedInt32Array(28, 29, 30, 31), PackedInt32Array(32, 33, 34, 35), PackedInt32Array(36, 37, 38, 39), PackedInt32Array(40, 41, 42, 43), PackedInt32Array(44, 45, 46, 47), PackedInt32Array(48, 49, 50, 51), PackedInt32Array(52, 53, 54, 55)]
+
+[node name="Spawn1" type="Marker2D" parent="."]
+position = Vector2(40, -9)
+script = ExtResource("2_spawn")
+spawn_id = &"arrival"
+
+[node name="Spawn2" type="Marker2D" parent="."]
+position = Vector2(920, -89)
+script = ExtResource("2_spawn")
+spawn_id = &"from_ledges"
+
+[node name="Sign1" type="Label" parent="."]
+offset_left = 200
+offset_top = -84
+offset_right = 400
+offset_bottom = -60
+theme_override_colors/font_outline_color = Color(0.05, 0.05, 0.08, 1.0)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 9
+text = "Jump the gap. Hold jump to leap higher."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Sign2" type="Label" parent="."]
+offset_left = 332
+offset_top = -120
+offset_right = 532
+offset_bottom = -96
+theme_override_colors/font_outline_color = Color(0.05, 0.05, 0.08, 1.0)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 9
+text = "Down and jump drop through a plank."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Sign3" type="Label" parent="."]
+offset_left = 468
+offset_top = -150
+offset_right = 668
+offset_bottom = -126
+theme_override_colors/font_outline_color = Color(0.05, 0.05, 0.08, 1.0)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 9
+text = "Hold up on a ladder to climb."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Way1" type="Area2D" parent="."]
+position = Vector2(952, -100)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("3_portal")
+target_location_id = &"windy_ledges"
+target_spawn_id = &"from_foot"
+
+[node name="Shape" type="CollisionShape2D" parent="Way1"]
+shape = SubResource("Rect_16x40")
+
+[node name="Arch" type="Polygon2D" parent="Way1"]
+polygon = PackedVector2Array(-8, 20, -8, -12, -4, -18, 4, -18, 8, -12, 8, 20)
+color = Color(0.08, 0.07, 0.1, 0.85)
+
+[node name="Sign4" type="Label" parent="."]
+offset_left = 833
+offset_top = -132
+offset_right = 943
+offset_bottom = -108
+theme_override_colors/font_outline_color = Color(0.05, 0.05, 0.08, 1.0)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 9
+text = "To the Windy Ledges"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+position = Vector2(40, -9)
+
+[node name="CameraBounds" type="ReferenceRect" parent="."]
+offset_left = 0.0
+offset_top = -200
+offset_right = 960
+offset_bottom = 48.0
+script = ExtResource("4_bounds")

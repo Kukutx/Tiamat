@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ContentPack" format=3]
+
+[ext_resource type="Script" path="res://tiamat/core/content/content_pack.gd" id="1_pack"]
+[ext_resource type="Resource" path="res://game/data/locations/cliff_foot.tres" id="2_cliff_foot"]
+[ext_resource type="Resource" path="res://game/data/locations/windy_ledges.tres" id="3_windy_ledges"]
+[ext_resource type="Resource" path="res://game/data/locations/beacon_summit.tres" id="4_beacon_summit"]
+[ext_resource type="Resource" path="res://game/data/hints/start_controls.tres" id="5_hint_start"]
+[ext_resource type="Resource" path="res://game/data/triggers/hint_start_controls.tres" id="6_trigger_hint_start"]
+[ext_resource type="Resource" path="res://game/data/achievements/into_the_wind.tres" id="7_achievement_wind"]
+[ext_resource type="Resource" path="res://game/data/triggers/achievement_into_the_wind.tres" id="8_trigger_wind"]
+[ext_resource type="Resource" path="res://game/data/achievements/above_the_clouds.tres" id="9_achievement_clouds"]
+[ext_resource type="Resource" path="res://game/data/triggers/achievement_above_the_clouds.tres" id="10_trigger_clouds"]
+[ext_resource type="Resource" path="res://game/data/achievements/beacon_keeper.tres" id="11_achievement_beacon"]
+
+[resource]
+script = ExtResource("1_pack")
+entries = [ExtResource("2_cliff_foot"), ExtResource("3_windy_ledges"), ExtResource("4_beacon_summit"), ExtResource("5_hint_start"), ExtResource("6_trigger_hint_start"), ExtResource("7_achievement_wind"), ExtResource("8_trigger_wind"), ExtResource("9_achievement_clouds"), ExtResource("10_trigger_clouds"), ExtResource("11_achievement_beacon")]
