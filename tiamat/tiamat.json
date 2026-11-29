@@ -103,6 +103,9 @@
         "ConversationService": "res://tiamat/modules/npc_social/npc/conversation_service.gd"
       }
     },
+    "platformer": {
+      "requires": []
+    },
     "progression": {
       "requires": ["items", "npc_social", "skills"],
       "autoloads": {

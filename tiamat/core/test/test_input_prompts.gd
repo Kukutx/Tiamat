@@ -29,19 +29,25 @@ func test_a_pads_name_tells_its_style() -> void:
 
 func test_the_buttons_are_named_as_the_pad_in_use_prints_them() -> void:
 	InputPrompts.using_gamepad = true
+	# A module or the game may move interacting off the lower face button.
 	var interact := GameSettings.bindings.get_gamepad_button(&"interact")
-	assert_eq(interact, JOY_BUTTON_A)
+	assert_ne(interact, JOY_BUTTON_INVALID)
 	InputPrompts.call("_set_gamepad_style", InputPromptService.GamepadStyle.XBOX)
-	assert_eq(InputPrompts.get_action_prompt(&"interact"), "A")
+	assert_eq(InputPrompts.get_action_prompt(&"interact"), InputPromptService.gamepad_button_name(interact, InputPromptService.GamepadStyle.XBOX), "a control's prompt names its button")
+	assert_eq(InputPromptService.gamepad_button_name(JOY_BUTTON_A, InputPromptService.GamepadStyle.XBOX), "A")
 	assert_eq(InputPrompts.get_action_prompt(&"pause"), "Start")
 	watch_signals(InputPrompts)
 	InputPrompts.call("_set_gamepad_style", InputPromptService.GamepadStyle.PLAYSTATION)
 	assert_signal_emitted(InputPrompts, "input_method_changed", "prompts on screen show the new names")
-	assert_eq(InputPrompts.get_action_prompt(&"interact"), "×")
+	assert_eq(InputPrompts.get_action_prompt(&"interact"), InputPromptService.gamepad_button_name(interact, InputPromptService.GamepadStyle.PLAYSTATION))
+	assert_eq(InputPromptService.gamepad_button_name(JOY_BUTTON_A, InputPromptService.GamepadStyle.PLAYSTATION), "×")
+	assert_eq(InputPromptService.gamepad_button_name(JOY_BUTTON_X, InputPromptService.GamepadStyle.PLAYSTATION), "□")
 	assert_eq(InputPrompts.get_action_prompt(&"pause"), "Options")
 	assert_eq(InputPromptService.gamepad_axis_name(JOY_AXIS_TRIGGER_LEFT, InputPromptService.GamepadStyle.PLAYSTATION), "L2")
 	InputPrompts.call("_set_gamepad_style", InputPromptService.GamepadStyle.NINTENDO)
-	assert_eq(InputPrompts.get_action_prompt(&"interact"), "B", "the bottom button")
+	assert_eq(InputPrompts.get_action_prompt(&"interact"), InputPromptService.gamepad_button_name(interact, InputPromptService.GamepadStyle.NINTENDO))
+	assert_eq(InputPromptService.gamepad_button_name(JOY_BUTTON_A, InputPromptService.GamepadStyle.NINTENDO), "B", "the bottom button")
+	assert_eq(InputPromptService.gamepad_button_name(JOY_BUTTON_X, InputPromptService.GamepadStyle.NINTENDO), "Y", "the left one")
 	assert_eq(InputPromptService.gamepad_axis_name(JOY_AXIS_TRIGGER_RIGHT, InputPromptService.GamepadStyle.NINTENDO), "ZR")
 	assert_eq(InputPromptService.gamepad_button_name(JOY_BUTTON_DPAD_UP, InputPromptService.GamepadStyle.NINTENDO), "D-Pad ↑", "a button every pad names alike")
 

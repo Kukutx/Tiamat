@@ -1,0 +1,224 @@
+class_name SideViewPlayer
+extends TopDownPlayer
+
+## A player seen from the side, which a game's player extends. It runs left
+## and right with the move controls at `TopDownPlayer.get_move_speed()`,
+## picking up and losing speed (`run_acceleration`, `run_deceleration`, less
+## of both in the air, `air_control`), falls under gravity and jumps on the
+## jump control (`JUMP_ACTION`) `jump_height` high, rising for `jump_seconds`
+## and falling faster than it rose (`fall_gravity_scale`).
+##
+## A jump forgives the player's timing: it still leaves a ledge they ran off a
+## moment ago (`coyote_seconds`), a press a moment before they land jumps as
+## they land (`jump_buffer_seconds`), and letting go of the control early
+## ends the rise `min_jump_height` on, so a tap hops and a hold leaps. It
+## jumps again in the air `air_jumps` times before it lands, and down with
+## jump on a platform of `drop_through_mask` (a one-way platform, whose
+## shapes have `one_way_collision`) drops it through.
+##
+## In all else it is a `TopDownPlayer`, so what reaches, hurts, dodges and
+## shoots with one works with it: it faces left or right and its reach turns
+## with it, a stagger or held controls (`InputLock`) stop its run and its
+## jumps while it still falls, and a dash (combat's dodge roll) carries it
+## along the ground. A game's player that reads input of its own in
+## `_unhandled_input` calls `super(event)` there, which reads the jump.
+
+## Emitted as the player leaves the ground or the air in a jump.
+signal jumped
+## Emitted as the player comes down on the floor.
+signal landed
+
+## The action the player jumps with (the module's `jump` control).
+const JUMP_ACTION := &"jump"
+## How long down and jump let the player through the platform under them.
+const DROP_SECONDS := 0.25
+
+@export_group("Run")
+## Pixels a second the run gains each second, toward the speed the controls ask.
+@export var run_acceleration := 1200.0
+## Pixels a second the run loses each second, stopping or turning.
+@export var run_deceleration := 1600.0
+## How much of both the player has in the air, from none to all.
+@export_range(0.0, 1.0) var air_control := 0.6
+@export_group("Jump")
+## How high a held jump rises, in pixels.
+@export var jump_height := 48.0
+## How many seconds a held jump rises before it falls.
+@export var jump_seconds := 0.36
+## How much harder gravity pulls the player down than up.
+@export var fall_gravity_scale := 1.6
+## The fastest the player falls, in pixels a second.
+@export var max_fall_speed := 420.0
+## How much further the player rises after letting go of the jump early.
+@export var min_jump_height := 16.0
+## How long after running off a ledge the player still jumps from it.
+@export var coyote_seconds := 0.1
+## How long before landing a press of jump still jumps as the player lands.
+@export var jump_buffer_seconds := 0.12
+## How many more times the player jumps in the air before they land.
+@export var air_jumps := 0
+## The physics layers of the platforms that down and jump drop the player
+## through.
+@export_flags_2d_physics var drop_through_mask := 0
+
+var _coyote_left := 0.0
+var _buffer_left := 0.0
+# A press of jump that the next frame of the controls has not seen yet.
+var _press_waiting := false
+var _jump_held := false
+var _air_jumps_left := 0
+# Whether the player rises in a jump that letting go may still cut short.
+var _rising := false
+var _drop_left := 0.0
+var _dropped_mask := 0
+var _was_on_floor := true
+
+func _init() -> void:
+	facing = Vector2.RIGHT
+
+func _physics_process(delta: float) -> void:
+	_buffer_left = maxf(_buffer_left - delta, 0.0)
+	if is_on_floor():
+		_coyote_left = coyote_seconds
+		_air_jumps_left = air_jumps
+	else:
+		_coyote_left = maxf(_coyote_left - delta, 0.0)
+	if _drop_left > 0.0:
+		_drop_left = maxf(_drop_left - delta, 0.0)
+		if _drop_left <= 0.0:
+			collision_mask |= _dropped_mask
+			_dropped_mask = 0
+	super(delta)
+	var on_floor := is_on_floor()
+	if on_floor and not _was_on_floor:
+		landed.emit()
+	_was_on_floor = on_floor
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action(JUMP_ACTION) or event.is_echo():
+		return
+	if not event.is_pressed():
+		release_jump()
+	elif press_jump():
+		get_viewport().set_input_as_handled()
+
+## Presses jump, as the jump control does: the player jumps on their next
+## frame when they can, or as they land within `jump_buffer_seconds`. False
+## while they cannot act.
+func press_jump() -> bool:
+	if is_input_locked() or is_staggered():
+		return false
+	_jump_held = true
+	_press_waiting = true
+	_buffer_left = jump_buffer_seconds
+	return true
+
+## Lets go of jump: a jump still rising rises `min_jump_height` more at most.
+func release_jump() -> void:
+	_jump_held = false
+
+## The speed a jump leaves the ground at, in pixels a second.
+func get_jump_speed() -> float:
+	return _speed_to_rise(jump_height)
+
+## The gravity of a rise, in pixels a second each second.
+func get_rise_gravity() -> float:
+	var seconds := maxf(jump_seconds, 0.01)
+	return 2.0 * jump_height / (seconds * seconds)
+
+## Whether the player rises in a jump.
+func is_rising() -> bool:
+	return not is_on_floor() and velocity.y < 0.0
+
+## Whether the player falls, not standing on anything.
+func is_falling() -> bool:
+	return not is_on_floor() and velocity.y >= 0.0
+
+## Seen from the side, the player faces only left or right; a direction with
+## no left or right in it keeps the facing.
+func face(direction: Vector2) -> void:
+	if absf(direction.x) > 0.01:
+		super(Vector2(signf(direction.x), 0.0))
+
+## A dash runs along the ground, the way it leans left or right or else the
+## way the player faces, as fast as asked.
+func dash(motion: Vector2, seconds: float) -> void:
+	var along := signf(motion.x) if absf(motion.x) > 0.01 else facing.x
+	super(Vector2(along * motion.length(), 0.0), seconds)
+
+func _walk(delta: float, direction: Vector2) -> void:
+	var run := Input.get_axis(&"move_left", &"move_right")
+	_run(delta, run)
+	if _press_waiting or _buffer_left > 0.0:
+		if direction.y > 0.5 and _stands_on_drop_through():
+			_drop()
+		elif _can_jump():
+			_jump()
+	_press_waiting = false
+	_fall(delta)
+	if absf(run) > 0.1:
+		face(Vector2(run, 0.0))
+
+func _hold_still(delta: float) -> void:
+	_press_waiting = false
+	_buffer_left = 0.0
+	_run(delta, 0.0)
+	_fall(delta)
+
+# Speeds the run up or slows it down toward `axis` (-1 left, 1 right) of the
+# player's speed.
+func _run(delta: float, axis: float) -> void:
+	var target := axis * get_move_speed()
+	var speeding_up := absf(target) > 0.01 and absf(target) >= absf(velocity.x) and (is_zero_approx(velocity.x) or signf(target) == signf(velocity.x))
+	var rate := run_acceleration if speeding_up else run_deceleration
+	if not is_on_floor():
+		rate *= air_control
+	velocity.x = move_toward(velocity.x, target, rate * delta)
+
+# Pulls the player down for `delta` seconds and moves them: half the pull
+# before the move and half after, so a jump rises as high at any frame rate.
+func _fall(delta: float) -> void:
+	if _rising and (velocity.y >= 0.0 or not _jump_held):
+		if velocity.y < 0.0:
+			velocity.y = maxf(velocity.y, -_speed_to_rise(min_jump_height))
+		_rising = false
+	_pull(delta * 0.5)
+	move_and_slide()
+	_pull(delta * 0.5)
+
+func _pull(seconds: float) -> void:
+	var gravity := get_rise_gravity() * (1.0 if velocity.y < 0.0 else fall_gravity_scale)
+	velocity.y = minf(velocity.y + gravity * seconds, max_fall_speed)
+
+func _can_jump() -> bool:
+	return is_on_floor() or _coyote_left > 0.0 or _air_jumps_left > 0
+
+func _jump() -> void:
+	if not is_on_floor() and _coyote_left <= 0.0:
+		_air_jumps_left -= 1
+	velocity.y = -get_jump_speed()
+	_coyote_left = 0.0
+	_buffer_left = 0.0
+	_rising = true
+	jumped.emit()
+
+# The speed that rises `height` pixels under the rise's gravity.
+func _speed_to_rise(height: float) -> float:
+	return sqrt(2.0 * get_rise_gravity() * maxf(height, 0.0))
+
+# Whether the player stands on a platform of `drop_through_mask`.
+func _stands_on_drop_through() -> bool:
+	if drop_through_mask == 0 or not is_on_floor():
+		return false
+	for index: int in get_slide_collision_count():
+		var hit := get_slide_collision(index)
+		if hit.get_normal().dot(up_direction) > 0.7 and (PhysicsServer2D.body_get_collision_layer(hit.get_collider_rid()) & drop_through_mask) != 0:
+			return true
+	return false
+
+func _drop() -> void:
+	_dropped_mask |= collision_mask & drop_through_mask
+	collision_mask &= ~drop_through_mask
+	_drop_left = DROP_SECONDS
+	_buffer_left = 0.0
+	_coyote_left = 0.0
