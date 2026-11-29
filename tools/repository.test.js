@@ -148,6 +148,30 @@ test("a new game begins from a starter: its files over the template's and the mo
   }
 });
 
+test("a new game begins from the action starter: a player who fights, a slime at the lookout and the combat module's controls", () => {
+  const out = tempFile("tiamat-action-starter-test");
+  try {
+    assert.ok(listStarters().includes("action"), "the fight's starter");
+    const game = createGame({ id: "probe", name: "Probe Game", starter: "action", out });
+    assert.deepEqual(game.modules, ["combat", "damage", "items"], "the modules the starter needs, with those they require");
+    const player = fs.readFileSync(gamePath(game, "game", "player", "player.tscn"), "utf8");
+    for (const script of ["melee_attack.gd", "dodge_roll.gd", "player_hurtbox.gd"]) {
+      assert.ok(player.includes(`res://tiamat/modules/combat/combat/${script}`), `the player has the combat module's ${script}`);
+    }
+    const lookout = fs.readFileSync(gamePath(game, "game", "world", "lookout.tscn"), "utf8");
+    assert.ok(lookout.includes("res://tiamat/modules/combat/combat/hostile_creature.tscn"), "a creature waits at the lookout");
+    const definition = fs.readFileSync(gamePath(game, "game", "game_definition.tres"), "utf8");
+    for (const control of ["attack", "dodge"]) {
+      assert.ok(definition.includes(`res://tiamat/modules/combat/controls/${control}.tres`), `the game lists the module's ${control} control`);
+    }
+    assert.ok(fs.existsSync(gamePath(game, "test", "unit", "test_action_start.gd")), "and the starter's own test");
+    assert.ok(projectInSync(game));
+    assert.equal(quietly(() => checkLocalization(game)), 0);
+  } finally {
+    removeRecursive(out);
+  }
+});
+
 test("a new game takes its description, with a catalog entry that keeps the English text until it is translated", () => {
   const out = tempFile("tiamat-description-test");
   try {

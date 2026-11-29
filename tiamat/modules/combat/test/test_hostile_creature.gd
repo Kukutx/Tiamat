@@ -118,27 +118,32 @@ func test_a_creature_chases_and_strikes_the_player_s_hurtbox() -> void:
 
 func test_a_creature_strikes_the_player_its_body_touches_beyond_its_reach() -> void:
 	GameSettings.reduced_motion = true
-	var player := CharacterBody2D.new()
-	player.add_to_group(&"player")
-	player.collision_layer = 2
-	var body := CollisionShape2D.new()
-	var circle := CircleShape2D.new()
-	circle.radius = 6.0
-	body.shape = circle
-	player.add_child(body)
-	player.add_child(PlayerHurtbox.new())
-	player.global_position = Vector2(5000, 5000)
-	add_child_autofree(player)
-	# Its body and the player's meet 14 pixels apart, beyond this reach.
+	# Its body and the player's meet 14 pixels apart, beyond this reach; with a
+	# player as wide as a cart, 32.
 	EnemyData.find(&"fixture_slime").attack_range = 10.0
-	var slime := _add_slime(&"")
-	slime.global_position = player.global_position + Vector2(24, 0)
-	for frame in range(120):
-		if not Vitals.is_full(&"fixture_hp"):
-			break
-		await get_tree().physics_frame
-	assert_gt(slime.global_position.distance_to(player.global_position), 10.0, "the bodies keep it out of its attack range")
-	assert_eq(Vitals.get_value(&"fixture_hp"), 100 - slime.data.contact_damage, "yet pushing against the player, it strikes them")
+	for radius: float in [6.0, 24.0]:
+		Vitals.reset_new_game()
+		var player := CharacterBody2D.new()
+		player.add_to_group(&"player")
+		player.collision_layer = 2
+		var body := CollisionShape2D.new()
+		var circle := CircleShape2D.new()
+		circle.radius = radius
+		body.shape = circle
+		player.add_child(body)
+		player.add_child(PlayerHurtbox.new())
+		player.global_position = Vector2(5000, 5000)
+		add_child_autofree(player)
+		var slime := _add_slime(&"")
+		slime.global_position = player.global_position + Vector2(radius + 18.0, 0)
+		for frame in range(120):
+			if not Vitals.is_full(&"fixture_hp"):
+				break
+			await get_tree().physics_frame
+		assert_gt(slime.global_position.distance_to(player.global_position), 10.0, "the bodies keep it out of its attack range")
+		assert_eq(Vitals.get_value(&"fixture_hp"), 100 - slime.data.contact_damage, "yet pushing against a player of radius %s, it strikes them" % radius)
+		player.free()
+		slime.free()
 
 func test_a_creature_that_winds_up_strikes_only_if_the_player_stays_in_reach() -> void:
 	var player := CharacterBody2D.new()

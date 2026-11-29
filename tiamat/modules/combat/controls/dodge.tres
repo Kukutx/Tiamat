@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ControlAction" format=3]
+
+[ext_resource type="Script" path="res://tiamat/core/input/control_action.gd" id="1_control"]
+
+[resource]
+script = ExtResource("1_control")
+action = &"dodge"
+display_name = "Dodge"
+key = 4194325
+gamepad_button = 1
+touch_button = true

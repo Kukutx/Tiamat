@@ -18,8 +18,8 @@
 // the game's application id.
 // A starter (tiamat/templates/starters/<starter>/) begins the game in another
 // genre: its files take the place of the template's (a side view's player and
-// rooms for `platformer`), and the modules its starter.json lists join the
-// game's. A starter keeps the template's names (locations, spawn points,
+// rooms for `platformer`; a player who fights and a slime for `action`), and
+// the modules its starter.json lists join the game's. A starter keeps the template's names (locations, spawn points,
 // portals, the bed), so the template's tests and smoke play it as they are.
 // Enable a module later by listing it (and the modules it requires) in
 // game.json, then run node tools/link.js: it links the module and registers

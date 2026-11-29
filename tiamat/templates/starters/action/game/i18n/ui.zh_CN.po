@@ -1,0 +1,59 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: New Game\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "New game on Tiamat"
+msgstr "基于 Tiamat 的新游戏"
+
+msgid "Starting Point"
+msgstr "起点"
+
+msgid "Lookout"
+msgstr "瞭望台"
+
+msgid "Welcome! The path north leads to the lookout."
+msgstr "欢迎！往北的小路通向瞭望台。"
+
+msgid "To the lookout"
+msgstr "前往瞭望台"
+
+msgid "The whole valley lies below."
+msgstr "整个山谷尽收眼底。"
+
+msgid "Back to the start"
+msgstr "返回起点"
+
+msgid "Move with {move}, swing with {attack} and roll aside with {dodge}."
+msgstr "用 {move} 移动，按 {attack} 挥打，按 {dodge} 翻滚闪开。"
+
+msgid "The Whole Valley"
+msgstr "尽收眼底"
+
+msgid "Reach the lookout."
+msgstr "抵达瞭望台。"
+
+msgid "Flowers"
+msgstr "野花"
+
+msgid "Health"
+msgstr "生命"
+
+msgid "Wooden Stick"
+msgstr "木棍"
+
+msgid "A stout stick from the path. It will do."
+msgstr "路边捡来的一根结实木棍，凑合能用。"
+
+msgid "Slime"
+msgstr "史莱姆"
+
+msgid "attack"
+msgstr "攻击"
+
+msgid "dodge"
+msgstr "闪避"

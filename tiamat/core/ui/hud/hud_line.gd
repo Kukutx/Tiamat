@@ -5,9 +5,10 @@ extends Label
 ## parts `_get_parts()` gives, each already in the player's language, joined
 ## by `separator`. It is told again once at the end of a frame in which a
 ## signal it watches fired (`watch()`, in `_watch()`), the language changed or
-## a scene opened. `PlaceLine` and `ControlsLine` are the core's; a game shows
-## a line of its own, such as health and money or the depth of a run, by
-## extending one of them or this.
+## a scene opened. `PlaceLine`, `CountLine`, `VitalsLine` and `ControlsLine`
+## are the core's; a game shows a line of its own, such as the depth of a run,
+## by extending one of them or this (Ember Depths' stats line adds the money
+## to a `VitalsLine`).
 
 ## What stands between two parts.
 @export var separator := " · "

@@ -11,23 +11,8 @@
 [ext_resource type="Resource" path="res://tiamat/core/input/controls/move_right.tres" id="9_move_right"]
 [ext_resource type="Script" path="res://tiamat/modules/items/items_settings.gd" id="20_items_settings"]
 [ext_resource type="Script" path="res://tiamat/modules/combat/combat_settings.gd" id="21_combat_settings"]
-
-[sub_resource type="Resource" id="Control_attack"]
-script = ExtResource("3_control")
-action = &"attack"
-display_name = "Attack"
-key = 74
-secondary_key = 32
-gamepad_button = 2
-touch_button = true
-
-[sub_resource type="Resource" id="Control_dodge"]
-script = ExtResource("3_control")
-action = &"dodge"
-display_name = "Dodge"
-key = 4194325
-gamepad_button = 1
-touch_button = true
+[ext_resource type="Resource" path="res://tiamat/modules/combat/controls/attack.tres" id="22_attack"]
+[ext_resource type="Resource" path="res://tiamat/modules/combat/controls/dodge.tres" id="23_dodge"]
 
 [sub_resource type="Resource" id="Control_drink"]
 script = ExtResource("3_control")
@@ -89,5 +74,5 @@ menu_focus_cue_id = &"sfx_menu_focus"
 menu_press_cue_id = &"sfx_menu_press"
 menu_open_cue_id = &"sfx_menu_open"
 menu_close_cue_id = &"sfx_menu_close"
-controls = Array[Resource]([ExtResource("6_move_up"), ExtResource("7_move_down"), ExtResource("8_move_left"), ExtResource("9_move_right"), ExtResource("4_interact"), SubResource("Control_attack"), SubResource("Control_dodge"), SubResource("Control_drink"), SubResource("Control_next_item")])
+controls = Array[Resource]([ExtResource("6_move_up"), ExtResource("7_move_down"), ExtResource("8_move_left"), ExtResource("9_move_right"), ExtResource("4_interact"), ExtResource("22_attack"), ExtResource("23_dodge"), SubResource("Control_drink"), SubResource("Control_next_item")])
 module_settings = Array[Resource]([SubResource("Settings_items"), SubResource("Settings_combat")])
