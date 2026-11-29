@@ -4,7 +4,8 @@ extends RefCounted
 ## Text the player reads, put together the way their language does: a list
 ## of names or changes (`list()`), which every layer joins through here rather
 ## than with a separator of its own, and a line of parts split by dots
-## (`parts()`), which wraps after a dot, never before one; a menu that shows
+## (`parts()`), which wraps after a dot, never before one, and a time as a
+## clock reads it (`duration()`); a menu that shows
 ## lines put together elsewhere, in a translated text too ("%s · %d/%d
 ## donated"), keeps their dots the same way (`keep_dots()`).
 
@@ -31,6 +32,13 @@ static func parts(parts: PackedStringArray, whole := false) -> String:
 	for part: String in parts:
 		shown.append(part.replace(" ", NO_BREAK_SPACE) if whole else part)
 	return PART_SEPARATOR.join(shown)
+
+## `seconds` as a clock reads them: "1:15", and "1:02:05" past an hour.
+static func duration(seconds: int) -> String:
+	var whole := maxi(seconds, 0)
+	if whole >= 3600:
+		return "%d:%02d:%02d" % [whole / 3600, whole / 60 % 60, whole % 60]
+	return "%d:%02d" % [whole / 60, whole % 60]
 
 ## `text` with each dot that splits its parts (" · ") made `PART_SEPARATOR`,
 ## so a label that wraps it never starts a line with the dot.

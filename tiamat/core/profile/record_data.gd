@@ -41,12 +41,7 @@ func get_value() -> int:
 func get_value_text() -> String:
 	if not shows_time:
 		return str(get_value())
-	if not GameProfile.has_int(flag):
-		return "-"
-	var seconds := maxi(get_value(), 0)
-	if seconds >= 3600:
-		return "%d:%02d:%02d" % [seconds / 3600, seconds / 60 % 60, seconds % 60]
-	return "%d:%02d" % [seconds / 60, seconds % 60]
+	return GameText.duration(get_value()) if GameProfile.has_int(flag) else "-"
 
 func find_problems(_registry: ContentRegistry) -> PackedStringArray:
 	var problems := PackedStringArray()

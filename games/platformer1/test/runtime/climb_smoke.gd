@@ -1,6 +1,7 @@
 extends "res://tiamat/core/test/runtime_smoke.gd"
 
-## Plays Beacon Climb from a new game: the Cliff Foot names itself on the HUD,
+## Plays Beacon Climb from a new game: the Cliff Foot names itself on the HUD
+## beside the time played,
 ## its way leads to the Windy Ledges (Into the Wind), a fall there brings the
 ## player back where they came in and then at the flag they touched, coming
 ## down on the beetle there stomps it, the way
@@ -31,7 +32,7 @@ func _run() -> void:
 	if not await _arrive(FOOT_SCENE):
 		return
 	var place := current_scene.get_node("Player/HUD/Place") as Label
-	_check(place.text == "Cliff Foot", "The HUD does not name the Cliff Foot: '%s'" % place.text)
+	_check(place.text.begins_with("Cliff Foot · 0:0"), "The HUD does not name the Cliff Foot and the time played: '%s'" % place.text)
 	_check((current_scene.get_node("Player/HUD/Status") as Label).text.begins_with("Run with "), "The new game does not tell how to run and jump")
 
 	await _walk_into(current_scene.get_node("Way1"))

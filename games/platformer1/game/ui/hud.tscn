@@ -15,6 +15,7 @@ layer = 20
 [node name="Place" type="Label" parent="."]
 script = ExtResource("1_place_line")
 shows_time = false
+shows_play_time = true
 offset_left = 8.0
 offset_top = 6.0
 offset_right = 360.0
