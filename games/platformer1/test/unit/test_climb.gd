@@ -15,16 +15,20 @@ const CLIMB_FRAMES := 60 * 20
 const FEATHERS := &"feathers"
 
 var _state: Dictionary
+var _profile: Dictionary
 var _level: Node
 
 func before_each() -> void:
 	_state = WorldState.to_save_data()
 	WorldState.erase(FEATHERS)
+	_profile = GameProfile.to_save_data()
+	GameProfile.load_save_data({})
 
 func after_each() -> void:
 	for action: StringName in MOVES:
 		Input.action_release(action)
 	WorldState.load_save_data(_state)
+	GameProfile.load_save_data(_profile)
 
 func test_definition_names_registered_locations() -> void:
 	var definition := GameDefinition.current()
@@ -162,6 +166,7 @@ func test_a_feather_found_stays_found_and_all_six_make_a_feather_finder() -> voi
 	await _play(&"cliff_foot")
 	assert_false(_level.has_node(^"Feather1") and not (_node(&"Feather1") as Collectible).is_queued_for_deletion(), "it is gone when the level loads again")
 	assert_true(_level.has_node(^"Feather2"), "while the other waits")
+	assert_false(GameProfile.is_unlocked(&"feather_finder"), "Feather Finder starts locked")
 	WorldState.set_value(FEATHERS, 6)
 	assert_true(GameProfile.is_unlocked(&"feather_finder"), "six feathers make a Feather Finder")
 

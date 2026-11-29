@@ -3,12 +3,17 @@ extends Area2D
 
 ## Something in the world the player takes by walking into it: a coin, a
 ## feather, a relic. Seen from above or from the side, the player's touch
-## (a body in the `player` group) takes it: it adds one to the world's
-## `count_flag`, the tally that `FLAG_AT_LEAST` conditions, triggers and a
-## `CountLine` read, runs its `actions` (`GameRules`), emits `collected` and
-## rises out of sight. With a `world_flag` it is taken for good in its world
-## (`WorldState`): it is gone whenever its location loads again; without one
-## it is back each time.
+## (a body in the `player` group) takes it: it runs its `actions`
+## (`GameRules`), adds one to the world's `count_flag`, the tally that
+## `FLAG_AT_LEAST` conditions, triggers and a `CountLine` read, emits
+## `collected` and rises out of sight. With a `world_flag` it is taken for
+## good in its world (`WorldState`): it is gone whenever its location loads
+## again; without one it is back each time.
+##
+## A reward that cannot be given yet (an `ADD_ITEM` with the bag full) leaves
+## it where it is, untaken: the player's next touch runs the actions on from
+## the one that failed, so none is given twice, and with a `world_flag` the
+## world remembers how far they got.
 ##
 ## Its shape and its look are the game's, and its `collision_mask` must see
 ## the player's layer.
@@ -29,6 +34,9 @@ const RISE_SECONDS := 0.25
 const RISE_PIXELS := 12.0
 
 var _taken := false
+# How many of its actions ran on a touch that one of them failed, without a
+# world flag to keep it in.
+var _actions_done := 0
 
 func _ready() -> void:
 	monitorable = false
@@ -42,22 +50,30 @@ func _ready() -> void:
 func is_taken() -> bool:
 	return _taken
 
-## Takes it, as the player's touch does.
-func take() -> void:
+## Takes it, as the player's touch does: false, and it stays, while one of
+## its actions fails.
+func take() -> bool:
 	if _taken:
-		return
+		return true
+	var done := GameRules.run_actions_from(actions, _get_actions_done())
+	# An action list that cannot run as written (which validation reports)
+	# gives nothing; one that stopped at an action waits for the next touch.
+	if done >= 0 and done < GameRules.count_actions(actions):
+		_set_actions_done(done)
+		return false
 	_taken = true
 	set_deferred(&"monitoring", false)
 	if world_flag != &"":
+		WorldState.erase(_done_key())
 		WorldState.set_value(world_flag, true)
 	if count_flag != &"":
 		WorldState.add_int(count_flag, 1)
-	GameRules.run_actions(actions)
 	collected.emit()
 	var rise := create_tween()
 	rise.tween_property(self, ^"position:y", position.y - RISE_PIXELS, RISE_SECONDS)
 	rise.parallel().tween_property(self, ^"modulate:a", 0.0, RISE_SECONDS)
 	rise.tween_callback(queue_free)
+	return true
 
 func find_scene_problems(_registry: ContentRegistry, _location: WorldLocationData) -> PackedStringArray:
 	var problems := PackedStringArray()
@@ -68,8 +84,21 @@ func find_scene_problems(_registry: ContentRegistry, _location: WorldLocationDat
 ## The world state the node saves, for `ContentRegistry`'s check that no two
 ## nodes share it.
 func get_persistent_keys() -> PackedStringArray:
-	return PackedStringArray([String(world_flag)]) if world_flag != &"" else PackedStringArray()
+	return PackedStringArray([String(world_flag), String(_done_key())]) if world_flag != &"" else PackedStringArray()
 
 func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player"):
 		take()
+
+# How many of its actions ran on an earlier touch that one of them failed.
+func _get_actions_done() -> int:
+	return WorldState.get_int(_done_key()) if world_flag != &"" else _actions_done
+
+func _set_actions_done(done: int) -> void:
+	_actions_done = done
+	if world_flag != &"":
+		WorldState.set_value(_done_key(), done)
+
+# Where the world keeps how far its actions got.
+func _done_key() -> StringName:
+	return StringName(String(world_flag) + ":actions_done")

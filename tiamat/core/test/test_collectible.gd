@@ -3,7 +3,8 @@ extends GutTest
 ## A collectible in the world (`Collectible`), on real physics frames far from
 ## anything else: the player's touch takes it once, counts it in its world
 ## tally and runs its actions, a body that is not the player takes nothing,
-## and one with a world flag stays taken when its location loads again.
+## one whose reward cannot be given yet stays until it can, and one with a
+## world flag stays taken when its location loads again.
 
 const FOUND := &"test_collectible:found"
 
@@ -50,8 +51,30 @@ func test_one_with_a_world_flag_stays_taken_when_its_location_loads_again() -> v
 	assert_true(kept.is_taken(), "one its world remembers is gone")
 	assert_true(kept.is_queued_for_deletion())
 	assert_false(back.is_taken(), "one without a flag is back")
-	assert_eq(kept.get_persistent_keys(), PackedStringArray(["test_collectible:kept"]), "its flag is the state it keeps")
+	assert_eq(kept.get_persistent_keys(), PackedStringArray(["test_collectible:kept", "test_collectible:kept:actions_done"]), "its flag is the state it keeps")
 	assert_eq(back.get_persistent_keys(), PackedStringArray())
+
+func test_one_whose_reward_cannot_be_given_yet_stays_until_it_can() -> void:
+	# Succeeds only once the world allows it, as an item needs room in the bag.
+	GameRules.register_action(&"FIXTURE_WHEN_ROOM", func(_args: PackedStringArray, _context: Dictionary) -> bool:
+		return WorldState.get_bool(&"test_collectible:room"), 0, 0)
+	var held := _collectible(Vector2(-2000, -8000), &"test_collectible:held", ["ADD_FLAG test_collectible:given", "FIXTURE_WHEN_ROOM, ADD_FLAG test_collectible:after"])
+	watch_signals(held)
+	assert_false(held.take(), "with no room it is not taken")
+	assert_false(held.is_taken())
+	assert_false(held.is_queued_for_deletion(), "it stays where it is")
+	assert_false(WorldState.get_bool(&"test_collectible:held"))
+	assert_eq(WorldState.get_int(FOUND), 0, "uncounted")
+	assert_eq(WorldState.get_int(&"test_collectible:held:actions_done"), 1, "its world remembers how far its actions got")
+	assert_false(held.take(), "a touch with still no room gives nothing again")
+	WorldState.set_value(&"test_collectible:room", true)
+	assert_true(held.take(), "once there is room it is taken")
+	assert_eq([WorldState.get_int(&"test_collectible:given"), WorldState.get_int(&"test_collectible:after")], [1, 1], "each action given once")
+	assert_eq(WorldState.get_int(FOUND), 1)
+	assert_true(WorldState.get_bool(&"test_collectible:held"))
+	assert_false(WorldState.has_value(&"test_collectible:held:actions_done"), "and its progress let go")
+	assert_signal_emit_count(held, "collected", 1)
+	GameRules._actions.erase(&"FIXTURE_WHEN_ROOM")
 
 func test_its_actions_are_checked_with_its_location() -> void:
 	var good := _collectible(Vector2(-4000, -8000), &"", ["ADD_FLAG test_collectible:ran"])
