@@ -2,7 +2,7 @@
 // Creates a new game in this repository on the Tiamat foundation:
 //
 //   node tools/new_game.js --id <id> --name "<Game Name>" [--description "<One line>"]
-//     [--modules <module>[,<module>...]]
+//     [--modules <module>[,<module>...]] [--starter <starter>]
 //
 // It copies tiamat/templates/new_game into games/<id>/: a project.godot with
 // the core autoloads and the core and game translation catalogs, an export
@@ -16,6 +16,11 @@
 // modules of --modules and every module they require (none without it), and
 // links the foundation in, which also writes where each preset exports to and
 // the game's application id.
+// A starter (tiamat/templates/starters/<starter>/) begins the game in another
+// genre: its files take the place of the template's (a side view's player and
+// rooms for `platformer`), and the modules its starter.json lists join the
+// game's. A starter keeps the template's names (locations, spawn points,
+// portals, the bed), so the template's tests and smoke play it as they are.
 // Enable a module later by listing it (and the modules it requires) in
 // game.json, then run node tools/link.js: it links the module and registers
 // its autoloads and catalogs in project.godot, and the module installs itself
@@ -27,17 +32,40 @@ const { GAME_ID_RE, GAMES_ROOT, readFoundation } = require("./lib/games");
 const { linkGame } = require("./link");
 
 const TEMPLATE = rootPath("tiamat", "templates", "new_game");
+const STARTERS = rootPath("tiamat", "templates", "starters");
+// The file of a starter that describes it, which the game does not get.
+const STARTER_MANIFEST = "starter.json";
 // The template's description, in its project.godot and its catalog.
 const TEMPLATE_DESCRIPTION = "New game on Tiamat";
 
-function copyTree(from, to) {
+function copyTree(from, to, skip = new Set()) {
   fs.mkdirSync(to, { recursive: true });
   for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
+    if (skip.has(entry.name)) continue;
     const source = path.join(from, entry.name);
     const target = path.join(to, entry.name);
     if (entry.isDirectory()) copyTree(source, target);
     else fs.copyFileSync(source, target);
   }
+}
+
+// The starters a new game can begin from: the directories of
+// tiamat/templates/starters/, in the order of their names.
+function listStarters() {
+  if (!fs.existsSync(STARTERS)) return [];
+  return fs
+    .readdirSync(STARTERS, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+}
+
+// The starter `name`: its directory and the modules it needs.
+function readStarter(name) {
+  if (!listStarters().includes(name)) fail(`Unknown starter '${name}'. The starters: ${listStarters().join(", ") || "none"}.`);
+  const root = path.join(STARTERS, name);
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, STARTER_MANIFEST), "utf8"));
+  return { name, root, modules: manifest.modules || [], description: manifest.description || "" };
 }
 
 function setValue(text, key, value) {
@@ -68,19 +96,21 @@ function withRequirements(requested, foundation) {
 }
 
 // Creates the game in games/<id>/, or in `out` for a throwaway check, with
-// `modules` and the modules they require, and returns it in the shape of a
-// loaded game.
-function createGame({ id, name, description, modules: requested = [], out }) {
+// `modules` and the modules they require, from `starter` when one is named,
+// and returns it in the shape of a loaded game.
+function createGame({ id, name, description, modules: requested = [], starter: starterName, out }) {
   if (!GAME_ID_RE.test(String(id || ""))) fail(`Invalid game id '${id}': use lowercase letters, digits and hyphens.`);
   if (!name || !String(name).trim()) fail("A game needs a --name.");
   if (description !== undefined && (!String(description).trim() || /["\\\r\n]/.test(description))) {
     fail("A --description is one line of text without quotes or backslashes.");
   }
   const foundation = readFoundation();
-  const modules = withRequirements(requested, foundation);
+  const starter = starterName ? readStarter(starterName) : null;
+  const modules = withRequirements([...requested, ...(starter ? starter.modules : [])], foundation);
   const root = out ? path.resolve(out) : path.join(GAMES_ROOT, id);
   if (fs.existsSync(root) && fs.readdirSync(root).length > 0) fail(`${root} is not empty.`);
   copyTree(TEMPLATE, root);
+  if (starter) copyTree(starter.root, root, new Set([STARTER_MANIFEST]));
 
   rewrite(path.join(root, "project.godot"), (text) => {
     text = setValue(text, "config/name", name);
@@ -107,14 +137,16 @@ function escapeRegExp(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-module.exports = { createGame, withRequirements };
+module.exports = { createGame, listStarters, withRequirements };
 
 if (require.main === module) {
   main(() => {
-    const { values } = parseToolArgs({ options: { id: { type: "string" }, name: { type: "string" }, description: { type: "string" }, modules: { type: "string" } } });
-    if (!values.id || !values.name) fail('Usage: node tools/new_game.js --id <id> --name "<Game Name>" [--description "<One line>"] [--modules <module>[,<module>...]]');
+    const { values } = parseToolArgs({ options: { id: { type: "string" }, name: { type: "string" }, description: { type: "string" }, modules: { type: "string" }, starter: { type: "string" } } });
+    if (!values.id || !values.name) {
+      fail('Usage: node tools/new_game.js --id <id> --name "<Game Name>" [--description "<One line>"] [--modules <module>[,<module>...]] [--starter <starter>]');
+    }
     const modules = (values.modules || "").split(",").map((module) => module.trim()).filter(Boolean);
-    const game = createGame({ id: values.id, name: values.name, description: values.description, modules });
+    const game = createGame({ id: values.id, name: values.name, description: values.description, modules, starter: values.starter });
     const linked = game.modules.length > 0 ? ` with ${game.modules.join(", ")}` : "";
     console.log(`Created ${values.name} in games/${game.id}${linked}. Validate it with: node tools/validate.js --game ${game.id}`);
   });

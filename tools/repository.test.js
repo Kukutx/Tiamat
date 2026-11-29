@@ -10,7 +10,7 @@ const { ENGINE_VERSION_RE, removeRecursive, rootPath, tempFile } = require("./li
 const { assertAutoloadScripts, checkFoundation, checkGameAutoloads, gamePath, gameVersion, listGameIds, loadGame, parseReleaseTag, projectString, readFoundation, releaseTag, resolveGames, templateGame } = require("./lib/games");
 const { desiredLinks } = require("./link");
 const { desiredAddonExcludes, desiredAutoloads, desiredTestDirs, moduleOrder, poTranslation, projectInSync, stampedProject, syncedExportPresets, syncedGutConfig, syncedProject } = require("./lib/project");
-const { createGame } = require("./new_game");
+const { createGame, listStarters } = require("./new_game");
 const { PRESET_NAMES, androidVersionCode, applicationId } = require("./lib/targets");
 const { runWithin, selectGames } = require("./ci");
 const { callArguments, classSummary, contentKinds, enumsOf, fieldsOf, pages, ruleKeys, signalsOf, stalePages } = require("./generate_reference");
@@ -110,6 +110,38 @@ test("a new game takes the modules it names with every module they require", () 
     assert.ok(projectInSync(game), "linked: the modules' autoloads and catalogs are registered");
     const project = fs.readFileSync(gamePath(game, "project.godot"), "utf8");
     assert.ok(project.includes('"res://tiamat/modules/npc_social/i18n/npc_social.zh_CN.po"'));
+    assert.equal(quietly(() => checkLocalization(game)), 0);
+  } finally {
+    removeRecursive(out);
+  }
+});
+
+// Every file under `directory`, at any depth.
+function walkFiles(directory) {
+  return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const file = path.join(directory, entry.name);
+    return entry.isDirectory() ? walkFiles(file) : [file];
+  });
+}
+
+test("a new game begins from a starter: its files over the template's and the modules it needs", () => {
+  const out = tempFile("tiamat-starter-test");
+  try {
+    assert.ok(listStarters().includes("platformer"), "the side view's starter");
+    assert.throws(() => createGame({ id: "probe", name: "Probe Game", starter: "boats", out }), /Unknown starter 'boats'/);
+    assert.equal(fs.existsSync(out) && fs.readdirSync(out).length > 0, false, "a refused game writes nothing");
+    const game = createGame({ id: "probe", name: "Probe Game", description: "A probe from the side", starter: "platformer", out });
+    assert.deepEqual(game.modules, ["platformer"], "the modules the starter needs");
+    const player = fs.readFileSync(gamePath(game, "game", "player", "player.tscn"), "utf8");
+    assert.ok(player.includes("res://tiamat/modules/platformer/side_view/side_view_player.gd"), "the starter's player");
+    assert.ok(fs.existsSync(gamePath(game, "game", "game_definition.tres")), "and the template's files it keeps");
+    assert.equal(fs.existsSync(gamePath(game, "starter.json")), false, "but not its manifest");
+    for (const file of walkFiles(path.join(rootPath("tiamat", "templates", "starters", "platformer")))) {
+      const relative = path.relative(rootPath("tiamat", "templates", "starters", "platformer"), file);
+      if (relative === "starter.json") continue;
+      assert.ok(fs.existsSync(rootPath("tiamat", "templates", "new_game", relative)), `${relative} takes the place of a template file, whose names the template's tests and smoke play`);
+    }
+    assert.ok(projectInSync(game));
     assert.equal(quietly(() => checkLocalization(game)), 0);
   } finally {
     removeRecursive(out);

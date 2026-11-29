@@ -30,6 +30,14 @@ func test_a_patroller_keeps_to_its_ledge_and_turns_at_a_wall() -> void:
 	walker.walks_off_edges = true
 	_floor(Vector2(-8000, FLOOR_Y), 120.0)
 	assert_true(await _frames_until(func() -> bool: return walker.global_position.y > FLOOR_Y, 180), "one that walks off edges falls")
+	var big := _patroller(Vector2(-7500, FLOOR_Y - 12), -1)
+	big.scale = Vector2(2, 2)
+	_floor(Vector2(-7500, FLOOR_Y), 120.0)
+	await _frames(30)
+	assert_lt(big.global_position.x, -7500.0 - 10.0, "a larger one walks on")
+	assert_true(await _frames_until(func() -> bool: return big.get_direction() > 0.0, 180), "and turns at its edge too")
+	assert_gt(big.global_position.x, -7560.0 + 11.0, "with its front at the edge")
+	assert_almost_eq(big.global_position.y, FLOOR_Y - 12.0, 1.0, "still on its ledge")
 
 func test_a_player_who_comes_down_on_a_patroller_stomps_it_and_bounces() -> void:
 	_floor(Vector2(-7000, FLOOR_Y), 300.0)
@@ -80,6 +88,17 @@ func test_a_bounce_off_a_creature_rises_higher_with_jump_held() -> void:
 	from = player.global_position.y
 	player.bounce(80.0, true)
 	assert_almost_eq(from - await _peak(player), player.min_jump_height, 2.5, "and the jump's least without")
+
+func test_a_press_waiting_to_jump_does_not_cut_a_bounce_short() -> void:
+	var player := _player(Vector2(-3500, FLOOR_Y - 200.0))
+	await _frames(2)
+	# An air jump the bounce gives back, which the press would spend.
+	player.air_jumps = 1
+	player.press_jump()
+	var from := player.global_position.y
+	player.bounce(72.0)
+	assert_almost_eq(from - await _peak(player), 72.0, 2.5, "the bounce rises its height")
+	player.release_jump()
 
 func test_a_spring_throws_a_player_who_lands_on_it() -> void:
 	_floor(Vector2(-3000, FLOOR_Y), 300.0)

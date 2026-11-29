@@ -1,0 +1,41 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: New Game\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "New game on Tiamat"
+msgstr "基于 Tiamat 的新游戏"
+
+msgid "Starting Point"
+msgstr "起点"
+
+msgid "Lookout"
+msgstr "瞭望台"
+
+msgid "Welcome! The way east leads up to the lookout."
+msgstr "欢迎！往东的路通往瞭望台。"
+
+msgid "To the lookout"
+msgstr "前往瞭望台"
+
+msgid "The whole valley lies below."
+msgstr "整个山谷尽收眼底。"
+
+msgid "Back to the start"
+msgstr "返回起点"
+
+msgid "Run with {move} and jump with {jump}. Press {interact} to use what is near."
+msgstr "用 {move} 奔跑，按 {jump} 跳跃，按 {interact} 使用身旁的东西。"
+
+msgid "The Whole Valley"
+msgstr "尽收眼底"
+
+msgid "Reach the lookout."
+msgstr "抵达瞭望台。"
+
+msgid "jump"
+msgstr "跳跃"
