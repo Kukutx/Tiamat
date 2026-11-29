@@ -11,34 +11,45 @@ size = Vector2(10, 18)
 [sub_resource type="CircleShape2D" id="Circle_interaction"]
 radius = 20.0
 
-[node name="Player" type="CharacterBody2D" groups=["player"]]
+[node name="Player" type="CharacterBody2D" groups=["player"] node_paths=PackedStringArray("turned_look")]
 z_index = 10
 collision_layer = 2
 collision_mask = 33
 script = ExtResource("1_player")
 reach_nodes = Array[NodePath]([NodePath("InteractionController")])
 drop_through_mask = 32
+turned_look = NodePath("Look")
 
-[node name="Coat" type="Polygon2D" parent="."]
+[node name="Look" type="Node2D" parent="."]
+
+[node name="Tail" type="Polygon2D" parent="Look"]
+polygon = PackedVector2Array(-4, -3, -9, -2, -10, 1, -7, 0, -4, -1)
+color = Color(0.9, 0.68, 0.2, 1)
+
+[node name="Coat" type="Polygon2D" parent="Look"]
 polygon = PackedVector2Array(-5, -2, 5, -2, 6, 7, 2, 7, 2, 9, -2, 9, -2, 7, -6, 7)
 color = Color(0.78, 0.32, 0.24, 1)
 
-[node name="Boots" type="Polygon2D" parent="."]
+[node name="Boots" type="Polygon2D" parent="Look"]
 polygon = PackedVector2Array(-5, 7, -1, 7, -1, 9, -5, 9, 1, 7, 5, 7, 5, 9, 1, 9)
 polygons = [PackedInt32Array(0, 1, 2, 3), PackedInt32Array(4, 5, 6, 7)]
 color = Color(0.24, 0.18, 0.15, 1)
 
-[node name="Head" type="Polygon2D" parent="."]
+[node name="Head" type="Polygon2D" parent="Look"]
 polygon = PackedVector2Array(-4, -9, 4, -9, 4, -2, -4, -2)
 color = Color(0.95, 0.8, 0.64, 1)
 
-[node name="Hat" type="Polygon2D" parent="."]
-polygon = PackedVector2Array(-5, -8, -3, -11, 3, -11, 5, -8)
+[node name="Hat" type="Polygon2D" parent="Look"]
+polygon = PackedVector2Array(-5, -8, -3, -11, 3, -11, 4, -9, 7, -8)
 color = Color(0.3, 0.42, 0.55, 1)
 
-[node name="Scarf" type="Polygon2D" parent="."]
+[node name="Scarf" type="Polygon2D" parent="Look"]
 polygon = PackedVector2Array(-5, -3, 5, -3, 5, -1, -5, -1)
 color = Color(0.96, 0.78, 0.25, 1)
+
+[node name="Eye" type="Polygon2D" parent="Look"]
+polygon = PackedVector2Array(1, -7, 3, -7, 3, -5, 1, -5)
+color = Color(0.16, 0.12, 0.12, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("Rect_player")

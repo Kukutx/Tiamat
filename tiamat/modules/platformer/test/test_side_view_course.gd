@@ -3,9 +3,9 @@ extends GutTest
 ## What a side view's course is built of, on real physics frames far from
 ## anything else: the player comes back where they came in, or at the last
 ## checkpoint they reached, from a pit (`RespawnZone`), a checkpoint at a
-## goal runs its actions once and stays lit in its world, and a moving
-## platform keeps its timetable and carries who stands on it
-## (`MovingPlatform`).
+## goal runs its actions once and stays lit in its world, a moving platform
+## keeps its timetable and carries who stands on it (`MovingPlatform`), and a
+## crumbling one gives way under them and comes back (`CrumblingPlatform`).
 
 const FLOOR_Y := -9000.0
 const HALF_HEIGHT := 8.0
@@ -107,6 +107,51 @@ func test_a_moving_platform_carries_who_stands_on_it() -> void:
 	assert_almost_eq(player.global_position.x - from, platform.global_position.x - platform_from, 2.0, "and rides along")
 	assert_gt(platform.global_position.x - platform_from, 15.0)
 
+func test_a_crumbling_platform_gives_way_under_who_stands_on_it_and_comes_back() -> void:
+	var platform := _crumbling(Vector2(-2000, FLOOR_Y), 0.5)
+	var look := platform.look
+	_floor(Vector2(-2000, FLOOR_Y + 200.0))
+	var player := _player(Vector2(-2000, FLOOR_Y - HALF_HEIGHT - 2.0))
+	player.collision_layer = platform.touch_mask
+	watch_signals(platform)
+	assert_true(await _frames_until(func() -> bool: return player.is_on_floor(), 60), "the player stands on it")
+	assert_true(await _frames_until(func() -> bool: return platform.is_crumbling(), 3), "which sets it shaking")
+	await _frames(2)
+	assert_eq(absf(look.position.x), 1.0, "its look shakes")
+	await _frames(8)
+	assert_false(platform.is_gone(), "a moment")
+	assert_true(await _frames_until(func() -> bool: return platform.is_gone(), 10), "before it falls away")
+	assert_signal_emit_count(platform, "crumbled", 1)
+	assert_true(await _frames_until(func() -> bool: return player.global_position.y > FLOOR_Y + 20.0, 30), "the player falls with it")
+	assert_gt(look.position.y, 1.0, "and so does its look")
+	assert_true(await _frames_until(func() -> bool: return not look.visible, 20), "out of sight")
+	assert_true(await _frames_until(func() -> bool: return not platform.is_gone(), 60), "and it comes back")
+	assert_signal_emit_count(platform, "restored", 1)
+	assert_true(look.visible, "where it stood")
+	assert_eq(look.position, Vector2.ZERO)
+	assert_eq(look.modulate.a, 1.0)
+	assert_eq(platform.collision_layer, 1, "to stand on again")
+	assert_false(platform.is_crumbling(), "whole")
+
+func test_a_crumbling_platform_comes_back_only_once_no_one_is_where_it_stood() -> void:
+	var platform := _crumbling(Vector2(-1000, FLOOR_Y), 0.2)
+	var player := _player(Vector2(-1000, FLOOR_Y - HALF_HEIGHT - 2.0))
+	player.collision_layer = platform.touch_mask
+	assert_true(await _frames_until(func() -> bool: return platform.is_gone(), 60), "it gives way under the player")
+	# Held where it stood.
+	player.set_physics_process(false)
+	player.global_position = platform.global_position
+	await _frames(30)
+	assert_true(platform.is_gone(), "it waits while the player is where it stood")
+	player.global_position += Vector2(0, 100)
+	assert_true(await _frames_until(func() -> bool: return not platform.is_gone(), 5), "and comes back once they leave")
+	var lasting := _crumbling(Vector2(0, FLOOR_Y), 0.0)
+	player.set_physics_process(true)
+	player.global_position = Vector2(0, FLOOR_Y - HALF_HEIGHT - 2.0)
+	assert_true(await _frames_until(func() -> bool: return lasting.is_gone(), 60))
+	await _frames(60)
+	assert_true(lasting.is_gone(), "one that does not come back stays gone")
+
 func _player(at: Vector2) -> SideViewPlayer:
 	var player := SideViewPlayer.new()
 	var shape := CollisionShape2D.new()
@@ -138,6 +183,26 @@ func _platform(at: Vector2, points: Array[Vector2], wait: float, round_trip: boo
 	platform.position = at
 	add_child_autofree(platform)
 	return platform
+
+# A crumbling platform 40 wide whose top middle is `at`, which shakes for
+# 0.25 seconds and comes back `return_seconds` after it falls away.
+func _crumbling(at: Vector2, return_seconds: float) -> CrumblingPlatform:
+	var platform := CrumblingPlatform.new()
+	platform.crumble_seconds = 0.25
+	platform.return_seconds = return_seconds
+	platform.add_child(_box(Vector2(40, 8)))
+	platform.look = Node2D.new()
+	platform.add_child(platform.look)
+	platform.global_position = at + Vector2(0, 4)
+	add_child_autofree(platform)
+	return platform
+
+# A floor 300 wide whose top middle is `at`.
+func _floor(at: Vector2) -> void:
+	var body := StaticBody2D.new()
+	body.add_child(_box(Vector2(300, 20)))
+	body.global_position = at + Vector2(0, 10)
+	add_child_autofree(body)
 
 func _area(area: Area2D, at: Vector2) -> Area2D:
 	area.add_child(_box(Vector2(40, 40)))

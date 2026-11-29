@@ -87,3 +87,6 @@ msgstr "白昼"
 
 msgid "Jump on a beetle to beat it."
 msgstr "跳到甲虫头上就能打倒它。"
+
+msgid "Loose stones give way. Keep running."
+msgstr "松动的石块会塌落，别停下脚步。"

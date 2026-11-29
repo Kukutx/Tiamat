@@ -2,7 +2,7 @@ extends GutTest
 
 ## What throws a player seen from the side about, on real physics frames far
 ## from anything else: a creature that walks to and fro keeps to its ledge
-## and turns at a wall (`SideViewPatroller`), a player who comes down on it
+## and turns at a wall, its drawing with it (`SideViewPatroller`), a player who comes down on it
 ## stomps it and bounces off, one it touches otherwise is put back, a bounce
 ## off a creature rises higher with jump held (`SideViewPlayer.bounce()`),
 ## and a spring throws a player who lands on it its height (`SideViewSpring`).
@@ -21,16 +21,20 @@ func test_a_patroller_keeps_to_its_ledge_and_turns_at_a_wall() -> void:
 	_floor(Vector2(-9000, FLOOR_Y), 120.0)
 	_wall(Vector2(-9000 - 40, FLOOR_Y - 20))
 	var patroller := _patroller(Vector2(-9000 + 20, FLOOR_Y - 6), 1)
+	assert_eq(patroller.turned_look.scale.x, 1.0, "its drawing, made facing right, faces the way it walks")
 	assert_true(await _frames_until(func() -> bool: return patroller.get_direction() < 0.0, 120), "it turns at the ledge's edge")
 	assert_lt(patroller.global_position.x, -9000.0 + 60.0, "before it walks off")
 	assert_almost_eq(patroller.global_position.y, FLOOR_Y - 6.0, 1.0, "still on its ledge")
+	assert_eq(patroller.turned_look.scale.x, -1.0, "and turns with it")
 	assert_true(await _frames_until(func() -> bool: return patroller.get_direction() > 0.0, 240), "and at the wall")
 	assert_gt(patroller.global_position.x, -9000.0 - 36.0, "short of it")
+	assert_eq(patroller.turned_look.scale.x, 1.0)
 	var walker := _patroller(Vector2(-8000 + 20, FLOOR_Y - 6), 1)
 	walker.walks_off_edges = true
 	_floor(Vector2(-8000, FLOOR_Y), 120.0)
 	assert_true(await _frames_until(func() -> bool: return walker.global_position.y > FLOOR_Y, 180), "one that walks off edges falls")
 	var big := _patroller(Vector2(-7500, FLOOR_Y - 12), -1)
+	assert_eq(big.turned_look.scale.x, -1.0, "one that starts left faces left")
 	big.scale = Vector2(2, 2)
 	_floor(Vector2(-7500, FLOOR_Y), 120.0)
 	await _frames(30)
@@ -38,6 +42,30 @@ func test_a_patroller_keeps_to_its_ledge_and_turns_at_a_wall() -> void:
 	assert_true(await _frames_until(func() -> bool: return big.get_direction() > 0.0, 180), "and turns at its edge too")
 	assert_gt(big.global_position.x, -7560.0 + 11.0, "with its front at the edge")
 	assert_almost_eq(big.global_position.y, FLOOR_Y - 12.0, 1.0, "still on its ledge")
+
+func test_a_patroller_finds_its_edge_by_its_enabled_shapes_as_they_stand() -> void:
+	_floor(Vector2(-6000, FLOOR_Y), 120.0)
+	var circle := CollisionShape2D.new()
+	var round_shape := CircleShape2D.new()
+	round_shape.radius = 6.0
+	circle.shape = round_shape
+	# Its bounds, turned with it, reach past the circle.
+	circle.rotation = PI / 4.0
+	var ball := _patroller(Vector2(-6000, FLOOR_Y - 6), -1, [circle])
+	_floor(Vector2(-5000, FLOOR_Y), 120.0)
+	var off := _box(Vector2(12, 12))
+	off.position = Vector2(0, 16)
+	off.disabled = true
+	var boxed := _patroller(Vector2(-5000, FLOOR_Y - 6), -1, [_box(Vector2(12, 12)), off])
+	await _frames(30)
+	assert_eq(ball.get_direction(), -1.0, "a turned circle walks on over the floor")
+	assert_lt(ball.global_position.x, -6000.0 - 10.0)
+	assert_eq(boxed.get_direction(), -1.0, "and so does one with a shape turned off below it")
+	assert_lt(boxed.global_position.x, -5000.0 - 10.0)
+	assert_true(await _frames_until(func() -> bool: return ball.get_direction() > 0.0, 180), "each turns at its edge")
+	assert_gt(ball.global_position.x, -6060.0 + 4.0, "short of it")
+	assert_true(await _frames_until(func() -> bool: return boxed.get_direction() > 0.0, 180))
+	assert_gt(boxed.global_position.x, -5060.0 + 4.0)
 
 func test_a_player_who_comes_down_on_a_patroller_stomps_it_and_bounces() -> void:
 	_floor(Vector2(-7000, FLOOR_Y), 300.0)
@@ -115,11 +143,17 @@ func test_a_spring_throws_a_player_who_lands_on_it() -> void:
 	assert_almost_eq(from - await _peak(player), 72.0, 2.5, "its height, jump held or not")
 	assert_signal_emit_count(spring, "sprung", 1, "once")
 
-func _patroller(at: Vector2, direction: int) -> SideViewPatroller:
+# A patroller made of `shapes`, a box 12 by 12 when none.
+func _patroller(at: Vector2, direction: int, shapes: Array[CollisionShape2D] = []) -> SideViewPatroller:
 	var patroller := SideViewPatroller.new()
 	patroller.collision_layer = 1 << (CREATURE_LAYER - 1)
 	patroller.start_direction = direction
-	patroller.add_child(_box(Vector2(12, 12)))
+	if shapes.is_empty():
+		shapes.append(_box(Vector2(12, 12)))
+	for shape: CollisionShape2D in shapes:
+		patroller.add_child(shape)
+	patroller.turned_look = Node2D.new()
+	patroller.add_child(patroller.turned_look)
 	patroller.global_position = at
 	add_child_autofree(patroller)
 	return patroller

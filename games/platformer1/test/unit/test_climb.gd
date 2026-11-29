@@ -3,9 +3,8 @@ extends GutTest
 ## Beacon Climb as it is played: the definition and its content, the ways
 ## between the levels, and each level climbed on real physics frames by the
 ## moves a player makes (a run, a jump at the edge, a ride, a climb, a stomp,
-## a spring), so a
-## change to the player's jump or to a level that leaves a gap too wide or a
-## ledge too high fails here.
+## a spring, a run over loose stones), so a change to the player's jump or to
+## a level that leaves a gap too wide or a ledge too high fails here.
 
 const LEVELS: Array[StringName] = [&"cliff_foot", &"windy_ledges", &"beacon_summit"]
 const MOVES: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
@@ -79,7 +78,7 @@ func test_the_cliff_foot_is_climbed_with_jumps_a_plank_and_the_ladder() -> void:
 	await _walk_to(player, 900.0)
 	assert_almost_eq(_feet(player), -80.0, 1.0, "which leads to the way on")
 
-func test_the_windy_ledges_are_crossed_on_the_platform_and_the_planks() -> void:
+func test_the_windy_ledges_are_crossed_on_the_platform_the_planks_and_the_stones() -> void:
 	var player := await _play(&"windy_ledges")
 	var lift := _node(&"Lift1") as MovingPlatform
 	await _walk_to(player, 210.0)
@@ -96,11 +95,17 @@ func test_the_windy_ledges_are_crossed_on_the_platform_and_the_planks() -> void:
 	assert_true((_node(&"Checkpoint1") as SideViewCheckpoint).is_reached(), "past a flag")
 	assert_true(await _jump_at(player, 612.0, -80.0), "the second")
 	assert_true(await _jump_at(player, 700.0, -120.0), "and the third")
-	assert_true(await _jump_at(player, 898.0, -120.0, 944.0), "over the gap in the high ledge")
 	Input.action_release(&"move_right")
+	var flag := _node(&"Checkpoint2") as SideViewCheckpoint
+	var stone := _node(&"Stone1") as CrumblingPlatform
+	await _walk_to(player, 908.0)
+	assert_true(flag.is_reached(), "past the second flag")
+	assert_true(await _until(func() -> bool: return stone.is_gone(), 60), "a loose stone gives way under a player who stops on it")
+	assert_true(await _until(func() -> bool: return player.global_position.distance_to(flag.global_position) < 1.0, 120), "and the flag brings them back")
+	assert_true(await _until(func() -> bool: return not stone.is_gone(), CLIMB_FRAMES), "where the stone comes back")
 	await _walk_to(player, 1060.0)
-	assert_true((_node(&"Checkpoint2") as SideViewCheckpoint).is_reached(), "past the second flag")
-	assert_almost_eq(_feet(player), -120.0, 1.0, "at the way on")
+	assert_true((_node(&"Stone2") as CrumblingPlatform).is_gone(), "a run over the stones outruns them")
+	assert_almost_eq(_feet(player), -120.0, 1.0, "to the way on")
 
 func test_the_spring_by_the_ladder_throws_the_player_onto_the_plank() -> void:
 	var player := await _play(&"cliff_foot")
