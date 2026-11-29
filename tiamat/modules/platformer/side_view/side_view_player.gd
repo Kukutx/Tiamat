@@ -22,11 +22,22 @@ extends TopDownPlayer
 ## jumps while it still falls, and a dash (combat's dodge roll) carries it
 ## along the ground. A game's player that reads input of its own in
 ## `_unhandled_input` calls `super(event)` there, which reads the jump.
+##
+## Up on a `SideViewLadder` it overlaps, or down from the top of one, has the player
+## climb it at `climb_speed`, through the one-way platforms on its way; it
+## leaves the ladder with a jump, by stepping off it to a side, at its foot
+## or past its top.
+##
+## A fall into a pit or onto spikes (a `RespawnZone`) puts the player back at
+## `respawn_point` (`respawn()`): where they first stood in the scene, until a
+## `SideViewCheckpoint` they touch moves it.
 
 ## Emitted as the player leaves the ground or the air in a jump.
 signal jumped
 ## Emitted as the player comes down on the floor.
 signal landed
+## Emitted when the player is put back at `respawn_point` (`respawn()`).
+signal respawned
 
 ## The action the player jumps with (the module's `jump` control).
 const JUMP_ACTION := &"jump"
@@ -60,6 +71,14 @@ const DROP_SECONDS := 0.25
 ## The physics layers of the platforms that down and jump drop the player
 ## through.
 @export_flags_2d_physics var drop_through_mask := 0
+@export_group("Climb")
+## How fast the player climbs a ladder, in pixels a second.
+@export var climb_speed := 70.0
+
+## Where `respawn()` puts the player back: where they first stood in the scene
+## (the spawn point a travel or a load put them at), until a checkpoint moves
+## it (`set_respawn_point()`).
+var respawn_point := Vector2.ZERO
 
 var _coyote_left := 0.0
 var _buffer_left := 0.0
@@ -70,13 +89,23 @@ var _air_jumps_left := 0
 # Whether the player rises in a jump that letting go may still cut short.
 var _rising := false
 var _drop_left := 0.0
-var _dropped_mask := 0
+# The bits of `drop_through_mask` taken off the collision mask while the player
+# drops or climbs through platforms.
+var _passed_mask := 0
+# The ladders the player overlaps, and whether they climb one.
+var _ladders: Array[SideViewLadder] = []
+var _climbing := false
 var _was_on_floor := true
+var _has_respawn_point := false
 
 func _init() -> void:
 	facing = Vector2.RIGHT
 
 func _physics_process(delta: float) -> void:
+	# The scene places the player after it is ready: where it stands on its
+	# first frame is where it came in.
+	if not _has_respawn_point:
+		set_respawn_point(global_position)
 	_buffer_left = maxf(_buffer_left - delta, 0.0)
 	if is_on_floor():
 		_coyote_left = coyote_seconds
@@ -85,9 +114,7 @@ func _physics_process(delta: float) -> void:
 		_coyote_left = maxf(_coyote_left - delta, 0.0)
 	if _drop_left > 0.0:
 		_drop_left = maxf(_drop_left - delta, 0.0)
-		if _drop_left <= 0.0:
-			collision_mask |= _dropped_mask
-			_dropped_mask = 0
+		_update_passing()
 	super(delta)
 	var on_floor := is_on_floor()
 	if on_floor and not _was_on_floor:
@@ -117,6 +144,40 @@ func press_jump() -> bool:
 func release_jump() -> void:
 	_jump_held = false
 
+## Moves `respawn_point` to `point`, as a checkpoint does.
+func set_respawn_point(point: Vector2) -> void:
+	respawn_point = point
+	_has_respawn_point = true
+
+## Puts the player back at `respawn_point`, standing still, the view with
+## them at once.
+func respawn() -> void:
+	if not _has_respawn_point:
+		set_respawn_point(global_position)
+	global_position = respawn_point
+	velocity = Vector2.ZERO
+	_rising = false
+	_press_waiting = false
+	_buffer_left = 0.0
+	reset_physics_interpolation()
+	GameCamera.snap_all(get_tree())
+	respawned.emit()
+
+## Whether the player climbs a ladder.
+func is_climbing() -> bool:
+	return _climbing
+
+## Tells the player whether it overlaps `ladder`, as the ladder does; leaving
+## the last one it climbs ends the climb.
+func touch_ladder(ladder: SideViewLadder, touching: bool) -> void:
+	if touching:
+		if not _ladders.has(ladder):
+			_ladders.append(ladder)
+		return
+	_ladders.erase(ladder)
+	if _ladders.is_empty():
+		_stop_climbing()
+
 ## The speed a jump leaves the ground at, in pixels a second.
 func get_jump_speed() -> float:
 	return _speed_to_rise(jump_height)
@@ -143,10 +204,14 @@ func face(direction: Vector2) -> void:
 ## A dash runs along the ground, the way it leans left or right or else the
 ## way the player faces, as fast as asked.
 func dash(motion: Vector2, seconds: float) -> void:
+	_stop_climbing()
 	var along := signf(motion.x) if absf(motion.x) > 0.01 else facing.x
 	super(Vector2(along * motion.length(), 0.0), seconds)
 
 func _walk(delta: float, direction: Vector2) -> void:
+	if _climbing or _grabs_ladder(direction):
+		_climb(delta, direction)
+		return
 	var run := Input.get_axis(&"move_left", &"move_right")
 	_run(delta, run)
 	if _press_waiting or _buffer_left > 0.0:
@@ -162,6 +227,10 @@ func _walk(delta: float, direction: Vector2) -> void:
 func _hold_still(delta: float) -> void:
 	_press_waiting = false
 	_buffer_left = 0.0
+	if _climbing:
+		velocity = Vector2.ZERO
+		move_and_slide()
+		return
 	_run(delta, 0.0)
 	_fall(delta)
 
@@ -193,8 +262,9 @@ func _pull(seconds: float) -> void:
 func _can_jump() -> bool:
 	return is_on_floor() or _coyote_left > 0.0 or _air_jumps_left > 0
 
-func _jump() -> void:
-	if not is_on_floor() and _coyote_left <= 0.0:
+# Jumps; from the air, unless `from_hold` (a ladder), it takes an air jump.
+func _jump(from_hold := false) -> void:
+	if not from_hold and not is_on_floor() and _coyote_left <= 0.0:
 		_air_jumps_left -= 1
 	velocity.y = -get_jump_speed()
 	_coyote_left = 0.0
@@ -217,8 +287,58 @@ func _stands_on_drop_through() -> bool:
 	return false
 
 func _drop() -> void:
-	_dropped_mask |= collision_mask & drop_through_mask
-	collision_mask &= ~drop_through_mask
 	_drop_left = DROP_SECONDS
+	_update_passing()
 	_buffer_left = 0.0
 	_coyote_left = 0.0
+
+# Takes the platforms of `drop_through_mask` off the collision mask while the
+# player drops or climbs through them, and gives them back after.
+func _update_passing() -> void:
+	var passing := _drop_left > 0.0 or _climbing
+	if passing and _passed_mask == 0:
+		_passed_mask = collision_mask & drop_through_mask
+		collision_mask &= ~drop_through_mask
+	elif not passing and _passed_mask != 0:
+		collision_mask |= _passed_mask
+		_passed_mask = 0
+
+# Whether the controls take hold of a ladder the player overlaps: up, unless
+# a jump still carries them up, or down from above its foot.
+func _grabs_ladder(direction: Vector2) -> bool:
+	_ladders = _ladders.filter(func(ladder: SideViewLadder) -> bool: return is_instance_valid(ladder))
+	if _ladders.is_empty():
+		return false
+	if direction.y < -0.5:
+		return velocity.y >= 0.0 or is_on_floor()
+	return direction.y > 0.5 and (not is_on_floor() or _stands_on_drop_through())
+
+# Climbs for `delta` seconds: up or down at `climb_speed`, held to the ladder's
+# middle; a jump, a step to a side or the foot of the ladder ends the climb.
+func _climb(delta: float, direction: Vector2) -> void:
+	if not _climbing:
+		_climbing = true
+		_rising = false
+		_update_passing()
+		global_position.x = _ladders[0].global_position.x
+	if _press_waiting or _buffer_left > 0.0:
+		_press_waiting = false
+		_stop_climbing()
+		_jump(true)
+		_fall(delta)
+		return
+	if absf(direction.x) > 0.5 and absf(direction.y) < 0.3:
+		_stop_climbing()
+		_run(delta, signf(direction.x))
+		_fall(delta)
+		return
+	velocity = Vector2(0.0, signf(direction.y) * climb_speed if absf(direction.y) > 0.3 else 0.0)
+	move_and_slide()
+	if is_on_floor() and direction.y > 0.5:
+		_stop_climbing()
+
+func _stop_climbing() -> void:
+	if not _climbing:
+		return
+	_climbing = false
+	_update_passing()
