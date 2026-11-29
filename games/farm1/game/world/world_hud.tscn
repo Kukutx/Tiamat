@@ -213,5 +213,8 @@ script = ExtResource("15_touch_clearance")
 [node name="TouchClearance" type="Node" parent="Info"]
 script = ExtResource("15_touch_clearance")
 
+[node name="TouchClearance" type="Node" parent="SaveIndicator"]
+script = ExtResource("15_touch_clearance")
+
 [node name="SafeArea" type="Node" parent="."]
 script = ExtResource("16_safe_area")
