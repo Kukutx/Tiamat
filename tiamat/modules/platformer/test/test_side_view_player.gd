@@ -4,8 +4,9 @@ extends GutTest
 ## from anything else, moved by real physics frames: it falls and lands,
 ## jumps as high as asked and lower on a tap, forgives a late jump off a
 ## ledge and an early one before landing, jumps in the air as often as
-## allowed, drops through a one-way platform, runs up to speed and stops,
-## and faces and dashes only left or right, its drawing turned with it.
+## allowed (once more with jump assist on, which forgives a press longer),
+## drops through a one-way platform, runs up to speed and stops, and faces
+## and dashes only left or right, its drawing turned with it.
 
 const FLOOR_Y := 9000.0
 const HALF_HEIGHT := 8.0
@@ -17,6 +18,7 @@ func after_each() -> void:
 	for action: StringName in MOVES:
 		Input.action_release(action)
 	InputLock.unlock(&"test_side_view_player")
+	GameSettings.set_option(SideViewPlayer.ASSIST_OPTION, false)
 
 func test_the_player_falls_onto_the_floor_and_lands() -> void:
 	var player := _player(Vector2(-9000, FLOOR_Y - 80.0))
@@ -100,6 +102,33 @@ func test_air_jumps_jump_again_before_landing() -> void:
 	player.press_jump()
 	await _frames(player, 1)
 	assert_signal_emit_count(player, "jumped", 4, "landing gives the air jump back")
+
+func test_jump_assist_jumps_again_in_the_air_and_forgives_a_later_press() -> void:
+	var player := await _standing(Vector2(-9000, 0))
+	assert_false(player.is_assisted(), "jump assist starts off")
+	assert_eq(player.get_air_jumps(), 0)
+	GameSettings.set_option(SideViewPlayer.ASSIST_OPTION, true)
+	assert_true(player.is_assisted())
+	assert_eq(player.get_air_jumps(), 1, "on, it gives a jump in the air")
+	await _frames(player, 1)
+	watch_signals(player)
+	player.press_jump()
+	await _frames(player, 10)
+	player.release_jump()
+	player.press_jump()
+	await _frames(player, 1)
+	assert_signal_emit_count(player, "jumped", 2, "which the player jumps")
+	player.release_jump()
+	var late := await _standing(Vector2(-7000, 0), -140.0)
+	late.assist_air_jumps = 0
+	watch_signals(late)
+	Input.action_press(&"move_right")
+	assert_true(await _frames_until(late, func() -> bool: return not late.is_on_floor(), 60), "it runs off the ledge")
+	# Past the moment a jump off a ledge is forgiven without assist.
+	await _frames(late, 9)
+	late.press_jump()
+	await _frames(late, 1)
+	assert_signal_emit_count(late, "jumped", 1, "and a later press still jumps")
 
 func test_down_and_jump_drop_through_a_one_way_platform() -> void:
 	var platform_y := FLOOR_Y - 60.0

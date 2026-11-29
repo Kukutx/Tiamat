@@ -9,3 +9,6 @@ msgstr ""
 
 msgid "Jump"
 msgstr "跳跃"
+
+msgid "Jump Assist"
+msgstr "跳跃辅助"
