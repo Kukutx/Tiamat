@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GameDefinition" format=3]
+
+[ext_resource type="Script" path="res://tiamat/core/session/game_definition.gd" id="1_definition"]
+[ext_resource type="Resource" path="res://game/data/content.tres" id="2_content"]
+[ext_resource type="Script" path="res://tiamat/core/time/game_calendar.gd" id="3_calendar"]
+
+[sub_resource type="Resource" id="Calendar"]
+script = ExtResource("3_calendar")
+season_names = PackedStringArray("Day")
+days_per_season = 1000
+real_seconds_per_game_minute = 0.0
+
+[resource]
+script = ExtResource("1_definition")
+content = [ExtResource("2_content")]
+start_location_id = &"cliff_foot"
+home_location_id = &"cliff_foot"
+home_spawn_id = &"arrival"
+calendar = SubResource("Calendar")
+start_day = 1
+start_minute_of_day = 480
+world_seed = 1

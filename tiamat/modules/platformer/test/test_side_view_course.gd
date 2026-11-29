@@ -2,8 +2,10 @@ extends GutTest
 
 ## What a side view's course is built of, on real physics frames far from
 ## anything else: the player comes back where they came in, or at the last
-## checkpoint they reached, from a pit (`RespawnZone`), and a moving platform
-## keeps its timetable and carries who stands on it (`MovingPlatform`).
+## checkpoint they reached, from a pit (`RespawnZone`), a checkpoint at a
+## goal runs its actions once and stays lit in its world, and a moving
+## platform keeps its timetable and carries who stands on it
+## (`MovingPlatform`).
 
 const FLOOR_Y := -9000.0
 const HALF_HEIGHT := 8.0
@@ -44,6 +46,41 @@ func test_a_pit_puts_the_player_back_at_the_last_checkpoint_reached() -> void:
 	player.global_position = first.global_position
 	await _frames(3)
 	assert_signal_emit_count(first, "reached", 1, "a checkpoint is reached once")
+
+func test_a_goal_runs_its_actions_once_and_its_world_remembers_it() -> void:
+	var player := await _standing(-6000.0)
+	var lit := Node2D.new()
+	var goal := SideViewCheckpoint.new()
+	goal.add_child(lit)
+	goal.lit = lit
+	goal.actions = PackedStringArray(["ADD_FLAG test_course:goal_runs"])
+	goal.world_flag = &"test_course:goal"
+	assert_true(goal.find_scene_problems(ContentDB, null).is_empty(), "its actions pass validation")
+	_area(goal, Vector2(-6000.0 + 60.0, FLOOR_Y - 20.0))
+	await _frames(2)
+	player.global_position = goal.global_position
+	await _frames(3)
+	assert_true(WorldState.get_bool(&"test_course:goal"), "reaching it sets its flag")
+	assert_eq(WorldState.get_int(&"test_course:goal_runs"), 1, "and runs its actions")
+	player.global_position.x -= 60.0
+	await _frames(3)
+	player.global_position = goal.global_position
+	await _frames(3)
+	assert_eq(WorldState.get_int(&"test_course:goal_runs"), 1, "once")
+	var again := SideViewCheckpoint.new()
+	var lit_again := Node2D.new()
+	again.add_child(lit_again)
+	again.lit = lit_again
+	again.world_flag = &"test_course:goal"
+	_area(again, Vector2(-6000.0 - 60.0, FLOOR_Y - 20.0))
+	assert_true(again.is_reached(), "a goal loaded again in that world is reached")
+	assert_true(lit_again.visible, "and lit")
+	var broken := SideViewCheckpoint.new()
+	broken.actions = PackedStringArray(["NO_SUCH_ACTION"])
+	assert_false(broken.find_scene_problems(ContentDB, null).is_empty(), "an unknown action is a problem")
+	broken.free()
+	WorldState.erase(&"test_course:goal")
+	WorldState.erase(&"test_course:goal_runs")
 
 func test_a_moving_platform_keeps_its_timetable() -> void:
 	var platform := _platform(Vector2(-5000, FLOOR_Y), [Vector2(40, 0)], 0.5, false)

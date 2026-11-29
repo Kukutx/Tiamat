@@ -1,0 +1,86 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Beacon Climb\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Climb the cliff and light the beacons."
+msgstr "攀上悬崖，点亮烽火。"
+
+msgid "Cliff Foot"
+msgstr "崖脚"
+
+msgid "Windy Ledges"
+msgstr "风之岩架"
+
+msgid "Beacon Summit"
+msgstr "烽火峰顶"
+
+msgid "Jump the gap. Hold jump to leap higher."
+msgstr "跳过缺口。按住跳跃能跳得更高。"
+
+msgid "Down and jump drop through a plank."
+msgstr "按住下再跳，就能穿过木板落下。"
+
+msgid "Hold up on a ladder to climb."
+msgstr "在梯子旁按住上就能攀爬。"
+
+msgid "To the Windy Ledges"
+msgstr "前往风之岩架"
+
+msgid "Back to the Cliff Foot"
+msgstr "返回崖脚"
+
+msgid "Ride the platform across."
+msgstr "乘上平台渡过去。"
+
+msgid "A flag you touch is where you come back after a fall."
+msgstr "碰过的旗子，就是摔落后回来的地方。"
+
+msgid "To the Beacon Summit"
+msgstr "前往烽火峰顶"
+
+msgid "Mind the spikes."
+msgstr "小心尖刺。"
+
+msgid "The lift rises to the ledge."
+msgstr "升降台会升到岩架上。"
+
+msgid "Light the beacon."
+msgstr "点亮烽火。"
+
+msgid "Back to the Windy Ledges"
+msgstr "返回风之岩架"
+
+msgid "Down to the Cliff Foot"
+msgstr "下山回到崖脚"
+
+msgid "Run with {move}. Jump with {jump}, and hold it to leap higher."
+msgstr "用 {move} 奔跑，按 {jump} 跳跃，按住能跳得更高。"
+
+msgid "Into the Wind"
+msgstr "迎风而上"
+
+msgid "Reach the Windy Ledges."
+msgstr "抵达风之岩架。"
+
+msgid "Above the Clouds"
+msgstr "云端之上"
+
+msgid "Reach the Beacon Summit."
+msgstr "抵达烽火峰顶。"
+
+msgid "Beacon Keeper"
+msgstr "守烽人"
+
+msgid "Light the beacon on the summit."
+msgstr "点亮峰顶的烽火。"
+
+msgid "jump"
+msgstr "跳跃"
+
+msgid "Day"
+msgstr "白昼"

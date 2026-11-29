@@ -1,0 +1,15 @@
+{
+  "include_subdirs": true,
+  "dirs": [
+    "res://tiamat/core/test/",
+    "res://tiamat/modules/platformer/test/",
+    "res://test/unit/"
+  ],
+  "pre_run_script": "res://tiamat/core/test/gut_pre_run.gd",
+  "should_exit": true,
+  "should_exit_on_success": true,
+  "log_level": 1,
+  "hide_orphans": false,
+  "compact_mode": true,
+  "ignore_pause": true
+}

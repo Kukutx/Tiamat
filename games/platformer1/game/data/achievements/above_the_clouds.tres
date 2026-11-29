@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="AchievementData" format=3]
+
+[ext_resource type="Script" path="res://tiamat/core/profile/achievement_data.gd" id="1_achievement"]
+
+[resource]
+script = ExtResource("1_achievement")
+id = &"above_the_clouds"
+order = 20
+display_name = "Above the Clouds"
+description = "Reach the Beacon Summit."
