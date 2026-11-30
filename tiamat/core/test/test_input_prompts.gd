@@ -3,8 +3,9 @@ extends GutTest
 ## The names prompts give a gamepad's buttons (`InputPromptService`): as its
 ## maker prints them, told from the pad's name, in characters the game's font
 ## draws; the engine's menu actions named from the input map; the gamepad in
-## use leaving takes the prompts back to the keyboard; and a control's prompt
-## is a module's, the movement or its actions'.
+## use leaving takes the prompts back to the keyboard; on touch a control is
+## named as its button reads; and a control's prompt is a module's, the
+## movement or its actions'.
 
 var _using_gamepad := false
 var _style := InputPromptService.GamepadStyle.XBOX
@@ -61,6 +62,16 @@ func test_the_engine_s_menu_actions_are_named_from_the_input_map() -> void:
 	assert_eq(InputPrompts.get_action_prompt(&"ui_cancel"), "×", "the close button over a menu")
 	assert_eq(InputPrompts.get_action_prompt(&"ui_accept"), "", "what is tapped itself")
 	InputPrompts.call("_set_using_touch", false)
+
+func test_on_touch_a_control_is_named_as_its_button_reads() -> void:
+	var control := GameSettings.bindings.get_controls()[0]
+	var short_name := control.short_name
+	control.short_name = "Probe"
+	InputPrompts.call("_set_using_touch", true)
+	assert_eq(InputPrompts.get_action_prompt(control.action), "Probe", "the button's short name")
+	control.short_name = ""
+	assert_eq(InputPrompts.get_action_prompt(control.action), GameSettings.bindings.get_label(control.action), "its name, without one")
+	control.short_name = short_name
 
 func test_the_games_font_draws_every_buttons_name() -> void:
 	var label := Label.new()

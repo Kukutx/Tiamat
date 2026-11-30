@@ -190,7 +190,8 @@ func _input(event: InputEvent) -> void:
 		_set_using_touch(false)
 
 ## The key, mouse button, gamepad button or axis that performs `action` on
-## the device in use. An action of the engine's that the game declares no
+## the device in use, on touch its button as the button reads
+## (`ControlBindings.get_button_label()`). An action of the engine's that the game declares no
 ## control for (`ui_cancel`, `ui_accept`) is named from the input map: its
 ## first gamepad button while a pad plays, else its first key, and on touch ×
 ## for `ui_cancel` (the close button over a menu) or empty, the rest being
@@ -201,7 +202,7 @@ func get_action_prompt(action: StringName) -> String:
 	if control == null and InputMap.has_action(action):
 		return _input_map_prompt(action)
 	if using_touch and control != null:
-		return bindings.get_label(action)
+		return bindings.get_button_label(action)
 	if using_gamepad and control != null:
 		if control.gamepad_button != JOY_BUTTON_INVALID:
 			return get_button_name(bindings.get_gamepad_button(action))

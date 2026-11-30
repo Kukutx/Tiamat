@@ -1,0 +1,121 @@
+// Takes pictures of one game as a player sees it, to check a layout without a
+// device: for each window size of --size (WxH, comma separated; 1280x720, or
+// with --phone a wide phone, a narrow phone and a tablet) it starts a new
+// game in a window that size and saves a picture of play and one of the pause
+// menu as <phone|desktop>-<W>x<H>-play.png and -pause.png in --out
+// (artifacts/<id>/screenshots/ by default). --phone plays on a touchscreen, so
+// the touch controls show, in the game's phone view where it names one;
+// --locale <locale> shows the game in that language; --seconds <n> waits
+// longer after the player arrives (3). It imports the game first when it has
+// not been imported, and on Linux without a display it runs Godot under
+// xvfb-run. The game's saves and the player's settings stay as they were.
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { fail, importProject, main, parseToolArgs, resolveGodotBin, rootPath, runGodotStep } = require("./lib/common");
+const { gamePath, resolveGame } = require("./lib/games");
+
+const DESKTOP_SIZES = "1280x720";
+// A wide phone (20:9), a narrow one (16:9) and a tablet (4:3).
+const PHONE_SIZES = "1200x540,960x540,960x720";
+const TOUR_SCRIPT = "res://tiamat/core/test/screen_tour.gd";
+
+// The window sizes `text` lists ("1200x540,960x720"), each as { width, height }.
+function parseSizes(text) {
+  const sizes = String(text)
+    .split(",")
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0)
+    .map((part) => {
+      const match = /^(\d+)x(\d+)$/i.exec(part);
+      if (!match) fail(`--size '${part}' is not a window size such as 1280x720.`);
+      const [width, height] = [Number(match[1]), Number(match[2])];
+      if (width < 160 || height < 120 || width > 7680 || height > 4320) {
+        fail(`--size '${part}' is outside 160x120 to 7680x4320.`);
+      }
+      return { width, height };
+    });
+  if (sizes.length === 0) fail("--size names no window size.");
+  return sizes;
+}
+
+// What the pictures of one window size are called: <kind>-<W>x<H>.
+function shotName(size, phone) {
+  return `${phone ? "phone" : "desktop"}-${size.width}x${size.height}`;
+}
+
+// The Godot arguments that take the pictures of one window size.
+function tourArgs({ project, size, out, phone, locale, seconds }) {
+  const args = ["--path", project, "--resolution", `${size.width}x${size.height}`, "--audio-driver", "Dummy", "-s", TOUR_SCRIPT, "--"];
+  args.push(`--out=${out}`, `--name=${shotName(size, phone)}`);
+  if (phone) args.push("--touch");
+  if (locale) args.push(`--locale=${locale}`);
+  if (seconds !== undefined) args.push(`--seconds=${seconds}`);
+  return args;
+}
+
+// How to start Godot here: under xvfb-run, with a screen a little larger than
+// the window, on Linux without a display; else as it is.
+function windowCommand(godotBin, args, size) {
+  if (process.platform !== "linux" || process.env.DISPLAY || process.env.WAYLAND_DISPLAY) {
+    return { command: godotBin, args };
+  }
+  if (spawnSync("xvfb-run", ["--help"], { stdio: "ignore" }).error) {
+    fail("There is no display to open the game's window in, and no xvfb-run to make one.");
+  }
+  return { command: "xvfb-run", args: ["-a", "-s", `-screen 0 ${size.width + 64}x${size.height + 64}x24`, godotBin, ...args] };
+}
+
+async function takeScreenshots({ game, sizes, phone = false, locale = "", seconds, out, godotBin }) {
+  const godot = resolveGodotBin(godotBin);
+  const project = gamePath(game);
+  const folder = path.resolve(out || rootPath("artifacts", game.id, "screenshots"));
+  if (seconds !== undefined && !(Number(seconds) >= 0)) fail(`--seconds '${seconds}' is not a number of seconds.`);
+  fs.mkdirSync(folder, { recursive: true });
+  if (!fs.existsSync(path.join(project, ".godot"))) {
+    await importProject(godot, project, `${game.id}: import`);
+  }
+  const saved = [];
+  for (const size of sizes) {
+    const name = shotName(size, phone);
+    const pictures = ["play", "pause"].map((shot) => path.join(folder, `${name}-${shot}.png`));
+    for (const picture of pictures) fs.rmSync(picture, { force: true });
+    const { command, args } = windowCommand(godot, tourArgs({ project, size, out: folder, phone, locale, seconds }), size);
+    await runGodotStep(command, `${game.id}: screenshots ${name}`, args);
+    for (const picture of pictures) {
+      if (!fs.existsSync(picture)) fail(`${game.id}: ${path.basename(picture)} was not saved.`);
+      saved.push(picture);
+    }
+  }
+  console.log("");
+  console.log(`Saved ${saved.length} picture(s) of ${game.id}:`);
+  for (const picture of saved) console.log(`  ${path.relative(process.cwd(), picture) || picture}`);
+  return saved;
+}
+
+module.exports = { DESKTOP_SIZES, PHONE_SIZES, parseSizes, shotName, takeScreenshots, tourArgs };
+
+if (require.main === module) {
+  main(async () => {
+    const { values } = parseToolArgs({
+      options: {
+        game: { type: "string" },
+        size: { type: "string" },
+        phone: { type: "boolean", default: false },
+        locale: { type: "string" },
+        seconds: { type: "string" },
+        out: { type: "string" },
+        "godot-bin": { type: "string" },
+      },
+    });
+    await takeScreenshots({
+      game: resolveGame(values.game),
+      sizes: parseSizes(values.size || (values.phone ? PHONE_SIZES : DESKTOP_SIZES)),
+      phone: values.phone,
+      locale: values.locale,
+      seconds: values.seconds,
+      out: values.out,
+      godotBin: values["godot-bin"],
+    });
+  });
+}

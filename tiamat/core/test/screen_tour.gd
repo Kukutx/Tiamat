@@ -1,0 +1,77 @@
+extends "res://tiamat/core/test/runtime_smoke.gd"
+
+## Shows a game as a player sees it, for `node tools/screenshot.js`: starts a
+## new game, waits `--seconds=<n>` (3) after the player's place arrives, saves
+## a picture of play as `<--out>/<--name>-play.png`, pauses and saves the
+## pause menu as `<--name>-pause.png`, each of the whole window. `--touch`
+## plays on a touchscreen, so the touch controls show, and lays the screens
+## out in the game's view for a phone where it names one
+## (`window/size/viewport_width.mobile`); `--locale=<locale>` shows the game
+## in that language. The arguments follow `--` on Godot's command line. Like
+## a smoke, it keeps its saves apart and deletes them, and the player's
+## settings stay as they were.
+
+const PHONE_WIDTH := "display/window/size/viewport_width.mobile"
+const PHONE_HEIGHT := "display/window/size/viewport_height.mobile"
+
+var _options := {}
+
+func _init() -> void:
+	smoke_name = "Screen tour"
+	save_directory = "user://screen_tour"
+	for argument: String in OS.get_cmdline_user_args():
+		var parts := argument.trim_prefix("--").split("=", true, 1)
+		_options[parts[0]] = parts[1] if parts.size() > 1 else "true"
+
+func _run() -> void:
+	var out := String(_options.get("out", ""))
+	if out.is_empty():
+		_fail("No --out=<directory> to save the pictures in.")
+		return
+	var prefix := String(_options.get("name", "screen"))
+	if _options.has("locale"):
+		# As the player's choice shows it, without writing it to their settings.
+		var settings := root.get_node("GameSettings")
+		settings.set("locale", _options["locale"])
+		TranslationServer.set_locale(_options["locale"])
+		settings.emit_signal("locale_changed", _options["locale"])
+	if _options.has("touch"):
+		if ProjectSettings.has_setting(PHONE_WIDTH) and ProjectSettings.has_setting(PHONE_HEIGHT):
+			root.content_scale_size = Vector2i(int(ProjectSettings.get_setting(PHONE_WIDTH)), int(ProjectSettings.get_setting(PHONE_HEIGHT)))
+		root.get_node("InputPrompts").call("_set_using_touch", true)
+	if not bool(root.get_node("GameSession").call("start_new_game")):
+		_fail("The game did not start.")
+		return
+	var arrived := false
+	for _frame: int in 600:
+		await process_frame
+		if current_scene != null and get_first_node_in_group("player") != null and not root.get_node("WorldTravel").is_traveling():
+			arrived = true
+			break
+	_check(arrived, "No player arrived in a place: the pictures show what the game shows instead.")
+	await create_timer(float(_options.get("seconds", "3"))).timeout
+	_save(out.path_join("%s-play.png" % prefix))
+	var pause := InputEventAction.new()
+	pause.action = &"pause"
+	pause.pressed = true
+	Input.parse_input_event(pause)
+	await create_timer(0.5).timeout
+	_save(out.path_join("%s-pause.png" % prefix))
+
+func _save(path: String) -> void:
+	var saved := _picture().save_png(path)
+	_check(saved == OK, "Could not save %s (%d)." % [path, saved])
+	if saved == OK:
+		print("Saved %s" % path)
+
+# The whole window as the player sees it: where the game's view keeps its
+# shape (`window/stretch/aspect`), black bars around the view.
+func _picture() -> Image:
+	var view := root.get_texture().get_image()
+	var window := DisplayServer.window_get_size()
+	if view.get_width() > window.x or view.get_height() > window.y or view.get_size() == window:
+		return view
+	var picture := Image.create_empty(window.x, window.y, false, view.get_format())
+	picture.fill(Color.BLACK)
+	picture.blit_rect(view, Rect2i(Vector2i.ZERO, view.get_size()), (window - view.get_size()) / 2)
+	return picture
