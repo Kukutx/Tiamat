@@ -401,47 +401,22 @@ func _release_all() -> void:
 		button.release()
 
 func _layout() -> void:
-	var view := get_viewport().get_visible_rect().size
-	var unit := view.y
-	var margin := unit * MARGIN
 	# Placed in the part of the screen a notch or rounded corners leave clear.
 	var clear := safe_rect()
 	_laid_out_safe = clear
-	var left := clear.position.x + margin
-	var right := clear.end.x - margin
-	var top := clear.position.y + margin
-	var bottom := clear.end.y - margin
-	# The player's size, and the side the stick takes (the buttons the other).
-	var size_scale := GameSettings.get_touch_scale()
-	var stick_right := GameSettings.touch_stick_right
-	_stick.radius = unit * STICK_RADIUS * size_scale
-	var stick_x := right - _stick.radius * 1.15 if stick_right else left + _stick.radius * 1.15
-	_place(_stick, Vector2(stick_x, bottom - _stick.radius * 1.15), _stick.radius)
-	_corner.radius = unit * CORNER_RADIUS * size_scale
-	# In play the HUD fills the top corners, so the pause button sits at the
-	# edge above the stick; over a menu the close button takes the top right
-	# corner, as a menu's close button does.
-	if _corner.sign_shown == TouchButton.Sign.PAUSE:
-		var pause_x := right - _corner.radius if stick_right else left + _corner.radius
-		_place(_corner, Vector2(pause_x, view.y * PAUSE_HEIGHT), _corner.radius)
-	else:
-		_place(_corner, Vector2(right - _corner.radius, top + _corner.radius), _corner.radius)
-	var radius := unit * BUTTON_RADIUS * size_scale
-	var first_x := left + radius * 1.2 if stick_right else right - radius * 1.2
-	var first := Vector2(first_x, bottom - radius * 1.2)
+	var places := place_controls(get_viewport().get_visible_rect().size, clear, _buttons.size(),
+		_corner.sign_shown == TouchButton.Sign.PAUSE, GameSettings.get_touch_scale(), GameSettings.touch_stick_right)
+	_stick.radius = places[0].size.x * 0.5
+	_corner.radius = places[1].size.x * 0.5
 	for index: int in _buttons.size():
-		var button := _buttons[index]
-		button.radius = radius if index > 0 else radius * 1.2
-		var place := Vector2.ZERO if index == 0 else BUTTON_PLACES[index - 1]
-		# The places lie toward the middle, so they mirror when the buttons
-		# take the left.
-		if stick_right:
-			place.x = -place.x
-		_place(button, first + place * radius, button.radius)
-	# The player's opacity, over each control's own (a held control draws
-	# stronger).
+		_buttons[index].radius = places[index + 2].size.x * 0.5
 	var controls: Array[Control] = [_stick, _corner]
 	controls.append_array(_buttons)
+	for index: int in controls.size():
+		controls[index].position = places[index].position
+		controls[index].size = places[index].size
+	# The player's opacity, over each control's own (a held control draws
+	# stronger).
 	for control: Control in controls:
 		control.modulate.a = GameSettings.touch_opacity
 	layout_changed.emit()
@@ -463,9 +438,46 @@ func safe_rect() -> Rect2:
 		return full
 	return clear
 
-func _place(control: Control, center: Vector2, radius: float) -> void:
-	control.size = Vector2.ONE * radius * 2.0
-	control.position = center - control.size * 0.5
+## Where the controls sit in a view of `view`, in its part `clear` that a
+## notch or rounded corners leave clear: the stick's square, the corner
+## button's, then each of `buttons` buttons', in the view's coordinates.
+## `pause` places the corner button as in play, at the edge above the stick
+## (the HUD fills the top corners), else at the top right corner, as a menu's
+## close button; `size_scale` and `stick_right` are the player's size of them
+## and side of the stick (the buttons take the other). The controls place
+## themselves so, and the test of every screen asks where they will sit in a
+## view of its own.
+static func place_controls(view: Vector2, clear: Rect2, buttons: int, pause := true, size_scale := 1.0, stick_right := false) -> Array[Rect2]:
+	var unit := view.y
+	var margin := unit * MARGIN
+	var left := clear.position.x + margin
+	var right := clear.end.x - margin
+	var top := clear.position.y + margin
+	var bottom := clear.end.y - margin
+	var stick := unit * STICK_RADIUS * size_scale
+	var stick_x := right - stick * 1.15 if stick_right else left + stick * 1.15
+	var places: Array[Rect2] = [_square(Vector2(stick_x, bottom - stick * 1.15), stick)]
+	var corner := unit * CORNER_RADIUS * size_scale
+	if pause:
+		var pause_x := right - corner if stick_right else left + corner
+		places.append(_square(Vector2(pause_x, view.y * PAUSE_HEIGHT), corner))
+	else:
+		places.append(_square(Vector2(right - corner, top + corner), corner))
+	var radius := unit * BUTTON_RADIUS * size_scale
+	var first_x := left + radius * 1.2 if stick_right else right - radius * 1.2
+	var first := Vector2(first_x, bottom - radius * 1.2)
+	for index: int in buttons:
+		var place := Vector2.ZERO if index == 0 else BUTTON_PLACES[index - 1]
+		# The places lie toward the middle, so they mirror when the buttons
+		# take the left.
+		if stick_right:
+			place.x = -place.x
+		places.append(_square(first + place * radius, radius if index > 0 else radius * 1.2))
+	return places
+
+static func _square(center: Vector2, radius: float) -> Rect2:
+	var size := Vector2.ONE * radius * 2.0
+	return Rect2(center - size * 0.5, size)
 
 func _in_play() -> bool:
 	return get_tree().get_first_node_in_group(PauseMenu.MENU_ID) != null and not WorldTravel.is_traveling()
