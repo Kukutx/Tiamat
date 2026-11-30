@@ -417,6 +417,30 @@ func test_the_pause_menu_offers_each_page_with_anything_to_say() -> void:
 	menu.open()
 	assert_null(menu.get_page_button(&"fixture_page"), "a game leaves out a page its own menu shows")
 
+func test_the_pause_menu_fits_its_buttons_and_grows_with_its_pages() -> void:
+	# The panel stood as tall as the menu with every page, an empty band under
+	# the buttons of a game with none (the platformer's).
+	var menu := _pause()
+	menu.hidden_pages.assign(PauseMenu.get_page_ids())
+	menu.open()
+	await _layout()
+	var panel := menu.get_node("Dim/Panel") as PanelContainer
+	var middle := panel.get_rect().get_center().y
+	assert_almost_eq(panel.size.y, panel.get_combined_minimum_size().y, 1.0, "no room left under the buttons")
+	var short := panel.size.y
+	menu.close()
+	_page_lines = PackedStringArray(["One"])
+	PauseMenu.add_page(&"fixture_items", "Pack", 10, func() -> PackedStringArray: return _page_lines)
+	PauseMenu.add_page(&"fixture_skills", "Feats", 20, func() -> PackedStringArray: return _page_lines)
+	PauseMenu.add_page(&"fixture_creatures", "Creatures", 30, func() -> PackedStringArray: return _page_lines)
+	menu.hidden_pages.assign(PauseMenu.get_page_ids().filter(func(id: StringName) -> bool: return not id.begins_with("fixture_")))
+	menu.open()
+	await _layout()
+	assert_gt(panel.size.y, short, "two rows of pages make it taller")
+	assert_almost_eq(panel.size.y, panel.get_combined_minimum_size().y, 1.0)
+	assert_almost_eq(panel.get_rect().get_center().y, middle, 1.0, "about the same middle")
+	menu.close()
+
 func test_quitting_from_the_pause_menu_asks_first() -> void:
 	var menu := _pause()
 	menu.open()
