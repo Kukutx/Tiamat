@@ -21,6 +21,10 @@ const ALL_DEVICES := -1
 ## Name of the action in the controls settings, translated by the catalog of
 ## the layer that declares the control.
 @export var display_name := ""
+## A shorter name for its touch button (`TouchControls`), which has room for a
+## word or two, translated like `display_name`: the button shows
+## `display_name` when this is empty.
+@export var short_name := ""
 ## Where the action is read, which the settings show as a heading: empty for
 ## the world, or a name such as "Battle" for the controls of one minigame,
 ## translated like `display_name`. Controls of one group never share a key, a

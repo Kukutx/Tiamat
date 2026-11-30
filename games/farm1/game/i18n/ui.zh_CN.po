@@ -1974,6 +1974,9 @@ msgstr "榨油机"
 msgid "Use Tool / Item"
 msgstr "使用工具 / 物品"
 
+msgid "Use"
+msgstr "使用"
+
 msgid "Give Gift"
 msgstr "赠送礼物"
 
@@ -1982,6 +1985,9 @@ msgstr "收起建筑"
 
 msgid "Open Menu"
 msgstr "打开菜单"
+
+msgid "Menu"
+msgstr "菜单"
 
 msgid "Farming"
 msgstr "耕作"
@@ -2195,6 +2201,9 @@ msgstr "存档/读档"
 
 msgid "Next Item"
 msgstr "下一个物品"
+
+msgid "Switch"
+msgstr "切换"
 
 msgid "Crops Harvested"
 msgstr "收获的作物"

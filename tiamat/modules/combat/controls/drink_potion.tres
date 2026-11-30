@@ -6,6 +6,7 @@
 script = ExtResource("1_control")
 action = &"drink_potion"
 display_name = "Drink Potion"
+short_name = "Drink"
 key = 81
 gamepad_button = 3
 touch_button = true
