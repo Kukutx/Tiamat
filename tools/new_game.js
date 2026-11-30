@@ -21,11 +21,15 @@
 // genre: its files take the place of the template's (a side view's player and
 // rooms for `platformer`; a player who fights and a slime for `action`; a war
 // table that plays a grid battle for `tactics`, and one that plays a command
-// battle for `rts`; a field to till, sow, water and harvest for `farm`), and
+// battle for `rts`; a field to till, sow, water and harvest for `farm`; runs
+// into a cave for `roguelite`), and
 // the modules its starter.json lists join the game's. A starter keeps the
 // template's names (locations, spawn points, portals, the bed), so the
-// template's tests and smoke play it as they are. --starters lists each
-// starter with what it begins and the modules it adds.
+// template's tests and smoke play it as they are. A starter can begin from
+// another (`"extends": "<starter>"` in its starter.json): that one's files
+// and modules come first, then its own over them, so `roguelite` keeps the
+// player and the slime of `action` and adds a run into a cave. --starters
+// lists each starter with what it begins and the modules it adds.
 // Enable a module later by listing it (and the modules it requires) in
 // game.json, then run node tools/link.js: it links the module and registers
 // its autoloads and catalogs in project.godot, and the module installs itself
@@ -55,11 +59,11 @@ function copyTree(from, to, skip = new Set()) {
 }
 
 // The starters a new game can begin from: the directories of
-// tiamat/templates/starters/, in the order of their names.
-function listStarters() {
-  if (!fs.existsSync(STARTERS)) return [];
+// tiamat/templates/starters/ (or of `directory`), in the order of their names.
+function listStarters(directory = STARTERS) {
+  if (!fs.existsSync(directory)) return [];
   return fs
-    .readdirSync(STARTERS, { withFileTypes: true })
+    .readdirSync(directory, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .sort();
@@ -72,16 +76,33 @@ function describeStarters() {
   return listStarters().map((name) => {
     const starter = readStarter(name);
     const modules = withRequirements(starter.modules, foundation);
-    return `${name.padEnd(12)} ${starter.description} (modules: ${modules.join(", ") || "none"})`;
+    const base = starter.bases.length > 0 ? `, on ${[...starter.bases].reverse().join(" on ")}` : "";
+    return `${name.padEnd(12)} ${starter.description} (modules: ${modules.join(", ") || "none"}${base})`;
   });
 }
 
-// The starter `name`: its directory and the modules it needs.
-function readStarter(name) {
-  if (!listStarters().includes(name)) fail(`Unknown starter '${name}'. The starters: ${listStarters().join(", ") || "none"} (--starters says what each begins).`);
-  const root = path.join(STARTERS, name);
+// The starter `name` of tiamat/templates/starters/ (or of `directory`): its
+// directory, the modules it needs with those of the starters it begins from,
+// and that chain of starters' directories, the first one first (`chain`,
+// ending with its own), which a game copies in order.
+function readStarter(name, directory = STARTERS, by = []) {
+  const starters = listStarters(directory);
+  if (!starters.includes(name)) {
+    const from = by.length > 0 ? `Starter '${by[by.length - 1]}' extends unknown starter '${name}'` : `Unknown starter '${name}'`;
+    fail(`${from}. The starters: ${starters.join(", ") || "none"} (--starters says what each begins).`);
+  }
+  if (by.includes(name)) fail(`Starters extend each other in a circle: ${[...by, name].join(" -> ")}.`);
+  const root = path.join(directory, name);
   const manifest = JSON.parse(fs.readFileSync(path.join(root, STARTER_MANIFEST), "utf8"));
-  return { name, root, modules: manifest.modules || [], description: manifest.description || "" };
+  const base = manifest.extends ? readStarter(manifest.extends, directory, [...by, name]) : null;
+  return {
+    name,
+    root,
+    modules: [...(base ? base.modules : []), ...(manifest.modules || [])],
+    description: manifest.description || "",
+    bases: base ? [...base.bases, base.name] : [],
+    chain: [...(base ? base.chain : []), root],
+  };
 }
 
 function setValue(text, key, value) {
@@ -126,7 +147,7 @@ function createGame({ id, name, description, modules: requested = [], starter: s
   const root = out ? path.resolve(out) : path.join(GAMES_ROOT, id);
   if (fs.existsSync(root) && fs.readdirSync(root).length > 0) fail(`${root} is not empty.`);
   copyTree(TEMPLATE, root);
-  if (starter) copyTree(starter.root, root, new Set([STARTER_MANIFEST]));
+  for (const directory of starter ? starter.chain : []) copyTree(directory, root, new Set([STARTER_MANIFEST]));
 
   rewrite(path.join(root, "project.godot"), (text) => {
     text = setValue(text, "config/name", name);
@@ -153,7 +174,7 @@ function escapeRegExp(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-module.exports = { createGame, describeStarters, listStarters, withRequirements };
+module.exports = { createGame, describeStarters, listStarters, readStarter, withRequirements };
 
 if (require.main === module) {
   main(() => {

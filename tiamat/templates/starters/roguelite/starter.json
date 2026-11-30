@@ -1,0 +1,5 @@
+{
+  "description": "Runs into a cave, on the action starter's fight: the way in by the start begins a run, an altar there offers a boon for it, and the way back ends it with a report of what it brought",
+  "extends": "action",
+  "modules": ["roguelite"]
+}

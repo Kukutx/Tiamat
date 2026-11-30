@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="BoonData" format=3]
+
+[ext_resource type="Script" path="res://tiamat/modules/roguelite/runs/boon_data.gd" id="1_boon"]
+
+[resource]
+script = ExtResource("1_boon")
+id = &"heavy_swing"
+display_name = "Heavy Swing"
+description = "Your stick hits half again as hard."
+multipliers = Dictionary[StringName, float]({&"attack_damage": 1.5})
