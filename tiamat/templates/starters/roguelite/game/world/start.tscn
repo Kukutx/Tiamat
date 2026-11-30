@@ -1,0 +1,162 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="PackedScene" path="res://game/player/player.tscn" id="1_player"]
+[ext_resource type="Script" path="res://tiamat/core/world/world_spawn_point.gd" id="2_spawn"]
+[ext_resource type="PackedScene" path="res://tiamat/core/player/sleep_spot.tscn" id="3_sleep"]
+[ext_resource type="PackedScene" path="res://tiamat/core/world/scene_portal.tscn" id="4_portal"]
+[ext_resource type="Script" path="res://tiamat/core/world/collectible.gd" id="5_collectible"]
+[ext_resource type="Script" path="res://tiamat/core/world/interactive_portal.gd" id="6_way_in"]
+[ext_resource type="Script" path="res://tiamat/core/interactions/interactable.gd" id="7_interactable"]
+[ext_resource type="Script" path="res://tiamat/modules/roguelite/runs/run_summary.gd" id="8_summary"]
+[ext_resource type="Script" path="res://tiamat/core/camera/camera_bounds.gd" id="91_bounds"]
+
+[sub_resource type="RectangleShape2D" id="Rect_horizontal"]
+size = Vector2(380, 20)
+
+[sub_resource type="RectangleShape2D" id="Rect_vertical"]
+size = Vector2(20, 260)
+
+[sub_resource type="RectangleShape2D" id="Rect_flower"]
+size = Vector2(12, 12)
+
+[sub_resource type="RectangleShape2D" id="Rect_way_in"]
+size = Vector2(44, 30)
+
+[node name="Start" type="Node2D"]
+
+[node name="Background" type="ColorRect" parent="."]
+offset_left = -400.0
+offset_top = -260.0
+offset_right = 400.0
+offset_bottom = 260.0
+color = Color(0.1, 0.12, 0.1, 1)
+
+[node name="Ground" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-180, -110, 180, -110, 180, 110, -180, 110)
+color = Color(0.27, 0.38, 0.24, 1)
+
+[node name="Path" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-14, -110, 14, -110, 14, 20, -14, 20)
+color = Color(0.45, 0.4, 0.3, 1)
+
+[node name="Bounds" type="StaticBody2D" parent="."]
+collision_mask = 0
+
+[node name="Top" type="CollisionShape2D" parent="Bounds"]
+position = Vector2(0, -120)
+shape = SubResource("Rect_horizontal")
+
+[node name="Bottom" type="CollisionShape2D" parent="Bounds"]
+position = Vector2(0, 120)
+shape = SubResource("Rect_horizontal")
+
+[node name="Left" type="CollisionShape2D" parent="Bounds"]
+position = Vector2(-190, 0)
+shape = SubResource("Rect_vertical")
+
+[node name="Right" type="CollisionShape2D" parent="Bounds"]
+position = Vector2(190, 0)
+shape = SubResource("Rect_vertical")
+
+[node name="ArrivalSpawn" type="Marker2D" parent="."]
+position = Vector2(0, 40)
+script = ExtResource("2_spawn")
+spawn_id = &"arrival"
+
+[node name="FromLookoutSpawn" type="Marker2D" parent="."]
+position = Vector2(0, -64)
+script = ExtResource("2_spawn")
+spawn_id = &"from_lookout"
+
+[node name="FromCaveSpawn" type="Marker2D" parent="."]
+position = Vector2(-110, 36)
+script = ExtResource("2_spawn")
+spawn_id = &"from_cave"
+
+[node name="Welcome" type="Label" parent="."]
+offset_left = 30.0
+offset_top = 34.0
+offset_right = 170.0
+offset_bottom = 74.0
+theme_override_font_sizes/font_size = 9
+text = "Welcome! The path north leads to the lookout."
+autowrap_mode = 3
+
+[node name="Bed" parent="." instance=ExtResource("3_sleep")]
+position = Vector2(-110, -40)
+
+[node name="ToLookout" parent="." instance=ExtResource("4_portal")]
+position = Vector2(0, -100)
+target_location_id = &"lookout"
+target_spawn_id = &"from_start"
+
+[node name="Label" type="Label" parent="ToLookout"]
+offset_left = 26.0
+offset_top = -8.0
+offset_right = 126.0
+offset_bottom = 6.0
+theme_override_font_sizes/font_size = 9
+text = "To the lookout"
+
+[node name="Flower" type="Area2D" parent="."]
+position = Vector2(110, -60)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("5_collectible")
+count_flag = &"flowers"
+world_flag = &"flower:start"
+
+[node name="Shape" type="CollisionShape2D" parent="Flower"]
+shape = SubResource("Rect_flower")
+
+[node name="Petals" type="Polygon2D" parent="Flower"]
+polygon = PackedVector2Array(0, -6, 2, -2, 6, 0, 2, 2, 0, 6, -2, 2, -6, 0, -2, -2)
+color = Color(0.95, 0.62, 0.78, 1)
+
+[node name="Heart" type="Polygon2D" parent="Flower"]
+polygon = PackedVector2Array(-1.5, -1.5, 1.5, -1.5, 1.5, 1.5, -1.5, 1.5)
+color = Color(1, 0.88, 0.35, 1)
+
+[node name="CaveEntrance" type="Node2D" parent="."]
+position = Vector2(-110, 76)
+script = ExtResource("6_way_in")
+target_location_id = &"cave"
+target_spawn_id = &"arrival"
+actions = PackedStringArray("START_RUN")
+
+[node name="Mouth" type="Polygon2D" parent="CaveEntrance"]
+polygon = PackedVector2Array(-20, 12, -22, -2, -12, -12, 12, -12, 22, -2, 20, 12)
+color = Color(0.05, 0.05, 0.07, 1)
+
+[node name="Label" type="Label" parent="CaveEntrance"]
+offset_left = -52.0
+offset_top = -28.0
+offset_right = 52.0
+offset_bottom = -14.0
+theme_override_font_sizes/font_size = 9
+text = "The Cave"
+horizontal_alignment = 1
+
+[node name="Interactable" type="Area2D" parent="CaveEntrance"]
+collision_layer = 16
+collision_mask = 0
+monitoring = false
+monitorable = true
+script = ExtResource("7_interactable")
+prompt_text = "Go into the cave"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="CaveEntrance/Interactable"]
+shape = SubResource("Rect_way_in")
+
+[node name="RunSummary" type="Node" parent="."]
+script = ExtResource("8_summary")
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+position = Vector2(0, 40)
+
+[node name="CameraBounds" type="ReferenceRect" parent="."]
+offset_left = -180.0
+offset_top = -110.0
+offset_right = 180.0
+offset_bottom = 110.0
+script = ExtResource("91_bounds")

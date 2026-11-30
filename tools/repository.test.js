@@ -10,7 +10,7 @@ const { ENGINE_VERSION_RE, removeRecursive, rootPath, tempFile } = require("./li
 const { assertAutoloadScripts, checkFoundation, checkGameAutoloads, gamePath, gameVersion, listGameIds, loadGame, parseReleaseTag, projectString, readFoundation, releaseTag, resolveGames, templateGame } = require("./lib/games");
 const { desiredLinks } = require("./link");
 const { desiredAddonExcludes, desiredAutoloads, desiredTestDirs, moduleOrder, poTranslation, projectInSync, stampedProject, syncedExportPresets, syncedGutConfig, syncedProject } = require("./lib/project");
-const { createGame, describeStarters, listStarters } = require("./new_game");
+const { createGame, describeStarters, listStarters, readStarter } = require("./new_game");
 const { PRESET_NAMES, androidVersionCode, applicationId } = require("./lib/targets");
 const { runWithin, selectGames } = require("./ci");
 const { callArguments, classSummary, contentKinds, enumsOf, fieldsOf, pages, ruleKeys, signalsOf, stalePages } = require("./generate_reference");
@@ -157,6 +157,7 @@ test("--starters names each starter with what it begins and the modules it adds"
     assert.ok(lines[index].startsWith(name) && lines[index].includes(manifest.description), `${name}'s line gives its description`);
   }
   assert.ok(lines.find((line) => line.startsWith("action")).endsWith("(modules: combat, damage, items)"), "with the modules the starter's require");
+  assert.ok(lines.find((line) => line.startsWith("roguelite")).endsWith("(modules: combat, damage, items, roguelite, on action)"), "and the starter it begins from");
 });
 
 test("a new game begins from the action starter: a player who fights, a slime at the lookout and the combat module's controls", () => {
@@ -251,6 +252,55 @@ test("a new game begins from the farm starter: a field by the start, and the too
     assert.equal(quietly(() => checkLocalization(game)), 0);
   } finally {
     removeRecursive(out);
+  }
+});
+
+test("a new game begins from the roguelite starter: runs into a cave, on the action starter's fight", () => {
+  const out = tempFile("tiamat-roguelite-starter-test");
+  try {
+    assert.ok(listStarters().includes("roguelite"), "the run's starter");
+    const game = createGame({ id: "probe", name: "Probe Game", starter: "roguelite", out });
+    assert.deepEqual(game.modules, ["combat", "damage", "items", "roguelite"], "the modules of the starter and of the one it begins from");
+    const player = fs.readFileSync(gamePath(game, "game", "player", "player.tscn"), "utf8");
+    assert.ok(player.includes("res://tiamat/modules/combat/combat/melee_attack.gd"), "the action starter's player");
+    assert.ok(fs.existsSync(gamePath(game, "test", "unit", "test_action_start.gd")), "with its test");
+    const start = fs.readFileSync(gamePath(game, "game", "world", "start.tscn"), "utf8");
+    assert.ok(start.includes('actions = PackedStringArray("START_RUN")'), "a way in by the start that begins a run");
+    assert.ok(start.includes("res://tiamat/modules/roguelite/runs/run_summary.gd"), "where the report waits");
+    const cave = fs.readFileSync(gamePath(game, "game", "world", "cave.tscn"), "utf8");
+    assert.ok(cave.includes("res://tiamat/modules/roguelite/runs/boon_altar.tscn"), "an altar in the cave");
+    assert.ok(cave.includes('actions = PackedStringArray("END_RUN")'), "and a way back that ends the run");
+    const content = fs.readFileSync(gamePath(game, "game", "data", "content.tres"), "utf8");
+    for (const entry of ["items/stick", "enemies/slime", "cave_location", "boons/quick_feet", "run_tallies/creatures_defeated"]) {
+      assert.ok(content.includes(`res://game/data/${entry}.tres`), `the game's content lists ${entry}`);
+    }
+    assert.ok(fs.existsSync(gamePath(game, "test", "unit", "test_roguelite_start.gd")), "and the starter's own test");
+    assert.ok(projectInSync(game));
+    assert.equal(quietly(() => checkLocalization(game)), 0);
+  } finally {
+    removeRecursive(out);
+  }
+});
+
+test("a starter that begins from an unknown one, or from itself in a circle, is refused", () => {
+  const starters = tempFile("tiamat-starters-test");
+  const make = (name, base) => {
+    fs.mkdirSync(path.join(starters, name), { recursive: true });
+    fs.writeFileSync(path.join(starters, name, "starter.json"), JSON.stringify({ description: "A probe", extends: base, modules: [name] }));
+  };
+  try {
+    make("orphan", "boats");
+    make("first", "second");
+    make("second", "first");
+    make("base");
+    make("top", "base");
+    assert.throws(() => readStarter("orphan", starters), /Starter 'orphan' extends unknown starter 'boats'/);
+    assert.throws(() => readStarter("first", starters), /in a circle: first -> second -> first/);
+    const top = readStarter("top", starters);
+    assert.deepEqual(top.modules, ["base", "top"], "the modules of the one it begins from first");
+    assert.deepEqual(top.chain, [path.join(starters, "base"), path.join(starters, "top")], "and its files, its own over them");
+  } finally {
+    removeRecursive(starters);
   }
 });
 

@@ -1,0 +1,41 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: New Game\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "The Cave"
+msgstr "洞穴"
+
+msgid "Go into the cave"
+msgstr "进入洞穴"
+
+msgid "Altar"
+msgstr "祭坛"
+
+msgid "Each trip into the cave is a run: take a boon at the altar. It lasts until you leave or fall."
+msgstr "每次进入洞穴都是一轮冒险：在祭坛选取一项恩赐，效果持续到你离开或倒下为止。"
+
+msgid "Quick Feet"
+msgstr "疾步"
+
+msgid "You move a fifth faster."
+msgstr "移动速度提高五分之一。"
+
+msgid "Heavy Swing"
+msgstr "重击"
+
+msgid "Your stick hits half again as hard."
+msgstr "木棍的打击力提高一半。"
+
+msgid "Stout Heart"
+msgstr "坚韧之心"
+
+msgid "10 more health for the run."
+msgstr "本轮生命上限增加 10。"
+
+msgid "Creatures Defeated"
+msgstr "击败的怪物"

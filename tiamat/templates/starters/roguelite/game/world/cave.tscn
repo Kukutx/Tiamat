@@ -1,0 +1,105 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="PackedScene" path="res://game/player/player.tscn" id="1_player"]
+[ext_resource type="Script" path="res://tiamat/core/world/world_spawn_point.gd" id="2_spawn"]
+[ext_resource type="PackedScene" path="res://tiamat/core/world/scene_portal.tscn" id="3_portal"]
+[ext_resource type="PackedScene" path="res://tiamat/modules/roguelite/runs/boon_altar.tscn" id="4_altar"]
+[ext_resource type="PackedScene" path="res://tiamat/modules/combat/combat/hostile_creature.tscn" id="5_creature"]
+[ext_resource type="Resource" path="res://game/data/enemies/slime.tres" id="6_slime"]
+[ext_resource type="Script" path="res://tiamat/core/camera/camera_bounds.gd" id="91_bounds"]
+
+[sub_resource type="RectangleShape2D" id="Rect_horizontal"]
+size = Vector2(320, 20)
+
+[sub_resource type="RectangleShape2D" id="Rect_vertical"]
+size = Vector2(20, 200)
+
+[node name="Cave" type="Node2D"]
+
+[node name="Background" type="ColorRect" parent="."]
+offset_left = -400.0
+offset_top = -260.0
+offset_right = 400.0
+offset_bottom = 260.0
+color = Color(0.04, 0.04, 0.06, 1)
+
+[node name="Ground" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-150, -90, 150, -90, 150, 90, -150, 90)
+color = Color(0.2, 0.18, 0.2, 1)
+
+[node name="Bounds" type="StaticBody2D" parent="."]
+collision_mask = 0
+
+[node name="Top" type="CollisionShape2D" parent="Bounds"]
+position = Vector2(0, -100)
+shape = SubResource("Rect_horizontal")
+
+[node name="Bottom" type="CollisionShape2D" parent="Bounds"]
+position = Vector2(0, 100)
+shape = SubResource("Rect_horizontal")
+
+[node name="Left" type="CollisionShape2D" parent="Bounds"]
+position = Vector2(-160, 0)
+shape = SubResource("Rect_vertical")
+
+[node name="Right" type="CollisionShape2D" parent="Bounds"]
+position = Vector2(160, 0)
+shape = SubResource("Rect_vertical")
+
+[node name="ArrivalSpawn" type="Marker2D" parent="."]
+position = Vector2(0, 44)
+script = ExtResource("2_spawn")
+spawn_id = &"arrival"
+
+[node name="Altar" parent="." instance=ExtResource("4_altar")]
+position = Vector2(0, -56)
+count = 2
+
+[node name="Stone" type="Polygon2D" parent="Altar"]
+polygon = PackedVector2Array(-14, 10, -10, -6, 10, -6, 14, 10)
+color = Color(0.46, 0.42, 0.5, 1)
+
+[node name="Flame" type="Polygon2D" parent="Altar"]
+polygon = PackedVector2Array(0, -18, 4, -8, 0, -5, -4, -8)
+color = Color(0.98, 0.66, 0.3, 1)
+
+[node name="Label" type="Label" parent="Altar"]
+offset_left = -40.0
+offset_top = 12.0
+offset_right = 40.0
+offset_bottom = 26.0
+theme_override_font_sizes/font_size = 9
+text = "Altar"
+horizontal_alignment = 1
+
+[node name="WestSlime" parent="." instance=ExtResource("5_creature")]
+position = Vector2(-100, -20)
+data = ExtResource("6_slime")
+
+[node name="EastSlime" parent="." instance=ExtResource("5_creature")]
+position = Vector2(100, -20)
+data = ExtResource("6_slime")
+
+[node name="ToStart" parent="." instance=ExtResource("3_portal")]
+position = Vector2(0, 80)
+target_location_id = &"starting_point"
+target_spawn_id = &"from_cave"
+actions = PackedStringArray("END_RUN")
+
+[node name="Label" type="Label" parent="ToStart"]
+offset_left = 26.0
+offset_top = -8.0
+offset_right = 146.0
+offset_bottom = 6.0
+theme_override_font_sizes/font_size = 9
+text = "Back to the start"
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+position = Vector2(0, 44)
+
+[node name="CameraBounds" type="ReferenceRect" parent="."]
+offset_left = -150.0
+offset_top = -90.0
+offset_right = 150.0
+offset_bottom = 90.0
+script = ExtResource("91_bounds")

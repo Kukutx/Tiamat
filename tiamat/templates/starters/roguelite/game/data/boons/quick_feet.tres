@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="BoonData" format=3]
+
+[ext_resource type="Script" path="res://tiamat/modules/roguelite/runs/boon_data.gd" id="1_boon"]
+
+[resource]
+script = ExtResource("1_boon")
+id = &"quick_feet"
+display_name = "Quick Feet"
+description = "You move a fifth faster."
+multipliers = Dictionary[StringName, float]({&"move_speed": 1.2})

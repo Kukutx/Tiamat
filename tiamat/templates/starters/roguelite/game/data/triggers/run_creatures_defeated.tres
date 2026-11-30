@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="TriggerData" format=3]
+
+[ext_resource type="Script" path="res://tiamat/core/rules/trigger_data.gd" id="1_trigger"]
+
+[resource]
+script = ExtResource("1_trigger")
+id = &"run_creatures_defeated"
+event = &"CombatEvents.enemy_defeated"
+condition = "RUN_ACTIVE"
+actions = PackedStringArray("ADD_RUN_TALLY creatures_defeated")
