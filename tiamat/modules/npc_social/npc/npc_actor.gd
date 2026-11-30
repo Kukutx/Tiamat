@@ -6,6 +6,13 @@ extends CharacterBody2D
 @export var display_name: String = "Villager"
 @export var dialogue: DialogueResource
 @export var dialogue_title: String = "start"
+## The titles they say instead of their daily lines while their condition
+## holds (a `GameRules` query: `QUEST_ACTIVE wildflowers`), each title with its
+## condition; the first listed that holds is said (`get_title_when()`), after a
+## heart event that is due. A talk moves the quests on before they speak
+## (`NpcSocialEvents.npc_talked`), so a quest the talk completes reads as
+## completed here.
+@export var titles_when: Dictionary[String, String] = {}
 ## Whether the line under the name, what the villager is doing and their
 ## hearts, shows only while the player stands at them (`Interactable.is_focused()`),
 ## so a square full of villagers shows their names alone; false shows it
@@ -44,6 +51,13 @@ func get_npc_id() -> StringName:
 		return profile.id
 	return StringName(display_name.to_snake_case())
 
+## The first of `titles_when` whose condition holds; "" when none does.
+func get_title_when() -> String:
+	for title: String in titles_when:
+		if GameRules.check(titles_when[title]):
+			return title
+	return ""
+
 func receive_gift(item_id: StringName) -> int:
 	if profile == null:
 		return 0
@@ -78,3 +92,14 @@ func _on_presence_changed(present: bool) -> void:
 	interactable.enabled = present
 	interactable.monitorable = present
 	interactable.collision_layer = 16 if present else 0
+
+## The NPC needs a dialogue with each of its `titles_when`, and conditions the
+## rules know; the registry adds the location it stands in to each problem.
+func find_scene_problems(_registry: ContentRegistry, _location: WorldLocationData) -> PackedStringArray:
+	var problems := PackedStringArray()
+	for title: String in titles_when:
+		if not DialogueService.has_title(dialogue, title):
+			problems.append("NPC '%s' says no dialogue under '%s'" % [name, title])
+		for problem: String in GameRules.validate_query(titles_when[title]):
+			problems.append("NPC '%s' says '%s' when %s" % [name, title, problem])
+	return problems

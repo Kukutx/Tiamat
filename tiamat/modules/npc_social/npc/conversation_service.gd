@@ -3,8 +3,9 @@ extends Node
 
 ## Starts a conversation with an NPC: it notes the talk in the NPC's memory
 ## (`NpcMemory`), builds what the NPC knows (`NpcContext`) and shows the dialogue
-## (`Dialogue`): a due heart event (`HeartEvents`) first, else, for an NPC that
-## chats (`NpcProfileData.ai_enabled`) in a game with a module that makes chats
+## (`Dialogue`): a due heart event (`HeartEvents`) first, else the first of the
+## NPC's `titles_when` that holds (a quest's lines), else, for an NPC that chats
+## (`NpcProfileData.ai_enabled`) in a game with a module that makes chats
 ## (`chat_maker`: npc_ai), its chat, else the NPC's lines for its hearts. A heart
 ## event counts as seen once its dialogue was read to the end. The service
 ## saves nothing of its own.
@@ -47,7 +48,8 @@ func _start_conversation_internal(npc: GameNpc, actor: Node, dialogue: DialogueR
 	# Authored heart events are one-shot progression content and always take
 	# priority over optional AI chatter.
 	var heart_event := HeartEvents.get_pending_event(npc_id)
-	if heart_event == null and chats(npc.profile):
+	var title_when := npc.get_title_when() if heart_event == null else ""
+	if heart_event == null and title_when.is_empty() and chats(npc.profile):
 		var chat := chat_maker.call(npc, actor) as DialogueChat
 		if chat != null:
 			Dialogue.show_chat(chat)
@@ -64,7 +66,7 @@ func _start_conversation_internal(npc: GameNpc, actor: Node, dialogue: DialogueR
 			GameEvents.toast("This heart event dialogue is unavailable")
 			return
 	else:
-		resolved_title = _resolve_daily_title(dialogue, npc.profile, title, RelationshipState.get_hearts(npc_id))
+		resolved_title = title_when if not title_when.is_empty() else _resolve_daily_title(dialogue, npc.profile, title, RelationshipState.get_hearts(npc_id))
 		if not DialogueService.has_title(dialogue, resolved_title):
 			GameEvents.toastf("%s has nothing to say yet", [npc.display_name])
 			return

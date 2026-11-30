@@ -574,7 +574,7 @@ The kinds of content the core and the modules define. An entry is a `.tres` reso
 
 ## quest
 
-`QuestData` (progression). A quest: what it asks of the player (`objectives`, each counted from an event of any module), what it gives when every objective is met, and the quest it leads to. `QuestState` runs them.
+`QuestData` (progression). A quest: what it asks of the player (`objectives`, each counted from an event of any module), what it takes and gives when every objective is met, and the quest it leads to. `QuestState` runs them.
 
 | Field | Type | Default | What it is |
 | --- | --- | --- | --- |
@@ -583,6 +583,7 @@ The kinds of content the core and the modules define. An entry is a `.tres` reso
 | `entry_point` | `bool` | `false` | Whether it begins a chain: every quest must be one or be led to from one (`next_quest_id`). |
 | `auto_start` | `bool` | `false` | Whether a new game starts it at once; otherwise content starts it (a trigger's `START_QUEST`, an earlier quest of its chain). |
 | `objectives` | `Array[QuestObjective]` | `[]` | What the quest asks, all of which must be met; at least one. |
+| `delivered_items` | `Dictionary` | `{}` | What completing it takes from the player (item id -> count), a delivery: it completes only once every objective is met while the inventory holds them all, so its last objective is commonly a talk with whoever asked for them while the player carries them (`EVENT_ARG npc_id wren, HAS_ITEM wildflower 2`). |
 | `reward_money` | `int`, 0 to 999999 | `0` | What completing it gives: money and items (item id -> count). |
 | `reward_items` | `Dictionary` | `{}` | With `reward_money`, above. |
 | `next_quest_id` | `StringName` |  | The quest (`QuestData`) completing it starts; empty, the chain ends. |

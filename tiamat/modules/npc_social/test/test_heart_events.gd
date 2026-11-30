@@ -102,6 +102,36 @@ func test_a_heart_event_whose_title_shows_no_line_is_seen_as_it_starts() -> void
 	assert_true(HeartEvents.is_seen(event.id), "a dialogue that ends as it starts is read to its end")
 	assert_null(ConversationService.get("_heart_event"))
 
+func test_an_npc_says_the_first_title_whose_condition_holds_once_no_heart_event_is_due() -> void:
+	var profile := NpcProfileData.new()
+	profile.id = &"fixture_npc"
+	profile.display_name = "Fixture"
+	var event := _two_hearts_event()
+	event.required_hearts = 0
+	event.location_id = &""
+	ContentFixture.use(self, [profile, event])
+	var npc := GameNpc.new()
+	npc.name = "Fixture"
+	npc.profile = profile
+	npc.display_name = profile.display_name
+	npc.dialogue = DialogueManager.create_resource_from_text(DIALOGUE_TEXT + "\n~ errand\nFixture: Could you run an errand?\n=> END\n\n~ thanks\nFixture: Thank you for the errand.\n=> END\n") as DialogueResource
+	npc.titles_when = {"thanks": "WORLD_FLAG errand_done", "errand": "WORLD_FLAG errand"}
+	autofree(npc)
+	assert_eq(npc.get_title_when(), "", "no condition holds")
+	WorldState.set_value(&"errand", true)
+	assert_eq(npc.get_title_when(), "errand")
+	WorldState.set_value(&"errand_done", true)
+	assert_eq(npc.get_title_when(), "thanks", "the first listed that holds")
+	assert_eq(await _first_line(npc), "Walk with me for a minute?", "a heart event that is due comes first")
+	HeartEvents.mark_seen(event)
+	assert_eq(await _first_line(npc), "Thank you for the errand.")
+	assert_eq(npc.find_scene_problems(ContentRegistry.active, null), PackedStringArray())
+	npc.titles_when["lost"] = "WORLD_FLAG"
+	var problems := npc.find_scene_problems(ContentRegistry.active, null)
+	assert_eq(problems.size(), 2)
+	assert_eq(problems[0], "NPC 'Fixture' says no dialogue under 'lost'")
+	assert_string_starts_with(problems[1] if problems.size() > 1 else "", "NPC 'Fixture' says 'lost' when ", "a condition the rules refuse")
+
 func test_heart_events_match_only_their_npc_location_time_hearts_and_condition() -> void:
 	var event := _two_hearts_event()
 	assert_true(event.matches(&"fixture_npc", 2, &"fixture_square", 1, 10 * 60))
@@ -130,6 +160,20 @@ func test_heart_event_seen_state_uses_world_state_and_npc_memory() -> void:
 	assert_false(HeartEvents.is_seen(event.id))
 	WorldState.load_save_data(saved_world)
 	assert_true(HeartEvents.is_seen(event.id))
+
+# The first line `npc` says to the player now; the conversation then closes.
+func _first_line(npc: GameNpc) -> String:
+	ConversationService.start_conversation(npc, null, npc.dialogue)
+	var text := ""
+	# The tree's frames go on while a conversation pauses the world.
+	for _frame: int in 60:
+		var balloons := get_tree().root.find_children("*", "DialogueBalloon", true, false)
+		if not balloons.is_empty() and (balloons[0] as DialogueBalloon).get_line() != null:
+			text = (balloons[0] as DialogueBalloon).get_line().text
+			balloons[0].free()
+			break
+		await get_tree().process_frame
+	return text
 
 ## An event of `fixture_npc` at two hearts, in `fixture_square` from 9:00 to 18:00.
 func _two_hearts_event() -> HeartEventData:

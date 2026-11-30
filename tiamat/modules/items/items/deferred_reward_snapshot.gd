@@ -28,9 +28,10 @@ static func ensure(snapshot: Variant, items: Dictionary, money: int = 0) -> Dict
 			return capture(raw_items as Dictionary, SaveValues.count(existing["money"]))
 	return capture(items, money)
 
-## Adds the snapshot's items to the inventory, all or none. Items that are no
-## longer content are skipped.
-static func grant_items(snapshot: Dictionary) -> bool:
+## Adds the snapshot's items to the inventory, all or none, as it takes
+## `taken` (item id -> count) in the same step (`apply_transaction_atomic()`).
+## Items that are no longer content are skipped.
+static func grant_items(snapshot: Dictionary, taken := {}) -> bool:
 	var raw_items: Variant = snapshot.get("items", {})
 	if not raw_items is Dictionary:
 		return false
@@ -38,7 +39,7 @@ static func grant_items(snapshot: Dictionary) -> bool:
 	for raw_id: Variant in (raw_items as Dictionary).keys():
 		if ItemData.find(StringName(String(raw_id))) != null:
 			items[raw_id] = SaveValues.count((raw_items as Dictionary)[raw_id])
-	return InventoryState.add_items_atomic(items)
+	return InventoryState.apply_transaction_atomic(taken, items)
 
 static func get_money(snapshot: Dictionary) -> int:
 	return SaveValues.count(snapshot.get("money", 0))

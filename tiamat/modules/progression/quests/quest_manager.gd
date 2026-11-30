@@ -10,11 +10,13 @@ extends Node
 ## not play. A quest pays its reward (items and money) once every objective
 ## is met.
 ##
-## A quest whose reward items do not fit stays active and completes once the
-## inventory has room; a completed quest starts the next one of its chain
-## (`next_quest_id`). Quests are saved with the game, and a new game starts the
-## quests marked `auto_start`. `quest_started`, `quest_progressed` and
-## `quest_completed` announce each step.
+## A delivery (`QuestData.delivered_items`) is taken from the inventory as the
+## reward is given, in one step. A quest whose reward items do not fit stays
+## active and completes once the inventory has room; a completed quest starts
+## the next one of its chain (`next_quest_id`). Quests are saved with the
+## game, and a new game starts the quests marked `auto_start`.
+## `quest_started`, `quest_progressed` and `quest_completed` announce each
+## step.
 
 enum Status {
 	INACTIVE,
@@ -84,8 +86,16 @@ func is_active(quest_id: StringName) -> bool:
 func is_completed(quest_id: StringName) -> bool:
 	return int(get_state(quest_id)["status"]) == Status.COMPLETED
 
+## Whether a quest is under way.
+func has_active_quest() -> bool:
+	for key: String in _states:
+		if is_active(StringName(key)) and get_quest(StringName(key)) != null:
+			return true
+	return false
+
 ## The first active quest and its first objective still open, as the HUD
-## shows it ("Gather Berries  2/3").
+## shows it ("Gather Berries  2/3"; `QuestLine`): a quest of several objectives
+## names the open one by its description ("Bring them to Wren  0/1").
 func get_active_summary() -> String:
 	for key: String in _sorted_keys():
 		var quest := get_quest(StringName(key))
@@ -93,9 +103,10 @@ func get_active_summary() -> String:
 			continue
 		var progress: Array = (_states[key] as Dictionary)["progress"]
 		for index: int in quest.objectives.size():
-			var required := quest.objectives[index].required_amount
-			if int(progress[index]) < required or index == quest.objectives.size() - 1:
-				return "%s  %d/%d" % [tr(quest.title), int(progress[index]), required]
+			var objective := quest.objectives[index]
+			if int(progress[index]) < objective.required_amount or index == quest.objectives.size() - 1:
+				var named := objective.description if quest.objectives.size() > 1 and not objective.description.is_empty() else quest.title
+				return "%s  %d/%d" % [tr(named), int(progress[index]), objective.required_amount]
 	return tr("No active quest")
 
 ## The started quests, sorted by id: {"id", "title", "description",
@@ -235,6 +246,9 @@ func _complete(quest: QuestData) -> bool:
 	var state: Dictionary = _states.get(key, {})
 	if int(state.get("status", Status.INACTIVE)) != Status.ACTIVE:
 		return false
+	# A delivery waits, still active, until the player carries it.
+	if not InventoryState.can_apply_transaction(quest.delivered_items, {}):
+		return false
 	var reward := DeferredRewardSnapshot.ensure(state.get("reward_snapshot", {}), quest.reward_items, quest.reward_money)
 	state["reward_snapshot"] = reward.duplicate(true)
 
@@ -242,7 +256,7 @@ func _complete(quest: QuestData) -> bool:
 	# an inventory callback cannot re-enter this same completion transaction.
 	state["status"] = Status.COMPLETED
 	_states[key] = state
-	if not DeferredRewardSnapshot.grant_items(reward):
+	if not DeferredRewardSnapshot.grant_items(reward, quest.delivered_items):
 		state["status"] = Status.ACTIVE
 		_states[key] = state
 		GameEvents.toast("Quest complete — make room for the promised reward")

@@ -6,8 +6,8 @@ extends Resource
 ## one NPC. The quest manager adds to it each time `event` fires and
 ## `condition` holds, one or the event's `count_per` argument, until it
 ## reaches `required_amount`. With a `measure`, it follows a number instead
-## (the deepest mine floor reached), read when the quest starts and each time
-## the event fires.
+## (the deepest mine floor reached, the wildflowers carried), read when the
+## quest starts and each time the event fires.
 
 ## The objective as the player reads it ("Catch a trout"); a quest of one
 ## objective may leave it to the quest's description.
@@ -23,8 +23,9 @@ extends Resource
 ## (`quantity`); empty counts one each time.
 @export var count_per: StringName
 ## The number the objective follows instead of counting, a method of an
-## autoload written `<Autoload>.<method>` that takes no argument and returns an
-## int (`MineState.get_deepest_floor`).
+## autoload that returns an int, written `<Autoload>.<method>` and the
+## arguments it takes after it, separated by spaces
+## (`MineState.get_deepest_floor`, `InventoryState.get_quantity wildflower`).
 @export var measure: StringName
 @export_range(1, 9999, 1) var required_amount := 1
 
@@ -40,7 +41,8 @@ func read_measure() -> int:
 	var source := _measure_source()
 	if source == null:
 		return 0
-	var value: Variant = source.call(String(measure).get_slice(".", 1))
+	var words := _measure_words()
+	var value: Variant = source.callv(words[0].get_slice(".", 1), Array(words.slice(1)))
 	return int(value) if value is int else 0
 
 ## What is wrong with the objective, each problem a phrase.
@@ -57,13 +59,14 @@ func find_problems(registry: ContentRegistry) -> PackedStringArray:
 		if count_per != &"":
 			problems.append("follows '%s', so it counts per nothing" % measure)
 		if _measure_source() == null:
-			problems.append("follows '%s', which is no method of an autoload that takes no argument and returns an int (<Autoload>.<method>)" % measure)
+			problems.append("follows '%s', which is no method of an autoload that takes those arguments and returns an int (<Autoload>.<method> [argument ...])" % measure)
 	return problems
 
-# The autoload whose method `measure` names, when the method takes no argument
-# and returns an int; otherwise null.
+# The autoload whose method `measure` names, when the method takes as many
+# arguments as `measure` gives and returns an int; otherwise null.
 func _measure_source() -> Node:
-	var parts := String(measure).split(".")
+	var words := _measure_words()
+	var parts := words[0].split(".") if not words.is_empty() else PackedStringArray()
 	var tree := Engine.get_main_loop() as SceneTree
 	if parts.size() != 2 or tree == null:
 		return null
@@ -73,6 +76,12 @@ func _measure_source() -> Node:
 	for method: Dictionary in source.get_method_list():
 		if method["name"] == parts[1]:
 			var returns := int((method["return"] as Dictionary)["type"])
-			var required := (method["args"] as Array).size() - (method["default_args"] as Array).size()
-			return source if returns == TYPE_INT and required == 0 else null
+			var given := words.size() - 1
+			var takes := (method["args"] as Array).size()
+			var required := takes - (method["default_args"] as Array).size()
+			return source if returns == TYPE_INT and given >= required and given <= takes else null
 	return null
+
+# The method `measure` names, then each argument it gives.
+func _measure_words() -> PackedStringArray:
+	return String(measure).split(" ", false)

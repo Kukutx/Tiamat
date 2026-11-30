@@ -146,6 +146,48 @@ func test_a_hud_line_under_the_touch_controls_is_found_unless_it_draws_back() ->
 	menu.free()
 	assert_eq(await ScreenFit.find_under_touch(self, title, Vector2(480, 270), 1), PackedStringArray(), "a screen out of play shows no controls")
 
+func test_a_hidden_line_inside_a_part_is_held_too() -> void:
+	# Below its holder, under the stick.
+	var under := await ScreenFit.find_under_touch(self, _hud_with_tip(Vector2(0, 80)), Vector2(480, 270), 1)
+	assert_eq(under.size(), 1, str(under))
+	assert_string_starts_with(under[0] if not under.is_empty() else "", "Holder/Tip ")
+	# Below the view.
+	var drift := await ScreenFit.find_drift(self, _hud_with_tip(Vector2(0, 160)), Vector2(480, 270))
+	assert_eq(drift.size(), 1, str(drift))
+	assert_string_starts_with(drift[0] if not drift.is_empty() else "", "Holder/Tip: ")
+	assert_eq(await ScreenFit.find_drift(self, _hud_with_tip(Vector2(0, 20)), Vector2(480, 270)), PackedStringArray(), "inside the view")
+
+# A HUD with a line held at the left, above the stick, and a hidden tip under
+# it at `tip_at` from the line.
+func _hud_with_tip(tip_at: Vector2) -> PackedScene:
+	var hud := CanvasLayer.new()
+	var safe_area := HudSafeArea.new()
+	hud.add_child(safe_area)
+	safe_area.owner = hud
+	var holder := Control.new()
+	holder.name = "Holder"
+	holder.position = Vector2(8, 140)
+	holder.size = Vector2(120, 20)
+	hud.add_child(holder)
+	holder.owner = hud
+	var line := Label.new()
+	line.text = "line"
+	line.size = Vector2(120, 16)
+	holder.add_child(line)
+	line.owner = hud
+	var tip := Label.new()
+	tip.name = "Tip"
+	tip.text = "tip"
+	tip.visible = false
+	tip.position = tip_at
+	tip.size = Vector2(100, 16)
+	holder.add_child(tip)
+	tip.owner = hud
+	var scene := PackedScene.new()
+	scene.pack(hud)
+	hud.free()
+	return scene
+
 func test_a_part_that_spills_out_of_its_panel_is_found() -> void:
 	var screen := CanvasLayer.new()
 	var panel := Panel.new()
