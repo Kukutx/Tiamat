@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BattleUnitData" format=3]
+
+[ext_resource type="Script" path="res://tiamat/modules/tactics/data/battle_unit_data.gd" id="1_unit"]
+
+[resource]
+script = ExtResource("1_unit")
+id = &"squire"
+display_name = "Squire"
+color = Color(0.35, 0.5, 0.8, 1)
+max_health = 22
+attack = 5
+defense = 3
+speed = 30.0
+move = 3
+action_ids = Array[StringName]([&"strike"])
