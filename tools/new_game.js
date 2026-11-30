@@ -28,8 +28,12 @@
 // template's tests and smoke play it as they are. A starter can begin from
 // another (`"extends": "<starter>"` in its starter.json): that one's files
 // and modules come first, then its own over them, so `roguelite` keeps the
-// player and the slime of `action` and adds a run into a cave. --starters
-// lists each starter with what it begins and the modules it adds.
+// player and the slime of `action` and adds a run into a cave. Every content
+// file of the template and the starters that the game's content packs do not
+// list yet joins the pack whose folder holds it (as `node tools/add_content.js
+// --missing` does), so a starter adds content to the one it begins from
+// without a content pack of its own: `roguelite` leaves `action`'s as it is.
+// --starters lists each starter with what it begins and the modules it adds.
 // Enable a module later by listing it (and the modules it requires) in
 // game.json, then run node tools/link.js: it links the module and registers
 // its autoloads and catalogs in project.godot, and the module installs itself
@@ -38,6 +42,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { fail, main, parseToolArgs, rootPath } = require("./lib/common");
 const { GAME_ID_RE, GAMES_ROOT, readFoundation } = require("./lib/games");
+const { addContent } = require("./add_content");
 const { linkGame } = require("./link");
 
 const TEMPLATE = rootPath("tiamat", "templates", "new_game");
@@ -167,6 +172,7 @@ function createGame({ id, name, description, modules: requested = [], starter: s
   const addons = new Set([...foundation.addons, ...modules.flatMap((module) => foundation.modules[module].addons || [])]);
   const game = { id, root, modules, addons: [...addons].sort(), manifest };
   linkGame(game);
+  addContent({ game, missing: true });
   return game;
 }
 
