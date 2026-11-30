@@ -8,8 +8,9 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## settings' main page as `<--name>-settings.png` and each page the pause
 ## menu offers (`PauseMenu.add_page()`) as `<--name>-page-<id>.png`, and
 ## `--title` the game's main scene (its title screen) as `<--name>-title.png`
-## before the game starts. `--touch`
-## plays on a touchscreen, so the touch controls show, and lays the screens
+## before the game starts (a main scene with no title screen starts the game
+## itself: the picture shows where it starts). `--touch` plays on a
+## touchscreen, so the touch controls show, and lays the screens
 ## out in the game's view for a phone where it names one
 ## (`window/size/viewport_width.mobile`); `--locale=<locale>` shows the game
 ## in that language. The arguments follow `--` on Godot's command line. Like
@@ -55,9 +56,13 @@ func _run() -> void:
 		if ProjectSettings.has_setting(PHONE_WIDTH) and ProjectSettings.has_setting(PHONE_HEIGHT):
 			root.content_scale_size = Vector2i(int(ProjectSettings.get_setting(PHONE_WIDTH)), int(ProjectSettings.get_setting(PHONE_HEIGHT)))
 		root.get_node("InputPrompts").call("_set_using_touch", true)
-	if _options.has("title") and not await _show_title(out.path_join("%s-title.png" % prefix)):
+	var main_scene := String(ProjectSettings.get_setting("application/run/main_scene", ""))
+	if _options.has("title") and not await _show_title(main_scene, out.path_join("%s-title.png" % prefix)):
 		return
-	if not bool(root.get_node("GameSession").call("start_new_game")):
+	# A main scene with no title screen starts the game itself, and has left
+	# for the game's first place by now: the tour plays that game.
+	var started := _options.has("title") and (current_scene == null or current_scene.scene_file_path != main_scene)
+	if not started and not bool(root.get_node("GameSession").call("start_new_game")):
 		_fail("The game did not start.")
 		return
 	# The game's first place, with or without a player in it (a desktop
@@ -130,9 +135,10 @@ func _check_open(menu: Node, failure: String) -> bool:
 	return open
 
 # The game's main scene as the player first sees it, saved once it has shown
-# for a moment (a title fades in); false when it does not show.
-func _show_title(path: String) -> bool:
-	var main_scene := String(ProjectSettings.get_setting("application/run/main_scene", ""))
+# for a moment (a title fades in) and whatever it began has ended (a main
+# scene that starts the game itself has arrived in its first place); false
+# when it does not show.
+func _show_title(main_scene: String, path: String) -> bool:
 	if main_scene.is_empty() or change_scene_to_file(main_scene) != OK:
 		_fail("The game has no main scene to show.")
 		return false
@@ -144,8 +150,20 @@ func _show_title(path: String) -> bool:
 		_fail("The main scene %s did not show." % main_scene)
 		return false
 	await create_timer(1.5).timeout
+	for _frame: int in 600:
+		if not _is_changing():
+			break
+		await process_frame
+	_check(not _is_changing(), "The main scene's own start did not end: its picture shows it under way.")
 	_save(path)
 	return true
+
+# Whether the game is on its way somewhere: a session starting or loading, a
+# travel, or a change of scene covering the screen.
+func _is_changing() -> bool:
+	return bool(root.get_node("GameSession").call("is_changing")) \
+		or bool(root.get_node("WorldTravel").call("is_traveling")) \
+		or bool(root.get_node("Transition").call("is_covering"))
 
 func _is_paused() -> bool:
 	for menu: Node in get_nodes_in_group(PAUSE_MENU):

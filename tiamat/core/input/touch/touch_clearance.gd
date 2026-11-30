@@ -10,7 +10,10 @@ extends Node
 ## what fits between them; a line that does not, whose text needs more room
 ## than they leave (buttons on both sides of it, as the attack, dodge and
 ## interact buttons close in on a corner's "Autosaved"), rises above the
-## controls it would sit under instead, keeping its width.
+## controls it would sit under instead, keeping its width: above those its
+## text lies on, so a label as wide as the screen with its text in the middle
+## (a hotbar) rises above the button under its text, not above a taller
+## column of buttons beside it.
 ##
 ## Add one as the child of each HUD line near the bottom of the screen; it
 ## does nothing while the player plays with keys, a mouse or a gamepad. It
@@ -77,7 +80,14 @@ func _update() -> void:
 	if factor <= 0.0:
 		return
 	if right - left < _parent.get_combined_minimum_size().x * factor - 0.5:
-		_up = (rect.end.y - rise_above(rect, TouchControls.get_covered_rects())) / factor
+		var text := rect
+		var label := _parent as Label
+		if label != null:
+			var alignment := label.horizontal_alignment
+			if label.is_layout_rtl() and alignment != HORIZONTAL_ALIGNMENT_CENTER and alignment != HORIZONTAL_ALIGNMENT_FILL:
+				alignment = HORIZONTAL_ALIGNMENT_RIGHT if alignment == HORIZONTAL_ALIGNMENT_LEFT else HORIZONTAL_ALIGNMENT_LEFT
+			text = text_rect(rect, label.get_combined_minimum_size().x * factor, alignment)
+		_up = (rect.end.y - rise_above(text, TouchControls.get_covered_rects())) / factor
 		_left = 0.0
 		_right = 0.0
 	else:
@@ -127,6 +137,19 @@ static func rise_above(rect: Rect2, controls: Array[Rect2]) -> float:
 				else:
 					risen.position.y = before
 	return risen.end.y
+
+## The part of `rect`, a line in the view, that its text `width` wide covers
+## where `alignment` sets it; the whole line where the text fills it or is
+## wider.
+static func text_rect(rect: Rect2, width: float, alignment: HorizontalAlignment) -> Rect2:
+	if width >= rect.size.x or alignment == HORIZONTAL_ALIGNMENT_FILL:
+		return rect
+	var left := rect.position.x
+	if alignment == HORIZONTAL_ALIGNMENT_CENTER:
+		left = rect.get_center().x - width / 2.0
+	elif alignment == HORIZONTAL_ALIGNMENT_RIGHT:
+		left = rect.end.x - width
+	return Rect2(left, rect.position.y, width, rect.size.y)
 
 # Text that needs another width (an "Autosaved" that shows) may now fit between
 # the controls, or no longer: measure the line again.

@@ -395,6 +395,23 @@ func test_a_rising_line_stops_once_above_each_control_whatever_the_rounding() ->
 	assert_lt(TouchClearance.rise_above(line, controls), above.position.y + 0.01, "and above the one over it too")
 	assert_eq(TouchClearance.rise_above(Rect2(0, 0, 10, 10), controls), 10.0, "a line on no control stays")
 
+func test_a_line_s_text_rises_above_the_controls_under_it_not_those_beside_it() -> void:
+	# A hotbar as wide as a tablet's screen, its text in the middle, rose over
+	# the player above the tall column of buttons at the right, which its
+	# text never reached.
+	var line := Rect2(0.0, 560.0, 960.0, 16.0)
+	var text := TouchClearance.text_rect(line, 330.0, HORIZONTAL_ALIGNMENT_CENTER)
+	assert_eq(text, Rect2(315.0, 560.0, 330.0, 16.0))
+	assert_eq(TouchClearance.text_rect(line, 330.0, HORIZONTAL_ALIGNMENT_LEFT).position.x, 0.0)
+	assert_eq(TouchClearance.text_rect(line, 330.0, HORIZONTAL_ALIGNMENT_RIGHT).end.x, 960.0)
+	assert_eq(TouchClearance.text_rect(line, 330.0, HORIZONTAL_ALIGNMENT_FILL), line)
+	assert_eq(TouchClearance.text_rect(line, 1000.0, HORIZONTAL_ALIGNMENT_CENTER), line, "text wider than its line covers it all")
+	var under := Rect2(505.0, 550.0, 125.0, 125.0)
+	var beside := Rect2(655.0, 400.0, 125.0, 300.0)
+	var controls: Array[Rect2] = [under, beside]
+	assert_almost_eq(TouchClearance.rise_above(text, controls), under.position.y, 0.01, "above the button under its text")
+	assert_almost_eq(TouchClearance.rise_above(line, controls), beside.position.y, 0.01, "where the whole line would go above both")
+
 func test_the_player_s_size_and_side_place_the_controls() -> void:
 	_play()
 	_use_touch()
