@@ -130,12 +130,15 @@ text = ""
 [node name="FishingStatus" type="Label" parent="."]
 visible = false
 anchor_left = 0.5
+anchor_top = 1.0
 anchor_right = 0.5
+anchor_bottom = 1.0
 offset_left = -110.0
-offset_top = 166.0
+offset_top = -104.0
 offset_right = 110.0
-offset_bottom = 190.0
+offset_bottom = -80.0
 grow_horizontal = 2
+grow_vertical = 0
 theme_override_colors/font_color = Color(0.52, 0.86, 1, 1)
 theme_override_font_sizes/font_size = 12
 text = ""
@@ -143,22 +146,28 @@ horizontal_alignment = 1
 
 [node name="Hotbar" type="Label" parent="."]
 script = ExtResource("13_hotbar_line")
+anchor_top = 1.0
 anchor_right = 1.0
+anchor_bottom = 1.0
 offset_left = 16.0
-offset_top = 199.0
+offset_top = -71.0
 offset_right = -16.0
-offset_bottom = 217.0
+offset_bottom = -53.0
+grow_vertical = 0
 theme_override_colors/font_color = Color(0.95, 0.89, 0.70, 1)
 theme_override_font_sizes/font_size = 9
 text = ""
 clip_text = true
 
 [node name="Inventory" type="Label" parent="."]
+anchor_top = 1.0
 anchor_right = 1.0
+anchor_bottom = 1.0
 offset_left = 16.0
-offset_top = 220.0
+offset_top = -50.0
 offset_right = -16.0
-offset_bottom = 238.0
+offset_bottom = -32.0
+grow_vertical = 0
 theme_override_colors/font_color = Color(0.84, 0.86, 0.80, 1)
 theme_override_font_sizes/font_size = 9
 text = ""
@@ -176,11 +185,14 @@ hints = Dictionary[StringName, String]({
 &"hotbar": "hotbar",
 &"quick_save/quick_load": "save/load"
 })
+anchor_top = 1.0
 anchor_right = 1.0
+anchor_bottom = 1.0
 offset_left = 16.0
-offset_top = 245.0
+offset_top = -25.0
 offset_right = -12.0
-offset_bottom = 265.0
+offset_bottom = -5.0
+grow_vertical = 0
 theme_override_colors/font_color = Color(0.65, 0.70, 0.67, 1)
 theme_override_font_sizes/font_size = 8
 text = ""

@@ -70,11 +70,14 @@ horizontal_alignment = 1
 
 [node name="Prompt" type="Label" parent="."]
 visible = false
+anchor_top = 1.0
 anchor_right = 1.0
+anchor_bottom = 1.0
 offset_left = 8.0
-offset_top = 230.0
+offset_top = -40.0
 offset_right = -8.0
-offset_bottom = 246.0
+offset_bottom = -24.0
+grow_vertical = 0
 theme_override_font_sizes/font_size = 11
 text = ""
 horizontal_alignment = 1
@@ -84,11 +87,14 @@ script = ExtResource("8_touch_clearance")
 
 [node name="Controls" type="Label" parent="."]
 script = ExtResource("5_controls_line")
+anchor_top = 1.0
 anchor_right = 1.0
+anchor_bottom = 1.0
 offset_left = 8.0
-offset_top = 251.0
+offset_top = -19.0
 offset_right = -8.0
-offset_bottom = 266.0
+offset_bottom = -4.0
+grow_vertical = 0
 theme_override_font_sizes/font_size = 8
 text = ""
 horizontal_alignment = 1

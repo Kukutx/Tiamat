@@ -9,12 +9,19 @@ extends RefCounted
 ## reach both sides, and what sat in the middle must still sit in the
 ## middle. Anchors do this (a right corner's `anchor_left` and `anchor_right`
 ## at 1, the middle's at 0.5); offsets alone keep a control where it was.
+## A tablet is about 4:3, and a game that keeps its width (`keep_width` or
+## `expand`) shows it a view that much taller, where the same holds from top
+## to bottom, except that any part may also keep to the middle, with the
+## column of a menu it belongs to.
 ##
 ##     const ScreenFit := preload("res://tiamat/core/test/screen_fit.gd")
 ##     assert_eq(await ScreenFit.find_drift(self, HUD), PackedStringArray())
 
 ## How much wider than tall a phone held sideways shows the game.
 const PHONE_ASPECT := 20.0 / 9.0
+## How much wider than tall a tablet held sideways shows the game: the
+## tallest shape a computer's or a tablet's screen commonly has.
+const TABLET_ASPECT := 4.0 / 3.0
 ## How far, in pixels of the view, a part may drift from where it belongs.
 const TOLERANCE := 1.0
 ## A line across the view keeps each side's gap under this share of its width.
@@ -28,9 +35,16 @@ const MIDDLE_SKEW := 0.05
 ## Whether a wider screen shows the game a wider view, rather than bars
 ## beside it.
 static func widens() -> bool:
+	return _stretches(["keep_height", "expand"])
+
+## Whether a taller screen (a tablet's 4:3, a laptop's 16:10) shows the game
+## a taller view, rather than bars above and below it.
+static func heightens() -> bool:
+	return _stretches(["keep_width", "expand"])
+
+static func _stretches(aspects: Array[String]) -> bool:
 	var mode := String(ProjectSettings.get_setting("display/window/stretch/mode", "disabled"))
-	var aspect := String(ProjectSettings.get_setting("display/window/stretch/aspect", "keep"))
-	return mode != "disabled" and aspect in ["keep_height", "expand"]
+	return mode != "disabled" and String(ProjectSettings.get_setting("display/window/stretch/aspect", "keep")) in aspects
 
 ## The size the game's screens are laid out in (`window/size/viewport_*`).
 static func base_size() -> Vector2:
@@ -98,7 +112,8 @@ static func find_screens(folders: PackedStringArray) -> PackedStringArray:
 
 ## The parts of the screen `scene` that drift from their side, or from the
 ## middle, when the view widens from `base` (the game's own, by default) to a
-## phone's shape; each named with where it sat and where it went. A part is
+## phone's shape, or with `axis` `Vector2.AXIS_Y` grows from it to a
+## tablet's height; each named with where it sat and where it went. A part is
 ## each control the screen's layer holds, seen as the box of what it draws; a
 ## control that fills the view (a menu's backdrop) or a layer of its own (a
 ## menu on its own `CanvasLayer`) is no part, the controls it holds are, named
@@ -113,10 +128,11 @@ static func find_screens(folders: PackedStringArray) -> PackedStringArray:
 ## gaps alike (`MIDDLE_SKEW`) sits in the middle: it must keep its distance
 ## from the middle (a line in the middle may do either). Any other part keeps
 ## its gap to the nearer side. `test` hosts the views while they lay out.
-static func find_drift(test: Node, scene: PackedScene, base := Vector2.ZERO) -> PackedStringArray:
+static func find_drift(test: Node, scene: PackedScene, base := Vector2.ZERO, axis := Vector2.AXIS_X) -> PackedStringArray:
 	if base == Vector2.ZERO:
 		base = base_size()
-	var wide := Vector2(roundf(base.y * PHONE_ASPECT), base.y)
+	var wide := base
+	wide[axis] = roundf(base.y * PHONE_ASPECT) if axis == Vector2.AXIS_X else roundf(base.x / TABLET_ASPECT)
 	var shown := {}
 	var waiting := {}
 	var inner := {}
@@ -136,33 +152,43 @@ static func find_drift(test: Node, scene: PackedScene, base := Vector2.ZERO) -> 
 		if (shown.has(part) or waiting.has(part)) and not Rect2(Vector2.ZERO, base).grow(TOLERANCE).encloses(before):
 			problems.append("%s: %s reaches outside the view %s" % [part, before, base])
 			continue
-		var wanted := _places(before, after.size.x, base.x, wide.x)
+		# Longer than the view (a closed menu's rows), it has no side to keep
+		# to before it lays itself out to fit.
+		if before.size[axis] > base[axis] + TOLERANCE:
+			continue
+		var wanted := _places(before.position[axis], before.end[axis], after.size[axis], base[axis], wide[axis], axis == Vector2.AXIS_Y)
 		var fits := false
 		for place: Vector2 in wanted:
-			if absf(after.position.x - place.x) <= TOLERANCE and absf(after.end.x - place.y) <= TOLERANCE:
+			if absf(after.position[axis] - place.x) <= TOLERANCE and absf(after.end[axis] - place.y) <= TOLERANCE:
 				fits = true
 		if not fits:
-			problems.append("%s: %s in %s, %s in %s (wanted from x %.0f to %.0f)" % [part, before, base, after, wide, wanted[0].x, wanted[0].y])
+			problems.append("%s: %s in %s, %s in %s (wanted from %s %.0f to %.0f)" % [part, before, base, after, wide, "xy"[axis], wanted[0].x, wanted[0].y])
 	return problems
 
-# Where, from x to x, a part that sat at `before` in a view `base` wide may sit
-# in a view `wide` wide, now `width` wide itself; the likeliest first.
-static func _places(before: Rect2, width: float, base: float, wide: float) -> Array[Vector2]:
-	var left := before.position.x
-	var right := base - before.end.x
+# Where, from one side to the other along an axis, a part that sat from
+# `start` to `end` in a view `base` long may sit in a view `wide` long, now
+# `width` long itself; the likeliest first. With `column`, any part may also
+# keep its distance from the middle, as a menu's column stays together in
+# the middle of a taller view.
+static func _places(start: float, end: float, width: float, base: float, wide: float, column := false) -> Array[Vector2]:
+	var left := start
+	var right := base - end
 	var line := left <= base * LINE_GAP and right <= base * LINE_GAP
 	var middle := absf(left - right) <= base * MIDDLE_SKEW
 	var places: Array[Vector2] = []
 	if line:
 		places.append(Vector2(left, wide - right))
 	if middle:
-		var centre := before.get_center().x + (wide - base) / 2.0
+		var centre := (start + end) / 2.0 + (wide - base) / 2.0
 		places.append(Vector2(centre - width / 2.0, centre + width / 2.0))
 	if places.is_empty():
 		if left < right:
 			places.append(Vector2(left, left + width))
 		else:
 			places.append(Vector2(wide - right - width, wide - right))
+	if column and not middle:
+		var centre := (start + end) / 2.0 + (wide - base) / 2.0
+		places.append(Vector2(centre - width / 2.0, centre + width / 2.0))
 	return places
 
 # Part name -> the box of what each part of the screen draws, the screen

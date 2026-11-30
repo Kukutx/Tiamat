@@ -12,7 +12,7 @@
 // player's settings stay as they were.
 const fs = require("node:fs");
 const path = require("node:path");
-const { spawnSync } = require("node:child_process");
+const { linkGame } = require("./link");
 const { fail, importProject, main, parseToolArgs, resolveGodotBin, rootPath, runGodotStep } = require("./lib/common");
 const { gamePath, resolveGame } = require("./lib/games");
 
@@ -61,7 +61,8 @@ function windowCommand(godotBin, args, size) {
   if (process.platform !== "linux" || process.env.DISPLAY || process.env.WAYLAND_DISPLAY) {
     return { command: godotBin, args };
   }
-  if (spawnSync("xvfb-run", ["--help"], { stdio: "ignore" }).error) {
+  const onPath = (process.env.PATH || "").split(path.delimiter).some((folder) => folder && fs.existsSync(path.join(folder, "xvfb-run")));
+  if (!onPath) {
     fail("There is no display to open the game's window in, and no xvfb-run to make one.");
   }
   return { command: "xvfb-run", args: ["-a", "-s", `-screen 0 ${size.width + 64}x${size.height + 64}x24`, godotBin, ...args] };
@@ -73,6 +74,7 @@ async function takeScreenshots({ game, sizes, phone = false, locale = "", second
   const folder = path.resolve(out || rootPath("artifacts", game.id, "screenshots"));
   if (seconds !== undefined && !(Number(seconds) >= 0)) fail(`--seconds '${seconds}' is not a number of seconds.`);
   fs.mkdirSync(folder, { recursive: true });
+  linkGame(game);
   if (!fs.existsSync(path.join(project, ".godot"))) {
     await importProject(godot, project, `${game.id}: import`);
   }
@@ -80,13 +82,16 @@ async function takeScreenshots({ game, sizes, phone = false, locale = "", second
   for (const size of sizes) {
     const name = shotName(size, phone);
     const [play, pause] = ["play", "pause"].map((shot) => path.join(folder, `${name}-${shot}.png`));
-    for (const picture of [play, pause]) fs.rmSync(picture, { force: true });
+    // A picture of this run is one written since it started: the tool
+    // deletes nothing, and a run that fails leaves the last pictures.
+    const started = Date.now() - 1000;
+    const isNew = (picture) => fs.existsSync(picture) && fs.statSync(picture).mtimeMs >= started;
     const { command, args } = windowCommand(godot, tourArgs({ project, size, out: folder, phone, locale, seconds }), size);
     await runGodotStep(command, `${game.id}: screenshots ${name}`, args);
-    if (!fs.existsSync(play)) fail(`${game.id}: ${path.basename(play)} was not saved.`);
+    if (!isNew(play)) fail(`${game.id}: ${path.basename(play)} was not saved.`);
     // A game with no pause menu has no picture of it; the tour fails where
     // one does not open.
-    saved.push(...[play, pause].filter((picture) => fs.existsSync(picture)));
+    saved.push(...[play, pause].filter(isNew));
   }
   console.log("");
   console.log(`Saved ${saved.length} picture(s) of ${game.id}:`);

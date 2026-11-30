@@ -2,9 +2,10 @@ extends GutTest
 
 ## Every screen of the game, its HUD and its menus, the core's and its
 ## modules' among them, keeps to the edges of a phone held sideways
-## (`screen_fit.gd`): in a game whose view widens on a wide screen, a corner's
-## text stays in its corner, a line across the screen reaches both sides and
-## a menu stays in the middle. A game that lays its screens out in a view of
+## (`screen_fit.gd`), and of a tablet where the game's view grows taller
+## there: in a game whose view widens on a wide screen, a corner's text stays
+## in its corner, a line across the screen reaches both sides and a menu stays
+## in the middle, and so, from top to bottom, on a tall one. A game that lays its screens out in a view of
 ## another size on some devices, a phone's smaller one so its text reads larger
 ## (`viewport_width.mobile`), is held to each of them. Every text on the
 ## screens reads on a phone (`ReadableText`), in the view the game shows one,
@@ -26,6 +27,23 @@ func test_every_screen_keeps_to_the_edges_of_a_wide_phone() -> void:
 			for line: String in await ScreenFit.find_drift(self, load(path) as PackedScene, size):
 				drift.append("%s at %s %s" % [path, size, line])
 	assert_eq(drift, PackedStringArray())
+
+func test_every_screen_keeps_to_the_edges_of_a_tablet() -> void:
+	if not ScreenFit.heightens():
+		pass_test("the view keeps its shape on a tall screen")
+		return
+	var drift := PackedStringArray()
+	for size: Vector2 in ScreenFit.view_sizes():
+		for path: String in ScreenFit.find_screens(["res://game", "res://tiamat"]):
+			for line: String in await ScreenFit.find_drift(self, load(path) as PackedScene, size, Vector2.AXIS_Y):
+				drift.append("%s at %s %s" % [path, size, line])
+	assert_eq(drift, PackedStringArray())
+
+func test_a_run_with_no_screen_shows_the_game_s_own_view() -> void:
+	if DisplayServer.get_name() != "headless":
+		pass_test("the run has a screen")
+		return
+	assert_eq(get_tree().root.get_visible_rect().size, ScreenFit.base_size(), "not a square a window of no size would make")
 
 func test_every_screen_s_text_reads_on_a_phone() -> void:
 	var screens := ScreenFit.find_screens(["res://game", "res://tiamat"])
@@ -294,3 +312,26 @@ func test_a_control_held_by_its_offsets_alone_drifts() -> void:
 	var drift := await ScreenFit.find_drift(self, scene, Vector2(480, 270))
 	assert_eq(drift.size(), 1, str(drift))
 	assert_string_starts_with(drift[0] if not drift.is_empty() else "", "Corner:")
+
+func test_a_control_held_by_its_offsets_alone_drifts_from_the_foot_of_a_tablet() -> void:
+	var hud := CanvasLayer.new()
+	for anchored: bool in [false, true]:
+		var line := Label.new()
+		line.name = "Anchored" if anchored else "Foot"
+		line.text = "Saved"
+		line.anchor_top = 1.0 if anchored else 0.0
+		line.anchor_bottom = line.anchor_top
+		line.offset_left = 100.0 if anchored else 8.0
+		line.offset_right = line.offset_left + 72.0
+		line.offset_top = -20.0 if anchored else 250.0
+		line.offset_bottom = line.offset_top + 16.0
+		hud.add_child(line)
+		line.owner = hud
+	var scene := PackedScene.new()
+	scene.pack(hud)
+	hud.free()
+	assert_eq(await ScreenFit.find_drift(self, scene, Vector2(480, 270)), PackedStringArray(), "both keep to the left on a wide phone")
+	var drift := await ScreenFit.find_drift(self, scene, Vector2(480, 270), Vector2.AXIS_Y)
+	assert_eq(drift.size(), 1, str(drift))
+	assert_string_starts_with(drift[0] if not drift.is_empty() else "", "Foot:")
+	assert_string_contains(drift[0] if not drift.is_empty() else "", "wanted from y 340 to", "as far from the foot as before")
