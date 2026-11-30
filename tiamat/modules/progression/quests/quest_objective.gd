@@ -90,11 +90,19 @@ func _measure_call() -> Dictionary:
 		return {"source": source, "method": parts[1], "args": args}
 	return {}
 
+# Whether `text`, a whole number's digits with a sign or none, is in the range
+# of an int: `int()` would clamp a larger one with an engine error.
+static func _fits_int64(text: String) -> bool:
+	var negative := text.begins_with("-")
+	var digits := text.trim_prefix("-").trim_prefix("+").lstrip("0")
+	var limit := "9223372036854775808" if negative else "9223372036854775807"
+	return digits.length() < limit.length() or (digits.length() == limit.length() and digits <= limit)
+
 # `text`, a word of `measure`, as a value of `type`; null when it is none.
 static func _as_type(text: String, type: int) -> Variant:
 	match type:
 		TYPE_INT:
-			if text.is_valid_int():
+			if text.is_valid_int() and _fits_int64(text):
 				return int(text)
 		TYPE_FLOAT:
 			if text.is_valid_float():

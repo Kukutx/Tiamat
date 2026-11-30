@@ -9,6 +9,7 @@ func install() -> void:
 	ContentDB.register_check(QuestData.find_chain_problems)
 	ContentDB.register_check(TownProjectData.find_cycle_problems)
 	ProgressionRules.register(GameRules)
+	PauseMenu.add_page(&"quests", "Quests", 15, QuestState.describe_journal)
 	ItemSources.register(&"progression", find_item_sources)
 	SaveManager.register_section(SaveSection.new(&"quests", 1000,
 		QuestState.to_save_data, func(section: Dictionary, _snapshot: Dictionary) -> void: QuestState.load_save_data(section)))
