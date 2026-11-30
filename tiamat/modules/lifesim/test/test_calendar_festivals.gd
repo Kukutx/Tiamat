@@ -151,6 +151,21 @@ func test_the_calendar_page_tells_today_tomorrow_and_the_events_of_the_season_ah
 	assert_eq(EventState.describe_calendar()[2], "Spring Fair — Spring 9, Year 2, 09:00 · Town",
 		"from the end of winter, next year's fair, not yet joined")
 
+func test_the_calendar_page_tells_the_occasions_other_modules_tell_before_the_events_of_their_day() -> void:
+	ContentFixture.use_calendar(self, GameCalendar.new())
+	ContentFixture.use_weather(self, {"Spring": {&"fixture_storm": 1.0}})
+	GameCalendar.add_occasions(&"fixture_occasions", func(from_day: int, days: int) -> Array:
+		return [{"day": 9, "text": "Rowan's birthday"}, {"day": 3, "text": "Market day"}, {"day": from_day + days, "text": "Too far"}])
+	assert_eq(EventState.describe_calendar(), PackedStringArray([
+		"Today: Spring 1 · Storm",
+		"Tomorrow: Spring 2 · Storm",
+		"Market day — Spring 3",
+		"Rowan's birthday — Spring 9",
+		"Spring Fair — Spring 9, 09:00 · Town",
+	]), "soonest first, each before the events of its day, none beyond the season ahead")
+	GameCalendar.remove_occasions(&"fixture_occasions")
+	assert_eq(EventState.describe_calendar().size(), 3, "a teller taken away tells nothing")
+
 # A spring fair on day 9 that rewards money, items and skill experience, and a
 # summer fair on day 14 that rewards money, both in a town; and the weather
 # `ContentFixture.use_weather()` names.

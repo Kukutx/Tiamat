@@ -61,6 +61,9 @@ func test_the_birthdays_ahead_come_soonest_first() -> void:
 	var upcoming := NpcProfileData.find_upcoming_birthdays(1, 28)
 	assert_eq(upcoming.map(func(entry: Dictionary) -> StringName: return (entry["profile"] as NpcProfileData).id), [&"fixture_early", &"fixture_npc"])
 	assert_eq(upcoming.map(func(entry: Dictionary) -> int: return int(entry["day"])), [3, 14])
+	early.display_name = "Early"
+	assert_eq(GameCalendar.find_occasions(1, 28), [{"day": 3, "text": "Early's birthday"}, {"day": 14, "text": "Fixture's birthday"}] as Array[Dictionary],
+		"the module tells the birthdays to the calendar's pages")
 
 func test_only_the_first_talk_of_a_day_counts() -> void:
 	WorldClock.set_time(3, 10 * 60)

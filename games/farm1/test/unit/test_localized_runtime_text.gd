@@ -142,6 +142,10 @@ func test_the_townsfolk_page_is_translated() -> void:
 	var text := "\n".join(RelationshipState.describe_townsfolk())
 	assert_string_contains(text, "天后生日", "farm1's townsfolk tell how far off their birthdays are")
 	_assert_translated(text, "townsfolk page")
+	var occasions := GameCalendar.find_occasions(WorldClock.day, GameCalendar.current().get_days_per_year())
+	assert_false(occasions.is_empty(), "farm1's birthdays are occasions of the calendar")
+	for occasion: Dictionary in occasions:
+		_assert_translated(String(occasion["text"]), "occasion on day %d" % int(occasion["day"]))
 
 func test_weather_names_are_translated() -> void:
 	var weathers := ContentDB.get_entries(WeatherData.KIND)
