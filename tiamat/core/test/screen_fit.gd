@@ -167,9 +167,10 @@ static func find_drift(test: Node, scene: PackedScene, base := Vector2.ZERO, axi
 
 # Where, from one side to the other along an axis, a part that sat from
 # `start` to `end` in a view `base` long may sit in a view `wide` long, now
-# `width` long itself; the likeliest first. With `column`, any part may also
-# keep its distance from the middle, as a menu's column stays together in
-# the middle of a taller view.
+# `width` long itself; the likeliest first. With `column`, a part clear of
+# both ends of the view may also keep its distance from the middle, as a
+# menu's column stays together in the middle of a taller view; a part at an
+# end (a line at the foot) keeps to that end.
 static func _places(start: float, end: float, width: float, base: float, wide: float, column := false) -> Array[Vector2]:
 	var left := start
 	var right := base - end
@@ -186,7 +187,7 @@ static func _places(start: float, end: float, width: float, base: float, wide: f
 			places.append(Vector2(left, left + width))
 		else:
 			places.append(Vector2(wide - right - width, wide - right))
-	if column and not middle:
+	if column and not middle and minf(left, right) > base * LINE_GAP:
 		var centre := (start + end) / 2.0 + (wide - base) / 2.0
 		places.append(Vector2(centre - width / 2.0, centre + width / 2.0))
 	return places

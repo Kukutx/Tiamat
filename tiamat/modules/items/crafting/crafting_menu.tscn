@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://tiamat/modules/items/crafting/crafting_menu.gd" id="1_menu"]
 [ext_resource type="Script" path="res://tiamat/core/ui/menu_columns.gd" id="2_columns"]
+[ext_resource type="Script" path="res://tiamat/core/ui/menu_height.gd" id="menu_height"]
 
 [node name="CraftingMenu" type="CanvasLayer"]
 layer = 50
@@ -73,3 +74,6 @@ script = ExtResource("2_columns")
 [node name="Close" type="Button" parent="Panel/VBox"]
 layout_mode = 2
 text = "Close"
+
+[node name="MenuHeight" type="Node" parent="Panel"]
+script = ExtResource("menu_height")

@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://tiamat/core/ui/choice_menu.gd" id="1_picker"]
+[ext_resource type="Script" path="res://tiamat/core/ui/menu_height.gd" id="menu_height"]
 
 [node name="ChoiceMenu" type="CanvasLayer"]
 layer = 60
@@ -75,3 +76,6 @@ theme_override_constants/separation = 10
 unique_name_in_owner = true
 layout_mode = 2
 text = "Back"
+
+[node name="MenuHeight" type="Node" parent="Dim/Panel"]
+script = ExtResource("menu_height")
