@@ -435,6 +435,11 @@ func _apply_scaling() -> void:
 	var stretch := Window.CONTENT_SCALE_STRETCH_INTEGER if integer_scaling else Window.CONTENT_SCALE_STRETCH_FRACTIONAL
 	if get_tree().root.content_scale_stretch != stretch:
 		get_tree().root.content_scale_stretch = stretch
+	# A headless run (the tests, a server) has a window of no size, which a
+	# view that grows with the screen (`expand`) would make square: it shows
+	# the game's own view.
+	if DisplayServer.get_name() == "headless":
+		get_tree().root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
 
 # A headless run (the tests) keeps the engine's rate, so a test's frames do
 # not wait on a setting.
