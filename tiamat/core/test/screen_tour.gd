@@ -4,7 +4,9 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## new game, waits `--seconds=<n>` (3) after the player's place arrives, saves
 ## a picture of play as `<--out>/<--name>-play.png`, pauses and saves the
 ## pause menu as `<--name>-pause.png` (where the game has one: a desktop
-## pet's has none), each of the whole window. `--touch`
+## pet's has none), each of the whole window. `--pages` also saves the
+## settings' main page as `<--name>-settings.png` and each page the pause
+## menu offers (`PauseMenu.add_page()`) as `<--name>-page-<id>.png`. `--touch`
 ## plays on a touchscreen, so the touch controls show, and lays the screens
 ## out in the game's view for a phone where it names one
 ## (`window/size/viewport_width.mobile`); `--locale=<locale>` shows the game
@@ -80,6 +82,32 @@ func _run() -> void:
 			break
 	_check(_is_paused(), "The pause menu did not open: its picture shows what the game shows instead.")
 	_save(out.path_join("%s-pause.png" % prefix))
+	if _options.has("pages") and _is_paused():
+		await _tour_pages(out, prefix)
+
+# The settings' main page and each page the pause menu offers, each shown
+# over the menu, saved, and closed again. The menu's classes are named only
+# as the game runs: this script compiles before the game's own.
+func _tour_pages(out: String, prefix: String) -> void:
+	var menu: Node
+	for node: Node in get_nodes_in_group(PAUSE_MENU):
+		if bool(node.get("visible")):
+			menu = node
+	var settings: Node = menu.get("settings_menu")
+	if settings != null:
+		(menu.get("settings_button") as Button).pressed.emit()
+		await create_timer(0.5).timeout
+		_save(out.path_join("%s-settings.png" % prefix))
+		settings.call("close")
+		await create_timer(0.3).timeout
+	for id: StringName in menu.call("get_page_ids"):
+		var page: Node = menu.call("show_page", id)
+		if page == null:
+			continue
+		await create_timer(0.5).timeout
+		_save(out.path_join("%s-page-%s.png" % [prefix, id]))
+		page.call("choose", page.get("OK_ID"))
+		await create_timer(0.3).timeout
 
 func _is_paused() -> bool:
 	for menu: Node in get_nodes_in_group(PAUSE_MENU):

@@ -3,7 +3,9 @@
 // with --phone a wide phone, a narrow phone and a tablet) it starts a new
 // game in a window that size and saves a picture of play and one of the
 // pause menu (where the game has one) as <phone|desktop>-<W>x<H>-play.png and
-// -pause.png in --out (artifacts/<id>/screenshots/ by default). --phone plays
+// -pause.png in --out (artifacts/<id>/screenshots/ by default); --pages adds
+// the settings (-settings.png) and each page of the pause menu
+// (-page-<id>.png: the bestiary, the bonuses, ...). --phone plays
 // on a touchscreen, so the touch controls show, in the game's phone view
 // where it names one; --locale <locale> shows the game in that language;
 // --seconds <n> waits longer after the game arrives in its first place (3).
@@ -46,10 +48,11 @@ function shotName(size, phone) {
 }
 
 // The Godot arguments that take the pictures of one window size.
-function tourArgs({ project, size, out, phone, locale, seconds }) {
+function tourArgs({ project, size, out, phone, pages, locale, seconds }) {
   const args = ["--path", project, "--resolution", `${size.width}x${size.height}`, "--audio-driver", "Dummy", "-s", TOUR_SCRIPT, "--"];
   args.push(`--out=${out}`, `--name=${shotName(size, phone)}`, `--size=${size.width}x${size.height}`);
   if (phone) args.push("--touch");
+  if (pages) args.push("--pages");
   if (locale) args.push(`--locale=${locale}`);
   if (seconds !== undefined) args.push(`--seconds=${seconds}`);
   return args;
@@ -82,7 +85,7 @@ function windowCommand(godotBin, args, size) {
   return { command: "xvfb-run", args: ["-a", "-s", `-screen 0 ${size.width + 64}x${size.height + 64}x24`, godotBin, ...args] };
 }
 
-async function takeScreenshots({ game, sizes, phone = false, locale = "", seconds, out, godotBin }) {
+async function takeScreenshots({ game, sizes, phone = false, pages = false, locale = "", seconds, out, godotBin }) {
   const godot = resolveGodotBin(godotBin);
   const project = gamePath(game);
   const folder = path.resolve(out || rootPath("artifacts", game.id, "screenshots"));
@@ -103,7 +106,7 @@ async function takeScreenshots({ game, sizes, phone = false, locale = "", second
     fs.mkdirSync(staging, { recursive: true });
     const taken = fs.mkdtempSync(path.join(staging, `${name}-`));
     try {
-      const { command, args } = windowCommand(godot, tourArgs({ project, size, out: taken, phone, locale, seconds }), size);
+      const { command, args } = windowCommand(godot, tourArgs({ project, size, out: taken, phone, pages, locale, seconds }), size);
       await runGodotStep(command, `${game.id}: screenshots ${name}`, args);
       if (!fs.existsSync(path.join(taken, `${name}-play.png`))) fail(`${game.id}: ${name}-play.png was not saved.`);
       // A game with no pause menu has no picture of it; the tour fails where
@@ -128,6 +131,7 @@ if (require.main === module) {
         game: { type: "string" },
         size: { type: "string" },
         phone: { type: "boolean", default: false },
+        pages: { type: "boolean", default: false },
         locale: { type: "string" },
         seconds: { type: "string" },
         out: { type: "string" },
@@ -138,6 +142,7 @@ if (require.main === module) {
       game: resolveGame(values.game),
       sizes: parseSizes(values.size || (values.phone ? PHONE_SIZES : DESKTOP_SIZES)),
       phone: values.phone,
+      pages: values.pages,
       locale: values.locale,
       seconds: values.seconds,
       out: values.out,
