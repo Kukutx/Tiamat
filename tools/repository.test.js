@@ -138,9 +138,13 @@ test("a new game begins from a starter: its files over the template's and the mo
     assert.equal(fs.existsSync(gamePath(game, "starter.json")), false, "but not its manifest");
     for (const file of walkFiles(path.join(rootPath("tiamat", "templates", "starters", "platformer")))) {
       const relative = path.relative(rootPath("tiamat", "templates", "starters", "platformer"), file);
-      if (relative === "starter.json") continue;
+      // The starter's own tests run beside the template's.
+      if (relative === "starter.json" || relative.startsWith(path.join("test", "unit", "test_platformer_start.gd"))) continue;
       assert.ok(fs.existsSync(rootPath("tiamat", "templates", "new_game", relative)), `${relative} takes the place of a template file, whose names the template's tests and smoke play`);
     }
+    assert.ok(fs.existsSync(gamePath(game, "test", "unit", "test_platformer_start.gd")), "and its own test, of the spring up to the lookout's perch");
+    const lookout = fs.readFileSync(gamePath(game, "game", "world", "lookout.tscn"), "utf8");
+    assert.ok(lookout.includes("res://tiamat/modules/platformer/side_view/side_view_spring.gd"), "a spring at the lookout");
     assert.ok(projectInSync(game));
     assert.equal(quietly(() => checkLocalization(game)), 0);
   } finally {

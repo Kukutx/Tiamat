@@ -1,9 +1,10 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="PackedScene" path="res://game/player/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://tiamat/core/world/world_spawn_point.gd" id="2_spawn"]
 [ext_resource type="PackedScene" path="res://tiamat/core/world/scene_portal.tscn" id="3_portal"]
 [ext_resource type="Script" path="res://tiamat/core/world/collectible.gd" id="5_collectible"]
+[ext_resource type="Script" path="res://tiamat/modules/platformer/side_view/side_view_spring.gd" id="6_spring"]
 [ext_resource type="Script" path="res://tiamat/core/camera/camera_bounds.gd" id="91_bounds"]
 
 [sub_resource type="RectangleShape2D" id="Rect_floor"]
@@ -20,6 +21,12 @@ size = Vector2(224, 48)
 
 [sub_resource type="RectangleShape2D" id="Rect_flower"]
 size = Vector2(12, 12)
+
+[sub_resource type="RectangleShape2D" id="Rect_perch"]
+size = Vector2(72, 6)
+
+[sub_resource type="RectangleShape2D" id="Rect_spring"]
+size = Vector2(14, 6)
 
 [node name="Lookout" type="Node2D"]
 
@@ -58,15 +65,52 @@ shape = SubResource("Rect_wall")
 position = Vector2(490, -152)
 shape = SubResource("Rect_wall")
 
+[node name="Perch" type="StaticBody2D" parent="."]
+collision_layer = 32
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Perch"]
+position = Vector2(300, -133)
+shape = SubResource("Rect_perch")
+one_way_collision = true
+
+[node name="Plank" type="Polygon2D" parent="Perch"]
+polygon = PackedVector2Array(264, -136, 336, -136, 336, -131, 264, -131)
+color = Color(0.58, 0.4, 0.23, 1)
+
+[node name="Spring" type="Area2D" parent="."]
+position = Vector2(300, -48)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("6_spring")
+bounce_height = 104.0
+
+[node name="Shape" type="CollisionShape2D" parent="Spring"]
+position = Vector2(0, -3)
+shape = SubResource("Rect_spring")
+
+[node name="Coil" type="Polygon2D" parent="Spring"]
+polygon = PackedVector2Array(-5, -3, 5, -3, 5, -2, -5, -2, -5, -6, 5, -6, 5, -5, -5, -5, -1, -7, 1, -7, 1, -1, -1, -1)
+color = Color(0.62, 0.64, 0.7, 1)
+polygons = [PackedInt32Array(0, 1, 2, 3), PackedInt32Array(4, 5, 6, 7), PackedInt32Array(8, 9, 10, 11)]
+
+[node name="Plate" type="Polygon2D" parent="Spring"]
+polygon = PackedVector2Array(-7, -9, 7, -9, 7, -7, -7, -7)
+color = Color(0.85, 0.3, 0.24, 1)
+
+[node name="Base" type="Polygon2D" parent="Spring"]
+polygon = PackedVector2Array(-7, -1, 7, -1, 7, 0, -7, 0)
+color = Color(0.3, 0.3, 0.34, 1)
+
 [node name="FromStartSpawn" type="Marker2D" parent="."]
 position = Vector2(56, -9)
 script = ExtResource("2_spawn")
 spawn_id = &"from_start"
 
 [node name="View" type="Label" parent="."]
-offset_left = 268.0
+offset_left = 344.0
 offset_top = -120.0
-offset_right = 468.0
+offset_right = 476.0
 offset_bottom = -90.0
 theme_override_font_sizes/font_size = 9
 text = "The whole valley lies below."
@@ -87,7 +131,7 @@ theme_override_font_sizes/font_size = 9
 text = "Back to the start"
 
 [node name="Flower" type="Area2D" parent="."]
-position = Vector2(420, -60)
+position = Vector2(300, -148)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("5_collectible")
