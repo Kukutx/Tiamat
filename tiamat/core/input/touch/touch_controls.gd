@@ -451,7 +451,8 @@ func safe_rect() -> Rect2:
 ## `pause` places the corner button as in play, at the edge above the stick
 ## (the HUD fills the top corners), else at the top right corner, as a menu's
 ## close button; `size_scale` and `stick_right` are the player's size of them
-## and side of the stick (the buttons take the other). The controls place
+## and side of the stick (the buttons take the other, smaller where the
+## clear part leaves them too little room beside it). The controls place
 ## themselves so, and the test of every screen asks where they will sit in a
 ## view of its own.
 static func place_controls(view: Vector2, clear: Rect2, buttons: int, pause := true, size_scale := 1.0, stick_right := false) -> Array[Rect2]:
@@ -471,6 +472,10 @@ static func place_controls(view: Vector2, clear: Rect2, buttons: int, pause := t
 	else:
 		places.append(_square(Vector2(right - corner, top + corner), corner))
 	var radius := unit * BUTTON_RADIUS * size_scale
+	# Short of room beside the stick (a notch's wide strip cut off), the
+	# buttons draw smaller: as wide as they need, in their radii, and a gap.
+	var across: float = 2.4 if buttons <= 1 else 1.2 + BUTTON_PLACES.slice(0, buttons - 1).map(func(place: Vector2) -> float: return 1.0 - place.x).max()
+	radius = minf(radius, (right - left - stick * 2.15) / (across + 0.15))
 	var first_x := left + radius * 1.2 if stick_right else right - radius * 1.2
 	var first := Vector2(first_x, bottom - radius * 1.2)
 	for index: int in buttons:

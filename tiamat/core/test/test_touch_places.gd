@@ -1,11 +1,12 @@
 extends GutTest
 
 ## Where the touch controls sit and what their buttons show
-## (`TouchControlsService`): in a view from a tablet's to a wide phone's, at
-## each size the player picks and with the stick on either side, no two
-## controls touch and each lies in the view; a tap between two buttons
-## presses the nearer one; and a button shows its control's short name
-## (`ControlAction.short_name`) where it has one, in the player's language.
+## (`TouchControlsService`): in a view from a tablet's to a wide phone's, in
+## all of it or the least of it a notch leaves clear, at each size the player
+## picks and with the stick on either side, no two controls touch and each
+## lies in the clear part; a tap between two buttons presses the nearer one;
+## and a button shows its control's short name (`ControlAction.short_name`)
+## where it has one, in the player's language.
 
 ## Views as tall as a game's: a tablet's 4:3, 16:9 and a wide phone's 20:9.
 const VIEWS: Array[Vector2] = [Vector2(360, 270), Vector2(480, 270), Vector2(600, 270)]
@@ -35,14 +36,17 @@ func after_each() -> void:
 func test_no_two_controls_touch_in_any_view_at_any_size_on_either_side() -> void:
 	var problems := PackedStringArray()
 	for view: Vector2 in VIEWS:
-		for touch_size: int in GameSettingsService.TouchSize.size():
-			GameSettings.touch_size = touch_size as GameSettingsService.TouchSize
-			for stick_right: bool in [false, true]:
-				for buttons: int in TouchControlsService.MAX_BUTTONS + 1:
-					var places := TouchControlsService.place_controls(view, Rect2(Vector2.ZERO, view), buttons, true,
-						GameSettings.get_touch_scale(), stick_right)
-					var where := "%s, size %d, stick %s, %d buttons" % [view, touch_size, "right" if stick_right else "left", buttons]
-					problems.append_array(_clashes(places, view, where))
+		# The whole view, and the least of it the controls keep to (a strip
+		# a notch cuts off at either side, `TouchControls.safe_rect()`).
+		var narrowest := view.x * 0.6
+		for clear: Rect2 in [Rect2(Vector2.ZERO, view), Rect2(view.x - narrowest, 0, narrowest, view.y), Rect2(0, 0, narrowest, view.y)]:
+			for touch_size: int in GameSettingsService.TouchSize.size():
+				GameSettings.touch_size = touch_size as GameSettingsService.TouchSize
+				for stick_right: bool in [false, true]:
+					for buttons: int in TouchControlsService.MAX_BUTTONS + 1:
+						var places := TouchControlsService.place_controls(view, clear, buttons, true, GameSettings.get_touch_scale(), stick_right)
+						var where := "%s in %s, size %d, stick %s, %d buttons" % [view, clear, touch_size, "right" if stick_right else "left", buttons]
+						problems.append_array(_clashes(places, clear, where))
 	assert_eq(problems, PackedStringArray(), "\n".join(problems))
 
 func test_a_tap_between_two_buttons_presses_the_nearer() -> void:
@@ -86,14 +90,13 @@ func test_a_button_shows_its_control_s_short_name_in_the_player_s_language() -> 
 	assert_eq(GameSettings.bindings.get_button_label(&"interact"), "Probe")
 
 # What is wrong with the controls placed at `places` (the stick, the corner
-# button, then the buttons) in a view of `view`: one beyond the view, or two
-# whose circles meet.
-static func _clashes(places: Array[Rect2], view: Vector2, where: String) -> PackedStringArray:
+# button, then the buttons) in the clear part `clear` of a view: one beyond
+# it, or two whose circles meet.
+static func _clashes(places: Array[Rect2], clear: Rect2, where: String) -> PackedStringArray:
 	var problems := PackedStringArray()
-	var whole := Rect2(Vector2.ZERO, view)
 	for index: int in places.size():
-		if not whole.encloses(places[index]):
-			problems.append("%s: control %d %s lies beyond the view" % [where, index, places[index]])
+		if not clear.encloses(places[index]):
+			problems.append("%s: control %d %s lies beyond the clear part" % [where, index, places[index]])
 		for other: int in range(index + 1, places.size()):
 			var a := places[index]
 			var b := places[other]
