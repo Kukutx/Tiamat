@@ -12,7 +12,8 @@
 [ext_resource type="Resource" path="res://game/data/items/herb_tea.tres" id="10_item_herb_tea"]
 [ext_resource type="Resource" path="res://game/data/quests/meet_wren.tres" id="11_quest_meet_wren"]
 [ext_resource type="Resource" path="res://game/data/quests/wildflowers_for_wren.tres" id="12_quest_wildflowers"]
+[ext_resource type="Resource" path="res://game/data/heart_events/wren_one_heart.tres" id="13_heart_wren"]
 
 [resource]
 script = ExtResource("1_pack")
-entries = [ExtResource("2_start"), ExtResource("3_lookout"), ExtResource("4_hint_start"), ExtResource("5_trigger_hint_start"), ExtResource("6_achievement_valley"), ExtResource("7_trigger_achievement_valley"), ExtResource("8_npc_wren"), ExtResource("9_item_wildflower"), ExtResource("10_item_herb_tea"), ExtResource("11_quest_meet_wren"), ExtResource("12_quest_wildflowers")]
+entries = [ExtResource("2_start"), ExtResource("3_lookout"), ExtResource("4_hint_start"), ExtResource("5_trigger_hint_start"), ExtResource("6_achievement_valley"), ExtResource("7_trigger_achievement_valley"), ExtResource("8_npc_wren"), ExtResource("9_item_wildflower"), ExtResource("10_item_herb_tea"), ExtResource("11_quest_meet_wren"), ExtResource("12_quest_wildflowers"), ExtResource("13_heart_wren")]

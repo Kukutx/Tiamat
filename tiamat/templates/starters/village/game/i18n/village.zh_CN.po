@@ -108,5 +108,29 @@ msgctxt "dialogue"
 msgid "Two wildflowers, and not a petal bruised! Here, a herbal tea for your trouble."
 msgstr "两朵野花，一片花瓣都没碰伤！来，这杯草药茶谢谢你。"
 
+msgctxt "dialogue"
+msgid "You keep coming by. Most folk only visit when they've a cough."
+msgstr "你总来看我。大多数人只有咳嗽了才会上门。"
+
+msgctxt "dialogue"
+msgid "Here, try this. Chamomile and honey, the way my grandmother made it."
+msgstr "来，尝尝这个。洋甘菊加蜂蜜，照我外婆的方子泡的。"
+
+msgctxt "dialogue"
+msgid "It's lovely."
+msgstr "真好喝。"
+
+msgctxt "dialogue"
+msgid "Isn't it? Come by any afternoon. There's always a pot on."
+msgstr "是吧？哪天下午都可以来，壶里总有茶。"
+
+msgctxt "dialogue"
+msgid "A little sweet for me."
+msgstr "对我来说有点甜。"
+
+msgctxt "dialogue"
+msgid "Ha! Then next time I'll go easy on the honey."
+msgstr "哈！那下次我少放点蜂蜜。"
+
 msgid "Picked in the meadow by the start"
 msgstr "在起点旁的草地上采摘"

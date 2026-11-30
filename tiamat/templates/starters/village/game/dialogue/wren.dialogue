@@ -25,3 +25,13 @@ Wren: Would you pick me two wildflowers? The blue ones grow in the meadow to the
 do WorldState.set_value("wren_thanked", true)
 Wren: Two wildflowers, and not a petal bruised! Here, a herbal tea for your trouble.
 => END
+
+~ heart_1
+Wren: You keep coming by. Most folk only visit when they've a cough.
+Wren: Here, try this. Chamomile and honey, the way my grandmother made it.
+- It's lovely.
+	Wren: Isn't it? Come by any afternoon. There's always a pot on.
+	=> END
+- A little sweet for me.
+	Wren: Ha! Then next time I'll go easy on the honey.
+	=> END
