@@ -9,6 +9,8 @@ static func register(rules: GameRulesService) -> void:
 	rules.register_condition(&"BOON_TAKEN", _boon_taken, 1, -1, [BoonData.KIND], _describe_boon_taken)
 	rules.register_condition(&"BOONS_AT_LEAST", _boons_at_least, 1, 1, [GameRulesService.ARG_COUNT], _describe_boons_at_least)
 	rules.register_condition(&"RUN_TALLY_AT_LEAST", _run_tally_at_least, 2, 2, [RunTallyData.KIND, GameRulesService.ARG_COUNT], _describe_run_tally_at_least)
+	rules.register_action(&"START_RUN", _start_run, 0, 0)
+	rules.register_action(&"END_RUN", _end_run, 0, 1)
 	rules.register_action(&"TAKE_BOON", _take_boon, 1, 1, [BoonData.KIND])
 	rules.register_action(&"ADD_RUN_TALLY", _add_run_tally, 1, 2, [RunTallyData.KIND, GameRulesService.ARG_INT])
 
@@ -43,6 +45,20 @@ static func _boons_at_least(args: PackedStringArray, _context: Dictionary) -> bo
 
 static func _describe_boons_at_least(args: PackedStringArray) -> String:
 	return TranslationServer.translate("Boons in a run: %d") % int(args[0])
+
+## START_RUN: starts the next run, as the way into a dungeon does (an
+## `InteractivePortal`'s actions); a run that still goes on ends first,
+## abandoned.
+static func _start_run(_args: PackedStringArray, _context: Dictionary) -> bool:
+	RunState.start_run()
+	return true
+
+## END_RUN [outcome]: ends the run going on with the outcome, `returned` when
+## none is given (the way back to camp, a `ScenePortal`'s actions), so its
+## report waits for the player there; nothing to end while none goes on.
+static func _end_run(args: PackedStringArray, _context: Dictionary) -> bool:
+	RunState.end_run(StringName(args[0]) if args.size() > 0 else RunService.OUTCOME_RETURNED)
+	return true
 
 ## TAKE_BOON <boon>: the run going on takes the boon, as if the player picked
 ## it; fails when it may not (`BoonData.can_take()`).

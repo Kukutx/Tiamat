@@ -62,6 +62,7 @@ The condition and action keys the core and the modules register with `GameRules`
 | `ADD_RUN_TALLY` | roguelite | 1 to 2 | `ADD_RUN_TALLY <tally> [amount]` | adds the amount, 1 when none, to the tally of the run going on; fails while no run goes on. |
 | `ADD_SKILL_XP` | skills | 2 | `ADD_SKILL_XP <skill> <amount>` | gives the skill that much experience, which can raise its level; an amount of 0 or less gives none, and the action still succeeds. |
 | `CLEAR_FLAG` | core | 1 | `CLEAR_FLAG <key>` | removes the value stored under the key, so a flag reads as false and a counter as 0; never fails. |
+| `END_RUN` | roguelite | 0 to 1 | `END_RUN [outcome]` | ends the run going on with the outcome, `returned` when none is given (the way back to camp, a `ScenePortal`'s actions), so its report waits for the player there; nothing to end while none goes on. |
 | `KEEP_FASTEST_PLAY_TIME` | core | 1 | `KEEP_FASTEST_PLAY_TIME <key>` | lowers the profile's counter to the seconds played in this save (`GameSession.get_play_seconds()`) when it holds none yet or they beat it, for a fastest finish such as a climb to the summit; a `RecordData` that `shows_time` shows it. |
 | `RAISE_PROFILE_FLAG` | core | 2 | `RAISE_PROFILE_FLAG <key> <n>` | raises the profile's counter to n when n beats it, for a best such as the deepest floor reached. |
 | `RAISE_STAT_UPGRADE` | items | 1 | `RAISE_STAT_UPGRADE <upgrade>` | raises the upgrade one level without a cost (a reward); fails once it is at its last level. |
@@ -72,5 +73,6 @@ The condition and action keys the core and the modules register with `GameRules`
 | `SHOW_HINT` | core | 1 | `SHOW_HINT <hint>` | shows the hint (`GameEvents.hint_requested`) unless it showed before, in any save, or the player turned hints off; a hint passed over while they were off shows the next time, once they are back on. Fails only when the id is not a hint. |
 | `SPEND_MONEY` | items | 1 | `SPEND_MONEY <n>` | takes n money, a price paid (an altar's reroll); fails, taking nothing, when the player has less. |
 | `START_QUEST` | progression | 1 | `START_QUEST <quest>` | fails when the quest already started. |
+| `START_RUN` | roguelite | 0 | `START_RUN` | starts the next run, as the way into a dungeon does (an `InteractivePortal`'s actions); a run that still goes on ends first, abandoned. |
 | `TAKE_BOON` | roguelite | 1 | `TAKE_BOON <boon>` | the run going on takes the boon, as if the player picked it; fails when it may not (`BoonData.can_take()`). |
 | `UNLOCK_ACHIEVEMENT` | core | 1 | `UNLOCK_ACHIEVEMENT <achievement>` | unlocks the achievement in the player's profile, for every save; one already unlocked stays so and the action still succeeds. Fails only when the id is not an achievement. |

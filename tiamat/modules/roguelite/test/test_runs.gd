@@ -1,7 +1,8 @@
 extends GutTest
 
-## Runs (`RunState`): how they start and end, what lasts one run, their random
-## streams, the saves they block and their rule keys.
+## Runs (`RunState`): how they start and end, in code and in content, what
+## lasts one run, their random streams, the saves they block and their rule
+## keys.
 
 var _world: Dictionary
 var _reason: String
@@ -85,3 +86,20 @@ func test_rule_keys_ask_about_runs() -> void:
 
 func test_runs_needed_are_counted_for_the_player() -> void:
 	assert_eq(GameRules.describe("RUN_ACTIVE, RUNS_AT_LEAST 3"), PackedStringArray(["Runs: 3"]))
+
+func test_content_starts_and_ends_a_run() -> void:
+	assert_eq(GameRules.validate_actions(PackedStringArray(["START_RUN", "END_RUN", "END_RUN defeated"])), PackedStringArray())
+	assert_false(GameRules.validate_actions(PackedStringArray(["START_RUN 2"])).is_empty(), "a run starts as the next")
+	watch_signals(RunState)
+	assert_true(GameRules.run_actions(PackedStringArray(["START_RUN"])), "the way into a dungeon")
+	assert_true(RunState.is_active())
+	assert_eq(RunState.get_run(), 1)
+	assert_true(GameRules.run_actions(PackedStringArray(["END_RUN"])), "and the way back to camp")
+	assert_false(RunState.is_active())
+	assert_signal_emitted_with_parameters(RunState, "run_ended", [1, RunService.OUTCOME_RETURNED])
+	assert_eq(RunState.get_last_report().outcome, RunService.OUTCOME_RETURNED, "whose report waits for the player there")
+	assert_true(GameRules.run_actions(PackedStringArray(["END_RUN"])), "nothing to end while no run goes on")
+	assert_signal_emit_count(RunState, "run_ended", 1)
+	GameRules.run_actions(PackedStringArray(["START_RUN"]))
+	GameRules.run_actions(PackedStringArray(["END_RUN defeated"]))
+	assert_signal_emitted_with_parameters(RunState, "run_ended", [2, RunService.OUTCOME_DEFEATED])
