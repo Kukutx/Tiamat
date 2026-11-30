@@ -9,3 +9,12 @@ Captain Aldis: Welcome to camp. Raiders hold the ford and the hill pass, and we 
 - To work, then.
 	Captain Aldis: Good luck out there.
 	=> END
+
+~ both_taken
+Captain Aldis: The ford and the pass are ours again. The raiders will not forget it, and neither will I.
+- What now?
+	Captain Aldis: Rest the troops, then see what the war table and the muster hold next.
+	=> both_taken
+- To work, then.
+	Captain Aldis: Good work out there.
+	=> END

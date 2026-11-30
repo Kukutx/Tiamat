@@ -3,7 +3,8 @@ extends GutTest
 ## One conversation at a time (`DialogueService`): it holds the player's
 ## controls and pauses the world until its dialogue ends or its balloon goes,
 ## refuses a second one while it shows, and says when a dialogue file was read
-## to its end. A spot in the world (`DialogueSpot`) shows its dialogue on use.
+## to its end. A spot in the world (`DialogueSpot`) shows its dialogue on use,
+## from the first title whose condition holds.
 
 const DIALOGUE_TEXT := """~ start
 Fixture: The road north is open.
@@ -113,6 +114,25 @@ func test_a_spot_shows_its_dialogue_on_use_and_needs_a_title_it_has() -> void:
 	assert_true(Dialogue.is_showing(), "using it shows its dialogue")
 	(Dialogue.get("_balloon") as Node).free()
 	assert_false(Dialogue.is_showing())
+
+func test_a_spot_shows_the_first_title_whose_condition_holds() -> void:
+	var spot := preload("res://tiamat/modules/dialogue/dialogue_spot.tscn").instantiate() as DialogueSpot
+	spot.name = "Keeper"
+	spot.dialogue = _dialogue()
+	var titles: Dictionary[String, String] = {"other": "FALSE"}
+	spot.titles_when = titles
+	add_child_autofree(spot)
+	assert_eq(spot.get_title(), "start", "its own title while no condition holds")
+	titles = {"other": "TRUE", "start": "TRUE"}
+	spot.titles_when = titles
+	assert_eq(spot.get_title(), "other", "the first listed that holds")
+	assert_eq(spot.find_scene_problems(null, null), PackedStringArray())
+	titles = {"missing": "NO_SUCH_CONDITION"}
+	spot.titles_when = titles
+	var problems := spot.find_scene_problems(null, null)
+	assert_eq(problems.size(), 2, "a title the dialogue lacks and a condition the rules do not know")
+	assert_eq(problems[0], "dialogue spot 'Keeper' shows no dialogue under 'missing'")
+	assert_string_starts_with(problems[1], "dialogue spot 'Keeper' shows 'missing' when ")
 
 func _service() -> DialogueService:
 	var service := DialogueService.new()
