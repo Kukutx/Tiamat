@@ -358,6 +358,43 @@ func test_a_line_kept_clear_of_a_phone_s_camera_draws_back_from_the_controls_too
 	safe_area.fit_to(view)
 	assert_eq([line.offset_left, line.offset_right], [0.0, 0.0], "and goes back where it was laid out")
 
+func test_a_line_with_no_room_left_between_the_controls_rises_above_them() -> void:
+	_play()
+	var hud := CanvasLayer.new()
+	add_child_autofree(hud)
+	var line := Label.new()
+	hud.add_child(line)
+	var clearance := TouchClearance.new()
+	line.add_child(clearance)
+	_use_touch()
+	var button := _rightmost_control()
+	line.position = Vector2(button.position.x - 2.0, button.get_center().y - 8.0)
+	line.size = Vector2(button.size.x + 4.0, 16.0)
+	clearance.refresh()
+	assert_eq(clearance.get_risen(), 0.0, "with no text it needs no room, and keeps its place")
+	line.text = "Autosaved, and a good deal more besides"
+	await get_tree().process_frame
+	var rect := line.get_global_rect()
+	assert_gt(clearance.get_risen(), 0.0, "its text needs more room than the controls leave: it rises")
+	assert_eq(clearance.get_drawn_back(), Vector2.ZERO, "rather than draw back")
+	assert_lt(rect.end.y, button.position.y + 0.5, "above the control it sat on")
+	for covered: Rect2 in TouchControls.get_covered_rects():
+		assert_false(covered.intersects(rect.grow(-0.5)), "and every other one")
+	InputPrompts.call("_set_using_touch", false)
+	TouchControls._process(0.0)
+	assert_almost_eq(line.position.y, button.get_center().y - 8.0, 0.01, "the controls gone, it goes back down")
+	assert_eq(clearance.get_risen(), 0.0)
+
+func test_a_rising_line_stops_once_above_each_control_whatever_the_rounding() -> void:
+	var button := Rect2(390.0, 201.4199981689453125, 55.0, 55.0)
+	var line := Rect2(400.0, 230.0, 60.0, 24.10002899169921875)
+	var above := Rect2(380.0, 160.0, 46.0, 46.0)
+	var alone: Array[Rect2] = [button]
+	assert_lt(TouchClearance.rise_above(line, alone), button.position.y + 0.01, "set at the button's top, its bottom rounds a hair below it, and the search ends")
+	var controls: Array[Rect2] = [button, above]
+	assert_lt(TouchClearance.rise_above(line, controls), above.position.y + 0.01, "and above the one over it too")
+	assert_eq(TouchClearance.rise_above(Rect2(0, 0, 10, 10), controls), 10.0, "a line on no control stays")
+
 func test_the_player_s_size_and_side_place_the_controls() -> void:
 	_play()
 	_use_touch()
@@ -453,3 +490,11 @@ static func _drag(index: int, at: Vector2) -> InputEventScreenDrag:
 	event.index = index
 	event.position = at
 	return event
+
+# The control that reaches furthest right: a button, at the lower right.
+func _rightmost_control() -> Rect2:
+	var rightmost := Rect2()
+	for covered: Rect2 in TouchControls.get_covered_rects():
+		if covered.end.x > rightmost.end.x:
+			rightmost = covered
+	return rightmost
