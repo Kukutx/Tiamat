@@ -112,10 +112,11 @@ func _tour_pages(out: String, prefix: String) -> void:
 		if not _check_open(page, "Page %s closed before its picture was taken." % id):
 			return
 		_save(out.path_join("%s-page-%s.png" % [prefix, id]))
-		if not bool(page.call("choose", page.get("OK_ID"))):
+		page.call("choose", page.get("OK_ID"))
+		await create_timer(0.3).timeout
+		if is_instance_valid(page) and bool(page.get("visible")):
 			_fail("Page %s did not close with OK." % id)
 			return
-		await create_timer(0.3).timeout
 
 # Whether `menu` still shows after a wait; the tour fails with `failure`
 # where it does not.

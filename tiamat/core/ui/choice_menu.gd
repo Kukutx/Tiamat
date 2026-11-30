@@ -17,8 +17,9 @@ extends MenuLayer
 ## to it the first time (`of()` finds it again) and gives the id of the choice
 ## picked, or &"" when the player closed the list. Whatever only tells the
 ## player something (a run's report) shows it with `ChoiceMenu.tell(self,
-## title, lines)`, a body and one choice, OK: a long body reads from its top,
-## and `ui_up` and `ui_down` scroll it while the focus stays on OK. A menu of a
+## title, lines)`, a body and one choice, OK, which stands below the body in
+## sight however long the body runs: a long body reads from its top, and
+## `ui_up` and `ui_down` scroll it while the focus stays on OK. A menu of a
 ## layer (the pause menu) shows over it.
 
 ## The list closed; `choice_id` is the choice the player picked, or &"".
@@ -57,11 +58,14 @@ class Choice:
 @onready var _choices: ScrollContainer = %Choices
 @onready var _list: VBoxContainer = %List
 @onready var _back: Button = %Back
+@onready var _layout: VBoxContainer = $Dim/Panel/Layout
 
 var _picked := &""
 var _body_text := ""
 # Whether the menu tells the player something (`tell()`) rather than asks.
 var _telling := false
+# Where the list stands while the menu asks: under the body, scrolling with it.
+var _list_home: Node
 var _buttons: Dictionary[StringName, Button] = {}
 var _notes: Dictionary[StringName, Label] = {}
 
@@ -69,6 +73,7 @@ func _init() -> void:
 	super(MENU_ID)
 
 func _ready() -> void:
+	_list_home = _list.get_parent()
 	_back.pressed.connect(close)
 	closed.connect(func() -> void: picked.emit(_picked))
 	# Its small print reads on a phone, in a narrow view as in a wide one.
@@ -92,10 +97,7 @@ static func ask(host: Node, choices: Array[Choice], title := "", focus_id := &""
 static func tell(host: Node, title: String, lines: PackedStringArray) -> ChoiceMenu:
 	var menu := _of_or_new(host)
 	var choices: Array[Choice] = [Choice.new(OK_ID, TranslationServer.translate("OK"))]
-	menu.open(choices, title, OK_ID, "\n".join(lines))
-	menu._back.hide()
-	menu._telling = true
-	menu._read_from_top()
+	menu._open(choices, title, OK_ID, "\n".join(lines), true)
 	return menu
 
 ## The menu `ask()` added to `host`, or null before it first asked.
@@ -105,11 +107,15 @@ static func of(host: Node) -> ChoiceMenu:
 ## Lists `choices` under `title` and `body` and shows the list, the focus on
 ## `focus_id` when the player can pick it, else on the first choice they can.
 func open(choices: Array[Choice], title := "", focus_id := &"", body := "") -> void:
+	_open(choices, title, focus_id, body, false)
+
+func _open(choices: Array[Choice], title: String, focus_id: StringName, body: String, telling: bool) -> void:
 	_picked = &""
-	_telling = false
+	_telling = telling
 	_title.text = title if not title.is_empty() else tr("Choose")
 	_show_body(body)
-	_back.show()
+	_back.visible = not telling
+	_pin_list(telling)
 	_fill(choices)
 	show_menu()
 	_choices.scroll_vertical = 0
@@ -164,14 +170,6 @@ func _input(event: InputEvent) -> void:
 		_choices.scroll_vertical += step
 		get_viewport().set_input_as_handled()
 
-# Once the focus has scrolled OK into sight, what the menu tells shows from its
-# top.
-func _read_from_top() -> void:
-	for _frame: int in 2:
-		await get_tree().process_frame
-	if visible and _telling:
-		_choices.scroll_vertical = 0
-
 static func _of_or_new(host: Node) -> ChoiceMenu:
 	var menu := of(host)
 	if menu == null:
@@ -186,6 +184,15 @@ static func _of_or_new(host: Node) -> ChoiceMenu:
 			menu.layer = maxi(menu.layer, (layer_host as CanvasLayer).layer + 1)
 		host.add_child(menu)
 	return menu
+
+# Stands the list below what scrolls, always in sight (the one choice, OK, of
+# what the menu tells), or back under the body.
+func _pin_list(pinned: bool) -> void:
+	var parent: Node = _layout if pinned else _list_home
+	if _list.get_parent() != parent:
+		_list.reparent(parent, false)
+	if pinned:
+		_layout.move_child(_list, _back.get_index())
 
 func _fill(choices: Array[Choice]) -> void:
 	for child: Node in _list.get_children():
