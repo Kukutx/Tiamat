@@ -734,3 +734,15 @@ msgstr "没有足够空间放置%s"
 
 msgid "Use Tool"
 msgstr "使用工具"
+
+msgid "Calendar"
+msgstr "日历"
+
+msgid "Today: %s"
+msgstr "今天：%s"
+
+msgid "Tomorrow: %s"
+msgstr "明天：%s"
+
+msgid " · joined this year"
+msgstr " · 今年已参加"
