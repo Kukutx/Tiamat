@@ -117,7 +117,7 @@ func describe_townsfolk() -> PackedStringArray:
 	return lines
 
 ## What `profile`'s NPC is up to today, a line each: where they are now
-## ("Now: Riverside Town · Morning walk"), their birthday when it is today,
+## ("Now: Riverside Town · Morning walk"), their birthday (`describe_birthday()`),
 ## today's talk and gift, then what the gifts given told of them
 ## (`describe_known_tastes()`).
 func describe_day(profile: NpcProfileData) -> PackedStringArray:
@@ -125,8 +125,9 @@ func describe_day(profile: NpcProfileData) -> PackedStringArray:
 	var now := profile.describe_whereabouts()
 	if not now.is_empty():
 		lines.append(tr("Now: %s") % now)
-	if profile.is_birthday():
-		lines.append(tr("Their birthday: a gift counts twice"))
+	var birthday := describe_birthday(profile)
+	if not birthday.is_empty():
+		lines.append(birthday)
 	var today := PackedStringArray()
 	if has_talked_today(profile.id):
 		today.append(tr("Talked today"))
@@ -136,6 +137,19 @@ func describe_day(profile: NpcProfileData) -> PackedStringArray:
 		lines.append(GameText.list(today))
 	lines.append_array(describe_known_tastes(profile.id))
 	return lines
+
+## `profile`'s birthday as the Townsfolk page tells it: that a gift counts
+## twice on the day, else how many days away it is and its date ("Birthday in
+## 3 days: Spring 14"); "" for an NPC without one.
+func describe_birthday(profile: NpcProfileData) -> String:
+	if profile.is_birthday():
+		return tr("Their birthday: a gift counts twice")
+	var calendar := GameCalendar.current()
+	var day := profile.next_birthday(WorldClock.day + 1, calendar.get_days_per_year())
+	if day < 0:
+		return ""
+	var away := day - WorldClock.day
+	return tr_n("Birthday in %d day: %s", "Birthday in %d days: %s", away) % [away, calendar.get_date_text(day)]
 
 ## What the player found of how each NPC takes `item_id` as a gift, the NPCs
 ## in their order: "Mira loves it", "Rowan dislikes it".
