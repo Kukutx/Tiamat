@@ -1,6 +1,5 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
 const { rootPath } = require("./lib/common");
@@ -39,11 +38,11 @@ test("the pictures of a size are named for it, and the tour is told where to sav
 });
 
 test("only the pictures a run saved are its own, and an earlier one it did not take stays", () => {
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "tiamat-screenshot-test-"));
+  const scratch = rootPath("artifacts", "screenshot-test", `${process.pid}-${Date.now()}`);
   try {
     const [taken, folder] = ["taken", "out"].map((name) => path.join(scratch, name));
-    fs.mkdirSync(taken);
-    fs.mkdirSync(folder);
+    fs.mkdirSync(taken, { recursive: true });
+    fs.mkdirSync(folder, { recursive: true });
     fs.writeFileSync(path.join(folder, "phone-960x720-play.png"), "old play");
     fs.writeFileSync(path.join(folder, "phone-960x720-pause.png"), "old pause");
     fs.writeFileSync(path.join(taken, "phone-960x720-play.png"), "new play");

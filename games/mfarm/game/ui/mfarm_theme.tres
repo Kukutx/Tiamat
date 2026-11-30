@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=21 format=3]
+[gd_resource type="Theme" load_steps=25 format=3]
 
 [sub_resource type="StyleBoxFlat" id="Panel"]
 content_margin_left = 8.0
@@ -166,7 +166,7 @@ content_margin_left = 2.0
 content_margin_top = 2.0
 content_margin_right = 2.0
 content_margin_bottom = 2.0
-bg_color = Color(0.329, 0.157, 0.082, 1.0)
+bg_color = Color(0.196, 0.086, 0.035, 1.0)
 corner_radius_top_left = 2
 corner_radius_top_right = 2
 corner_radius_bottom_right = 2
@@ -207,7 +207,7 @@ border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.329, 0.157, 0.082, 1.0)
+border_color = Color(0.906, 0.875, 0.741, 1.0)
 corner_radius_top_left = 2
 corner_radius_top_right = 2
 corner_radius_bottom_right = 2
@@ -288,6 +288,18 @@ corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
 anti_aliasing = false
 
+[sub_resource type="DPITexture" id="SwitchOff"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"32\" height=\"16\"><rect width=\"30\" height=\"14\" x=\"1\" y=\"1\" fill=\"#321609\" rx=\"7\"/><circle cx=\"8\" cy=\"8\" r=\"5\" fill=\"#e7dfbd\"/></svg>"
+
+[sub_resource type="DPITexture" id="SwitchOff_mirrored"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"32\" height=\"16\"><rect width=\"30\" height=\"14\" x=\"1\" y=\"1\" fill=\"#321609\" rx=\"7\"/><circle cx=\"24\" cy=\"8\" r=\"5\" fill=\"#e7dfbd\"/></svg>"
+
+[sub_resource type="DPITexture" id="SwitchOff_disabled"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"32\" height=\"16\"><rect width=\"30\" height=\"14\" x=\"1\" y=\"1\" fill=\"#321609\" fill-opacity=\".5\" rx=\"7\"/><circle cx=\"8\" cy=\"8\" r=\"5\" fill=\"#e7dfbd\" fill-opacity=\".5\"/></svg>"
+
+[sub_resource type="DPITexture" id="SwitchOff_disabled_mirrored"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"32\" height=\"16\"><rect width=\"30\" height=\"14\" x=\"1\" y=\"1\" fill=\"#321609\" fill-opacity=\".5\" rx=\"7\"/><circle cx=\"24\" cy=\"8\" r=\"5\" fill=\"#e7dfbd\" fill-opacity=\".5\"/></svg>"
+
 [resource]
 default_font_size = 12
 AcceptDialog/styles/panel = SubResource("Dialog")
@@ -316,6 +328,10 @@ CheckButton/colors/font_focus_color = Color(1, 1, 1, 1)
 CheckButton/colors/font_hover_color = Color(1, 1, 1, 1)
 CheckButton/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
 CheckButton/colors/font_pressed_color = Color(0.961, 0.925, 0.816, 1.0)
+CheckButton/icons/unchecked = SubResource("SwitchOff")
+CheckButton/icons/unchecked_disabled = SubResource("SwitchOff_disabled")
+CheckButton/icons/unchecked_disabled_mirrored = SubResource("SwitchOff_disabled_mirrored")
+CheckButton/icons/unchecked_mirrored = SubResource("SwitchOff_mirrored")
 CheckButton/styles/focus = SubResource("Focus")
 HScrollBar/styles/grabber = SubResource("ScrollGrabber")
 HScrollBar/styles/grabber_highlight = SubResource("ScrollGrabberHover")

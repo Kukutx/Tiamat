@@ -37,6 +37,20 @@ func test_it_rests_then_walks_to_spots_within_its_radius() -> void:
 	assert_lte(farthest, 30.0 + SPEED * STEP, "and never strays past its radius")
 	assert_gt(farthest, 5.0, "though it does stroll")
 
+func test_every_stroll_sets_off_from_home() -> void:
+	# A spot it stood at already ended a stroll before its first step: it
+	# rested twice over, and a creature of the world stood still for seconds.
+	var still := 0
+	for index in 1000:
+		var rolls := GameRandomStream.new(("fixture stroll %d" % index).sha256_buffer())
+		var roam := CreatureRoam.new(Vector2.ZERO, 24.0, rolls)
+		var way := Vector2.ZERO
+		while roam.get_spot() == Vector2.ZERO:
+			way = roam.step(Vector2.ZERO, STEP, SPEED)
+		if way.length() <= CreatureRoam.ARRIVED or not roam.is_walking():
+			still += 1
+	assert_eq(still, 0, "of a thousand creatures, each walks off once it has rested")
+
 func test_it_gives_a_spot_it_cannot_reach_up_and_rests() -> void:
 	var home := Vector2(0, 0)
 	var roam := CreatureRoam.new(home, 40.0, GameRandom.stream("fixture blocked"))
