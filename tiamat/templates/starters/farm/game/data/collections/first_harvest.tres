@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CollectionMilestoneData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tiamat/modules/lifesim/collections/collection_milestone_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"first_harvest"
+display_name = "First Harvest"
+description = "Harvest a crop of your own."
+category = &"crops"
+required_discovered = 1
+reward_money = 20
+reward_items = {"turnip_seeds": 3}

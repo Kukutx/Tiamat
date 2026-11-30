@@ -132,6 +132,29 @@ func test_the_collections_page_ends_with_each_milestone_and_how_far_it_came() ->
 	assert_true(CollectionMilestones.claim(ARCHIVE))
 	assert_eq(CollectionState.describe_log()[-1], "Fixture Crops — Claimed")
 
+func test_the_desk_tells_the_log_then_claims_the_milestone_ready_the_player_picks() -> void:
+	var desk := (load("res://tiamat/modules/lifesim/collections/collection_desk.tscn") as PackedScene).instantiate() as CollectionDesk
+	add_child_autofree(desk)
+	var outcome := {}
+	(func() -> void: outcome["claimed"] = await desk.choose()).call()
+	var menu := ChoiceMenu.of(desk)
+	assert_true(menu.visible, "none ready: the desk tells the log")
+	assert_string_contains(menu.get_body(), "Crops — 0/2")
+	assert_true(menu.choose(ChoiceMenu.OK_ID))
+	assert_eq(outcome.get("claimed"), &"", "and claims nothing")
+	_discover_every_crop()
+	assert_eq(CollectionDesk.get_ready(), [CollectionMilestones.get_milestone(ARCHIVE)] as Array[CollectionMilestoneData])
+	var money := Wallet.money
+	(func() -> void: outcome["claimed"] = await desk.choose()).call()
+	assert_eq(menu.get_choice_ids(), [ARCHIVE] as Array[StringName], "the milestone ready")
+	assert_eq(menu.get_note(ARCHIVE), "Fixture Seeds x6, 500g", "with what it pays")
+	assert_true(menu.choose(ARCHIVE))
+	assert_eq(outcome.get("claimed"), ARCHIVE, "the player claims it")
+	assert_true(CollectionMilestones.is_claimed(ARCHIVE))
+	assert_eq(Wallet.money, money + 500)
+	assert_eq(InventoryState.get_quantity(&"fixture_seeds"), 6)
+	assert_eq(CollectionDesk.get_ready().size(), 0)
+
 func _discover_every_crop() -> void:
 	for item_id: StringName in CollectionState.get_total_ids(CollectionService.CROPS):
 		CollectionState.record(CollectionService.CROPS, item_id, 1)

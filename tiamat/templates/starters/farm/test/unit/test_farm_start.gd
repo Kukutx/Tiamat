@@ -3,7 +3,8 @@ extends GutTest
 ## What the farm starter gives a new game: a hoe, a watering can and turnip
 ## seeds in the hotbar from the start, and a field of six plots by the start
 ## where the player tills, sows and waters with the item in hand and harvests
-## a turnip three watered days later, for the energy the HUD shows; the pause
+## a turnip three watered days later, for the energy the HUD shows, and the
+## harvest log across the path pays the first harvest in more seeds; the pause
 ## menu's calendar tells the day and its weather. Extend these with the game's
 ## own tests.
 
@@ -11,6 +12,7 @@ const HOE := &"hoe"
 const CAN := &"watering_can"
 const SEEDS := &"turnip_seeds"
 const TURNIP := &"turnip"
+const FIRST_HARVEST := &"first_harvest"
 const ENERGY := &"energy"
 ## The days a turnip takes, each watered.
 const GROWING_DAYS := 3
@@ -89,6 +91,14 @@ func test_a_turnip_grows_in_the_field_by_the_start_in_three_watered_days() -> vo
 	assert_lt(Vitals.get_value(ENERGY), full, "the work took energy")
 	await get_tree().process_frame
 	assert_eq((start.get_node("Player/HUD/Energy") as Label).text, Vitals.describe(ENERGY), "which the HUD shows")
+	# The first harvest pays more seeds at the harvest log across the path.
+	var log := start.get_node("HarvestLog") as CollectionDesk
+	var seeds := InventoryState.get_quantity(SEEDS)
+	var outcome := {}
+	(func() -> void: outcome["claimed"] = await log.choose()).call()
+	assert_true(ChoiceMenu.of(log).choose(FIRST_HARVEST), "the log offers the first harvest")
+	assert_eq(outcome.get("claimed"), FIRST_HARVEST)
+	assert_eq(InventoryState.get_quantity(SEEDS), seeds + 3, "for three more seeds")
 
 func test_the_pause_menu_s_calendar_tells_the_day_and_its_weather() -> void:
 	var start := (load("res://game/world/start.tscn") as PackedScene).instantiate()

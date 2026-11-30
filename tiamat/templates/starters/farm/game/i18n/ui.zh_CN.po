@@ -78,3 +78,12 @@ msgstr "上一件物品"
 
 msgid "Next Item"
 msgstr "下一件物品"
+
+msgid "First Harvest"
+msgstr "第一次收获"
+
+msgid "Harvest a crop of your own."
+msgstr "收获一株自己种的作物。"
+
+msgid "Harvest Log"
+msgstr "收获记录"
