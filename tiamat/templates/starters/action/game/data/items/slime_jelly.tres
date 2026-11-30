@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://tiamat/modules/items/items/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"slime_jelly"
+display_name = "Slime Jelly"
+description = "Wobbly and faintly sweet; a gulp mends a bruise."
+kind = 8
+restores = Dictionary[StringName, int]({
+&"health": 8
+})

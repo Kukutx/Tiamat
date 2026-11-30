@@ -15,3 +15,4 @@ attack_range = 14.0
 contact_damage = 4
 attack_cooldown = 1.2
 combat_xp = 5
+drop_item_id = &"slime_jelly"
