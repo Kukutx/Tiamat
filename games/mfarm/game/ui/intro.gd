@@ -15,10 +15,13 @@ const MUSIC_LAYER := &"mfarm_intro"
 const MUSIC := &"music_calm_4"
 const ART := "res://game/unity/art/Intro/%s.tres"
 const BACKGROUND := Color(0.067, 0.102, 0.18)
-## The old canvas was 320 by 180 with y up from its middle; the view is
-## twice that.
+## The old canvas was 320 by 180 with y up from its middle; the comic draws
+## it twice that (`COMIC_SIZE`, the game's own view), then fits that to the
+## view in its middle: a phone's smaller view shows it smaller, a wider one
+## shows the night beside it.
 const CANVAS_SCALE := 2.0
 const VIEW_CENTRE := Vector2(320, 180)
+const COMIC_SIZE := VIEW_CENTRE * 2.0
 ## When the comic starts to fade out and when it is gone, in seconds.
 const COMIC_FADE_FROM := 21.53
 const COMIC_END := 23.5
@@ -125,6 +128,8 @@ func _begin() -> void:
 	visible = true
 	_comic = _build_comic()
 	add_child(_comic)
+	_comic.resized.connect(_fit_canvas)
+	_fit_canvas()
 
 func _build_comic() -> Control:
 	var comic := ColorRect.new()
@@ -132,6 +137,12 @@ func _build_comic() -> Control:
 	comic.color = BACKGROUND
 	comic.mouse_filter = Control.MOUSE_FILTER_STOP
 	comic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var canvas := Control.new()
+	canvas.name = "Canvas"
+	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	MFarmUiArt.centre(canvas, COMIC_SIZE)
+	canvas.pivot_offset = COMIC_SIZE / 2.0
+	comic.add_child(canvas)
 	for picture: Dictionary in COMIC:
 		var rect := TextureRect.new()
 		rect.texture = load(ART % picture["art"]) as Texture2D
@@ -142,22 +153,30 @@ func _build_comic() -> Control:
 		rect.modulate.a = 0.0
 		var slide: Array = picture.get("slide", [])
 		rect.position = _view_corner(slide[0][1] if not slide.is_empty() else picture["at"], rect.size)
-		comic.add_child(rect)
+		canvas.add_child(rect)
 	var hint := MFarmUiArt.label("", 8, MFarmUiArt.LIGHT_TEXT_COLOR)
 	hint.name = "SkipHint"
 	hint.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	hint.text = skip_text()
 	hint.modulate.a = 0.6
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hint.size = Vector2(160, 12)
-	MFarmUiArt.place(comic, hint, Vector2(472, 342))
+	# At the view's bottom right corner, whatever the view.
+	MFarmUiArt.pin(hint, Vector2(160, 12), Vector2(1, 1), Vector2(-168, -18))
+	comic.add_child(hint)
 	return comic
+
+# Fits the comic's canvas to the view, in its middle.
+func _fit_canvas() -> void:
+	if _comic == null:
+		return
+	var canvas := _comic.get_node(^"Canvas") as Control
+	canvas.scale = Vector2.ONE * minf(_comic.size.x / COMIC_SIZE.x, _comic.size.y / COMIC_SIZE.y)
 
 func _animate_comic() -> Tween:
 	var tween := create_tween().set_parallel()
 	for index: int in COMIC.size():
 		var picture := COMIC[index]
-		var rect := _comic.get_child(index) as TextureRect
+		var rect := _comic.get_node(^"Canvas").get_child(index) as TextureRect
 		var fade: Vector2 = picture["fade"]
 		tween.tween_property(rect, ^"modulate:a", 1.0, fade.y - fade.x).set_delay(fade.x)
 		var slide: Array = picture.get("slide", [])
@@ -180,8 +199,8 @@ func _name_skip() -> void:
 	if _comic != null and _comic.has_node(^"SkipHint"):
 		(_comic.get_node(^"SkipHint") as Label).text = skip_text()
 
-# The top left in the view of a picture of `size` (in the view) centred at
-# `centre` on the old canvas.
+# The top left on the comic's canvas of a picture of `size` (on the canvas)
+# centred at `centre` on the old canvas.
 static func _view_corner(centre: Vector2, size: Vector2) -> Vector2:
 	return VIEW_CENTRE + Vector2(centre.x, -centre.y) * CANVAS_SCALE - size * 0.5
 

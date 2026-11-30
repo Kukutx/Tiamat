@@ -104,8 +104,10 @@ static func find_screens(folders: PackedStringArray) -> PackedStringArray:
 ## menu on its own `CanvasLayer`) is no part, the controls it holds are, named
 ## by their path from the screen.
 ##
-## A part that shows must lie inside the view it was laid out in (a closed
-## menu is measured but not held to it). A part with both gaps
+## A part that shows must lie inside the view it was laid out in, and so
+## must a line of text the screen hides itself until it is needed (an
+## interact prompt, a toast); a closed menu is measured but not held to it,
+## as it lays its rows out to fit only as it opens. A part with both gaps
 ## to the view's sides small (`LINE_GAP`) is a line
 ## across the view: it must reach as near both sides as before. One with its
 ## gaps alike (`MIDDLE_SKEW`) sits in the middle: it must keep its distance
@@ -116,7 +118,8 @@ static func find_drift(test: Node, scene: PackedScene, base := Vector2.ZERO) -> 
 		base = base_size()
 	var wide := Vector2(roundf(base.y * PHONE_ASPECT), base.y)
 	var shown := {}
-	var at_base := await _boxes(test, scene, base, shown)
+	var waiting := {}
+	var at_base := await _boxes(test, scene, base, shown, waiting)
 	var at_wide := await _boxes(test, scene, wide, {})
 	var problems := PackedStringArray()
 	for part: String in at_base:
@@ -124,7 +127,7 @@ static func find_drift(test: Node, scene: PackedScene, base := Vector2.ZERO) -> 
 			continue
 		var before: Rect2 = at_base[part]
 		var after: Rect2 = at_wide[part]
-		if shown.has(part) and not Rect2(Vector2.ZERO, base).grow(TOLERANCE).encloses(before):
+		if (shown.has(part) or waiting.has(part)) and not Rect2(Vector2.ZERO, base).grow(TOLERANCE).encloses(before):
 			problems.append("%s: %s reaches outside the view %s" % [part, before, base])
 			continue
 		var wanted := _places(before, after.size.x, base.x, wide.x)
@@ -157,15 +160,19 @@ static func _places(before: Rect2, width: float, base: float, wide: float) -> Ar
 	return places
 
 # Part name -> the box of what each part of the screen draws, the screen
-# shown in a view of `size`; the parts that show are added to `shown`.
-static func _boxes(test: Node, scene: PackedScene, size: Vector2, shown: Dictionary) -> Dictionary:
+# shown in a view of `size`; the parts that show are added to `shown`, the
+# lines of text hidden themselves alone, until they are needed, to `waiting`.
+static func _boxes(test: Node, scene: PackedScene, size: Vector2, shown: Dictionary, waiting := {}) -> Dictionary:
 	var view := await _host(test, scene, size)
 	var screen := view.get_child(0)
 	var boxes := {}
 	_add_parts(screen, "", Rect2(Vector2.ZERO, size), boxes)
 	for part: String in boxes:
-		if _shows(screen.get_node(part)):
+		var node := screen.get_node(part)
+		if _shows(node):
 			shown[part] = true
+		elif (node is Label or node is RichTextLabel) and _shows(node.get_parent()):
+			waiting[part] = true
 	# Gone at once: the test that measured it may end on this frame.
 	view.free()
 	return boxes

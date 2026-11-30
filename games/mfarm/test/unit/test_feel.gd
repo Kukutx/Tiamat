@@ -41,8 +41,9 @@ func test_the_intro_holds_the_player_and_the_clock_until_it_is_skipped() -> void
 	assert_true(InputLock.is_held(MFarmIntro.LOCK), "the player cannot act")
 	assert_true(WorldClock.paused, "the clock stands still")
 	assert_eq(GameAudio.get_current_music_cue_id(), MFarmIntro.MUSIC, "Calm 4 plays over the comic")
-	var comic := intro.get_node("Comic") as Control
-	assert_eq(comic.get_child_count(), MFarmIntro.COMIC.size() + 1, "every picture and the hint to skip")
+	var comic := intro.get_node("Comic/Canvas") as Control
+	assert_eq(comic.get_child_count(), MFarmIntro.COMIC.size(), "every picture")
+	assert_true(intro.has_node("Comic/SkipHint"), "and the hint to skip")
 	await wait_seconds(0.5)
 	assert_gt((comic.get_child(0) as CanvasItem).modulate.a, 0.0, "the first picture fades in")
 	assert_eq((comic.get_child(2) as CanvasItem).modulate.a, 0.0, "a later one waits for its time")
@@ -85,7 +86,7 @@ func test_going_back_ends_a_talk() -> void:
 	assert_false(InputLock.is_held(MFarmDialogueBox.LOCK))
 
 func test_each_picture_of_the_comic_rests_in_view() -> void:
-	var view := Rect2(Vector2.ZERO, Vector2(640, 360))
+	var view := Rect2(Vector2.ZERO, MFarmIntro.COMIC_SIZE)
 	for picture: Dictionary in MFarmIntro.COMIC:
 		assert_not_null(load(MFarmIntro.ART % picture["art"]), picture["art"])
 		var size: Vector2 = picture["size"] * MFarmIntro.CANVAS_SCALE
@@ -94,6 +95,25 @@ func test_each_picture_of_the_comic_rests_in_view() -> void:
 		var slide: Array = picture.get("slide", [])
 		if not slide.is_empty():
 			assert_eq(slide[-1][1], picture["at"], "%s slides to where it rests" % picture["art"])
+
+func test_the_comic_fits_a_phone_s_view_and_a_wide_one_in_its_middle() -> void:
+	# The game's own view, a phone's, and each as wide as a phone held sideways.
+	for view: Vector2 in [Vector2(640, 360), Vector2(480, 270), Vector2(800, 360), Vector2(600, 270)]:
+		var screen := Control.new()
+		screen.size = view
+		add_child_autofree(screen)
+		var intro := IntroScene.instantiate() as MFarmIntro
+		screen.add_child(intro)
+		intro.play()
+		var whole := Rect2(Vector2.ZERO, view)
+		var canvas := (intro.get_node("Comic/Canvas") as Control).get_global_rect()
+		assert_true(whole.grow(1.0).encloses(canvas), "in %s the comic %s shows whole" % [view, canvas])
+		assert_almost_eq(canvas.get_center(), whole.get_center(), Vector2.ONE, "in its middle")
+		assert_almost_eq(canvas.size.y, view.y, 1.0, "as high as the view")
+		var hint := (intro.get_node("Comic/SkipHint") as Control).get_global_rect()
+		assert_true(whole.encloses(hint), "in %s the hint to skip %s shows" % [view, hint])
+		assert_lt(view.x - hint.end.x, 16.0, "at the right")
+		intro.skip()
 
 func test_after_the_comic_the_farmer_looks_about_talks_and_looks_up() -> void:
 	# The talk pauses the world; the test waits through it.

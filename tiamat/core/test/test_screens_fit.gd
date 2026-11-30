@@ -52,6 +52,44 @@ func test_no_part_spills_out_of_its_panel() -> void:
 				spills.append("%s at %s %s" % [path, size, line])
 	assert_eq(spills, PackedStringArray())
 
+func test_a_line_hidden_until_it_is_needed_is_held_to_the_view() -> void:
+	var hud := CanvasLayer.new()
+	var prompt := Label.new()
+	prompt.name = "Prompt"
+	prompt.visible = false
+	prompt.anchor_left = 0.5
+	prompt.anchor_right = 0.5
+	prompt.offset_left = -100.0
+	prompt.offset_right = 100.0
+	# Laid out for a view 360 high: below one 270 high.
+	prompt.offset_top = 316.0
+	prompt.offset_bottom = 330.0
+	hud.add_child(prompt)
+	prompt.owner = hud
+	var menu := Control.new()
+	menu.name = "Menu"
+	menu.visible = false
+	menu.anchor_left = 0.5
+	menu.anchor_right = 0.5
+	menu.offset_left = -100.0
+	menu.offset_right = 100.0
+	hud.add_child(menu)
+	menu.owner = hud
+	var rows := Panel.new()
+	rows.name = "Rows"
+	# A closed menu's rows, before it lays them out to fit as it opens.
+	rows.size = Vector2(200, 500)
+	menu.add_child(rows)
+	rows.owner = hud
+	var scene := PackedScene.new()
+	scene.pack(hud)
+	hud.free()
+	var drift := await ScreenFit.find_drift(self, scene, Vector2(480, 270))
+	assert_eq(drift.size(), 1, str(drift))
+	assert_string_starts_with(drift[0] if not drift.is_empty() else "", "Prompt:")
+	assert_string_contains(drift[0] if not drift.is_empty() else "", "reaches outside the view")
+	assert_eq(await ScreenFit.find_drift(self, scene, Vector2(640, 360)), PackedStringArray(), "inside the view it was laid out for")
+
 func test_a_part_that_spills_out_of_its_panel_is_found() -> void:
 	var screen := CanvasLayer.new()
 	var panel := Panel.new()
