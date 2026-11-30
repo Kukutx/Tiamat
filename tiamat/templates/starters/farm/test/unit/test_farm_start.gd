@@ -22,6 +22,7 @@ var _hotbar: Dictionary
 var _vitals: Dictionary
 var _world: Dictionary
 var _clock: Dictionary
+var _wallet: Dictionary
 var _seed: int
 
 func before_each() -> void:
@@ -30,6 +31,7 @@ func before_each() -> void:
 	_vitals = Vitals.to_save_data()
 	_world = WorldState.to_save_data()
 	_clock = WorldClock.to_save_data()
+	_wallet = Wallet.to_save_data()
 	_seed = GameRandom.world_seed
 	InventoryState.clear()
 	WorldState.clear()
@@ -46,6 +48,7 @@ func after_each() -> void:
 	InventoryState.load_save_data(_inventory)
 	Hotbar.load_save_data(_hotbar)
 	Vitals.load_save_data(_vitals)
+	Wallet.load_save_data(_wallet)
 	# The clock first: the plots still in the tree keep a new day, which the
 	# world's restore below then takes back.
 	GameRandom.set_seed(_seed)

@@ -152,12 +152,25 @@ func test_the_townsfolk_page_tells_where_each_npc_is_now() -> void:
 	assert_eq(_profile.describe_whereabouts(), "Fixture Home · Supper", "before the day's first entry, where the day before left them")
 	var state := RelationshipManager.new()
 	add_child_autofree(state)
-	assert_eq(state.describe_townsfolk(), PackedStringArray(["Fixture — Villager · 0 hearts", "  Now: Fixture Home · Supper"]))
+	assert_eq(state.describe_townsfolk(), PackedStringArray(["Fixture — Villager · 0 hearts", "  Now: Fixture Home · Supper", "  Birthday in 10 days: Spring 14"]))
 	assert_true(PauseMenu.get_page_ids().has(&"townsfolk"), "the module adds the page")
 	_profile.schedule_entries = []
-	assert_eq(state.describe_day(_profile), PackedStringArray(), "nothing to tell of one without a schedule, talk or gift")
+	_profile.birthday_season = ""
+	assert_eq(state.describe_day(_profile), PackedStringArray(), "nothing to tell of one without a schedule, birthday, talk or gift")
+
+func test_the_townsfolk_page_counts_the_days_to_each_birthday() -> void:
+	var state := RelationshipManager.new()
+	add_child_autofree(state)
+	WorldClock.set_time(13, 10 * 60)
+	assert_eq(state.describe_birthday(_profile), "Birthday in 1 day: Spring 14")
 	WorldClock.set_time(14, 10 * 60)
-	assert_eq(state.describe_day(_profile), PackedStringArray(["Their birthday: a gift counts twice"]), "a birthday today")
+	assert_eq(state.describe_birthday(_profile), "Their birthday: a gift counts twice", "a birthday today")
+	assert_eq(state.describe_day(_profile), PackedStringArray(["Their birthday: a gift counts twice"]))
+	WorldClock.set_time(15, 10 * 60)
+	var year := GameCalendar.current().get_days_per_year()
+	assert_eq(state.describe_birthday(_profile), "Birthday in %d days: Spring 14, Year 2" % (year - 1), "the next one is a year on")
+	_profile.birthday_season = ""
+	assert_eq(state.describe_birthday(_profile), "", "an NPC without a birthday")
 
 func test_relationship_points_are_bounded_and_persist() -> void:
 	var state := RelationshipManager.new()

@@ -138,6 +138,11 @@ func test_npc_schedule_activities_are_translated() -> void:
 			checked += 1
 	assert_gt(checked, 0)
 
+func test_the_townsfolk_page_is_translated() -> void:
+	var text := "\n".join(RelationshipState.describe_townsfolk())
+	assert_string_contains(text, "天后生日", "farm1's townsfolk tell how far off their birthdays are")
+	_assert_translated(text, "townsfolk page")
+
 func test_weather_names_are_translated() -> void:
 	var weathers := ContentDB.get_entries(WeatherData.KIND)
 	assert_eq(weathers.size(), 3)
