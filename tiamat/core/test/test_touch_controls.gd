@@ -385,6 +385,15 @@ func test_a_line_with_no_room_left_between_the_controls_rises_above_them() -> vo
 	assert_almost_eq(line.position.y, button.get_center().y - 8.0, 0.01, "the controls gone, it goes back down")
 	assert_eq(clearance.get_risen(), 0.0)
 
+func test_a_rising_line_stops_once_above_each_control_whatever_the_rounding() -> void:
+	# A line whose bottom, set at the button's top, rounds a hair below it.
+	var button := Rect2(390.0, 201.4199981689453125, 55.0, 55.0)
+	var line := Rect2(400.0, 230.0, 60.0, 24.10002899169921875)
+	var above := Rect2(380.0, 160.0, 46.0, 46.0)
+	var controls: Array[Rect2] = [button, above]
+	assert_lt(TouchClearance.rise_above(line, controls), above.position.y + 0.01, "it rises above both, and the search ends")
+	assert_eq(TouchClearance.rise_above(Rect2(0, 0, 10, 10), controls), 10.0, "a line on no control stays")
+
 func test_the_player_s_size_and_side_place_the_controls() -> void:
 	_play()
 	_use_touch()

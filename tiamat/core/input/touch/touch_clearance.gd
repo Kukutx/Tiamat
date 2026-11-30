@@ -77,7 +77,7 @@ func _update() -> void:
 	if factor <= 0.0:
 		return
 	if right - left < _parent.get_combined_minimum_size().x * factor - 0.5:
-		_up = (rect.end.y - _top_above(rect)) / factor
+		_up = (rect.end.y - rise_above(rect, TouchControls.get_covered_rects())) / factor
 		_left = 0.0
 		_right = 0.0
 	else:
@@ -108,17 +108,21 @@ func _on_parent_resized() -> void:
 	if not _moving and not _drawn_back:
 		_update.call_deferred()
 
-# Where the bottom of `rect` goes to sit above every control under it: rising
-# above one may meet another above it (the interact button over the attack).
-func _top_above(rect: Rect2) -> float:
+## Where the bottom of `rect`, a line in the view, goes to sit above each of
+## `controls` it lies on: rising above one may meet another above it (the
+## interact button over the attack). Each move takes it higher, so a rounding
+## that leaves it a hair over a control's top ends the search there.
+static func rise_above(rect: Rect2, controls: Array[Rect2]) -> float:
 	var risen := rect
 	var moved := true
 	while moved:
 		moved = false
-		for covered: Rect2 in TouchControls.get_covered_rects():
+		for covered: Rect2 in controls:
 			if covered.intersects(risen) and covered.position.y < risen.end.y:
-				risen.position.y = covered.position.y - risen.size.y
-				moved = true
+				var top := covered.position.y - risen.size.y
+				if top < risen.position.y:
+					risen.position.y = top
+					moved = true
 	return risen.end.y
 
 # Text that needs another width (an "Autosaved" that shows) may now fit between
