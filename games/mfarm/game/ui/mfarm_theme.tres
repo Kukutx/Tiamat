@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=25 format=3]
+[gd_resource type="Theme" load_steps=26 format=3]
 
 [sub_resource type="StyleBoxFlat" id="Panel"]
 content_margin_left = 8.0
@@ -154,6 +154,24 @@ border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
+border_color = Color(0.906, 0.875, 0.741, 1.0)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="LineEditFocus"]
+content_margin_left = 4.0
+content_margin_top = 3.0
+content_margin_right = 4.0
+content_margin_bottom = 3.0
+bg_color = Color(1.000, 1.000, 1.000, 0)
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
 border_color = Color(0.906, 0.875, 0.741, 1.0)
 corner_radius_top_left = 2
 corner_radius_top_right = 2
@@ -343,7 +361,7 @@ HSlider/styles/grabber_area_highlight = SubResource("GrabberHover")
 HSlider/styles/slider = SubResource("Slider")
 Label/colors/font_color = Color(0.961, 0.925, 0.816, 1.0)
 LineEdit/colors/font_color = Color(0.961, 0.925, 0.816, 1.0)
-LineEdit/styles/focus = SubResource("Focus")
+LineEdit/styles/focus = SubResource("LineEditFocus")
 LineEdit/styles/normal = SubResource("LineEdit")
 MenuButton/colors/font_color = Color(0.961, 0.925, 0.816, 1.0)
 MenuButton/colors/font_disabled_color = Color(0.788, 0.663, 0.541, 0.8)
