@@ -162,6 +162,17 @@ func test_season_checks_of_content_follow_the_calendar() -> void:
 	var problems: PackedStringArray = ContentFixture.with_definition(definition, GameWeatherSystem.find_problems.bind(definition, registry))
 	assert_string_contains("\n".join(problems), "unknown season 'Spring'")
 
+func test_the_occasions_of_the_days_ahead_come_soonest_first_from_every_teller() -> void:
+	GameCalendar.add_occasions(&"fixture_b", func(_from_day: int, _days: int) -> Array:
+		return [{"day": 5, "text": "B on 5"}, {"day": 2, "text": "B on 2"}])
+	GameCalendar.add_occasions(&"fixture_a", func(from_day: int, days: int) -> Array:
+		return [{"day": 5, "text": "A on 5"}, {"day": from_day - 1, "text": "Before"}, {"day": from_day + days, "text": "After"}])
+	var texts := GameCalendar.find_occasions(2, 4).map(func(occasion: Dictionary) -> String: return occasion["text"])
+	GameCalendar.remove_occasions(&"fixture_a")
+	GameCalendar.remove_occasions(&"fixture_b")
+	assert_eq(texts, ["B on 2", "A on 5", "B on 5"], "by day, then by teller, only the days asked")
+	assert_eq(GameCalendar.find_occasions(2, 4).filter(func(occasion: Dictionary) -> bool: return String(occasion["text"]).ends_with("on 5")), [], "tellers taken away tell nothing")
+
 func _calendar(seasons: PackedStringArray, days_per_season: int, days_per_week: int) -> GameCalendar:
 	var calendar := GameCalendar.new()
 	calendar.season_names = seasons

@@ -109,6 +109,17 @@ static func find_upcoming_birthdays(from_day: int, days: int) -> Array[Dictionar
 		return String((a["profile"] as NpcProfileData).id) < String((b["profile"] as NpcProfileData).id))
 	return upcoming
 
+## The birthdays of `find_upcoming_birthdays()` as occasions of the calendar
+## (`GameCalendar.add_occasions()`, which the module adds this to): each
+## {"day": the birthday, "text": "Wren's birthday"}.
+static func find_birthday_occasions(from_day: int, days: int) -> Array[Dictionary]:
+	var occasions: Array[Dictionary] = []
+	for entry: Dictionary in find_upcoming_birthdays(from_day, days):
+		var profile: NpcProfileData = entry["profile"]
+		occasions.append({"day": int(entry["day"]),
+			"text": String(TranslationServer.translate("%s's birthday")) % TranslationServer.translate(profile.display_name)})
+	return occasions
+
 func get_dialogue_title(base_title: String, hearts: int) -> String:
 	var best_threshold := -1
 	var resolved := base_title

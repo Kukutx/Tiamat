@@ -9,6 +9,7 @@ func install() -> void:
 	NpcSocialRules.register(GameRules)
 	GameStats.register_stat(&"gift_friendship", "Gift friendship")
 	PauseMenu.add_page(&"townsfolk", "Townsfolk", 25, RelationshipState.describe_townsfolk)
+	GameCalendar.add_occasions(&"birthdays", NpcProfileData.find_birthday_occasions)
 	SaveManager.register_section(SaveSection.new(&"relationships", 800,
 		RelationshipState.to_save_data, func(section: Dictionary, _snapshot: Dictionary) -> void: RelationshipState.load_save_data(section)))
 	SaveManager.register_section(SaveSection.new(&"npc_memory", 900,

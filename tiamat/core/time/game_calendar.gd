@@ -26,6 +26,43 @@ extends Resource
 ## The minute the player wakes after sleeping or passing out.
 @export_range(0, 1439) var wake_minute := 6 * 60
 
+# The tellers of occasions (`add_occasions()`), by id.
+static var _occasion_sources: Dictionary[StringName, Callable] = {}
+
+## Adds `source` as a teller of the occasions of the days ahead that a page of
+## dates lists with its own (the lifesim module's Calendar, with its events):
+## a `func(from_day: int, days: int) -> Array` of {"day": the day it falls on,
+## from `from_day` to `from_day + days - 1`, "text": what it is, translated
+## already ("Wren's birthday")}. A module adds one when it installs (the
+## npc_social module's birthdays); adding an id again replaces its teller.
+static func add_occasions(id: StringName, source: Callable) -> void:
+	_occasion_sources[id] = source
+
+## Takes the teller `id` away.
+static func remove_occasions(id: StringName) -> void:
+	_occasion_sources.erase(id)
+
+## The occasions every teller (`add_occasions()`) tells of the `days` days
+## from `from_day`, soonest first, those of one day in the order of their
+## tellers' ids.
+static func find_occasions(from_day: int, days: int) -> Array[Dictionary]:
+	var occasions: Array[Dictionary] = []
+	var ids: Array[StringName] = []
+	ids.assign(_occasion_sources.keys())
+	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	for id: StringName in ids:
+		for occasion: Variant in _occasion_sources[id].call(from_day, days):
+			if occasion is Dictionary and int(occasion.get("day", 0)) >= from_day and int(occasion.get("day", 0)) < from_day + days:
+				occasions.append(occasion)
+	# A stable sort: insertion keeps the tellers' order within a day.
+	var sorted: Array[Dictionary] = []
+	for occasion: Dictionary in occasions:
+		var at := sorted.size()
+		while at > 0 and int(sorted[at - 1]["day"]) > int(occasion["day"]):
+			at -= 1
+		sorted.insert(at, occasion)
+	return sorted
+
 ## The running game's calendar (`GameDefinition.current()`).
 static func current() -> GameCalendar:
 	return GameDefinition.current().get_calendar()
