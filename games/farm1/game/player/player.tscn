@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://game/player/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://tiamat/core/interactions/interaction_controller.gd" id="2_interaction"]
-[ext_resource type="Script" path="res://game/player/farm_tool_controller.gd" id="3_farm_tool"]
+[ext_resource type="Script" path="res://tiamat/modules/lifesim/tools/tool_use.gd" id="3_farm_tool"]
 [ext_resource type="Script" path="res://tiamat/modules/combat/combat/melee_attack.gd" id="4_melee"]
 [ext_resource type="Script" path="res://tiamat/modules/combat/combat/ranged_attack.gd" id="8_ranged"]
 [ext_resource type="Script" path="res://tiamat/core/visual/directional_actor_visual.gd" id="5_visual"]
@@ -24,7 +24,7 @@ collision_mask = 5
 script = ExtResource("1_player")
 move_speed = 115.0
 reach = 18.0
-reach_nodes = Array[NodePath]([NodePath("InteractionController"), NodePath("FarmToolController"), NodePath("MeleeAttack")])
+reach_nodes = Array[NodePath]([NodePath("InteractionController"), NodePath("ToolUse"), NodePath("MeleeAttack")])
 actor_visual = NodePath("ActorVisual")
 
 [node name="Body" type="Polygon2D" parent="."]
@@ -59,14 +59,14 @@ prompt_label = NodePath("../HUD/Prompt")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="InteractionController"]
 shape = SubResource("Circle_interaction")
 
-[node name="FarmToolController" type="Area2D" parent="."]
+[node name="ToolUse" type="Area2D" parent="."]
 collision_layer = 0
 collision_mask = 16
 monitoring = true
 monitorable = false
 script = ExtResource("3_farm_tool")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="FarmToolController"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ToolUse"]
 shape = SubResource("Circle_interaction")
 
 [node name="MeleeAttack" type="Area2D" parent="."]
