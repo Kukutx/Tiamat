@@ -1,0 +1,27 @@
+~ start
+Wren: Morning! The meadow smells of rain and thyme today.
+- What do you grow?
+	Wren: Thyme, mint and a little lavender. Most of it ends up in a teapot.
+	=> start
+- See you later.
+	Wren: Mind the nettles!
+	=> END
+
+~ wildflowers
+if WorldState.get_bool("wren_asked")
+	Wren: Any luck with the wildflowers? The blue ones grow in the meadow to the south.
+	=> END
+do WorldState.set_value("wren_asked", true)
+Wren: Oh, a new face! I'm Wren. I brew tea for the whole valley.
+Wren: Would you pick me two wildflowers? The blue ones grow in the meadow to the south.
+- I'll bring you two.
+	Wren: Wonderful. I'll be here, or somewhere near.
+	=> END
+- Not right now.
+	Wren: Whenever you like. They'll keep growing.
+	=> END
+
+~ thanks
+do WorldState.set_value("wren_thanked", true)
+Wren: Two wildflowers, and not a petal bruised! Here, a herbal tea for your trouble.
+=> END

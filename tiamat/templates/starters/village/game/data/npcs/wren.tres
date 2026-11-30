@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="NpcProfileData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://tiamat/modules/npc_social/npc/npc_profile_data.gd" id="1_profile"]
+[ext_resource type="Script" path="res://tiamat/modules/npc_social/npc/npc_schedule_entry.gd" id="2_entry"]
+
+[sub_resource type="Resource" id="Schedule_morning"]
+script = ExtResource("2_entry")
+minute_of_day = 360
+location_id = &"starting_point"
+target_position = Vector2(-70, 10)
+activity = "Tending herbs"
+
+[sub_resource type="Resource" id="Schedule_afternoon"]
+script = ExtResource("2_entry")
+minute_of_day = 780
+location_id = &"starting_point"
+target_position = Vector2(-120, 60)
+activity = "Picking wildflowers"
+
+[sub_resource type="Resource" id="Schedule_evening"]
+script = ExtResource("2_entry")
+minute_of_day = 1080
+location_id = &"starting_point"
+target_position = Vector2(-80, -60)
+activity = "Brewing tea"
+
+[resource]
+script = ExtResource("1_profile")
+id = &"wren"
+display_name = "Wren"
+role = "Herbalist"
+background = "Wren grows herbs by the start of the valley and brews tea for everyone in it."
+personality = "Warm, curious and a little absent-minded; notices every flower."
+speaking_style = "Cheerful and quick, full of the names of plants."
+home_location_id = &"starting_point"
+default_location_id = &"starting_point"
+schedule_entries = Array[ExtResource("2_entry")]([SubResource("Schedule_morning"), SubResource("Schedule_afternoon"), SubResource("Schedule_evening")])
+loved_items = Array[StringName]([&"wildflower"])
+liked_items = Array[StringName]([&"herb_tea"])

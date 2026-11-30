@@ -24,11 +24,13 @@ func _ready() -> void:
 	if navigation_agent != null:
 		navigation_agent.path_desired_distance = arrival_distance
 		navigation_agent.target_desired_distance = arrival_distance
-	_activate_navigation.call_deferred()
+	# Navigation answers from the next physics frame on: a connection, not an
+	# await, so a villager gone before then (a scene changed at once) leaves
+	# nothing waiting to resume.
+	get_tree().physics_frame.connect(_activate_navigation, CONNECT_ONE_SHOT)
 	_apply_schedule(WorldClock.day, WorldClock.minute_of_day)
 
 func _activate_navigation() -> void:
-	await get_tree().physics_frame
 	_navigation_ready = true
 	_sync_navigation_target()
 
@@ -138,6 +140,9 @@ func _apply_schedule(day: int, minute_of_day: int) -> void:
 			_has_target = true
 			_sync_navigation_target()
 	else:
+		# Where the entry stands already: a villager placed there stays, not
+		# put back where an earlier target was (none yet: the origin).
+		_target_position = entry.target_position
 		_finish_movement()
 
 func _sync_navigation_target() -> void:

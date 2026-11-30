@@ -156,20 +156,30 @@ func test_a_hidden_line_inside_a_part_is_held_too() -> void:
 	assert_eq(drift.size(), 1, str(drift))
 	assert_string_starts_with(drift[0] if not drift.is_empty() else "", "Holder/Tip: ")
 	assert_eq(await ScreenFit.find_drift(self, _hud_with_tip(Vector2(0, 20)), Vector2(480, 270)), PackedStringArray(), "inside the view")
+	# A holder that draws back moves what lies within it, not what hangs out.
+	under = await ScreenFit.find_under_touch(self, _hud_with_tip(Vector2(0, 80), true), Vector2(480, 270), 1)
+	assert_eq(under.size(), 1, str(under))
+	assert_string_starts_with(under[0] if not under.is_empty() else "", "Holder/Tip ", "a tip below a holder that draws back")
+	assert_eq(await ScreenFit.find_under_touch(self, _hud_with_tip(Vector2(0, 2), true, Vector2(8, 200)), Vector2(480, 270), 1), PackedStringArray(), "a tip within it")
 
-# A HUD with a line held at the left, above the stick, and a hidden tip under
-# it at `tip_at` from the line.
-func _hud_with_tip(tip_at: Vector2) -> PackedScene:
+# A HUD with a line held at `holder_at` (at the left, above the stick), which
+# draws back from the touch controls with `clears`, and a hidden tip under it
+# at `tip_at` from the line.
+func _hud_with_tip(tip_at: Vector2, clears := false, holder_at := Vector2(8, 140)) -> PackedScene:
 	var hud := CanvasLayer.new()
 	var safe_area := HudSafeArea.new()
 	hud.add_child(safe_area)
 	safe_area.owner = hud
 	var holder := Control.new()
 	holder.name = "Holder"
-	holder.position = Vector2(8, 140)
+	holder.position = holder_at
 	holder.size = Vector2(120, 20)
 	hud.add_child(holder)
 	holder.owner = hud
+	if clears:
+		var clearance := TouchClearance.new()
+		holder.add_child(clearance)
+		clearance.owner = hud
 	var line := Label.new()
 	line.text = "line"
 	line.size = Vector2(120, 16)

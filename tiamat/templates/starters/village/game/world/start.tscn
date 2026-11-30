@@ -1,0 +1,191 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="PackedScene" path="res://game/player/player.tscn" id="1_player"]
+[ext_resource type="Script" path="res://tiamat/core/world/world_spawn_point.gd" id="2_spawn"]
+[ext_resource type="PackedScene" path="res://tiamat/core/player/sleep_spot.tscn" id="3_sleep"]
+[ext_resource type="PackedScene" path="res://tiamat/core/world/scene_portal.tscn" id="4_portal"]
+[ext_resource type="Script" path="res://tiamat/core/world/collectible.gd" id="5_collectible"]
+[ext_resource type="PackedScene" path="res://tiamat/modules/npc_social/npc/villager.tscn" id="6_villager"]
+[ext_resource type="Resource" path="res://game/data/npcs/wren.tres" id="7_wren"]
+[ext_resource type="Resource" path="res://game/dialogue/wren.dialogue" id="8_wren_dialogue"]
+[ext_resource type="Script" path="res://tiamat/core/camera/camera_bounds.gd" id="91_bounds"]
+
+[sub_resource type="RectangleShape2D" id="Rect_horizontal"]
+size = Vector2(380, 20)
+
+[sub_resource type="RectangleShape2D" id="Rect_vertical"]
+size = Vector2(20, 260)
+
+[sub_resource type="RectangleShape2D" id="Rect_flower"]
+size = Vector2(12, 12)
+
+[sub_resource type="RectangleShape2D" id="Rect_wildflower"]
+size = Vector2(12, 12)
+
+[node name="Start" type="Node2D"]
+
+[node name="Background" type="ColorRect" parent="."]
+offset_left = -400.0
+offset_top = -260.0
+offset_right = 400.0
+offset_bottom = 260.0
+color = Color(0.1, 0.12, 0.1, 1)
+
+[node name="Ground" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-180, -110, 180, -110, 180, 110, -180, 110)
+color = Color(0.27, 0.38, 0.24, 1)
+
+[node name="Meadow" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-180, 66, -36, 66, -28, 110, -180, 110)
+color = Color(0.32, 0.46, 0.27, 1)
+
+[node name="Path" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-14, -110, 14, -110, 14, 20, -14, 20)
+color = Color(0.45, 0.4, 0.3, 1)
+
+[node name="Bounds" type="StaticBody2D" parent="."]
+collision_mask = 0
+
+[node name="Top" type="CollisionShape2D" parent="Bounds"]
+position = Vector2(0, -120)
+shape = SubResource("Rect_horizontal")
+
+[node name="Bottom" type="CollisionShape2D" parent="Bounds"]
+position = Vector2(0, 120)
+shape = SubResource("Rect_horizontal")
+
+[node name="Left" type="CollisionShape2D" parent="Bounds"]
+position = Vector2(-190, 0)
+shape = SubResource("Rect_vertical")
+
+[node name="Right" type="CollisionShape2D" parent="Bounds"]
+position = Vector2(190, 0)
+shape = SubResource("Rect_vertical")
+
+[node name="ArrivalSpawn" type="Marker2D" parent="."]
+position = Vector2(0, 40)
+script = ExtResource("2_spawn")
+spawn_id = &"arrival"
+
+[node name="FromLookoutSpawn" type="Marker2D" parent="."]
+position = Vector2(0, -64)
+script = ExtResource("2_spawn")
+spawn_id = &"from_lookout"
+
+[node name="Welcome" type="Label" parent="."]
+offset_left = 30.0
+offset_top = 34.0
+offset_right = 170.0
+offset_bottom = 74.0
+theme_override_font_sizes/font_size = 9
+text = "Welcome! The path north leads to the lookout."
+autowrap_mode = 3
+
+[node name="Bed" parent="." instance=ExtResource("3_sleep")]
+position = Vector2(-110, -40)
+
+[node name="ToLookout" parent="." instance=ExtResource("4_portal")]
+position = Vector2(0, -100)
+target_location_id = &"lookout"
+target_spawn_id = &"from_start"
+
+[node name="Label" type="Label" parent="ToLookout"]
+offset_left = 26.0
+offset_top = -8.0
+offset_right = 126.0
+offset_bottom = 6.0
+theme_override_font_sizes/font_size = 9
+text = "To the lookout"
+
+[node name="Flower" type="Area2D" parent="."]
+position = Vector2(110, -60)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("5_collectible")
+count_flag = &"flowers"
+world_flag = &"flower:start"
+
+[node name="Shape" type="CollisionShape2D" parent="Flower"]
+shape = SubResource("Rect_flower")
+
+[node name="Petals" type="Polygon2D" parent="Flower"]
+polygon = PackedVector2Array(0, -6, 2, -2, 6, 0, 2, 2, 0, 6, -2, 2, -6, 0, -2, -2)
+color = Color(0.95, 0.62, 0.78, 1)
+
+[node name="Heart" type="Polygon2D" parent="Flower"]
+polygon = PackedVector2Array(-1.5, -1.5, 1.5, -1.5, 1.5, 1.5, -1.5, 1.5)
+color = Color(1, 0.88, 0.35, 1)
+
+[node name="WestWildflower" type="Area2D" parent="."]
+position = Vector2(-150, 84)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("5_collectible")
+actions = PackedStringArray("ADD_ITEM wildflower 1")
+
+[node name="Shape" type="CollisionShape2D" parent="WestWildflower"]
+shape = SubResource("Rect_wildflower")
+
+[node name="Petals" type="Polygon2D" parent="WestWildflower"]
+polygon = PackedVector2Array(0, -5, 2, -2, 5, 0, 2, 2, 0, 5, -2, 2, -5, 0, -2, -2)
+color = Color(0.45, 0.6, 0.98, 1)
+
+[node name="Heart" type="Polygon2D" parent="WestWildflower"]
+polygon = PackedVector2Array(-1.5, -1.5, 1.5, -1.5, 1.5, 1.5, -1.5, 1.5)
+color = Color(1, 0.95, 0.75, 1)
+
+[node name="MiddleWildflower" type="Area2D" parent="."]
+position = Vector2(-104, 94)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("5_collectible")
+actions = PackedStringArray("ADD_ITEM wildflower 1")
+
+[node name="Shape" type="CollisionShape2D" parent="MiddleWildflower"]
+shape = SubResource("Rect_wildflower")
+
+[node name="Petals" type="Polygon2D" parent="MiddleWildflower"]
+polygon = PackedVector2Array(0, -5, 2, -2, 5, 0, 2, 2, 0, 5, -2, 2, -5, 0, -2, -2)
+color = Color(0.45, 0.6, 0.98, 1)
+
+[node name="Heart" type="Polygon2D" parent="MiddleWildflower"]
+polygon = PackedVector2Array(-1.5, -1.5, 1.5, -1.5, 1.5, 1.5, -1.5, 1.5)
+color = Color(1, 0.95, 0.75, 1)
+
+[node name="EastWildflower" type="Area2D" parent="."]
+position = Vector2(-58, 82)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("5_collectible")
+actions = PackedStringArray("ADD_ITEM wildflower 1")
+
+[node name="Shape" type="CollisionShape2D" parent="EastWildflower"]
+shape = SubResource("Rect_wildflower")
+
+[node name="Petals" type="Polygon2D" parent="EastWildflower"]
+polygon = PackedVector2Array(0, -5, 2, -2, 5, 0, 2, 2, 0, 5, -2, 2, -5, 0, -2, -2)
+color = Color(0.45, 0.6, 0.98, 1)
+
+[node name="Heart" type="Polygon2D" parent="EastWildflower"]
+polygon = PackedVector2Array(-1.5, -1.5, 1.5, -1.5, 1.5, 1.5, -1.5, 1.5)
+color = Color(1, 0.95, 0.75, 1)
+
+[node name="Wren" parent="." instance=ExtResource("6_villager")]
+position = Vector2(-70, 10)
+profile = ExtResource("7_wren")
+location_id = &"starting_point"
+dialogue = ExtResource("8_wren_dialogue")
+titles_when = Dictionary[String, String]({
+"thanks": "QUEST_COMPLETED wildflowers_for_wren, !WORLD_FLAG wren_thanked",
+"wildflowers": "QUEST_ACTIVE wildflowers_for_wren"
+})
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+position = Vector2(0, 40)
+
+[node name="CameraBounds" type="ReferenceRect" parent="."]
+offset_left = -180.0
+offset_top = -110.0
+offset_right = 180.0
+offset_bottom = 110.0
+script = ExtResource("91_bounds")

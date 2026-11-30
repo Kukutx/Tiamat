@@ -1,0 +1,112 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: New Game\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Wren"
+msgstr "鹪儿"
+
+msgid "Herbalist"
+msgstr "草药师"
+
+msgid "Tending herbs"
+msgstr "照料草药"
+
+msgid "Picking wildflowers"
+msgstr "采野花"
+
+msgid "Brewing tea"
+msgstr "煮茶"
+
+msgid "Wildflower"
+msgstr "野花"
+
+msgid "A bright blue flower from the meadow by the start."
+msgstr "起点旁草地上的一朵亮蓝色野花。"
+
+msgid "Herbal Tea"
+msgstr "草药茶"
+
+msgid "Wren's tea of thyme and mint, still warm."
+msgstr "鹪儿用百里香和薄荷泡的茶，还温着。"
+
+msgid "Meet Wren"
+msgstr "结识鹪儿"
+
+msgid "Say hello to Wren, the herbalist by the start."
+msgstr "去和起点旁的草药师鹪儿打个招呼。"
+
+msgid "Wildflowers for Wren"
+msgstr "给鹪儿的野花"
+
+msgid "Pick two wildflowers in the meadow and bring them to Wren."
+msgstr "在草地上采两朵野花，带给鹪儿。"
+
+msgid "Pick two wildflowers"
+msgstr "采两朵野花"
+
+msgid "Bring them to Wren"
+msgstr "把野花交给鹪儿"
+
+msgctxt "dialogue"
+msgid "Wren"
+msgstr "鹪儿"
+
+msgctxt "dialogue"
+msgid "Morning! The meadow smells of rain and thyme today."
+msgstr "早！今天的草地满是雨水和百里香的味道。"
+
+msgctxt "dialogue"
+msgid "What do you grow?"
+msgstr "你种些什么？"
+
+msgctxt "dialogue"
+msgid "Thyme, mint and a little lavender. Most of it ends up in a teapot."
+msgstr "百里香、薄荷，还有一点薰衣草。大多最后都进了茶壶。"
+
+msgctxt "dialogue"
+msgid "See you later."
+msgstr "回头见。"
+
+msgctxt "dialogue"
+msgid "Mind the nettles!"
+msgstr "小心荨麻！"
+
+msgctxt "dialogue"
+msgid "Any luck with the wildflowers? The blue ones grow in the meadow to the south."
+msgstr "野花找到了吗？蓝色的那种长在南边的草地上。"
+
+msgctxt "dialogue"
+msgid "Oh, a new face! I'm Wren. I brew tea for the whole valley."
+msgstr "哦，新面孔！我是鹪儿，整个山谷的茶都是我煮的。"
+
+msgctxt "dialogue"
+msgid "Would you pick me two wildflowers? The blue ones grow in the meadow to the south."
+msgstr "能帮我采两朵野花吗？蓝色的那种长在南边的草地上。"
+
+msgctxt "dialogue"
+msgid "I'll bring you two."
+msgstr "我给你带两朵来。"
+
+msgctxt "dialogue"
+msgid "Wonderful. I'll be here, or somewhere near."
+msgstr "太好了。我就在这儿，或者在附近。"
+
+msgctxt "dialogue"
+msgid "Not right now."
+msgstr "现在不行。"
+
+msgctxt "dialogue"
+msgid "Whenever you like. They'll keep growing."
+msgstr "随时都行，它们会一直长着的。"
+
+msgctxt "dialogue"
+msgid "Two wildflowers, and not a petal bruised! Here, a herbal tea for your trouble."
+msgstr "两朵野花，一片花瓣都没碰伤！来，这杯草药茶谢谢你。"
+
+msgid "Picked in the meadow by the start"
+msgstr "在起点旁的草地上采摘"

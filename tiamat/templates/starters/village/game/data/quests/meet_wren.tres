@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://tiamat/modules/progression/quests/quest_data.gd" id="1_quest"]
+[ext_resource type="Script" path="res://tiamat/modules/progression/quests/quest_objective.gd" id="2_objective"]
+
+[sub_resource type="Resource" id="Objective_talk"]
+script = ExtResource("2_objective")
+event = &"NpcSocialEvents.npc_talked"
+condition = "EVENT_ARG npc_id wren"
+
+[resource]
+script = ExtResource("1_quest")
+id = &"meet_wren"
+title = "Meet Wren"
+description = "Say hello to Wren, the herbalist by the start."
+entry_point = true
+auto_start = true
+objectives = [SubResource("Objective_talk")]
+reward_money = 10
+next_quest_id = &"wildflowers_for_wren"

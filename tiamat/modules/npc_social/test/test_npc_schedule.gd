@@ -160,12 +160,10 @@ func test_weather_specific_schedule_overrides_normal_route_on_its_weather() -> v
 	assert_eq(schedule.get_entry_for_minute(10 * 60, clear_day), normal)
 
 func test_a_villagers_doings_show_while_the_player_stands_at_them() -> void:
-	var npc := GameNpc.new()
+	# The module's villager, which a game instances with a profile and a
+	# dialogue of its own.
+	var npc := (load("res://tiamat/modules/npc_social/npc/villager.tscn") as PackedScene).instantiate() as GameNpc
 	npc.display_name = "Fixture"
-	var parts: Dictionary[String, Node] = {"NameLabel": Label.new(), "ActivityLabel": Label.new(), "Interactable": Interactable.new(), "Schedule": NpcSchedule.new()}
-	for part_name: String in parts:
-		parts[part_name].name = part_name
-		npc.add_child(parts[part_name])
 	add_child_autofree(npc)
 	assert_eq(npc.label.text, "Fixture")
 	assert_false(npc.activity_label.visible, "a villager afar shows their name alone")
@@ -177,6 +175,22 @@ func test_a_villagers_doings_show_while_the_player_stands_at_them() -> void:
 	npc.activity_shown_near = false
 	npc.call("_show_activity", false)
 	assert_true(npc.activity_label.visible, "a game that wants them always shows them")
+
+func test_a_villager_placed_where_its_entry_stands_stays_there() -> void:
+	var actor := CharacterBody2D.new()
+	actor.position = Vector2(30, 12)
+	add_child_autofree(actor)
+	var schedule := NpcSchedule.new()
+	schedule.actor = actor
+	var entry := NpcScheduleEntry.new()
+	entry.minute_of_day = 0
+	entry.target_position = Vector2(30, 12)
+	schedule.entries = [entry]
+	actor.add_child(schedule)
+	assert_eq(actor.global_position, Vector2(30, 12), "not put back at the origin")
+	await get_tree().physics_frame
+	assert_false(schedule.has_navigation_path())
+	assert_eq(actor.global_position, Vector2(30, 12))
 
 func test_a_villager_takes_up_where_a_long_wait_ends() -> void:
 	var day := WorldClock.day
