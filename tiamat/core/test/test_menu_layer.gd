@@ -7,6 +7,14 @@ extends GutTest
 ## (`MenuColumns`). A thing of the world takes the game's menu, or adds one of
 ## its own (`find_or_add()`).
 
+# The core's menus whose panels grow with the view, the settings first.
+const CORE_MENUS: Array[String] = [
+	"res://tiamat/core/ui/settings_menu.tscn",
+	"res://tiamat/core/ui/achievements_menu.tscn",
+	"res://tiamat/core/ui/choice_menu.tscn",
+	"res://tiamat/core/ui/pause_menu.tscn",
+]
+
 class FixtureMenu:
 	extends MenuLayer
 
@@ -136,6 +144,7 @@ func test_a_panel_grows_with_a_taller_view_up_to_what_its_rows_need() -> void:
 	panel.add_child(height)
 	add_child_autofree(panel)
 	await get_tree().process_frame
+	assert_eq(height.get_layout_height(), float(get_tree().root.content_scale_size.y), "a panel is laid out in the game's own view unless it says otherwise")
 	height.fit_to(270.0, 270.0)
 	assert_eq([panel.offset_top, panel.offset_bottom], [-50.0, 50.0], "the game's own view keeps the scene's height")
 	height.fit_to(360.0, 270.0)
@@ -154,3 +163,23 @@ func test_a_panel_grows_with_a_taller_view_up_to_what_its_rows_need() -> void:
 	row.custom_minimum_size = Vector2(10, 300)
 	height.fit_to(270.0, 270.0)
 	assert_eq([panel.offset_top, panel.offset_bottom], [-50.0, 50.0], "and no taller than the scene's in the game's own view")
+
+func test_a_core_menu_is_laid_out_in_the_core_s_view_and_grows_in_a_taller_game_s() -> void:
+	for path: String in CORE_MENUS:
+		var menu := (load(path) as PackedScene).instantiate()
+		var menu_height := menu.get_node("Dim/Panel/MenuHeight") as MenuHeight
+		var menu_panel := menu.get_node("Dim/Panel") as Control
+		assert_eq(menu_height.laid_out_in, MenuHeight.CORE_VIEW_HEIGHT, "%s is laid out in the core's view" % path)
+		assert_lte(menu_panel.offset_bottom - menu_panel.offset_top, MenuHeight.CORE_VIEW_HEIGHT, "%s fits in it" % path)
+		menu.free()
+	var settings := (load(CORE_MENUS[0]) as PackedScene).instantiate()
+	add_child_autofree(settings)
+	await get_tree().process_frame
+	var height := settings.get_node("Dim/Panel/MenuHeight") as MenuHeight
+	var panel := settings.get_node("Dim/Panel") as Control
+	assert_eq(height.get_layout_height(), MenuHeight.CORE_VIEW_HEIGHT)
+	height.fit_to(MenuHeight.CORE_VIEW_HEIGHT, height.get_layout_height())
+	var laid_out := panel.offset_bottom - panel.offset_top
+	# A game laid out in a 640x360 view, as a port of an old game may be.
+	height.fit_to(360.0, height.get_layout_height())
+	assert_gt(panel.offset_bottom - panel.offset_top, laid_out, "the settings show more of their rows in the taller game's own view")
