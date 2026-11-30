@@ -33,6 +33,9 @@ extends MiniGame
 ## an armed attack-move, then the selection, and pressed twice gives the battle
 ## up. It ends won or lost a moment after the battle does (`END_SECONDS`), with
 ## the units of the player's side left as its score, and tells `RtsEvents`.
+## The line under the bar says what to do as the device in use does it
+## (`get_select_hint()`: click, tap, or the cursor and accept's button), told
+## again as the player turns to another device or language.
 ##
 ## Battle time runs at the game's speed (`RtsSettings.battle_speed`) times the
 ## player's choice (`SPEED_OPTION`, which `RtsModule` declares), read as the
@@ -339,9 +342,9 @@ func _set_selection(units: Array[RtsUnit]) -> void:
 func _show_selection() -> void:
 	_field.selection = _selection
 	if _armed:
-		_info.text = tr("Pick where they attack-move. Cancel drops it.")
+		_info.text = tr("Tap where they attack-move. × drops it.") if InputPrompts.using_touch else tr("Pick where they attack-move. Cancel drops it.")
 	elif _selection.is_empty():
-		_info.text = tr("Click or drag a box to select your units.")
+		_info.text = get_select_hint()
 	else:
 		var counts: Dictionary[RtsUnitData, int] = {}
 		for unit: RtsUnit in _selection:
@@ -367,6 +370,16 @@ func _show_selection() -> void:
 	var has_units := battle != null and not battle.get_player_units().is_empty()
 	for index in _buttons.size():
 		_buttons[index].disabled = not has_units if index == Command.SELECT_ALL else _selection.is_empty()
+
+## How the player selects their units, as the device in use does it: a
+## finger taps them or drags a box, a gamepad moves the cursor onto them and
+## presses accept, and a mouse clicks them or drags a box.
+func get_select_hint() -> String:
+	if InputPrompts.using_touch:
+		return tr("Tap or drag a box to select your units.")
+	if InputPrompts.using_gamepad:
+		return tr("Move the cursor onto your units and press %s to select them.") % InputPrompts.get_action_prompt(&"ui_accept")
+	return tr("Click or drag a box to select your units.")
 
 func _on_unit_defeated(unit: RtsUnit) -> void:
 	_message.text = tr("%s falls.") % tr(unit.data.display_name)
@@ -451,6 +464,9 @@ func _build() -> void:
 	_message = Label.new()
 	_message.clip_text = true
 	rows.add_child(_message)
+	# What to do follows the device in use and the language.
+	InputPrompts.input_method_changed.connect(_show_selection.unbind(1))
+	GameSettings.locale_changed.connect(_show_selection.unbind(1))
 
 # Each command's button names it and its key or button on the device in use.
 func _show_command_names() -> void:
