@@ -33,7 +33,7 @@ func open(profile: NpcProfileData, picked: StringName = &"") -> bool:
 	if RelationshipState.has_given_gift_today(profile.id):
 		GameEvents.toastf("You already gave %s a gift today", [profile.display_name])
 		return false
-	var rows := _rows(profile)
+	var rows := list_gifts(profile)
 	if rows.is_empty():
 		GameEvents.toast("You carry nothing to give")
 		return false
@@ -82,8 +82,10 @@ static func taste_word(taste: int) -> String:
 		NpcProfileData.Taste.DISLIKED: return String(TranslationServer.translate("Disliked"))
 	return ""
 
-# The list's rows: each gift carried, with how `profile` took it before.
-static func _rows(profile: NpcProfileData) -> Array[Dictionary]:
+## The gifts the player carries for `profile`, a row each in the order of the
+## inventory: {"text": its name, how many and how the NPC took it before
+## ("Wildflower x2 · Loved"), "key": its item id, "icon": its icon}.
+static func list_gifts(profile: NpcProfileData) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	for entry: Dictionary in InventoryState.get_entries():
 		var item := ItemData.find(StringName(String(entry["id"])))

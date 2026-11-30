@@ -5,7 +5,9 @@ extends GutTest
 ## Wren, which the HUD tells; the talk leads on to two wildflowers from the
 ## meadow, which Wren asks for, takes and pays for with money and a herbal
 ## tea, with thanks said once; the pause menu's Quests page tells the chain.
-## Extend these with the game's own tests.
+## Speaking to Wren while carrying a gift asks to talk or give one, a gift a
+## day, and the pause menu's Townsfolk page tells how far off Wren's birthday
+## is. Extend these with the game's own tests.
 
 const WREN := &"wren"
 const MEET := &"meet_wren"
@@ -107,9 +109,31 @@ func test_the_pause_menu_s_quests_page_tells_the_chain() -> void:
 		]), "the quest under way and its objectives, then the one done")
 	pause.close()
 
-# The first line Wren says to the player now; the conversation then closes.
+func test_wren_takes_a_gift_a_day_and_the_townsfolk_page_tells_wren_s_birthday() -> void:
+	var start := _place("start")
+	var wren := start.get_node("Wren") as GameNpc
+	InventoryState.add_item_by_id(FLOWER, 2)
+	(wren.get_node("Interactable") as Interactable).interact(start.get_node("Player"))
+	var menu := ChoiceMenu.of(wren)
+	assert_not_null(menu, "carrying a gift, Wren asks to talk or give one")
+	if menu == null:
+		return
+	assert_true(menu.choose(GameNpc.GIFT))
+	assert_true(menu.choose(FLOWER), "a wildflower")
+	assert_eq(RelationshipState.get_points(WREN), wren.profile.friendship_for_gift(ItemData.find(FLOWER)), "which Wren loves")
+	assert_eq(InventoryState.get_quantity(FLOWER), 1)
+	assert_false(wren.can_take_gift(), "a gift a day")
+	assert_eq(RelationshipState.describe_birthday(wren.profile), "Birthday in 4 days: Spring 5")
+	WorldClock.set_time(5, 8 * 60)
+	assert_eq(RelationshipState.describe_birthday(wren.profile), "Their birthday: a gift counts twice")
+
+# The first line Wren says to the player now, who picks Talk when Wren asks
+# whether they talk or give a gift; the conversation then closes.
 func _talk(start: Node) -> String:
 	(start.get_node("Wren/Interactable") as Interactable).interact(start.get_node("Player"))
+	var asked := ChoiceMenu.of(start.get_node("Wren"))
+	if asked != null and asked.is_open():
+		asked.choose(GameNpc.TALK)
 	var text := ""
 	# The tree's frames go on while a conversation pauses the world.
 	var deadline := Time.get_ticks_msec() + 3000
