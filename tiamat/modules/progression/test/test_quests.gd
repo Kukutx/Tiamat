@@ -215,6 +215,16 @@ func test_a_delivery_follows_what_the_player_carries_and_is_taken_as_the_reward_
 	assert_eq(InventoryState.get_quantity(&"fixture_snack"), 1, "as the reward is given")
 	assert_eq(Wallet.money, money_before + 30)
 
+func test_a_measure_passes_its_arguments_as_the_types_its_method_takes() -> void:
+	var tally := QuestObjective.new()
+	tally.event = &"InventoryState.changed"
+	tally.measure = &"WorldState.get_int fixture_tally 5"
+	assert_eq(tally.read_measure(), 5, "a number where the method takes an int: a tally not kept yet")
+	WorldState.set_value(&"fixture_tally", 3)
+	assert_eq(tally.read_measure(), 3)
+	tally.measure = &"WorldState.get_int fixture_tally many"
+	assert_eq(tally.read_measure(), 0, "a word where it takes an int reads nothing")
+
 func test_a_delivery_met_without_the_items_waits_for_them() -> void:
 	QuestState.load_save_data({"fixture_bouquet": {"status": QuestManager.Status.ACTIVE, "progress": [2, 1]}})
 	InventoryState.add_item_by_id(&"fixture_berry", 1)

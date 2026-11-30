@@ -282,6 +282,30 @@ test("a new game begins from the roguelite starter: runs into a cave, on the act
   }
 });
 
+test("a new game begins from the village starter: Wren by the start and the quests to meet Wren and bring two wildflowers", () => {
+  const out = tempFile("tiamat-village-starter-test");
+  try {
+    assert.ok(listStarters().includes("village"), "the village's starter");
+    const game = createGame({ id: "probe", name: "Probe Game", starter: "village", out });
+    assert.deepEqual(game.modules, ["dialogue", "items", "npc_social", "progression", "skills"], "the progression module with the modules it requires");
+    const start = fs.readFileSync(gamePath(game, "game", "world", "start.tscn"), "utf8");
+    assert.ok(start.includes("res://tiamat/modules/npc_social/npc/villager.tscn"), "a villager by the start");
+    assert.ok(start.includes('"wildflowers": "QUEST_ACTIVE wildflowers_for_wren"'), "who speaks of the quest under way");
+    assert.ok(start.includes('actions = PackedStringArray("ADD_ITEM wildflower 1")'), "and wildflowers in the meadow");
+    const hud = fs.readFileSync(gamePath(game, "game", "ui", "hud.tscn"), "utf8");
+    assert.ok(hud.includes("res://tiamat/modules/progression/quests/quest_line.gd"), "the HUD tells the quest");
+    const content = fs.readFileSync(gamePath(game, "game", "data", "content.tres"), "utf8");
+    for (const entry of ["npcs/wren", "items/wildflower", "items/herb_tea", "quests/meet_wren", "quests/wildflowers_for_wren"]) {
+      assert.ok(content.includes(`res://game/data/${entry}.tres`), `the game's content lists ${entry}`);
+    }
+    assert.ok(fs.existsSync(gamePath(game, "test", "unit", "test_village_start.gd")), "and the starter's own test");
+    assert.ok(projectInSync(game));
+    assert.equal(quietly(() => checkLocalization(game)), 0);
+  } finally {
+    removeRecursive(out);
+  }
+});
+
 test("a starter that begins from an unknown one, or from itself in a circle, is refused", () => {
   const starters = tempFile("tiamat-starters-test");
   const make = (name, base) => {

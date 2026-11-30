@@ -38,11 +38,10 @@ func count(args: Dictionary) -> int:
 
 ## The number `measure` reads now; 0 when it cannot be read.
 func read_measure() -> int:
-	var source := _measure_source()
-	if source == null:
+	var measured := _measure_call()
+	if measured.is_empty():
 		return 0
-	var words := _measure_words()
-	var value: Variant = source.callv(words[0].get_slice(".", 1), Array(words.slice(1)))
+	var value: Variant = (measured["source"] as Node).callv(measured["method"], measured["args"])
 	return int(value) if value is int else 0
 
 ## What is wrong with the objective, each problem a phrase.
@@ -58,30 +57,53 @@ func find_problems(registry: ContentRegistry) -> PackedStringArray:
 	if measure != &"":
 		if count_per != &"":
 			problems.append("follows '%s', so it counts per nothing" % measure)
-		if _measure_source() == null:
+		if _measure_call().is_empty():
 			problems.append("follows '%s', which is no method of an autoload that takes those arguments and returns an int (<Autoload>.<method> [argument ...])" % measure)
 	return problems
 
-# The autoload whose method `measure` names, when the method takes as many
-# arguments as `measure` gives and returns an int; otherwise null.
-func _measure_source() -> Node:
-	var words := _measure_words()
+# The autoload, method and arguments `measure` names ({"source", "method",
+# "args"}), each argument the type the method declares for it, when the method
+# returns an int and takes those arguments; otherwise empty.
+func _measure_call() -> Dictionary:
+	var words := String(measure).split(" ", false)
 	var parts := words[0].split(".") if not words.is_empty() else PackedStringArray()
 	var tree := Engine.get_main_loop() as SceneTree
 	if parts.size() != 2 or tree == null:
-		return null
+		return {}
 	var source := tree.root.get_node_or_null(NodePath(parts[0]))
 	if source == null:
-		return null
+		return {}
 	for method: Dictionary in source.get_method_list():
-		if method["name"] == parts[1]:
-			var returns := int((method["return"] as Dictionary)["type"])
-			var given := words.size() - 1
-			var takes := (method["args"] as Array).size()
-			var required := takes - (method["default_args"] as Array).size()
-			return source if returns == TYPE_INT and given >= required and given <= takes else null
-	return null
+		if method["name"] != parts[1]:
+			continue
+		var params: Array = method["args"]
+		var given := words.size() - 1
+		var required := params.size() - (method["default_args"] as Array).size()
+		if int((method["return"] as Dictionary)["type"]) != TYPE_INT or given < required or given > params.size():
+			return {}
+		var args: Array = []
+		for index: int in given:
+			var arg: Variant = _as_type(words[index + 1], int((params[index] as Dictionary)["type"]))
+			if arg == null:
+				return {}
+			args.append(arg)
+		return {"source": source, "method": parts[1], "args": args}
+	return {}
 
-# The method `measure` names, then each argument it gives.
-func _measure_words() -> PackedStringArray:
-	return String(measure).split(" ", false)
+# `text`, a word of `measure`, as a value of `type`; null when it is none.
+static func _as_type(text: String, type: int) -> Variant:
+	match type:
+		TYPE_INT:
+			if text.is_valid_int():
+				return int(text)
+		TYPE_FLOAT:
+			if text.is_valid_float():
+				return float(text)
+		TYPE_BOOL:
+			if text == "true" or text == "false":
+				return text == "true"
+		TYPE_STRING_NAME:
+			return StringName(text)
+		TYPE_STRING, TYPE_NIL:
+			return text
+	return null

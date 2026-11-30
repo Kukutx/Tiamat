@@ -52,7 +52,10 @@ func test_quests_report_malformed_numbers_and_objectives_without_crashing() -> v
 	hoard.measure = &"InventoryState.add_item_by_id"
 	var nowhere := QuestObjective.new()
 	nowhere.event = &"FixtureNoAutoload.happened"
-	quest.objectives = [gather, hoard, nowhere]
+	var tally := QuestObjective.new()
+	tally.event = &"InventoryState.changed"
+	tally.measure = &"WorldState.get_int fixture_tally many"
+	quest.objectives = [gather, hoard, nowhere, tally]
 	var empty := QuestData.new()
 	empty.id = &"fixture_empty_quest"
 	empty.title = "Empty"
@@ -64,6 +67,7 @@ func test_quests_report_malformed_numbers_and_objectives_without_crashing() -> v
 	assert_false(joined.contains("unknown item 'fixture_berry'"), "an id of the kind passes")
 	assert_string_contains(joined, "quest 'fixture_bad_quest' objective 1 counts per 'item_id', which is no integer argument of 'InventoryState.item_gained'")
 	assert_string_contains(joined, "quest 'fixture_bad_quest' objective 2 follows 'InventoryState.add_item_by_id', which is no method of an autoload that takes those arguments and returns an int")
+	assert_string_contains(joined, "quest 'fixture_bad_quest' objective 4 follows 'WorldState.get_int fixture_tally many', which is no method of an autoload that takes those arguments", "a word where the method takes an int")
 	assert_string_contains(joined, "quest 'fixture_bad_quest' objective 3 listens to 'FixtureNoAutoload.happened', which is no signal of an autoload")
 	assert_string_contains(joined, "quest 'fixture_empty_quest' has no objectives")
 	assert_string_contains(joined, "quest 'fixture_bad_quest' objective 2 has no description; each of several objectives says what it asks")

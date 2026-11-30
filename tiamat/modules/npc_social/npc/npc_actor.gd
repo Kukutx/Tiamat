@@ -51,10 +51,11 @@ func get_npc_id() -> StringName:
 		return profile.id
 	return StringName(display_name.to_snake_case())
 
-## The first of `titles_when` whose condition holds; "" when none does.
+## The first of `titles_when` whose condition holds; "" when none does. A
+## title with no name is never one (content checks report it).
 func get_title_when() -> String:
 	for title: String in titles_when:
-		if GameRules.check(titles_when[title]):
+		if not title.is_empty() and GameRules.check(titles_when[title]):
 			return title
 	return ""
 
@@ -98,7 +99,9 @@ func _on_presence_changed(present: bool) -> void:
 func find_scene_problems(_registry: ContentRegistry, _location: WorldLocationData) -> PackedStringArray:
 	var problems := PackedStringArray()
 	for title: String in titles_when:
-		if not DialogueService.has_title(dialogue, title):
+		if title.is_empty():
+			problems.append("NPC '%s' names no title to say when %s" % [name, titles_when[title]])
+		elif not DialogueService.has_title(dialogue, title):
 			problems.append("NPC '%s' says no dialogue under '%s'" % [name, title])
 		for problem: String in GameRules.validate_query(titles_when[title]):
 			problems.append("NPC '%s' says '%s' when %s" % [name, title, problem])

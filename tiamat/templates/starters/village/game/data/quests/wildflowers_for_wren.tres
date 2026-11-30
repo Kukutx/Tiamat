@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://tiamat/modules/progression/quests/quest_data.gd" id="1_quest"]
+[ext_resource type="Script" path="res://tiamat/modules/progression/quests/quest_objective.gd" id="2_objective"]
+
+[sub_resource type="Resource" id="Objective_pick"]
+script = ExtResource("2_objective")
+description = "Pick two wildflowers"
+event = &"InventoryState.item_gained"
+condition = "EVENT_ARG item_id wildflower"
+measure = &"InventoryState.get_quantity wildflower"
+required_amount = 2
+
+[sub_resource type="Resource" id="Objective_bring"]
+script = ExtResource("2_objective")
+description = "Bring them to Wren"
+event = &"NpcSocialEvents.npc_talked"
+condition = "EVENT_ARG npc_id wren, HAS_ITEM wildflower 2"
+
+[resource]
+script = ExtResource("1_quest")
+id = &"wildflowers_for_wren"
+title = "Wildflowers for Wren"
+description = "Pick two wildflowers in the meadow and bring them to Wren."
+objectives = [SubResource("Objective_pick"), SubResource("Objective_bring")]
+delivered_items = {"wildflower": 2}
+reward_money = 40
+reward_items = {"herb_tea": 1}

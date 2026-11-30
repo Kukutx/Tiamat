@@ -1,0 +1,112 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://tiamat/core/ui/hud/place_line.gd" id="1_place_line"]
+[ext_resource type="Script" path="res://tiamat/core/events/status_line.gd" id="2_status_line"]
+[ext_resource type="Script" path="res://tiamat/core/ui/save_indicator.gd" id="3_save_indicator"]
+[ext_resource type="PackedScene" path="res://tiamat/core/ui/pause_menu.tscn" id="4_pause"]
+[ext_resource type="Script" path="res://tiamat/core/ui/hud/controls_line.gd" id="5_controls_line"]
+[ext_resource type="Script" path="res://tiamat/core/ui/hud/hud_safe_area.gd" id="6_safe_area"]
+[ext_resource type="Script" path="res://tiamat/core/ui/hud/count_line.gd" id="7_count_line"]
+[ext_resource type="Script" path="res://tiamat/core/input/touch/touch_clearance.gd" id="8_touch_clearance"]
+[ext_resource type="Script" path="res://tiamat/modules/progression/quests/quest_line.gd" id="9_quest_line"]
+
+[node name="HUD" type="CanvasLayer"]
+layer = 20
+
+[node name="Place" type="Label" parent="."]
+script = ExtResource("1_place_line")
+offset_left = 8.0
+offset_top = 6.0
+offset_right = 360.0
+offset_bottom = 22.0
+theme_override_font_sizes/font_size = 11
+text = ""
+
+[node name="Flowers" type="Label" parent="."]
+script = ExtResource("7_count_line")
+title = "Flowers"
+count_flag = &"flowers"
+total = 2
+hides_when_empty = true
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -140.0
+offset_top = 6.0
+offset_right = -8.0
+offset_bottom = 22.0
+grow_horizontal = 0
+theme_override_font_sizes/font_size = 11
+text = ""
+horizontal_alignment = 2
+
+[node name="Quest" type="Label" parent="."]
+script = ExtResource("9_quest_line")
+offset_left = 8.0
+offset_top = 42.0
+offset_right = 240.0
+offset_bottom = 58.0
+theme_override_font_sizes/font_size = 10
+text = ""
+
+[node name="SaveIndicator" type="Label" parent="."]
+script = ExtResource("3_save_indicator")
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -100.0
+offset_top = -36.0
+offset_right = -8.0
+offset_bottom = -22.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_font_sizes/font_size = 9
+horizontal_alignment = 2
+
+[node name="TouchClearance" type="Node" parent="SaveIndicator"]
+script = ExtResource("8_touch_clearance")
+
+[node name="Status" type="Label" parent="."]
+script = ExtResource("2_status_line")
+shows_hints = true
+anchor_right = 1.0
+offset_left = 8.0
+offset_top = 24.0
+offset_right = -8.0
+offset_bottom = 40.0
+theme_override_font_sizes/font_size = 10
+text = ""
+horizontal_alignment = 1
+
+[node name="Prompt" type="Label" parent="."]
+visible = false
+anchor_right = 1.0
+offset_left = 8.0
+offset_top = 230.0
+offset_right = -8.0
+offset_bottom = 246.0
+theme_override_font_sizes/font_size = 11
+text = ""
+horizontal_alignment = 1
+
+[node name="TouchClearance" type="Node" parent="Prompt"]
+script = ExtResource("8_touch_clearance")
+
+[node name="Controls" type="Label" parent="."]
+script = ExtResource("5_controls_line")
+anchor_right = 1.0
+offset_left = 8.0
+offset_top = 251.0
+offset_right = -8.0
+offset_bottom = 266.0
+theme_override_font_sizes/font_size = 8
+text = ""
+horizontal_alignment = 1
+
+[node name="TouchClearance" type="Node" parent="Controls"]
+script = ExtResource("8_touch_clearance")
+
+[node name="PauseMenu" parent="." instance=ExtResource("4_pause")]
+
+[node name="SafeArea" type="Node" parent="."]
+script = ExtResource("6_safe_area")

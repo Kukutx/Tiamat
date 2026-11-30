@@ -131,6 +131,10 @@ func test_an_npc_says_the_first_title_whose_condition_holds_once_no_heart_event_
 	assert_eq(problems.size(), 2)
 	assert_eq(problems[0], "NPC 'Fixture' says no dialogue under 'lost'")
 	assert_string_starts_with(problems[1] if problems.size() > 1 else "", "NPC 'Fixture' says 'lost' when ", "a condition the rules refuse")
+	# A title with no name, which the dialogue's first line would answer to.
+	npc.titles_when = {"": "WORLD_FLAG errand"}
+	assert_eq(npc.get_title_when(), "", "is never the one said")
+	assert_eq(npc.find_scene_problems(ContentRegistry.active, null), PackedStringArray(["NPC 'Fixture' names no title to say when WORLD_FLAG errand"]))
 
 func test_heart_events_match_only_their_npc_location_time_hearts_and_condition() -> void:
 	var event := _two_hearts_event()

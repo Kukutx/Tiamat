@@ -22,8 +22,8 @@
 // rooms for `platformer`; a player who fights and a slime for `action`; a war
 // table that plays a grid battle for `tactics`, and one that plays a command
 // battle for `rts`; a field to till, sow, water and harvest for `farm`; runs
-// into a cave for `roguelite`), and
-// the modules its starter.json lists join the game's. A starter keeps the
+// into a cave for `roguelite`; a villager and a chain of quests for
+// `village`), and the modules its starter.json lists join the game's. A starter keeps the
 // template's names (locations, spawn points, portals, the bed), so the
 // template's tests and smoke play it as they are. A starter can begin from
 // another (`"extends": "<starter>"` in its starter.json): that one's files

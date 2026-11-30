@@ -321,9 +321,9 @@ static func find_under_touch(test: Node, scene: PackedScene, size: Vector2, butt
 		boxes.merge(lines)
 		for part: String in boxes:
 			var node := screen.get_node(part)
-			if not (_shows(node) or _waits(node)) or _keeps_clear(node) or _moved_clear(node, screen):
-				continue
 			var box: Rect2 = boxes[part]
+			if not (_shows(node) or _waits(node)) or _keeps_clear(node) or _moved_clear(node, box, screen):
+				continue
 			for control: Rect2 in controls:
 				var cut := box.intersection(control)
 				if cut.size.x > OVERLAP and cut.size.y > OVERLAP:
@@ -336,12 +336,15 @@ static func find_under_touch(test: Node, scene: PackedScene, size: Vector2, butt
 static func _keeps_clear(node: Node) -> bool:
 	return node.find_children("*", "", true, false).any(func(child: Node) -> bool: return child is TouchClearance)
 
-# Whether a control that holds `node`, below `screen`, has a `TouchClearance`,
-# which moves what it holds along with it.
-static func _moved_clear(node: Node, screen: Node) -> bool:
+# Whether a control that holds `node`, below `screen`, has a `TouchClearance`
+# and holds `box`, `node`'s box in the view, within its own: the clearance
+# measures and moves that control alone, so a line that hangs out of it is not
+# kept clear by it.
+static func _moved_clear(node: Node, box: Rect2, screen: Node) -> bool:
 	var holder := node.get_parent()
 	while holder != null and holder != screen:
-		if holder.get_children().any(func(child: Node) -> bool: return child is TouchClearance):
+		var clears := holder.get_children().any(func(child: Node) -> bool: return child is TouchClearance)
+		if clears and holder is Control and (holder as Control).get_global_rect().grow(OVERLAP).encloses(box):
 			return true
 		holder = holder.get_parent()
 	return false
