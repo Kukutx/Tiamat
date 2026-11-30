@@ -3,6 +3,7 @@
 //
 //   node tools/new_game.js --id <id> --name "<Game Name>" [--description "<One line>"]
 //     [--modules <module>[,<module>...]] [--starter <starter>]
+//   node tools/new_game.js --starters
 //
 // It copies tiamat/templates/new_game into games/<id>/: a project.godot with
 // the core autoloads and the core and game translation catalogs, an export
@@ -19,8 +20,10 @@
 // A starter (tiamat/templates/starters/<starter>/) begins the game in another
 // genre: its files take the place of the template's (a side view's player and
 // rooms for `platformer`; a player who fights and a slime for `action`), and
-// the modules its starter.json lists join the game's. A starter keeps the template's names (locations, spawn points,
-// portals, the bed), so the template's tests and smoke play it as they are.
+// the modules its starter.json lists join the game's. A starter keeps the
+// template's names (locations, spawn points, portals, the bed), so the
+// template's tests and smoke play it as they are. --starters lists each
+// starter with what it begins and the modules it adds.
 // Enable a module later by listing it (and the modules it requires) in
 // game.json, then run node tools/link.js: it links the module and registers
 // its autoloads and catalogs in project.godot, and the module installs itself
@@ -60,9 +63,20 @@ function listStarters() {
     .sort();
 }
 
+// Each starter as --starters lists it: its name, then what it begins and the
+// modules it adds with those they require.
+function describeStarters() {
+  const foundation = readFoundation();
+  return listStarters().map((name) => {
+    const starter = readStarter(name);
+    const modules = withRequirements(starter.modules, foundation);
+    return `${name.padEnd(12)} ${starter.description} (modules: ${modules.join(", ") || "none"})`;
+  });
+}
+
 // The starter `name`: its directory and the modules it needs.
 function readStarter(name) {
-  if (!listStarters().includes(name)) fail(`Unknown starter '${name}'. The starters: ${listStarters().join(", ") || "none"}.`);
+  if (!listStarters().includes(name)) fail(`Unknown starter '${name}'. The starters: ${listStarters().join(", ") || "none"} (--starters says what each begins).`);
   const root = path.join(STARTERS, name);
   const manifest = JSON.parse(fs.readFileSync(path.join(root, STARTER_MANIFEST), "utf8"));
   return { name, root, modules: manifest.modules || [], description: manifest.description || "" };
@@ -137,13 +151,26 @@ function escapeRegExp(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-module.exports = { createGame, listStarters, withRequirements };
+module.exports = { createGame, describeStarters, listStarters, withRequirements };
 
 if (require.main === module) {
   main(() => {
-    const { values } = parseToolArgs({ options: { id: { type: "string" }, name: { type: "string" }, description: { type: "string" }, modules: { type: "string" }, starter: { type: "string" } } });
+    const { values } = parseToolArgs({
+      options: {
+        id: { type: "string" },
+        name: { type: "string" },
+        description: { type: "string" },
+        modules: { type: "string" },
+        starter: { type: "string" },
+        starters: { type: "boolean", default: false },
+      },
+    });
+    if (values.starters) {
+      for (const line of describeStarters()) console.log(line);
+      return;
+    }
     if (!values.id || !values.name) {
-      fail('Usage: node tools/new_game.js --id <id> --name "<Game Name>" [--description "<One line>"] [--modules <module>[,<module>...]] [--starter <starter>]');
+      fail('Usage: node tools/new_game.js --id <id> --name "<Game Name>" [--description "<One line>"] [--modules <module>[,<module>...]] [--starter <starter>] | --starters');
     }
     const modules = (values.modules || "").split(",").map((module) => module.trim()).filter(Boolean);
     const game = createGame({ id: values.id, name: values.name, description: values.description, modules, starter: values.starter });
