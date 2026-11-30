@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="HintData" format=3]
+
+[ext_resource type="Script" path="res://tiamat/core/profile/hint_data.gd" id="1_hint"]
+
+[resource]
+script = ExtResource("1_hint")
+id = &"start_controls"
+text = "Pick a tool in the hotbar, work the field with {use_tool} and harvest with {interact}."

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CropData" format=3]
+
+[ext_resource type="Script" path="res://tiamat/modules/lifesim/farming/crop_data.gd" id="1_crop"]
+
+[resource]
+script = ExtResource("1_crop")
+id = &"turnip"
+display_name = "Turnip"
+days_to_mature = 3
+harvest_item_id = &"turnip"
+harvest_quantity = 1
+sprout_color = Color(0.36, 0.68, 0.28, 1)
+mature_color = Color(0.86, 0.82, 0.9, 1)

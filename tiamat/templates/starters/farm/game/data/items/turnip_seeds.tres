@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://tiamat/modules/items/items/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"turnip_seeds"
+display_name = "Turnip Seeds"
+description = "Sow them in tilled soil; water them each day."
+buy_price = 10
+crop_id = &"turnip"
+kind = 2

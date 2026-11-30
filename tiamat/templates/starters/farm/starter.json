@@ -1,0 +1,4 @@
+{
+  "description": "A world seen from above with a field to farm: the lifesim module's plots by the start, a hoe, a watering can and turnip seeds in the hotbar, and turnips three watered days after sowing",
+  "modules": ["lifesim"]
+}

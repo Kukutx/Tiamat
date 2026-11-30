@@ -1,0 +1,80 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: New Game\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "New game on Tiamat"
+msgstr "基于 Tiamat 的新游戏"
+
+msgid "Starting Point"
+msgstr "起点"
+
+msgid "Lookout"
+msgstr "瞭望台"
+
+msgid "Welcome! The path north leads to the lookout."
+msgstr "欢迎！往北的小路通向瞭望台。"
+
+msgid "To the lookout"
+msgstr "前往瞭望台"
+
+msgid "The whole valley lies below."
+msgstr "整个山谷尽收眼底。"
+
+msgid "Back to the start"
+msgstr "返回起点"
+
+msgid "Pick a tool in the hotbar, work the field with {use_tool} and harvest with {interact}."
+msgstr "在快捷栏选好工具，按 {use_tool} 耕种，按 {interact} 收获。"
+
+msgid "The Whole Valley"
+msgstr "尽收眼底"
+
+msgid "Reach the lookout."
+msgstr "抵达瞭望台。"
+
+msgid "Flowers"
+msgstr "野花"
+
+msgid "Energy"
+msgstr "体力"
+
+msgid "Hoe"
+msgstr "锄头"
+
+msgid "Tills the soil for planting."
+msgstr "翻耕土地，以便播种。"
+
+msgid "Watering Can"
+msgstr "水壶"
+
+msgid "Waters tilled soil, so what grows there grows a day."
+msgstr "给翻耕过的土地浇水，作物就能长一天。"
+
+msgid "Turnip Seeds"
+msgstr "芜菁种子"
+
+msgid "Sow them in tilled soil; water them each day."
+msgstr "播在翻耕过的土地上，每天浇水。"
+
+msgid "Turnip"
+msgstr "芜菁"
+
+msgid "A crisp turnip, fresh from the field."
+msgstr "刚从田里拔出的脆芜菁。"
+
+msgid "use tool"
+msgstr "用工具"
+
+msgid "pick tool"
+msgstr "选工具"
+
+msgid "Previous Item"
+msgstr "上一件物品"
+
+msgid "Next Item"
+msgstr "下一件物品"

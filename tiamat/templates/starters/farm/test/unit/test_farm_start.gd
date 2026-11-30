@@ -1,0 +1,98 @@
+extends GutTest
+
+## What the farm starter gives a new game: a hoe, a watering can and turnip
+## seeds in the hotbar from the start, and a field of six plots by the start
+## where the player tills, sows and waters with the item in hand and harvests
+## a turnip three watered days later, for the energy the HUD shows. Extend
+## these with the game's own tests.
+
+const HOE := &"hoe"
+const CAN := &"watering_can"
+const SEEDS := &"turnip_seeds"
+const TURNIP := &"turnip"
+const ENERGY := &"energy"
+## The days a turnip takes, each watered.
+const GROWING_DAYS := 3
+
+var _inventory: Dictionary
+var _hotbar: Dictionary
+var _vitals: Dictionary
+var _world: Dictionary
+var _clock: Dictionary
+var _seed: int
+
+func before_each() -> void:
+	_inventory = InventoryState.to_save_data()
+	_hotbar = Hotbar.to_save_data()
+	_vitals = Vitals.to_save_data()
+	_world = WorldState.to_save_data()
+	_clock = WorldClock.to_save_data()
+	_seed = GameRandom.world_seed
+	InventoryState.clear()
+	WorldState.clear()
+	Vitals.reset_new_game()
+	for item_id: StringName in ItemsSettings.current().start_items:
+		InventoryState.add_item_by_id(item_id, ItemsSettings.current().start_items[item_id])
+	Hotbar.reset_new_game()
+	WorldClock.set_time(1, 8 * 60)
+	# Rain would water the field itself; the test waters it.
+	while _rains_while_it_grows():
+		GameRandom.set_seed(GameRandom.world_seed + 1)
+
+func after_each() -> void:
+	InventoryState.load_save_data(_inventory)
+	Hotbar.load_save_data(_hotbar)
+	Vitals.load_save_data(_vitals)
+	WorldState.load_save_data(_world)
+	GameRandom.set_seed(_seed)
+	WorldClock.load_save_data(_clock)
+
+func test_a_new_game_starts_with_a_hoe_a_can_and_seeds_at_hand() -> void:
+	assert_eq(Hotbar.get_selected_item_id(), HOE, "the hoe in hand")
+	assert_true(Hotbar.slots.has(CAN), "the can in the hotbar")
+	assert_true(Hotbar.slots.has(SEEDS), "and the seeds")
+	assert_gt(InventoryState.get_quantity(SEEDS), 0)
+
+func test_a_turnip_grows_in_the_field_by_the_start_in_three_watered_days() -> void:
+	var start := (load("res://game/world/start.tscn") as PackedScene).instantiate()
+	add_child_autofree(start)
+	var field := start.get_node("Field") as FarmField
+	assert_eq(field.get_plot_count(), 6, "a field of six plots")
+	var plot := field.get_plot(Vector2i(1, 1))
+	var player := start.get_node("Player") as TopDownPlayer
+	var hand := player.get_node("ToolUse") as ToolUse
+	player.global_position = plot.global_position + Vector2(0, 30)
+	player.face(Vector2.UP)
+	for _i: int in 3:
+		await get_tree().physics_frame
+	assert_eq(hand.get_nearest_plot(), plot, "the player's hand reaches the plot before them")
+	var full := Vitals.get_value(ENERGY)
+	_hold(HOE)
+	assert_true(hand.use_held())
+	assert_true(plot.tilled, "the hoe tills it")
+	_hold(SEEDS)
+	assert_true(hand.use_held())
+	assert_eq(plot.crop_id, TURNIP, "a turnip is sown")
+	for day: int in GROWING_DAYS:
+		assert_false(plot.can_harvest(), "not ripe on day %d" % (day + 1))
+		_hold(CAN)
+		assert_true(hand.use_held())
+		assert_true(plot.watered, "the can waters it")
+		WorldClock.set_time(WorldClock.day + 1, 6 * 60)
+	assert_true(plot.can_harvest(), "ripe after three watered days")
+	plot.interact(player)
+	assert_eq(InventoryState.get_quantity(TURNIP), 1, "harvested")
+	assert_true(Hotbar.slots.has(TURNIP), "into the hotbar, to eat or keep")
+	assert_lt(Vitals.get_value(ENERGY), full, "the work took energy")
+	await get_tree().process_frame
+	assert_eq((start.get_node("Player/HUD/Energy") as Label).text, Vitals.describe(ENERGY), "which the HUD shows")
+
+# Puts `item_id` in the player's hand, as a tap on its slot does.
+func _hold(item_id: StringName) -> void:
+	Hotbar.select_slot(Hotbar.slots.find(item_id))
+
+func _rains_while_it_grows() -> bool:
+	for day: int in range(1, GROWING_DAYS + 2):
+		if WeatherState.is_ground_wet(day):
+			return true
+	return false

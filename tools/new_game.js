@@ -21,7 +21,7 @@
 // genre: its files take the place of the template's (a side view's player and
 // rooms for `platformer`; a player who fights and a slime for `action`; a war
 // table that plays a grid battle for `tactics`, and one that plays a command
-// battle for `rts`), and
+// battle for `rts`; a field to till, sow, water and harvest for `farm`), and
 // the modules its starter.json lists join the game's. A starter keeps the
 // template's names (locations, spawn points, portals, the bed), so the
 // template's tests and smoke play it as they are. --starters lists each

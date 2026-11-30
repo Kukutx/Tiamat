@@ -54,12 +54,14 @@ func before_each() -> void:
 func after_each() -> void:
 	# GUT frees the fixture after this; restore against the game's content.
 	ContentRegistry.active = ContentDB
+	# The clock first: a field still in the tree keeps its plots on a new day,
+	# which the world's restore below then takes back.
+	GameRandom.set_seed(_seed)
+	WorldClock.set_time(_clock_day, _clock_minute)
 	InventoryState.load_save_data(_inventory_snapshot)
 	Vitals.load_save_data(_vitals_snapshot)
 	WorldState.load_save_data(_world_snapshot)
 	Hotbar.load_save_data(_hotbar_snapshot)
-	GameRandom.set_seed(_seed)
-	WorldClock.set_time(_clock_day, _clock_minute)
 
 func test_a_hoe_tills_the_plot_in_reach_and_a_seed_is_planted_in_it() -> void:
 	var plot := _plot(Vector2.ZERO)
