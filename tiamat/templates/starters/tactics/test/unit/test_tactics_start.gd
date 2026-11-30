@@ -1,7 +1,7 @@
 extends GutTest
 
 ## What the tactics starter gives a new game: a war table at the lookout that
-## plays the meadow skirmish, a grid battle of two squires and a bowman against
+## plays the meadow skirmish, a grid battle of two squires and an archer against
 ## three bandits, which the player's side wins when both sides fight it on
 ## their own. Extend these with the game's own tests.
 
@@ -21,7 +21,7 @@ func test_the_war_table_at_the_lookout_plays_the_skirmish() -> void:
 	assert_eq(StringName(str(skirmish.settings.get("map", ""))), MEADOW, "on the meadow")
 	assert_eq(BattleMapData.find(MEADOW).find_problems(ContentDB), PackedStringArray(), "whose units and cells hold")
 
-func test_the_skirmish_sets_two_squires_and_a_bowman_against_three_bandits() -> void:
+func test_the_skirmish_sets_two_squires_and_an_archer_against_three_bandits() -> void:
 	var battle := AtbBattle.from_map(BattleMapData.find(MEADOW))
 	var ours := PackedStringArray()
 	var theirs := PackedStringArray()
@@ -31,7 +31,7 @@ func test_the_skirmish_sets_two_squires_and_a_bowman_against_three_bandits() -> 
 		else:
 			theirs.append(String(unit.data.id))
 	ours.sort()
-	assert_eq(ours, PackedStringArray(["bowman", "squire", "squire"]))
+	assert_eq(ours, PackedStringArray(["archer", "squire", "squire"]))
 	assert_eq(theirs, PackedStringArray(["bandit", "bandit", "bandit"]))
 
 func test_the_company_wins_the_skirmish_when_both_sides_fight_on_their_own() -> void:

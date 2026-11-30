@@ -195,7 +195,7 @@ test("a new game begins from the tactics starter: a war table at the lookout tha
     const skirmish = fs.readFileSync(gamePath(game, "game", "data", "tactics", "skirmish.tres"), "utf8");
     assert.ok(skirmish.includes("res://tiamat/modules/tactics/view/grid_battle_game.tscn"), "a grid battle");
     const content = fs.readFileSync(gamePath(game, "game", "data", "content.tres"), "utf8");
-    for (const entry of ["skirmish", "map_meadow", "unit_squire", "unit_bowman", "unit_bandit", "action_strike", "action_shoot"]) {
+    for (const entry of ["skirmish", "map_meadow", "unit_squire", "unit_archer", "unit_bandit", "action_strike", "action_shoot"]) {
       assert.ok(content.includes(`res://game/data/tactics/${entry}.tres`), `the game's content lists ${entry}`);
     }
     assert.ok(fs.existsSync(gamePath(game, "test", "unit", "test_tactics_start.gd")), "and the starter's own test");

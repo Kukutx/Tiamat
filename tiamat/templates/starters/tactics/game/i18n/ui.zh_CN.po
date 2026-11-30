@@ -61,8 +61,8 @@ msgstr "草地"
 msgid "Squire"
 msgstr "侍从"
 
-msgid "Bowman"
-msgstr "弓兵"
+msgid "Archer"
+msgstr "弓手"
 
 msgid "Bandit"
 msgstr "强盗"

@@ -4,8 +4,8 @@
 
 [resource]
 script = ExtResource("1_unit")
-id = &"bowman"
-display_name = "Bowman"
+id = &"archer"
+display_name = "Archer"
 color = Color(0.3, 0.62, 0.48, 1)
 max_health = 16
 attack = 4

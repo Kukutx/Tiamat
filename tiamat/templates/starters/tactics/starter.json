@@ -1,4 +1,4 @@
 {
-  "description": "A world seen from above with battles on a grid: the tactics module's war table at the lookout plays a skirmish of two squires and a bowman against three bandits",
+  "description": "A world seen from above with battles on a grid: the tactics module's war table at the lookout plays a skirmish of two squires and an archer against three bandits",
   "modules": ["tactics"]
 }

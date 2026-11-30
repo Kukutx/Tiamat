@@ -17,7 +17,7 @@ cell = Vector2i(1, 4)
 
 [sub_resource type="Resource" id="Placement_3"]
 script = ExtResource("2_placement")
-unit_id = &"bowman"
+unit_id = &"archer"
 faction_id = &"player"
 cell = Vector2i(0, 3)
 
