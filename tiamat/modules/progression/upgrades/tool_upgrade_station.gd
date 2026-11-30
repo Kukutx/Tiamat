@@ -7,8 +7,6 @@ func _ready() -> void:
 	interactable.interacted.connect(_on_interacted)
 
 func _on_interacted(_actor: Node) -> void:
-	var menu := get_tree().get_first_node_in_group("tool_upgrade_menu")
-	if menu != null and menu.has_method("open"):
-		menu.call("open")
-	else:
-		GameEvents.toast("Forge menu is unavailable")
+	var menu := MenuLayer.find_or_add(self, ToolUpgradeMenu.MENU_ID, ToolUpgradeMenu.SCENE_PATH) as ToolUpgradeMenu
+	if menu != null:
+		menu.open()

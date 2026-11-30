@@ -9,9 +9,8 @@ func _ready() -> void:
 	interactable.interacted.connect(_on_interacted)
 
 func _on_interacted(_actor: Node) -> void:
-	var menu := get_tree().get_first_node_in_group("animal_management_menu") as AnimalManagementMenu
+	var menu := MenuLayer.find_or_add(self, AnimalManagementMenu.MENU_ID, AnimalManagementMenu.SCENE_PATH) as AnimalManagementMenu
 	if menu == null:
-		GameEvents.toast("Animal ledger UI is unavailable")
 		return
 	var managed := location_id
 	if managed == &"":

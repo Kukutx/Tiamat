@@ -13,11 +13,9 @@ func _ready() -> void:
 
 func _on_interacted(_actor: Node) -> void:
 	MailState.refresh_deliveries()
-	var menu := get_tree().get_first_node_in_group("mailbox_menu") as MailboxMenu
-	if menu == null:
-		GameEvents.toast("Mailbox UI is unavailable")
-		return
-	menu.open()
+	var menu := MenuLayer.find_or_add(self, MailboxMenu.MENU_ID, MailboxMenu.SCENE_PATH) as MailboxMenu
+	if menu != null:
+		menu.open()
 	_refresh()
 
 func _on_mail_changed(_mail_id: StringName) -> void:

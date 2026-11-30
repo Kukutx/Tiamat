@@ -1,6 +1,11 @@
 class_name TownProjectMenu
 extends MenuLayer
 
+## The menu's id (its group) and its scene, which a town project board adds
+## when the game holds none of its own (`MenuLayer.find_or_add()`).
+const MENU_ID := &"town_project_menu"
+const SCENE_PATH := "res://tiamat/modules/progression/projects/town_project_menu.tscn"
+
 @onready var title_label: Label = $Panel/Layout/Title
 @onready var projects_container: VBoxContainer = $Panel/Layout/Scroll/Projects
 @onready var close_button: Button = $Panel/Layout/Close
@@ -8,7 +13,7 @@ extends MenuLayer
 var _location_id: StringName
 
 func _init() -> void:
-	super(&"town_project_menu")
+	super(MENU_ID)
 
 func _ready() -> void:
 	close_button.pressed.connect(close)

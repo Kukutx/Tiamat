@@ -1,6 +1,11 @@
 class_name AnimalManagementMenu
 extends MenuLayer
 
+## The menu's id (its group) and its scene, which an animal ledger adds when
+## the game holds none of its own (`MenuLayer.find_or_add()`).
+const MENU_ID := &"animal_management_menu"
+const SCENE_PATH := "res://tiamat/modules/lifesim/animals/animal_management_menu.tscn"
+
 @onready var title_label: Label = $Panel/VBox/Title
 @onready var summary_label: Label = $Panel/VBox/Summary
 @onready var animal_select: OptionButton = $Panel/VBox/AnimalSelect
@@ -20,7 +25,7 @@ var _feed_buttons: Dictionary[StringName, Button] = {}
 var _expansion_buttons: Dictionary[StringName, Button] = {}
 
 func _init() -> void:
-	super(&"animal_management_menu")
+	super(MENU_ID)
 
 func _ready() -> void:
 	animal_select.item_selected.connect(_on_animal_selected)

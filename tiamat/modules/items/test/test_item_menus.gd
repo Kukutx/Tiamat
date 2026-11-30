@@ -11,6 +11,9 @@ const MenuFit := preload("res://tiamat/core/test/menu_fit.gd")
 const CRAFTING_MENU := preload("res://tiamat/modules/items/crafting/crafting_menu.tscn")
 const SHOP_MENU := preload("res://tiamat/modules/items/shop/shop_menu.tscn")
 const STORAGE_MENU := preload("res://tiamat/modules/items/storage/storage_menu.tscn")
+const SHOP_STAND := preload("res://tiamat/modules/items/shop/shop_stand.tscn")
+const STORAGE_CHEST := preload("res://tiamat/modules/items/storage/storage_chest.tscn")
+const CRAFTING_STATION := preload("res://tiamat/modules/items/crafting/crafting_station.tscn")
 ## More entries than any of the menus shows at once.
 const ENTRY_COUNT := 14
 const CHEST := &"fixture_menu_chest"
@@ -67,6 +70,24 @@ func test_each_menu_holds_the_focus_and_fits_the_view_with_nothing_to_show() -> 
 	await _check(CRAFTING_MENU, func(menu: Node) -> void: menu.call("open"))
 	await _check(SHOP_MENU, func(menu: Node) -> void: menu.call("open", shop))
 	await _check(STORAGE_MENU, func(menu: Node) -> void: menu.call("open", CHEST, "Chest", 24))
+
+func test_a_stand_a_chest_and_a_station_open_their_own_menu_where_the_game_has_none() -> void:
+	var shop := ShopData.new()
+	shop.id = &"fixture_menu_shop"
+	shop.display_name = "Fixture Stand"
+	ContentFixture.use(self, [shop])
+	var stand := SHOP_STAND.instantiate() as ShopStand
+	stand.shop = shop
+	var chest := STORAGE_CHEST.instantiate() as StorageChest
+	chest.container_id = CHEST
+	var expected := {stand: ShopMenu.MENU_ID, chest: StorageMenu.MENU_ID, CRAFTING_STATION.instantiate(): CraftingMenu.MENU_ID}
+	for thing: Node in expected:
+		add_child_autofree(thing)
+		var menu := MenuFit.use_for_own_menu(thing)
+		assert_not_null(menu, "%s opens a menu of its own" % thing.name)
+		if menu != null:
+			assert_eq(menu.menu_id, expected[thing])
+			menu.close()
 
 func test_the_chest_keeps_the_entry_picked_and_moves_the_amount_picked() -> void:
 	var items := _items().slice(0, 2)

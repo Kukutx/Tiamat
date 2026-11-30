@@ -8,6 +8,11 @@ extends MenuLayer
 ## and the focus stays on the button that has it while that one still works,
 ## so Next pages on through the letters.
 
+## The menu's id (its group) and its scene, which a mailbox adds when the game
+## holds none of its own (`MenuLayer.find_or_add()`).
+const MENU_ID := &"mailbox_menu"
+const SCENE_PATH := "res://tiamat/modules/progression/mail/mailbox_menu.tscn"
+
 @onready var title_label: Label = $Panel/VBox/Title
 @onready var sender_label: Label = $Panel/VBox/Sender
 @onready var body_label: RichTextLabel = $Panel/VBox/Body
@@ -21,7 +26,7 @@ var _mail: Array[MailData] = []
 var _index := 0
 
 func _init() -> void:
-	super(&"mailbox_menu")
+	super(MENU_ID)
 
 func _ready() -> void:
 	previous_button.pressed.connect(_previous)

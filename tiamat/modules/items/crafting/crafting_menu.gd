@@ -7,6 +7,11 @@ extends MenuLayer
 ## made, what it needs and where to get it. Under the list it tells what the
 ## recipe whose button has the focus makes (`ItemData.describe()`).
 
+## The menu's id (its group) and its scene, which a crafting station adds when
+## the game holds none of its own (`MenuLayer.find_or_add()`).
+const MENU_ID := &"crafting_menu"
+const SCENE_PATH := "res://tiamat/modules/items/crafting/crafting_menu.tscn"
+
 ## The amounts one press crafts, in the order the amount button steps through
 ## them, the first as the menu opens; 0 is as many times as the ingredients
 ## carried allow (`GameCraftingService.get_max_crafts()`). One amount hides the
@@ -24,7 +29,7 @@ var current_station_name := "Crafting"
 var _amount_index := 0
 
 func _init() -> void:
-	super(&"crafting_menu")
+	super(MENU_ID)
 
 func _ready() -> void:
 	close_button.pressed.connect(close)

@@ -11,6 +11,11 @@ extends MenuLayer
 ## whose button has the focus: its description and what it does
 ## (`describe_item()`), or of the offer (`ShopOffer.describe()`).
 
+## The menu's id (its group) and its scene, which a shop's stand adds when the
+## game holds none of its own (`MenuLayer.find_or_add()`).
+const MENU_ID := &"shop_menu"
+const SCENE_PATH := "res://tiamat/modules/items/shop/shop_menu.tscn"
+
 ## The amounts one press buys or sells, in the order the amount button steps
 ## through them, the first as the counter opens; 0 is all: as many as the
 ## player can buy now (`most_to_buy()`), every one they hold. One amount hides
@@ -36,7 +41,7 @@ var _sell_buttons: Dictionary[StringName, Button] = {}
 var _amount_index := 0
 
 func _init() -> void:
-	super(&"shop_menu")
+	super(MENU_ID)
 
 func _ready() -> void:
 	close_button.pressed.connect(close)

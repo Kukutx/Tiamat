@@ -4,7 +4,8 @@ extends GutTest
 ## shows, it pauses the world and holds the controls while shown, tells its
 ## opening and closing (`GameEvents`), and `ui_cancel` closes it. Its lists
 ## draw their entries' icons, and stand beside their words in a wide view
-## (`MenuColumns`).
+## (`MenuColumns`). A thing of the world takes the game's menu, or adds one of
+## its own (`find_or_add()`).
 
 class FixtureMenu:
 	extends MenuLayer
@@ -50,6 +51,21 @@ func test_cancel_closes_the_menu_and_leaving_the_tree_gives_the_controls_back() 
 	menu.free()
 	assert_false(InputLock.is_locked(), "a freed menu holds nothing")
 	assert_false(get_tree().paused)
+
+func test_a_thing_of_the_world_takes_the_games_menu_or_adds_one_of_its_own() -> void:
+	var host := Node2D.new()
+	assert_null(MenuLayer.find_or_add(host, ChoiceMenu.MENU_ID, ChoiceMenu.SCENE_PATH), "a host out of the tree adds none")
+	add_child_autofree(host)
+	assert_null(get_tree().get_first_node_in_group(ChoiceMenu.MENU_ID), "no menu of the kind is left over")
+	var added := MenuLayer.find_or_add(host, ChoiceMenu.MENU_ID, ChoiceMenu.SCENE_PATH)
+	assert_true(added is ChoiceMenu)
+	assert_eq(added.get_parent(), host, "with none in the game, the host adds its own")
+	assert_false(added.is_open(), "which waits hidden until the host opens it")
+	assert_eq(MenuLayer.find_or_add(host, ChoiceMenu.MENU_ID, ChoiceMenu.SCENE_PATH), added, "and is kept for the next time")
+	var games := FixtureMenu.new()
+	add_child_autofree(games)
+	assert_eq(MenuLayer.find_or_add(host, &"fixture_menu", ChoiceMenu.SCENE_PATH), games, "the game's own comes first")
+	assert_eq(host.get_child_count(), 1, "and the host adds no other")
 
 func test_a_list_draws_each_rows_icon_and_shrinks_one_too_large() -> void:
 	var small := _texture(16)

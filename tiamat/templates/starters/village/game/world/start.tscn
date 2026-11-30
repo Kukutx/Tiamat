@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="PackedScene" path="res://game/player/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://tiamat/core/world/world_spawn_point.gd" id="2_spawn"]
@@ -8,6 +8,8 @@
 [ext_resource type="PackedScene" path="res://tiamat/modules/npc_social/npc/villager.tscn" id="6_villager"]
 [ext_resource type="Resource" path="res://game/data/npcs/wren.tres" id="7_wren"]
 [ext_resource type="Resource" path="res://game/dialogue/wren.dialogue" id="8_wren_dialogue"]
+[ext_resource type="PackedScene" path="res://tiamat/modules/items/shop/shop_stand.tscn" id="9_stand"]
+[ext_resource type="Resource" path="res://game/data/shops/village_store.tres" id="10_store"]
 [ext_resource type="Script" path="res://tiamat/core/camera/camera_bounds.gd" id="91_bounds"]
 
 [sub_resource type="RectangleShape2D" id="Rect_horizontal"]
@@ -180,6 +182,10 @@ titles_when = Dictionary[String, String]({
 "thanks": "QUEST_COMPLETED wildflowers_for_wren, !WORLD_FLAG wren_thanked",
 "wildflowers": "QUEST_ACTIVE wildflowers_for_wren"
 })
+
+[node name="Store" parent="." instance=ExtResource("9_stand")]
+position = Vector2(110, 0)
+shop = ExtResource("10_store")
 
 [node name="Player" parent="." instance=ExtResource("1_player")]
 position = Vector2(0, 40)

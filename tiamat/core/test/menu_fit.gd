@@ -44,6 +44,16 @@ static func find_overflow_in_views(menu: Node) -> PackedStringArray:
 		await tree.process_frame
 	return problems
 
+## Has the player use `thing` of the world (its `Interactable` child) and gives
+## the open menu it added as a child of its own, or null: a thing that opens a
+## menu adds one where the game holds none (`MenuLayer.find_or_add()`).
+static func use_for_own_menu(thing: Node) -> MenuLayer:
+	(thing.get_node("Interactable") as Interactable).interacted.emit(null)
+	for child: Node in thing.get_children():
+		if child is MenuLayer and (child as MenuLayer).is_open():
+			return child as MenuLayer
+	return null
+
 ## The dialog's rect when it reaches outside `view`, else "".
 static func find_window_overflow(window: Window, view: Rect2) -> String:
 	var rect := Rect2(Vector2(window.position), Vector2(window.size))

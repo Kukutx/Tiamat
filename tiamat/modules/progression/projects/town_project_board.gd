@@ -17,11 +17,9 @@ func _ready() -> void:
 	_refresh()
 
 func _on_interacted(_actor: Node) -> void:
-	var menu := get_tree().get_first_node_in_group("town_project_menu") as TownProjectMenu
-	if menu == null:
-		GameEvents.toast("Town project UI is unavailable")
-		return
-	menu.open(location_id)
+	var menu := MenuLayer.find_or_add(self, TownProjectMenu.MENU_ID, TownProjectMenu.SCENE_PATH) as TownProjectMenu
+	if menu != null:
+		menu.open(location_id)
 
 func _on_project_changed(_project_id: StringName, _state: Dictionary) -> void:
 	_refresh()

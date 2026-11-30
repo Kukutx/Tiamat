@@ -1,12 +1,17 @@
 class_name ToolUpgradeMenu
 extends MenuLayer
 
+## The menu's id (its group) and its scene, which a forge adds when the game
+## holds none of its own (`MenuLayer.find_or_add()`).
+const MENU_ID := &"tool_upgrade_menu"
+const SCENE_PATH := "res://tiamat/modules/progression/upgrades/tool_upgrade_menu.tscn"
+
 @onready var money_label: Label = $Panel/VBox/Money
 @onready var items_container: VBoxContainer = $Panel/VBox/Scroll/Items
 @onready var close_button: Button = $Panel/VBox/Close
 
 func _init() -> void:
-	super(&"tool_upgrade_menu")
+	super(MENU_ID)
 
 func _ready() -> void:
 	close_button.pressed.connect(close)

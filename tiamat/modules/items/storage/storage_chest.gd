@@ -31,11 +31,9 @@ func _ready() -> void:
 	_refresh()
 
 func _on_interacted(_actor: Node) -> void:
-	var menu := get_tree().get_first_node_in_group("storage_menu") as StorageMenu
-	if menu == null:
-		GameEvents.toast("Storage menu is unavailable")
-		return
-	menu.open(container_id, display_name, max_slots)
+	var menu := MenuLayer.find_or_add(self, StorageMenu.MENU_ID, StorageMenu.SCENE_PATH) as StorageMenu
+	if menu != null:
+		menu.open(container_id, display_name, max_slots)
 
 func _on_container_changed(changed_id: StringName) -> void:
 	if changed_id == container_id:

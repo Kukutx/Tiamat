@@ -11,11 +11,9 @@ func _ready() -> void:
 	_refresh()
 
 func _on_interacted(_actor: Node) -> void:
-	var menu := get_tree().get_first_node_in_group("daily_contract_menu") as DailyContractMenu
-	if menu == null:
-		GameEvents.toast("Notice board UI is unavailable")
-		return
-	menu.open()
+	var menu := MenuLayer.find_or_add(self, DailyContractMenu.MENU_ID, DailyContractMenu.SCENE_PATH) as DailyContractMenu
+	if menu != null:
+		menu.open()
 
 func _on_contract_changed(_contract: Dictionary) -> void:
 	_refresh()

@@ -1,13 +1,18 @@
 class_name DailyContractMenu
 extends MenuLayer
 
+## The menu's id (its group) and its scene, which a notice board adds when the
+## game holds none of its own (`MenuLayer.find_or_add()`).
+const MENU_ID := &"daily_contract_menu"
+const SCENE_PATH := "res://tiamat/modules/lifesim/contracts/daily_contract_menu.tscn"
+
 @onready var title_label: Label = $Panel/Layout/Title
 @onready var body_label: RichTextLabel = $Panel/Layout/Body
 @onready var action_button: Button = $Panel/Layout/Action
 @onready var close_button: Button = $Panel/Layout/Close
 
 func _init() -> void:
-	super(&"daily_contract_menu")
+	super(MENU_ID)
 
 func _ready() -> void:
 	action_button.pressed.connect(_on_action)

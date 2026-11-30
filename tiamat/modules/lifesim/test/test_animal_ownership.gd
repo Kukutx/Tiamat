@@ -4,6 +4,7 @@ const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 const MenuFit := preload("res://tiamat/core/test/menu_fit.gd")
 const ANIMAL_SCENE := preload("res://tiamat/modules/lifesim/animals/farm_animal.tscn")
 const MENU_SCENE := preload("res://tiamat/modules/lifesim/animals/animal_management_menu.tscn")
+const LEDGER_SCENE := preload("res://tiamat/modules/lifesim/animals/animal_ledger.tscn")
 const HEN_PRICE := 800
 
 var _world_snapshot: Dictionary
@@ -229,6 +230,16 @@ func test_loaded_animal_state_clamps_future_daily_markers() -> void:
 	assert_eq(hen.last_fed_day, 10)
 	assert_eq(hen.last_processed_day, 10)
 	assert_true(hen.is_fed_today())
+
+func test_the_ledger_opens_its_own_menu_on_its_farm_where_the_game_has_none() -> void:
+	var ledger := LEDGER_SCENE.instantiate() as AnimalLedger
+	ledger.location_id = &"fixture_farm"
+	add_child_autofree(ledger)
+	var menu := MenuFit.use_for_own_menu(ledger) as AnimalManagementMenu
+	assert_not_null(menu, "the ledger adds the game's animal menu")
+	if menu != null:
+		assert_eq(menu.animal_select.item_count, 2, "it lists the hen and the cow of its farm")
+		menu.close()
 
 func test_product_interval_counts_days_and_needs_the_animal_fed() -> void:
 	var pig_data := FarmAnimalData.find(&"fixture_pig")

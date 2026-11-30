@@ -79,9 +79,6 @@ msgstr "拾取%s"
 msgid "Shop: %s"
 msgstr "商店：%s"
 
-msgid "Shop UI is unavailable"
-msgstr "商店界面不可用"
-
 msgid "Not enough money"
 msgstr "金钱不足"
 
@@ -106,9 +103,6 @@ msgstr "出售了%s x%d，获得 %dg"
 msgid "Buff: %s (%d min)"
 msgstr "增益：%s（%d 分钟）"
 
-msgid "Crafting UI is unavailable"
-msgstr "制作界面不可用"
-
 msgid "Missing materials or requirements"
 msgstr "材料不足或未满足条件"
 
@@ -123,9 +117,6 @@ msgstr "已制作%s x%d"
 
 msgid "Empty this chest before packing it up"
 msgstr "收起储物箱前请先清空它"
-
-msgid "Storage menu is unavailable"
-msgstr "储物界面不可用"
 
 msgid "Storage is full"
 msgstr "储物箱已满"
