@@ -146,3 +146,11 @@ func test_a_panel_grows_with_a_taller_view_up_to_what_its_rows_need() -> void:
 	row.custom_minimum_size = Vector2(10, 20)
 	height.fit_to(1000.0, 270.0)
 	assert_eq([panel.offset_top, panel.offset_bottom], [-50.0, 50.0], "a short list keeps the scene's height")
+	height.shrinks = true
+	height.fit_to(270.0, 270.0)
+	assert_almost_eq(panel.offset_bottom - panel.offset_top, height.get_needed_height(), 0.01, "unless its panel shrinks to what its rows need")
+	assert_lt(panel.offset_bottom - panel.offset_top, 100.0)
+	assert_almost_eq(panel.offset_top + panel.offset_bottom, 0.0, 0.01, "about its middle")
+	row.custom_minimum_size = Vector2(10, 300)
+	height.fit_to(270.0, 270.0)
+	assert_eq([panel.offset_top, panel.offset_bottom], [-50.0, 50.0], "and no taller than the scene's in the game's own view")
