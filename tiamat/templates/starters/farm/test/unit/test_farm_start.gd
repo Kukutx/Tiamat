@@ -4,9 +4,10 @@ extends GutTest
 ## seeds in the hotbar from the start, and a field of six plots by the start
 ## where the player tills, sows and waters with the item in hand and harvests
 ## a turnip three watered days later, for the energy the HUD shows, and the
-## harvest log across the path pays the first harvest in more seeds; the pause
-## menu's calendar tells the day and its weather. Extend these with the game's
-## own tests.
+## harvest log across the path pays the first harvest in more seeds; the seed
+## stand by the path buys the turnips and sells more seeds, at a counter of its
+## own; the pause menu's calendar tells the day and its weather. Extend these
+## with the game's own tests.
 
 const HOE := &"hoe"
 const CAN := &"watering_can"
@@ -102,6 +103,29 @@ func test_a_turnip_grows_in_the_field_by_the_start_in_three_watered_days() -> vo
 	assert_true(ChoiceMenu.of(log).choose(FIRST_HARVEST), "the log offers the first harvest")
 	assert_eq(outcome.get("claimed"), FIRST_HARVEST)
 	assert_eq(InventoryState.get_quantity(SEEDS), seeds + 3, "for three more seeds")
+
+func test_the_seed_stand_buys_turnips_and_sells_seeds_at_a_counter_of_its_own() -> void:
+	var start := (load("res://game/world/start.tscn") as PackedScene).instantiate()
+	add_child_autofree(start)
+	var stand := start.get_node("SeedStand") as ShopStand
+	(stand.get_node("Interactable") as Interactable).interact(start.get_node("Player"))
+	var counter := get_tree().get_first_node_in_group(ShopMenu.MENU_ID) as ShopMenu
+	assert_not_null(counter, "the stand opens a counter of its own")
+	if counter == null:
+		return
+	assert_eq(counter.get_parent(), stand)
+	assert_true(counter.is_open())
+	Wallet.money = 0
+	InventoryState.add_item_by_id(TURNIP, 1)
+	var seeds := InventoryState.get_quantity(SEEDS)
+	assert_eq(ShopState.sell(TURNIP), 1, "a turnip sells")
+	var price := stand.shop.get_buy_price(ItemData.find(SEEDS))
+	assert_gt(price, 0)
+	var affordable := int(Wallet.money / float(price))
+	assert_gt(affordable, 1, "it pays for more than one seed, so a harvest pays for the next")
+	assert_eq(ShopState.buy(stand.shop, SEEDS, affordable), affordable)
+	assert_eq(InventoryState.get_quantity(SEEDS), seeds + affordable)
+	counter.close()
 
 func test_the_pause_menu_s_calendar_tells_the_day_and_its_weather() -> void:
 	var start := (load("res://game/world/start.tscn") as PackedScene).instantiate()

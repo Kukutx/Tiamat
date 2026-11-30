@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="PackedScene" path="res://game/player/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://tiamat/core/world/world_spawn_point.gd" id="2_spawn"]
@@ -7,6 +7,8 @@
 [ext_resource type="Script" path="res://tiamat/core/world/collectible.gd" id="5_collectible"]
 [ext_resource type="Script" path="res://tiamat/modules/lifesim/farming/farm_field.gd" id="6_field"]
 [ext_resource type="PackedScene" path="res://tiamat/modules/lifesim/collections/collection_desk.tscn" id="7_desk"]
+[ext_resource type="PackedScene" path="res://tiamat/modules/items/shop/shop_stand.tscn" id="8_stand"]
+[ext_resource type="Resource" path="res://game/data/shops/seed_stand.tres" id="9_seed_stand"]
 [ext_resource type="Script" path="res://tiamat/core/camera/camera_bounds.gd" id="91_bounds"]
 
 [sub_resource type="RectangleShape2D" id="Rect_horizontal"]
@@ -139,6 +141,10 @@ offset_bottom = 20.0
 theme_override_font_sizes/font_size = 8
 text = "Harvest Log"
 horizontal_alignment = 1
+
+[node name="SeedStand" parent="." instance=ExtResource("8_stand")]
+position = Vector2(60, -50)
+shop = ExtResource("9_seed_stand")
 
 [node name="Player" parent="." instance=ExtResource("1_player")]
 position = Vector2(0, 40)

@@ -239,13 +239,14 @@ test("a new game begins from the farm starter: a field by the start, and the too
     const start = fs.readFileSync(gamePath(game, "game", "world", "start.tscn"), "utf8");
     assert.ok(start.includes("res://tiamat/modules/lifesim/farming/farm_field.gd"), "a field by the start");
     assert.ok(start.includes("res://tiamat/modules/lifesim/collections/collection_desk.tscn"), "and a harvest log that pays the first harvest");
+    assert.ok(start.includes("res://tiamat/modules/items/shop/shop_stand.tscn"), "and a seed stand that buys the harvest");
     const player = fs.readFileSync(gamePath(game, "game", "player", "player.tscn"), "utf8");
     assert.ok(player.includes("res://tiamat/modules/lifesim/tools/tool_use.gd"), "a player who uses the item in hand");
     const definition = fs.readFileSync(gamePath(game, "game", "game_definition.tres"), "utf8");
     assert.ok(definition.includes("res://tiamat/modules/lifesim/controls/use_tool.tres"), "on the module's control");
     assert.ok(definition.includes('start_hotbar = Array[StringName]([&"hoe", &"watering_can", &"turnip_seeds"])'), "with the tools and seeds at hand");
     const content = fs.readFileSync(gamePath(game, "game", "data", "content.tres"), "utf8");
-    for (const entry of ["items/hoe", "items/watering_can", "items/turnip_seeds", "items/turnip", "crops/turnip", "vitals/energy", "collections/first_harvest"]) {
+    for (const entry of ["items/hoe", "items/watering_can", "items/turnip_seeds", "items/turnip", "crops/turnip", "vitals/energy", "collections/first_harvest", "shops/seed_stand"]) {
       assert.ok(content.includes(`res://game/data/${entry}.tres`), `the game's content lists ${entry}`);
     }
     assert.ok(fs.existsSync(gamePath(game, "test", "unit", "test_farm_start.gd")), "and the starter's own test");
