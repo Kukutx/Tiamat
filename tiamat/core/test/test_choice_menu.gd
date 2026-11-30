@@ -140,6 +140,26 @@ func test_a_long_story_reads_from_its_top_and_scrolls_under_the_keys() -> void:
 	assert_true(menu.get_button(ChoiceMenu.OK_ID).has_focus(), "the focus stays on OK")
 	menu.close()
 
+func test_a_long_story_keeps_ok_in_sight_below_it() -> void:
+	# OK stood at the foot of what the menu told, out of sight below a long
+	# page until the player scrolled all of it.
+	var lines := PackedStringArray()
+	for index: int in 60:
+		lines.append("Line %d" % index)
+	var menu := ChoiceMenu.tell(_host, "Report", lines)
+	for _frame: int in 4:
+		await get_tree().process_frame
+	var ok := menu.get_button(ChoiceMenu.OK_ID)
+	var scroll := menu.get_node("%Choices") as ScrollContainer
+	assert_false(scroll.is_ancestor_of(ok), "OK does not scroll away with the story")
+	var view := menu.get_viewport().get_visible_rect()
+	assert_true(view.encloses(ok.get_global_rect()), "OK %s in the view %s" % [ok.get_global_rect(), view])
+	assert_gte(ok.get_global_rect().position.y, scroll.get_global_rect().end.y, "below the story")
+	assert_true(menu.choose(ChoiceMenu.OK_ID))
+	(func() -> void: await ChoiceMenu.ask(_host, _choices())).call()
+	assert_true(scroll.is_ancestor_of(menu.get_button(&"first")), "a list the player picks from scrolls under its body again")
+	menu.close()
+
 static func _action(action: StringName) -> InputEventAction:
 	var event := InputEventAction.new()
 	event.action = action

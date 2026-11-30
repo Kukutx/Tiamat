@@ -11,8 +11,8 @@ extends Node
 ## A child of the menu's panel (the nearest `PanelContainer` above it, held
 ## by one height of anchors, as a panel in the middle of the screen is), whose
 ## lists are the `ScrollContainer`s under it that scroll up and down. It
-## measures again as the view changes and as a list's rows change (a shop
-## that fills its list as it opens).
+## measures again as the view changes, as a list's rows change (a shop that
+## fills its list as it opens) and as the panel's own lines do.
 
 ## Whether the panel also shrinks to what its rows need when they need less
 ## than the scene gives it, so a page of two lines shows in a small panel
@@ -43,6 +43,7 @@ func _ready() -> void:
 			var rows := _rows_of(list)
 			if rows != null:
 				rows.minimum_size_changed.connect(_refit)
+	_panel.minimum_size_changed.connect(_refit)
 	get_viewport().size_changed.connect(_refit)
 	_refit()
 
