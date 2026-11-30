@@ -58,6 +58,9 @@ msgstr "给翻耕过的土地浇水，作物就能长一天。"
 msgid "Turnip Seeds"
 msgstr "芜菁种子"
 
+msgid "Seed Stand"
+msgstr "种子摊"
+
 msgid "Sow them in tilled soil; water them each day."
 msgstr "播在翻耕过的土地上，每天浇水。"
 

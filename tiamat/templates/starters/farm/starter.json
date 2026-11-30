@@ -1,4 +1,4 @@
 {
-  "description": "A world seen from above with a field to farm: the lifesim module's plots by the start, a hoe, a watering can and turnip seeds in the hotbar, turnips three watered days after sowing, and a harvest log that pays the first harvest in more seeds",
+  "description": "A world seen from above with a field to farm: the lifesim module's plots by the start, a hoe, a watering can and turnip seeds in the hotbar, turnips three watered days after sowing, a harvest log that pays the first harvest in more seeds, and a seed stand that buys turnips and sells seeds",
   "modules": ["lifesim"]
 }
