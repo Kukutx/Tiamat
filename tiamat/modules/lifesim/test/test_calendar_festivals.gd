@@ -133,8 +133,23 @@ func test_the_module_tells_the_events_under_way() -> void:
 		{"id": "fixture_spring_fair", "name": "Spring Fair", "location_id": "fixture_town"},
 	]}, "outside any location, the events of every place")
 
+func test_the_calendar_page_tells_today_tomorrow_and_the_events_of_the_season_ahead() -> void:
+	ContentFixture.use_calendar(self, GameCalendar.new())
+	ContentFixture.use_weather(self, {"Spring": {&"fixture_storm": 1.0}})
+	assert_true(PauseMenu.get_page_ids().has(&"calendar"), "the module adds the page")
+	assert_eq(PauseMenu.get_page_lines(&"calendar"), PackedStringArray([
+		"Today: Spring 1 · Storm",
+		"Tomorrow: Spring 2 · Storm",
+		"Spring Fair — Spring 9, 09:00 · Town",
+	]), "the summer's fair is beyond the season ahead")
+	WorldClock.set_time(9, 10 * 60)
+	EventState.refresh(WorldClock.day, WorldClock.minute_of_day)
+	assert_true(EventState.claim_participation(&"fixture_spring_fair"))
+	assert_eq(EventState.describe_calendar()[2], "Spring Fair — Spring 9, 09:00 · Town · joined this year", "on now, and joined")
+
 # A spring fair on day 9 that rewards money, items and skill experience, and a
-# summer fair on day 14 that rewards money.
+# summer fair on day 14 that rewards money, both in a town; and the weather
+# `ContentFixture.use_weather()` names.
 func _fixture_content() -> Array:
 	var seed_packet := ItemData.new()
 	seed_packet.id = &"fixture_seed_packet"
@@ -164,4 +179,9 @@ func _fixture_content() -> Array:
 	summer_fair.start_minute = 9 * 60
 	summer_fair.end_minute = 17 * 60
 	summer_fair.reward_money = 100
-	return [seed_packet, skill, spring_fair, summer_fair]
+	var town := WorldLocationData.new()
+	town.id = &"fixture_town"
+	town.display_name = "Town"
+	var content: Array = [seed_packet, skill, spring_fair, summer_fair, town]
+	content.append_array(ContentFixture.weathers([&"fixture_storm"]))
+	return content

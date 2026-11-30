@@ -10,9 +10,6 @@ msgstr ""
 msgid "A farming life-sim on Tiamat"
 msgstr "基于 Tiamat 的农场生活模拟"
 
-msgid "Calendar"
-msgstr "日历"
-
 msgid "World"
 msgstr "世界"
 
@@ -87,9 +84,6 @@ msgstr "明天：%s %d日 — %s"
 
 msgid "Upcoming events"
 msgstr "近期活动"
-
-msgid " · joined this year"
-msgstr " · 今年已参加"
 
 msgid "• %s%s — %s %d, %02d:%02d @ %s"
 msgstr "• %s%s — %s %d日，%02d:%02d @ %s"

@@ -3,8 +3,9 @@ extends GutTest
 ## What the farm starter gives a new game: a hoe, a watering can and turnip
 ## seeds in the hotbar from the start, and a field of six plots by the start
 ## where the player tills, sows and waters with the item in hand and harvests
-## a turnip three watered days later, for the energy the HUD shows. Extend
-## these with the game's own tests.
+## a turnip three watered days later, for the energy the HUD shows; the pause
+## menu's calendar tells the day and its weather. Extend these with the game's
+## own tests.
 
 const HOE := &"hoe"
 const CAN := &"watering_can"
@@ -88,6 +89,22 @@ func test_a_turnip_grows_in_the_field_by_the_start_in_three_watered_days() -> vo
 	assert_lt(Vitals.get_value(ENERGY), full, "the work took energy")
 	await get_tree().process_frame
 	assert_eq((start.get_node("Player/HUD/Energy") as Label).text, Vitals.describe(ENERGY), "which the HUD shows")
+
+func test_the_pause_menu_s_calendar_tells_the_day_and_its_weather() -> void:
+	var start := (load("res://game/world/start.tscn") as PackedScene).instantiate()
+	add_child_autofree(start)
+	var pause := start.get_node("Player/HUD/PauseMenu") as PauseMenu
+	pause.open()
+	var page := pause.get_page_button(&"calendar")
+	assert_not_null(page, "the pause menu offers the calendar")
+	if page != null:
+		page.pressed.emit()
+		var today := ChoiceMenu.of(pause).get_body().get_slice("\n", 0)
+		assert_string_contains(today, GameCalendar.current().get_date_text(1), "today's date")
+		# A game that rolls weather tells it too.
+		if GameWeatherSystem.has_weather():
+			assert_string_contains(today, tr(WeatherState.get_weather_name()), "and its weather")
+	pause.close()
 
 # Puts `item_id` in the player's hand, as a tap on its slot does.
 func _hold(item_id: StringName) -> void:

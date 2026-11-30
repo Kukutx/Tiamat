@@ -64,6 +64,36 @@ func get_summary(location_id: StringName = &"") -> String:
 		names.append(tr(event.display_name))
 	return GameText.list(names)
 
+## The pause menu's Calendar page: today's and tomorrow's date with their
+## weather ("Today: Spring 3 · Sunny"), then the events of the season ahead,
+## soonest first, each with its day, the hour it starts and where ("Spring
+## Fair — Spring 9, 09:00 · Town"), and whether the player joined it this year.
+func describe_calendar() -> PackedStringArray:
+	var calendar := GameCalendar.current()
+	var today := WorldClock.day
+	var lines := PackedStringArray([
+		tr("Today: %s") % _date_and_weather(today, -1),
+		tr("Tomorrow: %s") % _date_and_weather(today + 1, today + 1),
+	])
+	for entry: Dictionary in CalendarEventData.find_upcoming(today, calendar.days_per_season, WorldClock.minute_of_day):
+		var event: CalendarEventData = entry["event"]
+		var line := "%s — %s, %02d:%02d" % [tr(event.display_name), calendar.get_date_text(int(entry["day"])),
+			event.start_minute / 60, event.start_minute % 60]
+		var location := WorldLocationData.find(event.location_id)
+		if location != null:
+			line += " · " + String(tr(location.display_name))
+		if event.has_participation_reward() and has_claimed_participation(event.id):
+			line += String(tr(" · joined this year"))
+		lines.append(line)
+	return lines
+
+# The date of `day` and the weather of `weather_day` (today when -1), when the
+# game has weather.
+func _date_and_weather(day: int, weather_day: int) -> String:
+	var date := GameCalendar.current().get_date_text(day)
+	var weather := WeatherState.get_weather_name(weather_day)
+	return date if weather.is_empty() else "%s · %s" % [date, tr(weather)]
+
 func get_event(event_id: StringName) -> CalendarEventData:
 	return CalendarEventData.find(event_id)
 

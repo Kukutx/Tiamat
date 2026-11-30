@@ -13,6 +13,7 @@ func install() -> void:
 	ContentDB.register_check(CollectionMilestoneData.find_cycle_problems)
 	ContentDB.register_check(_find_slot_problems)
 	LifesimRules.register(GameRules)
+	PauseMenu.add_page(&"calendar", "Calendar", 5, EventState.describe_calendar)
 	ItemSources.register(&"lifesim", find_item_sources)
 	for action: StringName in [FarmPlot.TILL_ACTION, FarmPlot.WATER_ACTION, MiningNode.TOOL_ACTION, FishingSpot.TOOL_ACTION]:
 		ItemData.register_tool_action(action)
