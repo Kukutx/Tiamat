@@ -33,6 +33,11 @@ func _start_travel() -> void:
 		_reopen()
 		GameEvents.toast("Portal target is unavailable")
 		return
+	# Another portal may have started a travel since the player stepped in:
+	# its toll is not taken for a travel that cannot start.
+	if not WorldTravel.can_enter_portal():
+		_reopen()
+		return
 	if not actions.is_empty() and not GameRules.run_actions(actions):
 		_reopen()
 		return
