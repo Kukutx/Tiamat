@@ -9,6 +9,14 @@ extends ContentEntry
 
 const KIND := &"enemy"
 
+## What it is doing, for the frames of its sheet that play: standing, moving
+## or falling.
+enum Pose {
+	IDLE,
+	MOVE,
+	DEATH,
+}
+
 ## The name the player reads (the bestiary, where an item comes from).
 @export var display_name: String = "Enemy"
 ## Its sprite sheet, cells of `frame_size` in rows (`SheetAnimator`); empty or
@@ -37,6 +45,10 @@ const KIND := &"enemy"
 @export_range(1.0, 300.0, 1.0) var move_speed := 36.0
 ## How near the player must come for it to chase them; farther, it gives up.
 @export_range(8.0, 400.0, 1.0) var chase_radius := 110.0
+## How far from where it was placed it strolls while the player is not near,
+## in pixels (`CreatureRoam`); back from a chase, it strolls home. 0 stands
+## where it is (a guardian at its post).
+@export_range(0.0, 400.0, 1.0) var wander_radius := 0.0
 ## How near the player must be for it to strike, or to shoot (`shot_speed`);
 ## pushing against the player, it strikes them however short this is.
 @export_range(4.0, 320.0, 1.0) var attack_range := 16.0
@@ -95,6 +107,16 @@ static func find_all() -> Array[EnemyData]:
 	var result: Array[EnemyData] = []
 	result.assign(ContentRegistry.active.get_entries(KIND))
 	return result
+
+## The first and last frames of its sheet it plays in `pose`.
+func frames_of(pose: Pose) -> Vector2i:
+	match pose:
+		Pose.MOVE:
+			return Vector2i(move_from, move_to)
+		Pose.DEATH:
+			return Vector2i(death_from, death_to)
+		_:
+			return Vector2i(idle_from, idle_to)
 
 func has_valid_animation_ranges() -> bool:
 	return idle_from <= idle_to and move_from <= move_to and death_from <= death_to
