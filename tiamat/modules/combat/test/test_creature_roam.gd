@@ -1,8 +1,9 @@
 extends GutTest
 
 ## Where an idle creature strolls (`CreatureRoam`, `EnemyData.wander_radius`):
-## rests, then walks to spots around where it was placed, gives up a spot it
-## cannot reach, and walks back from where a chase drew it.
+## rests, then walks to spots around where it was placed (even one that chased
+## the player from its first frame), gives up a spot it cannot reach, and walks
+## back from where a chase drew it.
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 const HOSTILE_CREATURE_SCENE := preload("res://tiamat/modules/combat/combat/hostile_creature.tscn")
@@ -85,6 +86,18 @@ func test_a_creature_strolls_near_where_it_was_placed_and_a_guardian_stands() ->
 	assert_lte(farthest, roamer.data.wander_radius + CreatureRoam.ARRIVED, "within it")
 	assert_eq(roamer.get_state(), HostileCreature.STATE_IDLE, "strolling is idle: it hunts no one")
 	assert_eq(guardian.global_position, Vector2(5200, 5000), "one without stands at its post")
+
+func test_a_creature_that_chases_from_its_first_frame_strolls_around_where_it_was_placed() -> void:
+	var player := CharacterBody2D.new()
+	player.add_to_group(&"player")
+	player.global_position = Vector2(5060, 5000)
+	add_child_autofree(player)
+	var roamer := _add_creature(&"fixture_roamer", Vector2(5000, 5000))
+	for frame in range(30):
+		await get_tree().physics_frame
+	assert_eq(roamer.get_state(), HostileCreature.STATE_CHASE, "the player stood near from the first")
+	assert_gt(roamer.global_position.x, 5005.0, "and it went after them")
+	assert_eq(roamer.get_home(), Vector2(5000, 5000), "yet it strolls around where it was placed")
 
 func _move(way: Vector2) -> Vector2:
 	return way.normalized() * SPEED * STEP if not way.is_zero_approx() else Vector2.ZERO

@@ -76,8 +76,8 @@ var _animator: SheetAnimator
 var _has_art := false
 var _player: Node2D
 var _machine := StateMachine.new()
-# Where it strolls while idle; made on its first idle frame, so from where it
-# stands then.
+# Where it strolls while idle; made on its first physics frame, so around where
+# it was placed, chase or not.
 var _roam: CreatureRoam
 
 func _ready() -> void:
@@ -115,11 +115,17 @@ func _physics_process(delta: float) -> void:
 	if data == null:
 		return
 	_attack_time_left = maxf(_attack_time_left - delta, 0.0)
+	if _roam == null and data.wander_radius > 0.0:
+		_roam = CreatureRoam.new(global_position, data.wander_radius, GameRandom.stream("roam:%s" % get_path()))
 	_machine.update(delta)
 
 # Chasing the player, or stunned by their hit, it hunts them (`FightState`).
 func _on_state_changed(_from: StringName, to: StringName) -> void:
 	FightState.set_hunting(self, to == STATE_CHASE or to == STATE_HURT)
+
+## Where it strolls around (`EnemyData.wander_radius`): where it first stood.
+func get_home() -> Vector2:
+	return _roam.home if _roam != null else global_position
 
 ## The state its `StateMachine` is in: `STATE_IDLE`, `STATE_CHASE`,
 ## `STATE_HURT` or `STATE_DEFEATED`.
@@ -131,8 +137,6 @@ func _idle(delta: float) -> void:
 	if player != null and global_position.distance_to(player.global_position) <= data.chase_radius:
 		_machine.change(STATE_CHASE)
 		return
-	if _roam == null and data.wander_radius > 0.0:
-		_roam = CreatureRoam.new(global_position, data.wander_radius, GameRandom.stream("roam:%s" % get_path()))
 	var way := _roam.step(global_position, delta, _speed() * CreatureRoam.PACE) if _roam != null else Vector2.ZERO
 	if way.is_zero_approx():
 		velocity = Vector2.ZERO
