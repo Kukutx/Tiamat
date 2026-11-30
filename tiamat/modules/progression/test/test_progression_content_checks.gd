@@ -40,6 +40,7 @@ func test_quests_report_malformed_numbers_and_objectives_without_crashing() -> v
 	quest.title = ""
 	quest.reward_money = -1
 	quest.reward_items = {"fixture_berry": {"bad": true}}
+	quest.delivered_items = {"fixture_lost_flower": 2}
 	quest.entry_point = true
 	var gather := QuestObjective.new()
 	gather.event = &"InventoryState.item_gained"
@@ -62,12 +63,13 @@ func test_quests_report_malformed_numbers_and_objectives_without_crashing() -> v
 	assert_string_contains(joined, "quest 'fixture_bad_quest' objective 1 compares argument 'item_id' with unknown item 'fixture_retired_item'")
 	assert_false(joined.contains("unknown item 'fixture_berry'"), "an id of the kind passes")
 	assert_string_contains(joined, "quest 'fixture_bad_quest' objective 1 counts per 'item_id', which is no integer argument of 'InventoryState.item_gained'")
-	assert_string_contains(joined, "quest 'fixture_bad_quest' objective 2 follows 'InventoryState.add_item_by_id', which is no method of an autoload that takes no argument and returns an int")
+	assert_string_contains(joined, "quest 'fixture_bad_quest' objective 2 follows 'InventoryState.add_item_by_id', which is no method of an autoload that takes those arguments and returns an int")
 	assert_string_contains(joined, "quest 'fixture_bad_quest' objective 3 listens to 'FixtureNoAutoload.happened', which is no signal of an autoload")
 	assert_string_contains(joined, "quest 'fixture_empty_quest' has no objectives")
 	assert_string_contains(joined, "quest 'fixture_bad_quest' objective 2 has no description; each of several objectives says what it asks")
 	assert_string_contains(joined, "quest 'fixture_bad_quest' has negative reward money")
 	assert_string_contains(joined, "quest 'fixture_bad_quest' has invalid reward quantity for 'fixture_berry'")
+	assert_string_contains(joined, "quest 'fixture_bad_quest' delivers unknown item 'fixture_lost_flower'")
 
 func test_quest_chain_check_reports_orphans_and_invalid_auto_start() -> void:
 	var entry := _quest(&"fixture_entry", &"fixture_chained")

@@ -66,6 +66,23 @@ func test_new_game_auto_starts_only_data_declared_entry_quests() -> void:
 		else:
 			assert_false(QuestState.is_active(quest.id), "Non-auto quest %s started unexpectedly" % quest.id)
 
+func test_the_hud_tells_the_quest_under_way_and_how_far_it_came() -> void:
+	var line := QuestLine.new()
+	add_child_autofree(line)
+	await get_tree().process_frame
+	assert_true(QuestState.has_active_quest())
+	assert_true(line.visible)
+	assert_eq(line.text, "Fixture Intro  0/1", "the quest a new game started")
+	NpcSocialEvents.npc_talked.emit(&"fixture_npc", true)
+	InventoryState.add_item_by_id(&"fixture_berry", 2)
+	await get_tree().process_frame
+	assert_eq(line.text, "Fixture Gather  2/3", "the next of its chain, as far as it came")
+	# A save with no quest under way, which loads with its scene.
+	QuestState.load_save_data({})
+	assert_false(QuestState.has_active_quest())
+	line.refresh()
+	assert_false(line.visible, "no quest under way, no line")
+
 func test_talking_collecting_and_foraging_complete_their_quests_and_start_the_next() -> void:
 	var money_before := Wallet.money
 	NpcSocialEvents.npc_talked.emit(&"fixture_npc", true)
@@ -180,6 +197,35 @@ func test_a_quest_of_several_objectives_completes_once_all_are_met() -> void:
 	assert_eq((journal[0]["objectives"] as Array).size(), 2)
 	assert_eq(journal[0]["objectives"][1], {"description": "Tell the fixture NPC", "progress": 1, "required": 1})
 
+func test_a_delivery_follows_what_the_player_carries_and_is_taken_as_the_reward_is_given() -> void:
+	QuestState.load_save_data({})
+	InventoryState.add_item_by_id(&"fixture_berry", 1)
+	assert_true(QuestState.start_quest(&"fixture_bouquet"))
+	assert_eq(QuestState.get_progress(&"fixture_bouquet"), 1, "the berries carried before it started count")
+	assert_eq(QuestState.get_active_summary(), "Pick two berries  1/2", "the open one of its objectives")
+	NpcSocialEvents.npc_talked.emit(&"fixture_elder", true)
+	assert_eq(QuestState.get_progress(&"fixture_bouquet", 1), 0, "the elder takes them only once the player carries both")
+	InventoryState.add_item_by_id(&"fixture_berry", 2)
+	assert_eq(QuestState.get_progress(&"fixture_bouquet"), 2)
+	assert_eq(QuestState.get_active_summary(), "Bring them to the elder  0/1")
+	var money_before := Wallet.money
+	NpcSocialEvents.npc_talked.emit(&"fixture_elder", true)
+	assert_true(QuestState.is_completed(&"fixture_bouquet"))
+	assert_eq(InventoryState.get_quantity(&"fixture_berry"), 1, "the two delivered are taken")
+	assert_eq(InventoryState.get_quantity(&"fixture_snack"), 1, "as the reward is given")
+	assert_eq(Wallet.money, money_before + 30)
+
+func test_a_delivery_met_without_the_items_waits_for_them() -> void:
+	QuestState.load_save_data({"fixture_bouquet": {"status": QuestManager.Status.ACTIVE, "progress": [2, 1]}})
+	InventoryState.add_item_by_id(&"fixture_berry", 1)
+	QuestState.complete_ready_quests()
+	assert_true(QuestState.is_active(&"fixture_bouquet"), "one berry is not the delivery")
+	assert_eq(InventoryState.get_quantity(&"fixture_snack"), 0)
+	InventoryState.add_item_by_id(&"fixture_berry", 1)
+	QuestState.complete_ready_quests()
+	assert_true(QuestState.is_completed(&"fixture_bouquet"))
+	assert_eq(InventoryState.get_quantity(&"fixture_berry"), 0)
+
 func test_it_listens_only_to_what_active_quests_count_and_not_while_the_game_changes() -> void:
 	QuestState.load_save_data({})
 	assert_true(QuestState._listeners.is_empty(), "no active quest listens to nothing")
@@ -195,7 +241,8 @@ func test_it_listens_only_to_what_active_quests_count_and_not_while_the_game_cha
 
 ## Two entry points: an intro that starts with a new game (talk, collect,
 ## forage) and a chain started by hand (give, forage, talk, level up, upgrade,
-## hold three stacks); and a quest of two objectives.
+## hold three stacks); a quest of two objectives; and a delivery of two
+## berries to the elder.
 func _content() -> Array:
 	var intro := _quest(&"fixture_intro", [_objective(&"NpcSocialEvents.npc_talked", "EVENT_ARG npc_id fixture_npc")], &"fixture_gather")
 	intro.entry_point = true
@@ -214,6 +261,16 @@ func _content() -> Array:
 	forage.description = "Forage two things"
 	var errands := _quest(&"fixture_errands", [forage, tell], &"")
 	errands.entry_point = true
+	var pick := _objective(&"InventoryState.item_gained", "EVENT_ARG item_id fixture_berry", &"", 2)
+	pick.measure = &"InventoryState.get_quantity fixture_berry"
+	pick.description = "Pick two berries"
+	var bring := _objective(&"NpcSocialEvents.npc_talked", "EVENT_ARG npc_id fixture_elder, HAS_ITEM fixture_berry 2")
+	bring.description = "Bring them to the elder"
+	var bouquet := _quest(&"fixture_bouquet", [pick, bring], &"")
+	bouquet.entry_point = true
+	bouquet.delivered_items = {"fixture_berry": 2}
+	bouquet.reward_items = {"fixture_snack": 1}
+	bouquet.reward_money = 30
 	var crate := _item(&"fixture_crate")
 	crate.max_stack = 1
 	var foraging := SkillData.new()
@@ -230,6 +287,7 @@ func _content() -> Array:
 		_quest(&"fixture_upgrade", [_objective(&"ProgressionEvents.tool_upgraded", "EVENT_ARG tool_upgrade_id fixture_crate_upgrade")], &"fixture_hoard"),
 		_quest(&"fixture_hoard", [hoard], &""),
 		errands,
+		bouquet,
 		crate,
 		foraging,
 		_item(&"fixture_berry"),

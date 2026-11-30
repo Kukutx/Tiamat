@@ -119,9 +119,15 @@ static func find_drift(test: Node, scene: PackedScene, base := Vector2.ZERO) -> 
 	var wide := Vector2(roundf(base.y * PHONE_ASPECT), base.y)
 	var shown := {}
 	var waiting := {}
-	var at_base := await _boxes(test, scene, base, shown, waiting)
+	var inner := {}
+	var at_base := await _boxes(test, scene, base, shown, waiting, inner)
 	var at_wide := await _boxes(test, scene, wide, {})
 	var problems := PackedStringArray()
+	# A line inside a part keeps to the part, which is measured below: it
+	# must only lie inside the view.
+	for line: String in inner:
+		if not Rect2(Vector2.ZERO, base).grow(TOLERANCE).encloses(inner[line]):
+			problems.append("%s: %s reaches outside the view %s" % [line, inner[line], base])
 	for part: String in at_base:
 		if not at_wide.has(part):
 			continue
@@ -162,7 +168,7 @@ static func _places(before: Rect2, width: float, base: float, wide: float) -> Ar
 # Part name -> the box of what each part of the screen draws, the screen
 # shown in a view of `size`; the parts that show are added to `shown`, the
 # lines of text hidden themselves alone, until they are needed, to `waiting`.
-static func _boxes(test: Node, scene: PackedScene, size: Vector2, shown: Dictionary, waiting := {}) -> Dictionary:
+static func _boxes(test: Node, scene: PackedScene, size: Vector2, shown: Dictionary, waiting := {}, inner := {}) -> Dictionary:
 	var view := await _host(test, scene, size)
 	var screen := view.get_child(0)
 	var boxes := {}
@@ -171,8 +177,9 @@ static func _boxes(test: Node, scene: PackedScene, size: Vector2, shown: Diction
 		var node := screen.get_node(part)
 		if _shows(node):
 			shown[part] = true
-		elif (node is Label or node is RichTextLabel) and _shows(node.get_parent()):
+		elif _waits(node):
 			waiting[part] = true
+	inner.merge(_waiting_lines(screen, boxes))
 	# Gone at once: the test that measured it may end on this frame.
 	view.free()
 	return boxes
@@ -223,6 +230,22 @@ static func _shows(node: Node) -> bool:
 			return false
 		node = node.get_parent()
 	return true
+
+# Whether `node` is a line of text the screen hides itself until it is
+# needed: hidden alone, what holds it showing (not in a closed menu).
+static func _waits(node: Node) -> bool:
+	return (node is Label or node is RichTextLabel) and not (node as CanvasItem).visible and _shows(node.get_parent())
+
+# Path -> box of each line of text the screen hides until it is needed
+# (`_waits()`) that is held inside a part, not a part of its own (a box
+# measures only what shows): named by its path from the screen.
+static func _waiting_lines(screen: Node, parts: Dictionary) -> Dictionary:
+	var lines := {}
+	for node: Node in screen.find_children("*", "", true, false):
+		var path := String(screen.get_path_to(node))
+		if not parts.has(path) and _waits(node):
+			lines[path] = (node as Control).get_global_rect()
+	return lines
 
 # The box around `control` and every control it holds and shows, in the view.
 static func _box(control: Control) -> Rect2:
@@ -294,10 +317,11 @@ static func find_under_touch(test: Node, scene: PackedScene, size: Vector2, butt
 		controls.remove_at(1)
 		var boxes := {}
 		_add_parts(screen, "", Rect2(Vector2.ZERO, size), boxes)
+		var lines := _waiting_lines(screen, boxes)
+		boxes.merge(lines)
 		for part: String in boxes:
 			var node := screen.get_node(part)
-			var waits := (node is Label or node is RichTextLabel) and _shows(node.get_parent())
-			if not (_shows(node) or waits) or _keeps_clear(node):
+			if not (_shows(node) or _waits(node)) or _keeps_clear(node) or _moved_clear(node, screen):
 				continue
 			var box: Rect2 = boxes[part]
 			for control: Rect2 in controls:
@@ -311,6 +335,16 @@ static func find_under_touch(test: Node, scene: PackedScene, size: Vector2, butt
 # Whether `node`, or a control it holds, has a `TouchClearance`.
 static func _keeps_clear(node: Node) -> bool:
 	return node.find_children("*", "", true, false).any(func(child: Node) -> bool: return child is TouchClearance)
+
+# Whether a control that holds `node`, below `screen`, has a `TouchClearance`,
+# which moves what it holds along with it.
+static func _moved_clear(node: Node, screen: Node) -> bool:
+	var holder := node.get_parent()
+	while holder != null and holder != screen:
+		if holder.get_children().any(func(child: Node) -> bool: return child is TouchClearance):
+			return true
+		holder = holder.get_parent()
+	return false
 
 ## The parts of the screen `scene`, shown in a view of `size`, that spill out
 ## of the panel holding them (a `Panel` or `PanelContainer`): a menu whose

@@ -2,8 +2,8 @@ class_name QuestData
 extends ContentEntry
 
 ## A quest: what it asks of the player (`objectives`, each counted from an
-## event of any module), what it gives when every objective is met, and the
-## quest it leads to. `QuestState` runs them.
+## event of any module), what it takes and gives when every objective is met,
+## and the quest it leads to. `QuestState` runs them.
 
 const KIND := &"quest"
 
@@ -21,6 +21,12 @@ const KIND := &"quest"
 @export_group("Objectives")
 ## What the quest asks, all of which must be met; at least one.
 @export var objectives: Array[QuestObjective] = []
+@export_group("Delivery")
+## What completing it takes from the player (item id -> count), a delivery: it
+## completes only once every objective is met while the inventory holds them
+## all, so its last objective is commonly a talk with whoever asked for them
+## while the player carries them (`EVENT_ARG npc_id wren, HAS_ITEM wildflower 2`).
+@export var delivered_items: Dictionary = {}
 @export_group("Reward")
 ## What completing it gives: money and items (item id -> count).
 @export_range(0, 999999, 1) var reward_money := 0
@@ -55,6 +61,7 @@ func find_problems(registry: ContentRegistry) -> PackedStringArray:
 			problems.append("objective %d %s" % [index + 1, problem])
 	if reward_money < 0:
 		problems.append("has negative reward money")
+	problems.append_array(ItemData.find_amount_problems(delivered_items, registry, "delivers", "delivered quantity"))
 	problems.append_array(ItemData.find_amount_problems(reward_items, registry, "rewards", "reward quantity"))
 	if next_quest_id != &"" and not registry.has_entry(KIND, next_quest_id):
 		problems.append("references unknown next quest '%s'" % next_quest_id)
