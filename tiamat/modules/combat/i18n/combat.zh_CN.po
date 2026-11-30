@@ -40,6 +40,9 @@ msgstr "较重"
 msgid "Foe Strength"
 msgstr "敌人强度"
 
+msgid "Damage Numbers"
+msgstr "伤害数字"
+
 msgid "Weak"
 msgstr "弱"
 

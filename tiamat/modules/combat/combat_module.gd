@@ -5,12 +5,15 @@ extends GameModule
 ## weapons' tool action, the stats a melee attack and a hit on the player read, a fight that ends
 ## when the player is taken out of play, and the player's choice of how hard
 ## hits land on them (`PlayerHurtbox.DAMAGE_TAKEN_OPTION`), the items that
-## lift an affliction on them (`PlayerHurtbox.would_cure()`), and what a weapon
-## or a cure tells of itself (`ItemData.describe_effects()`).
+## lift an affliction on them (`PlayerHurtbox.would_cure()`), what a weapon
+## or a cure tells of itself (`ItemData.describe_effects()`), and the numbers
+## that pop up where a hit lands (`DamageNumbers`, the player's switch
+## `DamageNumbers.OPTION`).
 
 const OPTIONS: Array[String] = [
 	"res://tiamat/modules/combat/options/damage_taken.tres",
 	"res://tiamat/modules/combat/options/foe_strength.tres",
+	"res://tiamat/modules/combat/options/damage_numbers.tres",
 ]
 
 func install() -> void:
@@ -36,6 +39,10 @@ func install() -> void:
 		CombatEvents.enemy_defeated.connect(Bestiary.record)
 	if not CombatEvents.elite_defeated.is_connected(Bestiary.record_elite):
 		CombatEvents.elite_defeated.connect(Bestiary.record_elite)
+	if not CombatEvents.enemy_hurt.is_connected(DamageNumbers.show_enemy_hurt):
+		CombatEvents.enemy_hurt.connect(DamageNumbers.show_enemy_hurt)
+	if not CombatEvents.player_hurt.is_connected(DamageNumbers.show_player_hurt):
+		CombatEvents.player_hurt.connect(DamageNumbers.show_player_hurt)
 	PauseMenu.add_page(&"bestiary", "Bestiary", 30, Bestiary.describe)
 
 func get_options() -> Array[GameOption]:
