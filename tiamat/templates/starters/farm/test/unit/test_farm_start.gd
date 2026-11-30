@@ -43,9 +43,11 @@ func after_each() -> void:
 	InventoryState.load_save_data(_inventory)
 	Hotbar.load_save_data(_hotbar)
 	Vitals.load_save_data(_vitals)
-	WorldState.load_save_data(_world)
+	# The clock first: the plots still in the tree keep a new day, which the
+	# world's restore below then takes back.
 	GameRandom.set_seed(_seed)
 	WorldClock.load_save_data(_clock)
+	WorldState.load_save_data(_world)
 
 func test_a_new_game_starts_with_a_hoe_a_can_and_seeds_at_hand() -> void:
 	assert_eq(Hotbar.get_selected_item_id(), HOE, "the hoe in hand")

@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://game/ui/stats_line.gd" id="1_stats_line"]
 [ext_resource type="PackedScene" path="res://tiamat/modules/items/shop/shop_menu.tscn" id="2_shop"]
@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://tiamat/core/ui/hud/hud_safe_area.gd" id="9_safe_area"]
 [ext_resource type="Script" path="res://tiamat/modules/roguelite/runs/boon_line.gd" id="10_boon_line"]
 [ext_resource type="Script" path="res://tiamat/modules/combat/combat/affliction_line.gd" id="11_affliction_line"]
+[ext_resource type="Script" path="res://tiamat/core/input/touch/touch_clearance.gd" id="12_touch_clearance"]
 
 [node name="HUD" type="CanvasLayer"]
 layer = 20
@@ -101,6 +102,9 @@ theme_override_font_sizes/font_size = 11
 text = ""
 horizontal_alignment = 1
 
+[node name="TouchClearance" type="Node" parent="Prompt"]
+script = ExtResource("12_touch_clearance")
+
 [node name="Hotbar" type="Label" parent="."]
 script = ExtResource("7_hotbar_line")
 anchor_right = 1.0
@@ -111,6 +115,9 @@ offset_bottom = 248.0
 theme_override_font_sizes/font_size = 10
 text = ""
 horizontal_alignment = 1
+
+[node name="TouchClearance" type="Node" parent="Hotbar"]
+script = ExtResource("12_touch_clearance")
 
 [node name="Controls" type="Label" parent="."]
 script = ExtResource("8_controls_line")
@@ -130,6 +137,9 @@ theme_override_colors/font_color = Color(0.72, 0.7, 0.66, 1)
 theme_override_font_sizes/font_size = 8
 text = ""
 horizontal_alignment = 1
+
+[node name="TouchClearance" type="Node" parent="Controls"]
+script = ExtResource("12_touch_clearance")
 
 [node name="ShopMenu" parent="." instance=ExtResource("2_shop")]
 

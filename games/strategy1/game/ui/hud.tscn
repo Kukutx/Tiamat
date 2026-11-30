@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://tiamat/core/ui/hud/place_line.gd" id="1_place_line"]
 [ext_resource type="Script" path="res://tiamat/core/events/status_line.gd" id="2_status_line"]
@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://tiamat/core/ui/pause_menu.tscn" id="4_pause"]
 [ext_resource type="Script" path="res://tiamat/core/ui/hud/controls_line.gd" id="5_controls_line"]
 [ext_resource type="Script" path="res://tiamat/core/ui/hud/hud_safe_area.gd" id="6_safe_area"]
+[ext_resource type="Script" path="res://tiamat/core/input/touch/touch_clearance.gd" id="7_touch_clearance"]
 
 [node name="HUD" type="CanvasLayer"]
 layer = 20
@@ -54,6 +55,9 @@ theme_override_font_sizes/font_size = 11
 text = ""
 horizontal_alignment = 1
 
+[node name="TouchClearance" type="Node" parent="Prompt"]
+script = ExtResource("7_touch_clearance")
+
 [node name="Controls" type="Label" parent="."]
 script = ExtResource("5_controls_line")
 anchor_right = 1.0
@@ -64,6 +68,9 @@ offset_bottom = 266.0
 theme_override_font_sizes/font_size = 8
 text = ""
 horizontal_alignment = 1
+
+[node name="TouchClearance" type="Node" parent="Controls"]
+script = ExtResource("7_touch_clearance")
 
 [node name="PauseMenu" parent="." instance=ExtResource("4_pause")]
 
