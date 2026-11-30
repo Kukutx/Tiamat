@@ -106,6 +106,22 @@ func get_summary(milestone: CollectionMilestoneData) -> String:
 		return tr("%s — Ready") % tr(milestone.display_name)
 	return "%s — %d/%d" % [tr(milestone.display_name), progress, required]
 
+## What milestone `id` pays, as the player reads it ("Seeds x6, 500g"): the
+## reward promised once it was ready, else the one its content names now.
+func describe_reward(id: StringName) -> String:
+	var milestone := get_milestone(id)
+	if milestone == null:
+		return ""
+	var reward := _get_reward_snapshot(milestone) if is_ready(id) else DeferredRewardSnapshot.capture(milestone.reward_items, milestone.reward_money)
+	var parts := PackedStringArray()
+	var items: Dictionary = reward.get("items", {})
+	if not items.is_empty():
+		parts.append(ItemSources.describe_amounts(ContentRegistry.active, items))
+	var money := DeferredRewardSnapshot.get_money(reward)
+	if money > 0:
+		parts.append(tr("%dg") % money)
+	return GameText.list(parts)
+
 func get_ready_count() -> int:
 	var count := 0
 	for milestone: CollectionMilestoneData in get_all_milestones():

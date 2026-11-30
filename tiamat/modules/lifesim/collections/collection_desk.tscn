@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://tiamat/modules/lifesim/collections/collection_desk.gd" id="1_desk"]
+[ext_resource type="Script" path="res://tiamat/core/interactions/interactable.gd" id="2_interactable"]
+
+[sub_resource type="RectangleShape2D" id="Rect_desk"]
+size = Vector2(36, 30)
+
+[node name="CollectionDesk" type="Node2D"]
+script = ExtResource("1_desk")
+
+[node name="Interactable" type="Area2D" parent="."]
+collision_layer = 16
+collision_mask = 0
+monitoring = false
+monitorable = true
+script = ExtResource("2_interactable")
+prompt_text = "Collection Log"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactable"]
+shape = SubResource("Rect_desk")

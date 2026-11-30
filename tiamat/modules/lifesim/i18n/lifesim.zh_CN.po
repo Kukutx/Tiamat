@@ -735,6 +735,15 @@ msgstr "没有足够空间放置%s"
 msgid "Use Tool"
 msgstr "使用工具"
 
+msgid "Claim a Reward"
+msgstr "领取奖励"
+
+msgid "Collection Log"
+msgstr "收藏图鉴"
+
+msgid "Nothing collected yet"
+msgstr "还没有收集到任何东西"
+
 msgid "Collections"
 msgstr "收藏"
 

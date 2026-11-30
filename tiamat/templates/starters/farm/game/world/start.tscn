@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="PackedScene" path="res://game/player/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://tiamat/core/world/world_spawn_point.gd" id="2_spawn"]
@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://tiamat/core/world/scene_portal.tscn" id="4_portal"]
 [ext_resource type="Script" path="res://tiamat/core/world/collectible.gd" id="5_collectible"]
 [ext_resource type="Script" path="res://tiamat/modules/lifesim/farming/farm_field.gd" id="6_field"]
+[ext_resource type="PackedScene" path="res://tiamat/modules/lifesim/collections/collection_desk.tscn" id="7_desk"]
 [ext_resource type="Script" path="res://tiamat/core/camera/camera_bounds.gd" id="91_bounds"]
 
 [sub_resource type="RectangleShape2D" id="Rect_horizontal"]
@@ -115,6 +116,29 @@ location_id = &"starting_point"
 columns = 3
 rows = 2
 cell_spacing = Vector2(45, 44)
+
+[node name="HarvestLog" parent="." instance=ExtResource("7_desk")]
+position = Vector2(100, -10)
+
+[node name="Interactable" parent="HarvestLog" index="0"]
+prompt_text = "Harvest Log"
+
+[node name="Lectern" type="Polygon2D" parent="HarvestLog"]
+polygon = PackedVector2Array(-10, -8, 10, -8, 12, 4, -12, 4)
+color = Color(0.42, 0.3, 0.2, 1)
+
+[node name="Book" type="Polygon2D" parent="HarvestLog"]
+polygon = PackedVector2Array(-7, -12, 7, -12, 7, -6, -7, -6)
+color = Color(0.86, 0.8, 0.62, 1)
+
+[node name="Label" type="Label" parent="HarvestLog"]
+offset_left = -45.0
+offset_top = 6.0
+offset_right = 45.0
+offset_bottom = 20.0
+theme_override_font_sizes/font_size = 8
+text = "Harvest Log"
+horizontal_alignment = 1
 
 [node name="Player" parent="." instance=ExtResource("1_player")]
 position = Vector2(0, 40)

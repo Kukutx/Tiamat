@@ -85,6 +85,18 @@ func test_project_and_milestone_summaries_are_translated() -> void:
 	for category: StringName in CollectionService.CATEGORIES:
 		_assert_translated(CollectionState.get_category_name(category), "category %s" % category)
 
+func test_the_collections_page_is_translated() -> void:
+	CollectionState.clear()
+	var crops := CollectionState.get_total_ids(CollectionService.CROPS)
+	assert_gt(crops.size(), 1, "farm1 has more than one crop to collect")
+	CollectionState.record(CollectionService.CROPS, crops[0], 3)
+	assert_false(CollectionMilestones.get_all_milestones().is_empty(), "farm1 has collection milestones")
+	var page := CollectionState.describe_log()
+	var text := "\n".join(page)
+	assert_string_contains(text, " x3")
+	assert_string_contains(text, "??? — ")
+	_assert_translated(text, "collections page")
+
 func test_what_a_purchase_and_a_sale_tell_are_translated() -> void:
 	var wallet := Wallet.to_save_data()
 	InventoryState.clear()
