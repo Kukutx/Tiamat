@@ -276,6 +276,42 @@ static func find_overlaps(test: Node, scene: PackedScene, size: Vector2) -> Pack
 				problems.append("%s %s overlaps %s %s" % [parts[first], a, parts[second], b])
 	return problems
 
+## The parts of the HUD `scene` (a screen that holds a `HudSafeArea`, drawn
+## in play), shown in a view of `size`, that lie under the touch controls in
+## play (`TouchControlsService.place_controls()`, the stick and the game's
+## buttons, `buttons` of them) and hold no `TouchClearance` to draw back from
+## them: a line whose text a thumb covers, or whose slot a tap meant for a
+## button lands on. A part that shows counts, and a line the HUD hides until
+## it is needed (an interact prompt); a menu, which hides the stick and the
+## buttons as it opens, does not. Each named with its box and the control's.
+static func find_under_touch(test: Node, scene: PackedScene, size: Vector2, buttons: int) -> PackedStringArray:
+	var view := await _host(test, scene, size)
+	var screen := view.get_child(0)
+	var problems := PackedStringArray()
+	if screen.find_children("*", "", true, false).any(func(node: Node) -> bool: return node is HudSafeArea):
+		var controls := TouchControlsService.place_controls(size, Rect2(Vector2.ZERO, size), buttons)
+		# The corner button pauses at the edge, where no HUD line goes.
+		controls.remove_at(1)
+		var boxes := {}
+		_add_parts(screen, "", Rect2(Vector2.ZERO, size), boxes)
+		for part: String in boxes:
+			var node := screen.get_node(part)
+			var waits := (node is Label or node is RichTextLabel) and _shows(node.get_parent())
+			if not (_shows(node) or waits) or _keeps_clear(node):
+				continue
+			var box: Rect2 = boxes[part]
+			for control: Rect2 in controls:
+				var cut := box.intersection(control)
+				if cut.size.x > OVERLAP and cut.size.y > OVERLAP:
+					problems.append("%s %s lies under the touch control at %s" % [part, box, control])
+					break
+	view.free()
+	return problems
+
+# Whether `node`, or a control it holds, has a `TouchClearance`.
+static func _keeps_clear(node: Node) -> bool:
+	return node.find_children("*", "", true, false).any(func(child: Node) -> bool: return child is TouchClearance)
+
 ## The parts of the screen `scene`, shown in a view of `size`, that spill out
 ## of the panel holding them (a `Panel` or `PanelContainer`): a menu whose
 ## rows take more room than its panel gives, so its last row (its buttons)

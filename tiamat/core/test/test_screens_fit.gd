@@ -9,7 +9,8 @@ extends GutTest
 ## (`viewport_width.mobile`), is held to each of them. Every text on the
 ## screens reads on a phone (`ReadableText`), in the view the game shows one,
 ## no two parts of a screen lie over each other, and no part spills out of
-## the panel that holds it.
+## the panel that holds it. A HUD's line under the touch controls in play
+## draws back from them (`TouchClearance`).
 
 const ScreenFit := preload("res://tiamat/core/test/screen_fit.gd")
 
@@ -89,6 +90,61 @@ func test_a_line_hidden_until_it_is_needed_is_held_to_the_view() -> void:
 	assert_string_starts_with(drift[0] if not drift.is_empty() else "", "Prompt:")
 	assert_string_contains(drift[0] if not drift.is_empty() else "", "reaches outside the view")
 	assert_eq(await ScreenFit.find_drift(self, scene, Vector2(640, 360)), PackedStringArray(), "inside the view it was laid out for")
+
+func test_every_hud_line_under_the_touch_controls_draws_back_from_them() -> void:
+	var screens := ScreenFit.find_screens(["res://game", "res://tiamat"])
+	var buttons := TouchControlsService.game_touch_actions().size()
+	var under := PackedStringArray()
+	for path: String in screens:
+		for line: String in await ScreenFit.find_under_touch(self, load(path) as PackedScene, ScreenFit.phone_size(), buttons):
+			under.append("%s %s" % [path, line])
+	assert_eq(under, PackedStringArray(), "in the view a phone shows, %s, with the game's %d buttons" % [ScreenFit.phone_size(), buttons])
+
+func test_a_hud_line_under_the_touch_controls_is_found_unless_it_draws_back() -> void:
+	var hud := CanvasLayer.new()
+	var safe_area := HudSafeArea.new()
+	hud.add_child(safe_area)
+	safe_area.owner = hud
+	# At the bottom right, under the buttons; in the middle, between the
+	# controls; at the bottom left, over the stick but drawing back from it.
+	for line: Array in [["Corner", Vector2(1, 1), Rect2(-100, -40, 96, 16)], ["Middle", Vector2(0.5, 1), Rect2(-30, -30, 60, 16)],
+			["Kept", Vector2(0, 1), Rect2(8, -50, 112, 16)]]:
+		var label := Label.new()
+		label.name = line[0]
+		label.text = "line"
+		var anchor: Vector2 = line[1]
+		var box: Rect2 = line[2]
+		label.anchor_left = anchor.x
+		label.anchor_right = anchor.x
+		label.anchor_top = anchor.y
+		label.anchor_bottom = anchor.y
+		label.offset_left = box.position.x
+		label.offset_top = box.position.y
+		label.offset_right = box.end.x
+		label.offset_bottom = box.end.y
+		hud.add_child(label)
+		label.owner = hud
+		if label.name == &"Kept":
+			var clearance := TouchClearance.new()
+			label.add_child(clearance)
+			clearance.owner = hud
+	var scene := PackedScene.new()
+	scene.pack(hud)
+	hud.free()
+	var under := await ScreenFit.find_under_touch(self, scene, Vector2(480, 270), 1)
+	assert_eq(under.size(), 1, str(under))
+	assert_string_starts_with(under[0] if not under.is_empty() else "", "Corner ")
+	var menu := CanvasLayer.new()
+	var corner := Label.new()
+	corner.text = "1.0.0"
+	corner.position = Vector2(400, 240)
+	corner.size = Vector2(72, 16)
+	menu.add_child(corner)
+	corner.owner = menu
+	var title := PackedScene.new()
+	title.pack(menu)
+	menu.free()
+	assert_eq(await ScreenFit.find_under_touch(self, title, Vector2(480, 270), 1), PackedStringArray(), "a screen out of play shows no controls")
 
 func test_a_part_that_spills_out_of_its_panel_is_found() -> void:
 	var screen := CanvasLayer.new()
