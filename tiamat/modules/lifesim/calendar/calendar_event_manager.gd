@@ -67,7 +67,8 @@ func get_summary(location_id: StringName = &"") -> String:
 ## The pause menu's Calendar page: today's and tomorrow's date with their
 ## weather ("Today: Spring 3 · Sunny"), then the events of the season ahead,
 ## soonest first, each with its day, the hour it starts and where ("Spring
-## Fair — Spring 9, 09:00 · Town"), and whether the player joined it this year.
+## Fair — Spring 9, 09:00 · Town"), and whether the player joined it in that
+## occurrence's year.
 func describe_calendar() -> PackedStringArray:
 	var calendar := GameCalendar.current()
 	var today := WorldClock.day
@@ -82,7 +83,8 @@ func describe_calendar() -> PackedStringArray:
 		var location := WorldLocationData.find(event.location_id)
 		if location != null:
 			line += " · " + String(tr(location.display_name))
-		if event.has_participation_reward() and has_claimed_participation(event.id):
+		# The season ahead may reach into next year, whose event is not joined.
+		if event.has_participation_reward() and has_claimed_participation(event.id, get_year(int(entry["day"]))):
 			line += String(tr(" · joined this year"))
 		lines.append(line)
 	return lines

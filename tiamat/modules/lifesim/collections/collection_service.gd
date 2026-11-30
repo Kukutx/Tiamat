@@ -162,6 +162,37 @@ static func get_hint(item_id: StringName, hints: ItemSources = null) -> String:
 	var ways := (hints if hints != null else gather_hints()).get_ways(item_id)
 	return ways[0] if not ways.is_empty() else ""
 
+## The pause menu's Collections page: each category whose items the game's
+## content gives, with how many of them the player has collected ("Fish —
+## 1/3"), each collected item with how many ("  Trout x4") and each not yet
+## collected a mystery but for a hint at where to find it ("  ??? — Caught at
+## River (Spring)", `get_hint()`), then each milestone and how far it has come
+## (`CollectionMilestoneService.get_summary()`). None in a game whose content
+## gives no category any item.
+func describe_log() -> PackedStringArray:
+	var lines := PackedStringArray()
+	var hints: ItemSources = null
+	for category: StringName in CATEGORIES:
+		var entries := get_category_entries(category)
+		if entries.is_empty():
+			continue
+		if hints == null:
+			hints = gather_hints()
+		lines.append("%s — %d/%d" % [get_category_name(category), get_discovered_count(category), entries.size()])
+		for entry: Dictionary in entries:
+			if bool(entry["discovered"]):
+				lines.append("  %s x%d" % [tr(String(entry["display_name"])), int(entry["count"])])
+				continue
+			var hint := get_hint(StringName(String(entry["id"])), hints)
+			lines.append("  ???" if hint.is_empty() else "  ??? — " + hint)
+	var milestones := CollectionMilestones.get_all_milestones()
+	if lines.is_empty() or milestones.is_empty():
+		return lines
+	lines.append("")
+	for milestone: CollectionMilestoneData in milestones:
+		lines.append(CollectionMilestones.get_summary(milestone))
+	return lines
+
 func get_summary() -> String:
 	var parts := PackedStringArray()
 	for category: StringName in CATEGORIES:

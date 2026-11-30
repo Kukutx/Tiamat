@@ -96,6 +96,22 @@ func test_an_item_not_yet_collected_hints_where_to_find_it() -> void:
 	assert_eq(CollectionService.get_hint(&"fixture_pebble", hints), "Mined from Rock")
 	assert_eq(CollectionService.get_hint(&"fixture_rod", hints), "", "nothing the life-sim gives")
 
+func test_the_collections_page_tells_each_category_and_hints_at_what_is_left() -> void:
+	assert_true(PauseMenu.get_page_ids().has(&"collections"), "the module adds the page")
+	CollectionState.record(CollectionService.CROPS, &"fixture_radish", 3)
+	CollectionState.record(CollectionService.FISH, &"fixture_trout", 1)
+	var lines := PauseMenu.get_page_lines(&"collections")
+	assert_eq(lines.slice(0, 6), PackedStringArray([
+		"Crops — 1/1",
+		"  Fixture Radish x3",
+		"Fish — 1/1",
+		"  Fixture Trout x1",
+		"Mining — 0/1",
+		"  ??? — Mined from Rock",
+	]), "what the player collected with how many, and a hint at what is left")
+	assert_true(lines.has("Animals — 0/2"), "each category the content gives")
+	assert_false(lines.has(""), "and no milestones in content without any")
+
 func test_collection_sanitizes_malformed_nested_counts_and_repairs_on_record() -> void:
 	WorldState.set_value(CollectionService.STATE_KEY, {
 		"crops": {"fixture_radish": {"bad": true}, "fixture_gourd": -5},

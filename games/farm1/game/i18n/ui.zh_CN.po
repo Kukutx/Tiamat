@@ -105,9 +105,6 @@ msgstr[0] "未来 %d 天没有生日。"
 msgid "Residents"
 msgstr "居民"
 
-msgid "Collections"
-msgstr "收藏"
-
 msgid "Archive Milestones"
 msgstr "收藏里程碑"
 

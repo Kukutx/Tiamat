@@ -146,6 +146,10 @@ func test_the_calendar_page_tells_today_tomorrow_and_the_events_of_the_season_ah
 	EventState.refresh(WorldClock.day, WorldClock.minute_of_day)
 	assert_true(EventState.claim_participation(&"fixture_spring_fair"))
 	assert_eq(EventState.describe_calendar()[2], "Spring Fair — Spring 9, 09:00 · Town · joined this year", "on now, and joined")
+	WorldClock.set_time(112, 8 * 60)
+	EventState.refresh(WorldClock.day, WorldClock.minute_of_day)
+	assert_eq(EventState.describe_calendar()[2], "Spring Fair — Spring 9, Year 2, 09:00 · Town",
+		"from the end of winter, next year's fair, not yet joined")
 
 # A spring fair on day 9 that rewards money, items and skill experience, and a
 # summer fair on day 14 that rewards money, both in a town; and the weather
