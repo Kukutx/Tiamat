@@ -13,7 +13,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { linkGame } = require("./link");
-const { fail, importProject, main, parseToolArgs, removeRecursive, resolveGodotBin, rootPath, runGodotStep, tempFile } = require("./lib/common");
+const { fail, importProject, main, parseToolArgs, removeRecursive, resolveGodotBin, rootPath, runGodotStep } = require("./lib/common");
 const { gamePath, resolveGame } = require("./lib/games");
 
 const DESKTOP_SIZES = "1280x720";
@@ -95,11 +95,13 @@ async function takeScreenshots({ game, sizes, phone = false, locale = "", second
   const saved = [];
   for (const size of sizes) {
     const name = shotName(size, phone);
-    // Each size's pictures are saved in a folder of their own first, so a
-    // picture of --out is this run's only if this run saved it, and a run
-    // that fails leaves the last pictures as they were.
-    const taken = tempFile(`tiamat-screenshots-${game.id}`);
-    fs.mkdirSync(taken, { recursive: true });
+    // Each size's pictures are saved first in a new folder of their own
+    // (under artifacts/, where a tool may delete), so a picture of --out is
+    // this run's only if this run saved it, and a run that fails leaves the
+    // last pictures as they were.
+    const staging = rootPath("artifacts", game.id, "screenshots-taking");
+    fs.mkdirSync(staging, { recursive: true });
+    const taken = fs.mkdtempSync(path.join(staging, `${name}-`));
     try {
       const { command, args } = windowCommand(godot, tourArgs({ project, size, out: taken, phone, locale, seconds }), size);
       await runGodotStep(command, `${game.id}: screenshots ${name}`, args);

@@ -3,10 +3,11 @@ extends RefCounted
 
 ## Where an idle creature strolls (`EnemyData.wander_radius`): it rests
 ## between `REST_FROM` and `REST_TO` seconds, then walks to a spot within its
-## `radius` of its `home`, and rests again once there. A spot it cannot reach
-## (a wall in the way, the player's body) it gives up on, resting, after
-## `PATIENCE` times as long as the walk should take. A creature a chase drew
-## away walks back within its radius the same way. Its spots and rests come
+## `radius` of its `home` (a few pixels off it at least), and rests again once
+## there. A spot it cannot reach (a wall in the way, the player's body) it
+## gives up on, resting, after `PATIENCE` times as long as the walk should
+## take. A creature a chase drew away walks back within its radius the same
+## way. Its spots and rests come
 ## from its own stream (`GameRandomStream`), so a world plays the same from the
 ## same seed.
 
@@ -52,8 +53,12 @@ func step(at: Vector2, delta: float, speed: float) -> Vector2:
 	_rest_left -= delta
 	if _rest_left > 0.0 or speed <= 0.0:
 		return Vector2.ZERO
-	# Uniform over the disc: as many spots near its rim as near its middle.
-	_spot = home + Vector2.from_angle(_rolls.randf_range(0.0, TAU)) * radius * sqrt(_rolls.randf())
+	# Uniform over the disc, as many spots near its rim as near its middle,
+	# but for the middle itself: a spot it stood at already would end its
+	# stroll before it took a step, and it would rest twice over.
+	var nearest := minf(ARRIVED * 2.0, radius)
+	var reach := sqrt(lerpf(nearest * nearest, radius * radius, _rolls.randf()))
+	_spot = home + Vector2.from_angle(_rolls.randf_range(0.0, TAU)) * reach
 	var way := _spot - at
 	if way.length() <= ARRIVED:
 		_rest()

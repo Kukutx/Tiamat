@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=5 format=3]
+[gd_resource type="Theme" load_steps=12 format=3]
 
 [sub_resource type="StyleBoxFlat" id="ButtonNormal"]
 bg_color = Color(0.12, 0.22, 0.21, 0.96)
@@ -64,14 +64,78 @@ content_margin_top = 8.0
 content_margin_right = 10.0
 content_margin_bottom = 8.0
 
+[sub_resource type="DPITexture" id="SwitchOff"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"32\" height=\"16\"><rect width=\"30\" height=\"14\" x=\"1\" y=\"1\" fill=\"#4d7a6b\" rx=\"7\"/><circle cx=\"8\" cy=\"8\" r=\"5\" fill=\"#e6f0e8\"/></svg>"
+
+[sub_resource type="DPITexture" id="SwitchOff_mirrored"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"32\" height=\"16\"><rect width=\"30\" height=\"14\" x=\"1\" y=\"1\" fill=\"#4d7a6b\" rx=\"7\"/><circle cx=\"24\" cy=\"8\" r=\"5\" fill=\"#e6f0e8\"/></svg>"
+
+[sub_resource type="DPITexture" id="SwitchOff_disabled"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"32\" height=\"16\"><rect width=\"30\" height=\"14\" x=\"1\" y=\"1\" fill=\"#4d7a6b\" fill-opacity=\".4\" rx=\"7\"/><circle cx=\"8\" cy=\"8\" r=\"5\" fill=\"#e6f0e8\" fill-opacity=\".4\"/></svg>"
+
+[sub_resource type="DPITexture" id="SwitchOff_disabled_mirrored"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"32\" height=\"16\"><rect width=\"30\" height=\"14\" x=\"1\" y=\"1\" fill=\"#4d7a6b\" fill-opacity=\".4\" rx=\"7\"/><circle cx=\"24\" cy=\"8\" r=\"5\" fill=\"#e6f0e8\" fill-opacity=\".4\"/></svg>"
+
+[sub_resource type="StyleBoxFlat" id="Track"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.3, 0.48, 0.42, 0.6)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="TextBox"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.03, 0.06, 0.06, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.3, 0.48, 0.42, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="TextBoxReadOnly"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.055, 0.09, 0.09, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.22, 0.38, 0.34, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
 [resource]
 default_font_size = 12
 Button/colors/font_color = Color(0.9, 0.94, 0.91, 1)
 Button/colors/font_hover_color = Color(1, 1, 1, 1)
 Button/colors/font_pressed_color = Color(0.78, 0.9, 0.82, 1)
-Button/styles/normal = SubResource("ButtonNormal")
-Button/styles/hover = SubResource("ButtonHover")
-Button/styles/pressed = SubResource("ButtonPressed")
 Button/styles/focus = SubResource("ButtonHover")
+Button/styles/hover = SubResource("ButtonHover")
+Button/styles/normal = SubResource("ButtonNormal")
+Button/styles/pressed = SubResource("ButtonPressed")
+CheckButton/icons/unchecked = SubResource("SwitchOff")
+CheckButton/icons/unchecked_disabled = SubResource("SwitchOff_disabled")
+CheckButton/icons/unchecked_disabled_mirrored = SubResource("SwitchOff_disabled_mirrored")
+CheckButton/icons/unchecked_mirrored = SubResource("SwitchOff_mirrored")
+HSlider/styles/slider = SubResource("Track")
+LineEdit/styles/normal = SubResource("TextBox")
+LineEdit/styles/read_only = SubResource("TextBoxReadOnly")
 Panel/styles/panel = SubResource("Panel")
 PanelContainer/styles/panel = SubResource("Panel")
+ProgressBar/styles/background = SubResource("Track")
+VSlider/styles/slider = SubResource("Track")
