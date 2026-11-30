@@ -1,7 +1,8 @@
 class_name HostileCreature
 extends CharacterBody2D
 
-## A creature that attacks the player (`EnemyData`): it waits, chases the
+## A creature that attacks the player (`EnemyData`): it waits, strolling within
+## its `wander_radius` of where it was placed (`CreatureRoam`), chases the
 ## player within its `chase_radius` and strikes their hurtbox (`Hurtbox`)
 ## within its `attack_range`, or once its body touches theirs (`TOUCH_REACH`),
 ## every `attack_cooldown`, for its
@@ -44,12 +45,6 @@ const STATE_HURT := &"hurt"
 const STATE_WINDUP := &"windup"
 const STATE_DEFEATED := &"defeated"
 
-enum AnimationState {
-	IDLE,
-	MOVE,
-	DEATH,
-}
-
 @export var data: EnemyData
 @export var persistent_id: StringName
 ## The stronger form it takes (`EliteData`), set before it enters the tree;
@@ -81,6 +76,9 @@ var _animator: SheetAnimator
 var _has_art := false
 var _player: Node2D
 var _machine := StateMachine.new()
+# Where it strolls while idle; made on its first idle frame, so from where it
+# stands then.
+var _roam: CreatureRoam
 
 func _ready() -> void:
 	_machine.add_state(STATE_IDLE, _idle) \
@@ -128,12 +126,19 @@ func _on_state_changed(_from: StringName, to: StringName) -> void:
 func get_state() -> StringName:
 	return _machine.get_state()
 
-func _idle(_delta: float) -> void:
-	velocity = Vector2.ZERO
-	_set_animation(AnimationState.IDLE)
+func _idle(delta: float) -> void:
 	var player := _find_player()
 	if player != null and global_position.distance_to(player.global_position) <= data.chase_radius:
 		_machine.change(STATE_CHASE)
+		return
+	if _roam == null and data.wander_radius > 0.0:
+		_roam = CreatureRoam.new(global_position, data.wander_radius, GameRandom.stream("roam:%s" % get_path()))
+	var way := _roam.step(global_position, delta, _speed() * CreatureRoam.PACE) if _roam != null else Vector2.ZERO
+	if way.is_zero_approx():
+		velocity = Vector2.ZERO
+		_set_animation(EnemyData.Pose.IDLE)
+	else:
+		_walk(way, way, CreatureRoam.PACE)
 
 func _chase(_delta: float) -> void:
 	var player := _find_player()
@@ -148,25 +153,29 @@ func _chase(_delta: float) -> void:
 		_walk(-offset, offset)
 	else:
 		velocity = Vector2.ZERO
-		_set_animation(AnimationState.IDLE)
+		_set_animation(EnemyData.Pose.IDLE)
 	if _in_reach(player, offset):
 		if data.windup_seconds <= 0.0:
 			_strike(player, offset)
 		elif _attack_time_left <= 0.0 and PlayerHurtbox.is_standing():
 			_machine.change(STATE_WINDUP)
 
-# Walks along `direction` at its speed, facing along `facing`.
-func _walk(direction: Vector2, facing: Vector2) -> void:
-	velocity = direction.normalized() * data.move_speed * _elite_scale(&"speed_scale") * hurtbox.get_speed_scale()
+# Walks along `direction` at `pace` of its speed, facing along `facing`.
+func _walk(direction: Vector2, facing: Vector2, pace := 1.0) -> void:
+	velocity = direction.normalized() * _speed() * pace
 	move_and_slide()
-	_set_animation(AnimationState.MOVE)
+	_set_animation(EnemyData.Pose.MOVE)
 	if absf(facing.x) > 0.1 and _has_art:
 		visual.flip_h = facing.x < 0.0
+
+# Its speed: its kind's, an elite form's share of it, slowed by what ails it.
+func _speed() -> float:
+	return data.move_speed * _elite_scale(&"speed_scale") * hurtbox.get_speed_scale()
 
 func _start_windup() -> void:
 	velocity = Vector2.ZERO
 	_windup_left = data.windup_seconds
-	_set_animation(AnimationState.IDLE)
+	_set_animation(EnemyData.Pose.IDLE)
 	visual.modulate = windup_color
 	fallback.modulate = windup_color
 
@@ -371,7 +380,7 @@ func _die() -> void:
 	CombatEvents.enemy_defeated.emit(data.id, roundi(data.combat_xp * _elite_scale(&"xp_scale")), global_position)
 	if elite != null:
 		CombatEvents.elite_defeated.emit(elite.id, data.id, global_position)
-	_set_animation(AnimationState.DEATH)
+	_set_animation(EnemyData.Pose.DEATH)
 	_death_time_left = float(data.death_to - data.death_from + 1) / float(maxi(data.animation_fps, 1))
 	_machine.change(STATE_DEFEATED)
 	_refresh_health_label()
@@ -424,22 +433,11 @@ func _set_alive_visual() -> void:
 	hurtbox.enabled = true
 	visual.visible = _has_art
 	fallback.visible = not _has_art
-	_set_animation(AnimationState.IDLE)
+	_set_animation(EnemyData.Pose.IDLE)
 
-func _set_animation(next: AnimationState) -> void:
-	if _animator != null:
-		_animator.play(_get_frame_range_for(next), next != AnimationState.DEATH)
-
-func _get_frame_range_for(state: AnimationState) -> Vector2i:
-	if data == null:
-		return Vector2i.ZERO
-	match state:
-		AnimationState.MOVE:
-			return Vector2i(data.move_from, data.move_to)
-		AnimationState.DEATH:
-			return Vector2i(data.death_from, data.death_to)
-		_:
-			return Vector2i(data.idle_from, data.idle_to)
+func _set_animation(next: EnemyData.Pose) -> void:
+	if _animator != null and data != null:
+		_animator.play(data.frames_of(next), next != EnemyData.Pose.DEATH)
 
 func _advance_animation(delta: float) -> void:
 	# A fallen creature's last frame stays until it is hidden.

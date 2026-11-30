@@ -219,6 +219,7 @@ The kinds of content the core and the modules define. An entry is a `.tres` reso
 | `max_health` | `int`, 1 to 999 | `30` | Its health, before the player's foe strength scales it. |
 | `move_speed` | `float`, 1 to 300 | `36.0` | How fast it moves, in pixels a second. |
 | `chase_radius` | `float`, 8 to 400 | `110.0` | How near the player must come for it to chase them; farther, it gives up. |
+| `wander_radius` | `float`, 0 to 400 | `0.0` | How far from where it was placed it strolls while the player is not near, in pixels (`CreatureRoam`); back from a chase, it strolls home. 0 stands where it is (a guardian at its post). |
 | `attack_range` | `float`, 4 to 320 | `16.0` | How near the player must be for it to strike, or to shoot (`shot_speed`); pushing against the player, it strikes them however short this is. |
 | `contact_damage` | `int`, 0 to 999 | `8` | The damage of each strike or shot. |
 | `attack_cooldown` | `float`, 0.1 to 10 s | `1.2` | How long it waits after a strike or a shot before the next. |

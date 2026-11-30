@@ -10,6 +10,7 @@ fallback_color = Color(0.36, 0.76, 0.4, 1)
 max_health = 12
 move_speed = 30.0
 chase_radius = 90.0
+wander_radius = 24.0
 attack_range = 14.0
 contact_damage = 4
 attack_cooldown = 1.2
