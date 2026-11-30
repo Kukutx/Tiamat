@@ -2,7 +2,10 @@ class_name FightService
 extends Node
 
 ## Whether the player is in a fight: a hostile creature hunts them
-## (`HostileCreature`, chasing them or stunned by their hit). The fight starts
+## (`HostileCreature`, chasing them, winding up a strike or stunned by their
+## hit). A creature that begins to hunt them noticed them (`hunter_alerted`,
+## and `CombatEvents.enemy_alerted` for a game's sound), which its `AlertMark`
+## shows; one that keeps hunting does not notice them again. The fight starts
 ## with the first hunter (`CombatEvents.fight_started`) and ends
 ## (`CombatEvents.fight_ended`) `CombatSettings.fight_calm_seconds` after the
 ## last one gave up or fell, and at once when the player leaves for another
@@ -12,6 +15,9 @@ extends Node
 ## plays over the location's (`GameAudio.push_music()`, layer `MUSIC_LAYER`),
 ## which then comes back where it stopped. The calm waits while the world is
 ## paused. The service saves nothing.
+
+## `hunter` began to hunt the player: it noticed them, or their hit woke it.
+signal hunter_alerted(hunter: Node)
 
 ## The music layer a fight's music plays on.
 const MUSIC_LAYER := &"fight"
@@ -37,7 +43,9 @@ func get_hunter_count() -> int:
 func set_hunting(hunter: Node, hunting: bool) -> void:
 	var id := hunter.get_instance_id()
 	if hunting:
-		_hunters[id] = true
+		if not _hunters.has(id):
+			_hunters[id] = true
+			_alert(hunter)
 		set_process(false)
 		if not _fighting:
 			_start()
@@ -54,6 +62,14 @@ func end_fight() -> void:
 	set_process(false)
 	if _fighting:
 		_end()
+
+# Tells that `hunter` noticed the player: to its alert mark, and to a game's
+# sound of it where it stands.
+func _alert(hunter: Node) -> void:
+	hunter_alerted.emit(hunter)
+	var creature := hunter as HostileCreature
+	if creature != null and creature.data != null:
+		CombatEvents.enemy_alerted.emit(creature.data.id, creature.global_position)
 
 func _process(delta: float) -> void:
 	_calm_left -= delta

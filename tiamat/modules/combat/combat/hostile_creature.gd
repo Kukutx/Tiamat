@@ -3,24 +3,24 @@ extends CharacterBody2D
 
 ## A creature that attacks the player (`EnemyData`): it waits, strolling within
 ## its `wander_radius` of where it was placed (`CreatureRoam`), chases the
-## player within its `chase_radius` and strikes their hurtbox (`Hurtbox`)
-## within its `attack_range`, or once its body touches theirs (`TOUCH_REACH`),
-## every `attack_cooldown`, for its
-## `contact_damage`, pushing them back, or with a `shot_speed` shoots at them
-## from there (`Projectile`) and backs away from them nearer than
-## `SHOT_KEEP_AWAY`. One with a `windup_seconds` first stands and glows that
-## long, and strikes only if the player is still in reach. Its own hurtbox
-## takes the player's hits: each flashes it, pushes it back and stuns it for
-## `HURT_SECONDS` from that hit. Its strikes and shots lay its kind's
-## affliction on the player (`EnemyData.affliction_id`) or its elite form's,
-## and an affliction on it takes its health on its ticks, with no stun, unless
-## its kind is immune to it (`EnemyData.immune_to`). At 0 health it is defeated,
-## drops its loot and comes back after `respawn_days`. A `StateMachine` runs it (idle, chase,
-## windup, hurt, defeated), and with a `persistent_id` its state saves with the
-## world. Chasing the player or stunned by their hit, it hunts them, which
-## makes a fight (`FightState`). It has the health of its kind times the
-## player's foe strength (`STRENGTH_OPTION`, which `CombatModule` declares).
-## An `elite` form makes it stronger, larger and tinted, and worth more.
+## player within its `chase_radius` and strikes their hurtbox (`Hurtbox`) within
+## its `attack_range`, or once its body touches theirs (`TOUCH_REACH`), every
+## `attack_cooldown`, for its `contact_damage`, pushing them back, or with a
+## `shot_speed` shoots at them from there (`Projectile`) and backs away from
+## them nearer than `SHOT_KEEP_AWAY`. One with a `windup_seconds` first stands
+## and glows that long, and strikes only if the player is still in reach. Its
+## own hurtbox takes the player's hits: each flashes it, pushes it back and
+## stuns it for `HURT_SECONDS` from that hit. Its strikes and shots lay its
+## kind's affliction on the player (`EnemyData.affliction_id`) or its elite
+## form's, and an affliction on it takes its health on its ticks, with no stun,
+## unless its kind is immune to it (`EnemyData.immune_to`). At 0 health it is
+## defeated, drops its loot and comes back after `respawn_days`. A
+## `StateMachine` runs it (idle, chase, windup, hurt, defeated), and with a
+## `persistent_id` its state saves with the world. Chasing the player, winding
+## up or stunned, it hunts them, which makes a fight (`FightState`) and shows
+## its `AlertMark` when it begins. It has the health of its kind times the
+## player's foe strength (`STRENGTH_OPTION`, which `CombatModule` declares). An
+## `elite` form makes it stronger, larger and tinted, and worth more.
 
 ## How long a hit stops it.
 const HURT_SECONDS := 0.2
@@ -119,9 +119,9 @@ func _physics_process(delta: float) -> void:
 		_roam = CreatureRoam.new(global_position, data.wander_radius, GameRandom.stream("roam:%s" % get_path()))
 	_machine.update(delta)
 
-# Chasing the player, or stunned by their hit, it hunts them (`FightState`).
+# Chasing, winding up or stunned, it hunts the player (`FightState`).
 func _on_state_changed(_from: StringName, to: StringName) -> void:
-	FightState.set_hunting(self, to == STATE_CHASE or to == STATE_HURT)
+	FightState.set_hunting(self, to in [STATE_CHASE, STATE_WINDUP, STATE_HURT])
 
 ## Where it strolls around (`EnemyData.wander_radius`): where it first stood.
 func get_home() -> Vector2:
