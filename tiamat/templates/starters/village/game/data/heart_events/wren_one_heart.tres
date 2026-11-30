@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="HeartEventData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tiamat/modules/npc_social/npc/heart_event_data.gd" id="1_event"]
+
+[resource]
+script = ExtResource("1_event")
+id = &"wren_one_heart"
+npc_id = &"wren"
+required_hearts = 1
+dialogue_title = "heart_1"

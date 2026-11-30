@@ -297,7 +297,7 @@ test("a new game begins from the village starter: Wren by the start and the ques
     const hud = fs.readFileSync(gamePath(game, "game", "ui", "hud.tscn"), "utf8");
     assert.ok(hud.includes("res://tiamat/modules/progression/quests/quest_line.gd"), "the HUD tells the quest");
     const content = fs.readFileSync(gamePath(game, "game", "data", "content.tres"), "utf8");
-    for (const entry of ["npcs/wren", "items/wildflower", "items/herb_tea", "quests/meet_wren", "quests/wildflowers_for_wren"]) {
+    for (const entry of ["npcs/wren", "items/wildflower", "items/herb_tea", "quests/meet_wren", "quests/wildflowers_for_wren", "heart_events/wren_one_heart"]) {
       assert.ok(content.includes(`res://game/data/${entry}.tres`), `the game's content lists ${entry}`);
     }
     assert.ok(fs.existsSync(gamePath(game, "test", "unit", "test_village_start.gd")), "and the starter's own test");

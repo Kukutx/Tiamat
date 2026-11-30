@@ -7,7 +7,8 @@ extends GutTest
 ## tea, with thanks said once; the pause menu's Quests page tells the chain.
 ## Speaking to Wren while carrying a gift asks to talk or give one, a gift a
 ## day, and the pause menu's Townsfolk page tells how far off Wren's birthday
-## is. Extend these with the game's own tests.
+## is; at one heart of friendship Wren shares a scene once. Extend these with
+## the game's own tests.
 
 const WREN := &"wren"
 const MEET := &"meet_wren"
@@ -126,6 +127,19 @@ func test_wren_takes_a_gift_a_day_and_the_townsfolk_page_tells_wren_s_birthday()
 	assert_eq(RelationshipState.describe_birthday(wren.profile), "Birthday in 4 days: Spring 5")
 	WorldClock.set_time(5, 8 * 60)
 	assert_eq(RelationshipState.describe_birthday(wren.profile), "Their birthday: a gift counts twice")
+
+func test_at_one_heart_wren_shares_a_scene_once() -> void:
+	var start := _place("start")
+	await _talk(start)
+	assert_null(HeartEvents.get_pending_event(WREN), "not before one heart")
+	RelationshipState.add_friendship(WREN, RelationshipManager.POINTS_PER_HEART)
+	var scene := HeartEvents.get_pending_event(WREN)
+	assert_not_null(scene, "at one heart Wren has a scene")
+	var first_line := "You keep coming by. Most folk only visit when they've a cough."
+	assert_eq(await _talk(start), first_line, "which plays in place of the day's lines")
+	# The scene counts as seen once its dialogue ends.
+	HeartEvents.mark_seen(scene)
+	assert_ne(await _talk(start), first_line, "once")
 
 # The first line Wren says to the player now, who picks Talk when Wren asks
 # whether they talk or give a gift; the conversation then closes.
