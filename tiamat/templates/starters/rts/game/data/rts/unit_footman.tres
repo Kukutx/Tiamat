@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RtsUnitData" format=3]
+
+[ext_resource type="Script" path="res://tiamat/modules/rts/data/rts_unit_data.gd" id="1_unit"]
+
+[resource]
+script = ExtResource("1_unit")
+id = &"footman"
+display_name = "Footman"
+color = Color(0.35, 0.5, 0.8, 1)
+max_health = 30
+damage = 6
+armor = 1
+attack_range = 4.0
+attack_cooldown = 1.0
+move_speed = 30.0
+sight_range = 70.0
+radius = 5.0

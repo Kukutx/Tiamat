@@ -1,0 +1,68 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: New Game\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "New game on Tiamat"
+msgstr "基于 Tiamat 的新游戏"
+
+msgid "Starting Point"
+msgstr "起点"
+
+msgid "Lookout"
+msgstr "瞭望台"
+
+msgid "Welcome! The path north leads to the lookout."
+msgstr "欢迎！往北的小路通向瞭望台。"
+
+msgid "To the lookout"
+msgstr "前往瞭望台"
+
+msgid "The whole valley lies below."
+msgstr "整个山谷尽收眼底。"
+
+msgid "Back to the start"
+msgstr "返回起点"
+
+msgid "Move with {move}. Press {interact} to use what is near."
+msgstr "用 {move} 移动，按 {interact} 使用身旁的东西。"
+
+msgid "The Whole Valley"
+msgstr "尽收眼底"
+
+msgid "Reach the lookout."
+msgstr "抵达瞭望台。"
+
+msgid "Flowers"
+msgstr "野花"
+
+msgid "War Table"
+msgstr "战术桌"
+
+msgid "Plan the Skirmish"
+msgstr "筹划遭遇战"
+
+msgid "Meadow Skirmish"
+msgstr "草地遭遇战"
+
+msgid "Drive the bandits off the meadow below the lookout."
+msgstr "把强盗赶出瞭望台下的草地。"
+
+msgid "Units Left"
+msgstr "剩余兵力"
+
+msgid "Meadow"
+msgstr "草地"
+
+msgid "Footman"
+msgstr "步兵"
+
+msgid "Bowman"
+msgstr "弓兵"
+
+msgid "Bandit"
+msgstr "强盗"
