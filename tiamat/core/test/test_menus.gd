@@ -58,6 +58,14 @@ func test_a_menu_s_panel_hides_the_screen_behind_it() -> void:
 		if style != null:
 			assert_eq(style.bg_color.a, 1.0, "%s is opaque" % type)
 
+func test_a_switch_that_is_on_lights_its_knob_not_its_row() -> void:
+	# A button's box lights up while it is pressed; a settings row's switch
+	# turned on lit its whole row too, which read as the row the focus is on.
+	var theme := load("res://tiamat/core/ui/default_theme.tres") as Theme
+	assert_same(theme.get_stylebox(&"pressed", &"CheckButton"), theme.get_stylebox(&"normal", &"Button"))
+	assert_same(theme.get_stylebox(&"hover_pressed", &"CheckButton"), theme.get_stylebox(&"hover", &"Button"))
+	assert_ne(theme.get_stylebox(&"pressed", &"Button"), theme.get_stylebox(&"normal", &"Button"), "a pressed button still shows it")
+
 func test_a_menu_s_panel_keeps_its_words_off_its_edge() -> void:
 	# A panel without room inside put a menu's buttons and lists flush with its
 	# edge (Ember Depths' pause menu and shop): the project theme pads it.
