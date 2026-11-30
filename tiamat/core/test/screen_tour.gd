@@ -97,17 +97,32 @@ func _tour_pages(out: String, prefix: String) -> void:
 	if settings != null:
 		(menu.get("settings_button") as Button).pressed.emit()
 		await create_timer(0.5).timeout
+		if not _check_open(settings, "The settings closed before their picture was taken."):
+			return
 		_save(out.path_join("%s-settings.png" % prefix))
 		settings.call("close")
 		await create_timer(0.3).timeout
 	for id: StringName in menu.call("get_page_ids"):
+		if not _check_open(menu, "The pause menu closed before its pages were shown."):
+			return
 		var page: Node = menu.call("show_page", id)
 		if page == null:
 			continue
 		await create_timer(0.5).timeout
+		if not _check_open(page, "Page %s closed before its picture was taken." % id):
+			return
 		_save(out.path_join("%s-page-%s.png" % [prefix, id]))
-		page.call("choose", page.get("OK_ID"))
+		if not bool(page.call("choose", page.get("OK_ID"))):
+			_fail("Page %s did not close with OK." % id)
+			return
 		await create_timer(0.3).timeout
+
+# Whether `menu` still shows after a wait; the tour fails with `failure`
+# where it does not.
+func _check_open(menu: Node, failure: String) -> bool:
+	var open := is_instance_valid(menu) and bool(menu.get("visible"))
+	_check(open, failure)
+	return open
 
 func _is_paused() -> bool:
 	for menu: Node in get_nodes_in_group(PAUSE_MENU):

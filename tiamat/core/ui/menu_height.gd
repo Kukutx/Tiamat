@@ -14,6 +14,13 @@ extends Node
 ## measures again as the view changes and as a list's rows change (a shop
 ## that fills its list as it opens).
 
+## Whether the panel also shrinks to what its rows need when they need less
+## than the scene gives it, so a page of two lines shows in a small panel
+## rather than at the top of a tall, empty one (`ChoiceMenu`'s). A menu
+## whose rows come and go while it is open keeps the scene's height, so it
+## stands still under the player's finger.
+@export var shrinks := false
+
 var _panel: PanelContainer
 # The panel's height as the scene lays it out.
 var _height := 0.0
@@ -44,9 +51,12 @@ func _ready() -> void:
 func fit_to(view_height: float, base_height: float) -> void:
 	if _panel == null:
 		return
-	var height := _height
+	var tallest := _height
 	if base_height > 0.0 and view_height > base_height:
-		height = clampf(get_needed_height(), _height, _height + view_height - base_height)
+		tallest += view_height - base_height
+	var height := _height
+	if shrinks or tallest > _height:
+		height = clampf(get_needed_height(), 0.0 if shrinks else _height, tallest)
 	var middle := (_panel.offset_top + _panel.offset_bottom) / 2.0
 	_panel.offset_top = middle - height / 2.0
 	_panel.offset_bottom = middle + height / 2.0
