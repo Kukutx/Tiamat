@@ -97,6 +97,9 @@ theme_override_font_sizes/font_size = 10
 text = ""
 horizontal_alignment = 1
 
+[node name="TouchClearance" type="Node" parent="Hotbar"]
+script = ExtResource("8_touch_clearance")
+
 [node name="Prompt" type="Label" parent="."]
 visible = false
 anchor_right = 1.0
@@ -107,6 +110,9 @@ offset_bottom = 246.0
 theme_override_font_sizes/font_size = 11
 text = ""
 horizontal_alignment = 1
+
+[node name="TouchClearance" type="Node" parent="Prompt"]
+script = ExtResource("8_touch_clearance")
 
 [node name="Controls" type="Label" parent="."]
 script = ExtResource("5_controls_line")
@@ -126,6 +132,9 @@ offset_bottom = 266.0
 theme_override_font_sizes/font_size = 8
 text = ""
 horizontal_alignment = 1
+
+[node name="TouchClearance" type="Node" parent="Controls"]
+script = ExtResource("8_touch_clearance")
 
 [node name="PauseMenu" parent="." instance=ExtResource("4_pause")]
 
