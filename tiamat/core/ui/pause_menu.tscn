@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://tiamat/core/ui/pause_menu.gd" id="1_pause"]
 [ext_resource type="PackedScene" path="res://tiamat/core/ui/settings_menu.tscn" id="2_settings"]
 [ext_resource type="Script" path="res://tiamat/core/ui/even_rows.gd" id="3_even_rows"]
+[ext_resource type="Script" path="res://tiamat/core/ui/menu_height.gd" id="4_menu_height"]
 
 [node name="PauseMenu" type="CanvasLayer"]
 layer = 100
@@ -117,6 +118,10 @@ theme_override_colors/font_color = Color(0.88, 0.74, 0.52, 1)
 theme_override_font_sizes/font_size = 9
 horizontal_alignment = 1
 autowrap_mode = 3
+
+[node name="MenuHeight" type="Node" parent="Dim/Panel"]
+script = ExtResource("4_menu_height")
+shrinks = true
 
 [node name="SettingsMenu" parent="." instance=ExtResource("2_settings")]
 
