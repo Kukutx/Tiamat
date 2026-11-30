@@ -735,6 +735,9 @@ msgstr "没有足够空间放置%s"
 msgid "Use Tool"
 msgstr "使用工具"
 
+msgid "Collections"
+msgstr "收藏"
+
 msgid "Calendar"
 msgstr "日历"
 

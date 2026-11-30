@@ -123,6 +123,15 @@ func test_pure_prerequisite_milestones_require_claimed_dependencies() -> void:
 	WorldState.set_value(&"collection:milestone:fixture_fish_archive:claimed", true)
 	assert_true(bool(CollectionMilestones.call("_prerequisites_met", milestone)))
 
+func test_the_collections_page_ends_with_each_milestone_and_how_far_it_came() -> void:
+	CollectionState.record(CollectionService.CROPS, &"fixture_radish", 1)
+	var lines := CollectionState.describe_log()
+	assert_eq(lines.slice(-2), PackedStringArray(["", "Fixture Crops — 1/2"]), "under the categories")
+	_discover_every_crop()
+	assert_eq(CollectionState.describe_log()[-1], "Fixture Crops — Ready")
+	assert_true(CollectionMilestones.claim(ARCHIVE))
+	assert_eq(CollectionState.describe_log()[-1], "Fixture Crops — Claimed")
+
 func _discover_every_crop() -> void:
 	for item_id: StringName in CollectionState.get_total_ids(CollectionService.CROPS):
 		CollectionState.record(CollectionService.CROPS, item_id, 1)
