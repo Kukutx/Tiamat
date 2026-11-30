@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="GameDefinition" format=3]
+
+[ext_resource type="Script" path="res://tiamat/core/session/game_definition.gd" id="1_definition"]
+[ext_resource type="Resource" path="res://game/data/content.tres" id="2_content"]
+[ext_resource type="Script" path="res://tiamat/modules/items/items_settings.gd" id="3_items_settings"]
+[ext_resource type="Script" path="res://tiamat/modules/lifesim/lifesim_settings.gd" id="4_lifesim_settings"]
+[ext_resource type="Script" path="res://tiamat/core/input/control_action.gd" id="5_control"]
+[ext_resource type="Resource" path="res://tiamat/modules/lifesim/controls/use_tool.tres" id="6_use_tool"]
+
+[sub_resource type="Resource" id="Control_hotbar_prev"]
+script = ExtResource("5_control")
+action = &"hotbar_prev"
+display_name = "Previous Item"
+rebindable = false
+gamepad_axis = 4
+
+[sub_resource type="Resource" id="Control_hotbar_next"]
+script = ExtResource("5_control")
+action = &"hotbar_next"
+display_name = "Next Item"
+rebindable = false
+gamepad_axis = 5
+
+[sub_resource type="Resource" id="Settings_items"]
+script = ExtResource("3_items_settings")
+start_items = Dictionary[StringName, int]({
+&"hoe": 1,
+&"watering_can": 1,
+&"turnip_seeds": 6
+})
+start_hotbar = Array[StringName]([&"hoe", &"watering_can", &"turnip_seeds"])
+hotbar_kinds = Array[int]([1, 2, 3, 4])
+
+[sub_resource type="Resource" id="Settings_lifesim"]
+script = ExtResource("4_lifesim_settings")
+energy_vital_id = &"energy"
+
+[resource]
+script = ExtResource("1_definition")
+content = [ExtResource("2_content")]
+start_location_id = &"starting_point"
+home_location_id = &"starting_point"
+home_spawn_id = &"arrival"
+start_day = 1
+start_minute_of_day = 480
+world_seed = 1
+controls = Array[Resource]([ExtResource("6_use_tool"), SubResource("Control_hotbar_prev"), SubResource("Control_hotbar_next")])
+module_settings = Array[Resource]([SubResource("Settings_items"), SubResource("Settings_lifesim")])

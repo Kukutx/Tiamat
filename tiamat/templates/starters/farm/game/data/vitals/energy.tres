@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="VitalData" format=3]
+
+[ext_resource type="Script" path="res://tiamat/core/player/vital_data.gd" id="1_vital"]
+
+[resource]
+script = ExtResource("1_vital")
+id = &"energy"
+display_name = "Energy"
+maximum = 100
+maximum_stat = &"max_energy"
