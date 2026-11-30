@@ -119,10 +119,13 @@ static func rise_above(rect: Rect2, controls: Array[Rect2]) -> float:
 		moved = false
 		for covered: Rect2 in controls:
 			if covered.intersects(risen) and covered.position.y < risen.end.y:
-				var top := covered.position.y - risen.size.y
-				if top < risen.position.y:
-					risen.position.y = top
+				# Compared as stored: the rect holds 32-bit floats, a float 64.
+				var before := risen.position.y
+				risen.position.y = covered.position.y - risen.size.y
+				if risen.position.y < before:
 					moved = true
+				else:
+					risen.position.y = before
 	return risen.end.y
 
 # Text that needs another width (an "Autosaved" that shows) may now fit between
