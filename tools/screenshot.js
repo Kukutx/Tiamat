@@ -1,14 +1,15 @@
 // Takes pictures of one game as a player sees it, to check a layout without a
 // device: for each window size of --size (WxH, comma separated; 1280x720, or
 // with --phone a wide phone, a narrow phone and a tablet) it starts a new
-// game in a window that size and saves a picture of play and one of the pause
-// menu as <phone|desktop>-<W>x<H>-play.png and -pause.png in --out
-// (artifacts/<id>/screenshots/ by default). --phone plays on a touchscreen, so
-// the touch controls show, in the game's phone view where it names one;
-// --locale <locale> shows the game in that language; --seconds <n> waits
-// longer after the player arrives (3). It imports the game first when it has
-// not been imported, and on Linux without a display it runs Godot under
-// xvfb-run. The game's saves and the player's settings stay as they were.
+// game in a window that size and saves a picture of play and one of the
+// pause menu (where the game has one) as <phone|desktop>-<W>x<H>-play.png and
+// -pause.png in --out (artifacts/<id>/screenshots/ by default). --phone plays
+// on a touchscreen, so the touch controls show, in the game's phone view
+// where it names one; --locale <locale> shows the game in that language;
+// --seconds <n> waits longer after the game arrives in its first place (3).
+// It imports the game first when it has not been imported, and on Linux
+// without a display it runs Godot under xvfb-run. The game's saves and the
+// player's settings stay as they were.
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
@@ -47,7 +48,7 @@ function shotName(size, phone) {
 // The Godot arguments that take the pictures of one window size.
 function tourArgs({ project, size, out, phone, locale, seconds }) {
   const args = ["--path", project, "--resolution", `${size.width}x${size.height}`, "--audio-driver", "Dummy", "-s", TOUR_SCRIPT, "--"];
-  args.push(`--out=${out}`, `--name=${shotName(size, phone)}`);
+  args.push(`--out=${out}`, `--name=${shotName(size, phone)}`, `--size=${size.width}x${size.height}`);
   if (phone) args.push("--touch");
   if (locale) args.push(`--locale=${locale}`);
   if (seconds !== undefined) args.push(`--seconds=${seconds}`);
@@ -78,14 +79,14 @@ async function takeScreenshots({ game, sizes, phone = false, locale = "", second
   const saved = [];
   for (const size of sizes) {
     const name = shotName(size, phone);
-    const pictures = ["play", "pause"].map((shot) => path.join(folder, `${name}-${shot}.png`));
-    for (const picture of pictures) fs.rmSync(picture, { force: true });
+    const [play, pause] = ["play", "pause"].map((shot) => path.join(folder, `${name}-${shot}.png`));
+    for (const picture of [play, pause]) fs.rmSync(picture, { force: true });
     const { command, args } = windowCommand(godot, tourArgs({ project, size, out: folder, phone, locale, seconds }), size);
     await runGodotStep(command, `${game.id}: screenshots ${name}`, args);
-    for (const picture of pictures) {
-      if (!fs.existsSync(picture)) fail(`${game.id}: ${path.basename(picture)} was not saved.`);
-      saved.push(picture);
-    }
+    if (!fs.existsSync(play)) fail(`${game.id}: ${path.basename(play)} was not saved.`);
+    // A game with no pause menu has no picture of it; the tour fails where
+    // one does not open.
+    saved.push(...[play, pause].filter((picture) => fs.existsSync(picture)));
   }
   console.log("");
   console.log(`Saved ${saved.length} picture(s) of ${game.id}:`);

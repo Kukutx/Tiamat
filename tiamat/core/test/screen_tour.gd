@@ -3,16 +3,22 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## Shows a game as a player sees it, for `node tools/screenshot.js`: starts a
 ## new game, waits `--seconds=<n>` (3) after the player's place arrives, saves
 ## a picture of play as `<--out>/<--name>-play.png`, pauses and saves the
-## pause menu as `<--name>-pause.png`, each of the whole window. `--touch`
+## pause menu as `<--name>-pause.png` (where the game has one: a desktop
+## pet's has none), each of the whole window. `--touch`
 ## plays on a touchscreen, so the touch controls show, and lays the screens
 ## out in the game's view for a phone where it names one
 ## (`window/size/viewport_width.mobile`); `--locale=<locale>` shows the game
 ## in that language. The arguments follow `--` on Godot's command line. Like
 ## a smoke, it keeps its saves apart and deletes them, and the player's
-## settings stay as they were.
+## settings stay as they were. `--size=<W>x<H>` keeps the window that size
+## even where the player's settings ask for a full screen.
 
 const PHONE_WIDTH := "display/window/size/viewport_width.mobile"
 const PHONE_HEIGHT := "display/window/size/viewport_height.mobile"
+# The pause menu's group (`PauseMenu.MENU_ID`), and how often pause is
+# pressed to open it.
+const PAUSE_MENU := &"pause_menu"
+const PAUSE_PRESSES := 3
 
 var _options := {}
 
@@ -29,6 +35,12 @@ func _run() -> void:
 		_fail("No --out=<directory> to save the pictures in.")
 		return
 	var prefix := String(_options.get("name", "screen"))
+	# A window the size asked for, whatever the player's settings made of it
+	# as the game started (full screen).
+	if _options.has("size"):
+		var size := String(_options["size"]).split("x")
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		DisplayServer.window_set_size(Vector2i(int(size[0]), int(size[1])))
 	if _options.has("locale"):
 		# As the player's choice shows it, without writing it to their settings.
 		var settings := root.get_node("GameSettings")
@@ -42,21 +54,38 @@ func _run() -> void:
 	if not bool(root.get_node("GameSession").call("start_new_game")):
 		_fail("The game did not start.")
 		return
+	# The game's first place, with or without a player in it (a desktop
+	# pet's desk has none).
 	var arrived := false
 	for _frame: int in 600:
 		await process_frame
-		if current_scene != null and get_first_node_in_group("player") != null and not root.get_node("WorldTravel").is_traveling():
+		if current_scene != null and not root.get_node("WorldTravel").is_traveling():
 			arrived = true
 			break
-	_check(arrived, "No player arrived in a place: the pictures show what the game shows instead.")
+	_check(arrived, "The game did not arrive in its first place: the pictures show what it shows instead.")
 	await create_timer(float(_options.get("seconds", "3"))).timeout
 	_save(out.path_join("%s-play.png" % prefix))
-	var pause := InputEventAction.new()
-	pause.action = &"pause"
-	pause.pressed = true
-	Input.parse_input_event(pause)
-	await create_timer(0.5).timeout
+	if get_nodes_in_group(PAUSE_MENU).is_empty():
+		print("The game has no pause menu to show.")
+		return
+	# A press the game takes for something else first (skipping an opening
+	# comic) is pressed again.
+	for _press: int in PAUSE_PRESSES:
+		var pause := InputEventAction.new()
+		pause.action = &"pause"
+		pause.pressed = true
+		Input.parse_input_event(pause)
+		await create_timer(0.5).timeout
+		if _is_paused():
+			break
+	_check(_is_paused(), "The pause menu did not open: its picture shows what the game shows instead.")
 	_save(out.path_join("%s-pause.png" % prefix))
+
+func _is_paused() -> bool:
+	for menu: Node in get_nodes_in_group(PAUSE_MENU):
+		if bool(menu.get("visible")):
+			return true
+	return false
 
 func _save(path: String) -> void:
 	var saved := _picture().save_png(path)
