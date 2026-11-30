@@ -1,0 +1,73 @@
+[gd_resource type="Resource" script_class="RtsMapData" load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://tiamat/modules/rts/data/rts_map_data.gd" id="1_map"]
+[ext_resource type="Script" path="res://tiamat/modules/rts/data/rts_placement.gd" id="2_placement"]
+
+[sub_resource type="Resource" id="Placement_1"]
+script = ExtResource("2_placement")
+unit_id = &"footman"
+faction_id = &"player"
+position = Vector2(60, 70)
+
+[sub_resource type="Resource" id="Placement_2"]
+script = ExtResource("2_placement")
+unit_id = &"footman"
+faction_id = &"player"
+position = Vector2(60, 100)
+
+[sub_resource type="Resource" id="Placement_3"]
+script = ExtResource("2_placement")
+unit_id = &"footman"
+faction_id = &"player"
+position = Vector2(60, 130)
+
+[sub_resource type="Resource" id="Placement_4"]
+script = ExtResource("2_placement")
+unit_id = &"bowman"
+faction_id = &"player"
+position = Vector2(36, 85)
+
+[sub_resource type="Resource" id="Placement_5"]
+script = ExtResource("2_placement")
+unit_id = &"bowman"
+faction_id = &"player"
+position = Vector2(36, 115)
+
+[sub_resource type="Resource" id="Placement_6"]
+script = ExtResource("2_placement")
+unit_id = &"bandit"
+faction_id = &"bandits"
+position = Vector2(300, 60)
+
+[sub_resource type="Resource" id="Placement_7"]
+script = ExtResource("2_placement")
+unit_id = &"bandit"
+faction_id = &"bandits"
+position = Vector2(300, 85)
+
+[sub_resource type="Resource" id="Placement_8"]
+script = ExtResource("2_placement")
+unit_id = &"bandit"
+faction_id = &"bandits"
+position = Vector2(300, 115)
+
+[sub_resource type="Resource" id="Placement_9"]
+script = ExtResource("2_placement")
+unit_id = &"bandit"
+faction_id = &"bandits"
+position = Vector2(300, 140)
+
+[sub_resource type="Resource" id="Placement_10"]
+script = ExtResource("2_placement")
+unit_id = &"bandit"
+faction_id = &"bandits"
+position = Vector2(320, 100)
+
+[resource]
+script = ExtResource("1_map")
+id = &"meadow"
+display_name = "Meadow"
+size = Vector2(360, 200)
+obstacles = Array[Rect2]([Rect2(150, 30, 26, 22), Rect2(196, 146, 30, 20), Rect2(172, 88, 18, 24)])
+player_faction_id = &"player"
+placements = Array[ExtResource("2_placement")]([SubResource("Placement_1"), SubResource("Placement_2"), SubResource("Placement_3"), SubResource("Placement_4"), SubResource("Placement_5"), SubResource("Placement_6"), SubResource("Placement_7"), SubResource("Placement_8"), SubResource("Placement_9"), SubResource("Placement_10")])

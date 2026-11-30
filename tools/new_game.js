@@ -20,7 +20,8 @@
 // A starter (tiamat/templates/starters/<starter>/) begins the game in another
 // genre: its files take the place of the template's (a side view's player and
 // rooms for `platformer`; a player who fights and a slime for `action`; a war
-// table that plays a grid battle for `tactics`), and
+// table that plays a grid battle for `tactics`, and one that plays a command
+// battle for `rts`), and
 // the modules its starter.json lists join the game's. A starter keeps the
 // template's names (locations, spawn points, portals, the bed), so the
 // template's tests and smoke play it as they are. --starters lists each

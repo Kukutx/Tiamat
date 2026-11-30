@@ -1,0 +1,4 @@
+{
+  "description": "A world seen from above with battles you command: the rts module's war table at the lookout plays a skirmish of three footmen and two bowmen against five bandits",
+  "modules": ["rts"]
+}
