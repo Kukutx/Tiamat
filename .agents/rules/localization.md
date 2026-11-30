@@ -21,7 +21,7 @@ The facts, the supported locales and the coverage gate are described in `docs/LO
 - A translation keeps its template's placeholders in the same kinds and the same order: Godot's `%` fills them in order and has no positions, so a translation of "Bought %s for %dg" that names the price first puts the name where a number goes and the toast fails. Reword the sentence around that order; `node tools/check_localization.js` fails on a catalog that reorders, drops or adds one.
 - Text assigned from code keeps the language it was assigned in. A node that assigns visible text from code connects `GameSettings.locale_changed` and runs its refresh again.
 - Text typed by the player is data: it is not passed to `tr()`, and `[` is replaced with `[lb]` before it goes into a `RichTextLabel` with BBCode enabled.
-- A new control's `display_name` and `group` are translated in the catalog of the layer that declares the control: the core's controls in the core's catalog, a module's in the module's, a game's in the game's.
+- A new control's `display_name`, `short_name` and `group` are translated in the catalog of the layer that declares the control: the core's controls in the core's catalog, a module's in the module's, a game's in the game's.
 
 ## Verification
 

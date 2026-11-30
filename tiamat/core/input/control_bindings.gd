@@ -119,6 +119,14 @@ func get_label(action: StringName) -> String:
 		return String(action)
 	return TranslationServer.translate(control.display_name)
 
+## The name the touch button of `action` shows: its control's `short_name`,
+## translated, else `get_label()`.
+func get_button_label(action: StringName) -> String:
+	var control := get_control(action)
+	if control != null and not control.short_name.is_empty():
+		return TranslationServer.translate(control.short_name)
+	return get_label(action)
+
 ## The key or mouse button of `action`: the player's for a rebindable control,
 ## else the declared one; {} for none.
 func get_binding(action: StringName) -> Dictionary:

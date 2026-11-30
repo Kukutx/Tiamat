@@ -47,6 +47,9 @@ msgstr "营地商人"
 msgid "Next Item"
 msgstr "下一个物品"
 
+msgid "Switch"
+msgstr "切换"
+
 msgid "Health"
 msgstr "生命"
 

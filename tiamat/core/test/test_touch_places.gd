@@ -1,0 +1,103 @@
+extends GutTest
+
+## Where the touch controls sit and what their buttons show
+## (`TouchControlsService`): in a view from a tablet's to a wide phone's, at
+## each size the player picks and with the stick on either side, no two
+## controls touch and each lies in the view; a tap between two buttons
+## presses the nearer one; and a button shows its control's short name
+## (`ControlAction.short_name`) where it has one, in the player's language.
+
+## Views as tall as a game's: a tablet's 4:3, 16:9 and a wide phone's 20:9.
+const VIEWS: Array[Vector2] = [Vector2(360, 270), Vector2(480, 270), Vector2(600, 270)]
+
+var _touch_size: GameSettingsService.TouchSize
+var _interact: ControlAction
+var _short_name := ""
+var _in_reach := false
+
+func before_each() -> void:
+	_touch_size = GameSettings.touch_size
+	_interact = GameSettings.bindings.get_control(&"interact")
+	_short_name = _interact.short_name
+	# Shown at all times, as a game whose interact shows only in reach of
+	# something to use would not.
+	_in_reach = _interact.touch_button_in_reach
+	_interact.touch_button_in_reach = false
+
+func after_each() -> void:
+	GameSettings.touch_size = _touch_size
+	_interact.short_name = _short_name
+	_interact.touch_button_in_reach = _in_reach
+	TouchControls._game_actions_known = false
+	InputPrompts.call("_set_using_touch", false)
+	TouchControls._process(0.0)
+
+func test_no_two_controls_touch_in_any_view_at_any_size_on_either_side() -> void:
+	var problems := PackedStringArray()
+	for view: Vector2 in VIEWS:
+		for touch_size: int in GameSettingsService.TouchSize.size():
+			GameSettings.touch_size = touch_size as GameSettingsService.TouchSize
+			for stick_right: bool in [false, true]:
+				for buttons: int in TouchControlsService.MAX_BUTTONS + 1:
+					var places := TouchControlsService.place_controls(view, Rect2(Vector2.ZERO, view), buttons, true,
+						GameSettings.get_touch_scale(), stick_right)
+					var where := "%s, size %d, stick %s, %d buttons" % [view, touch_size, "right" if stick_right else "left", buttons]
+					problems.append_array(_clashes(places, view, where))
+	assert_eq(problems, PackedStringArray(), "\n".join(problems))
+
+func test_a_tap_between_two_buttons_presses_the_nearer() -> void:
+	var view := VIEWS[1]
+	var places := TouchControlsService.place_controls(view, Rect2(Vector2.ZERO, view), 2)
+	var buttons: Array[TouchButton] = []
+	for place: Rect2 in places.slice(2):
+		var button := TouchButton.new()
+		button.position = place.position
+		button.size = place.size
+		button.radius = place.size.x * 0.5
+		buttons.append(autofree(button))
+	var first := buttons[0]
+	var second := buttons[1]
+	# At either end of where both buttons reach, on the line between their
+	# centers: where the second's reach begins, nearer the first's edge, and
+	# where the first's ends, nearer the second's.
+	var toward_second := first.get_center().direction_to(second.get_center())
+	var apart := first.get_center().distance_to(second.get_center())
+	var by_first := first.get_center() + toward_second * (apart - second.radius * TouchButton.REACH + 0.5)
+	var by_second := first.get_center() + toward_second * (first.radius * TouchButton.REACH - 0.5)
+	for point: Vector2 in [by_first, by_second]:
+		assert_true(first.reaches(point) and second.reaches(point), "both buttons reach %s" % point)
+	assert_eq(TouchButton.nearest(buttons, by_first), first, "a tap by the first button presses it")
+	assert_eq(TouchButton.nearest(buttons, by_second), second, "a tap by the second button presses it")
+	second.visible = false
+	assert_eq(TouchButton.nearest(buttons, by_second), first, "a hidden button presses nothing")
+	assert_null(TouchButton.nearest(buttons, Vector2(-100, -100)), "a tap far from both presses neither")
+
+func test_a_button_shows_its_control_s_short_name_in_the_player_s_language() -> void:
+	_interact.short_name = ""
+	add_child_autofree((load("res://tiamat/core/ui/pause_menu.tscn") as PackedScene).instantiate())
+	InputPrompts.call("_set_using_touch", true)
+	TouchControls._game_actions_known = false
+	TouchControls._process(0.0)
+	var button := TouchControls.get_node("Button_interact") as TouchButton
+	assert_eq(button.label, GameSettings.bindings.get_label(&"interact"), "the button shows the control's name")
+	_interact.short_name = "Probe"
+	GameSettings.locale_changed.emit(GameSettings.locale)
+	assert_eq(button.label, "Probe", "or its short name where it has one, named anew as the language changes")
+	assert_eq(GameSettings.bindings.get_button_label(&"interact"), "Probe")
+
+# What is wrong with the controls placed at `places` (the stick, the corner
+# button, then the buttons) in a view of `view`: one beyond the view, or two
+# whose circles meet.
+static func _clashes(places: Array[Rect2], view: Vector2, where: String) -> PackedStringArray:
+	var problems := PackedStringArray()
+	var whole := Rect2(Vector2.ZERO, view)
+	for index: int in places.size():
+		if not whole.encloses(places[index]):
+			problems.append("%s: control %d %s lies beyond the view" % [where, index, places[index]])
+		for other: int in range(index + 1, places.size()):
+			var a := places[index]
+			var b := places[other]
+			var apart := a.get_center().distance_to(b.get_center())
+			if apart < (a.size.x + b.size.x) * 0.5:
+				problems.append("%s: controls %d and %d meet (%s, %s)" % [where, index, other, a, b])
+	return problems

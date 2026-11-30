@@ -10,6 +10,10 @@ extends Control
 ## What the button shows.
 enum Sign { NAME, PAUSE, BACK }
 
+## How far from its center a finger still presses the button, in its radius:
+## a little beyond its edge, as a fingertip lands.
+const REACH := 1.15
+
 ## The action it presses.
 var action: StringName = &""
 ## The words on the button, already in the player's language.
@@ -38,7 +42,21 @@ func get_center() -> Vector2:
 
 ## Whether a finger at `point` presses the button.
 func reaches(point: Vector2) -> bool:
-	return point.distance_to(get_center()) <= radius * 1.15
+	return point.distance_to(get_center()) <= radius * REACH
+
+## The shown button of `buttons` that a finger at `point` presses, or null:
+## where two reach the point, the one whose edge is nearer, so a tap between
+## two buttons presses the one it nearly touched.
+static func nearest(buttons: Array[TouchButton], point: Vector2) -> TouchButton:
+	var found: TouchButton = null
+	var found_gap := INF
+	for button: TouchButton in buttons:
+		if button.visible and button.reaches(point):
+			var gap := point.distance_to(button.get_center()) - button.radius
+			if gap < found_gap:
+				found = button
+				found_gap = gap
+	return found
 
 ## Whether a finger holds the button down.
 func is_held() -> bool:

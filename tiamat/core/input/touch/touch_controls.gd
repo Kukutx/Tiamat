@@ -74,10 +74,11 @@ const CORNER_RADIUS := 0.06
 const MARGIN := 0.05
 ## How far down the view the pause button sits, at its left edge.
 const PAUSE_HEIGHT := 0.4
-## Where the buttons after the first sit around it, in its radii: left, up and
-## left, up, then further left and up (mirrored while the player has the
-## stick at the right, `GameSettings.touch_stick_right`).
-const BUTTON_PLACES: Array[Vector2] = [Vector2(-2.3, 0.0), Vector2(-1.7, -1.7), Vector2(0.0, -2.3), Vector2(-4.4, 0.2), Vector2(-3.6, -2.4)]
+## Where the buttons after the first sit around it, in their radii: left, up
+## and left, up, then further left and up (mirrored while the player has the
+## stick at the right, `GameSettings.touch_stick_right`), with a gap between
+## any two, so none hides part of another.
+const BUTTON_PLACES: Array[Vector2] = [Vector2(-2.4, 0.0), Vector2(-2.15, -2.15), Vector2(0.0, -2.4), Vector2(-4.6, 0.2), Vector2(-4.35, -2.2)]
 
 ## Lifts the menu of the field typed in over a phone's keyboard.
 var keyboard_lift := KeyboardLift.new()
@@ -117,6 +118,7 @@ func _ready() -> void:
 	add_child(_corner)
 	get_viewport().size_changed.connect(_layout)
 	GameSettings.controls_changed.connect(func() -> void: _game_actions_known = false)
+	GameSettings.locale_changed.connect(func(_locale: String) -> void: _relabel())
 	# The player's size, side and opacity of the controls.
 	GameSettings.changed.connect(_layout)
 	_show({})
@@ -265,9 +267,9 @@ func _control_at(point: Vector2) -> Control:
 		return null
 	if _corner.visible and _corner.reaches(point):
 		return _corner
-	for button: TouchButton in _buttons:
-		if button.visible and button.reaches(point):
-			return button
+	var button := TouchButton.nearest(_buttons, point)
+	if button != null:
+		return button
 	if _stick.visible and _stick.reaches(point):
 		return _stick
 	return null
@@ -345,9 +347,14 @@ func _set_buttons(actions: Array[StringName]) -> void:
 		var button := TouchButton.new()
 		button.name = "Button_%s" % action
 		button.action = action
-		button.label = GameSettings.bindings.get_label(action)
 		add_child(button)
 		_buttons.append(button)
+	_relabel()
+
+# Names each button in the player's language.
+func _relabel() -> void:
+	for button: TouchButton in _buttons:
+		button.label = GameSettings.bindings.get_button_label(button.action)
 
 # A finger still on `control`, which hides or goes, touches nothing more: its
 # moves and its lift reach what is under it.

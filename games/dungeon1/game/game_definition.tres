@@ -19,6 +19,7 @@
 script = ExtResource("3_control")
 action = &"next_item"
 display_name = "Next Item"
+short_name = "Switch"
 key = 4194306
 gamepad_button = 10
 touch_button = true
