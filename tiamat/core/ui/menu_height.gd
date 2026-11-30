@@ -1,12 +1,13 @@
 class_name MenuHeight
 extends Node
 
-## Lets a menu's panel grow taller in a view taller than the one the game is
-## laid out in (a 4:3 tablet's, a 16:10 screen's), so its lists show more of
-## their rows at once instead of the same few above empty screen. The panel
-## grows by as much as the view is taller, about its middle, and no taller
-## than its rows need unscrolled: a short list keeps the panel's height as the
-## scene lays it out, and so does every panel in the game's own view.
+## Lets a menu's panel grow taller in a view taller than the one the scene
+## lays it out in (a 4:3 tablet's, a 16:10 screen's, a game's whose view is
+## taller than the core's), so its lists show more of their rows at once
+## instead of the same few above empty screen. The panel grows by as much as
+## the view is taller, about its middle, and no taller than its rows need
+## unscrolled: a short list keeps the panel's height as the scene lays it out,
+## and so does every panel in the view the scene lays it out in.
 ##
 ## A child of the menu's panel (the nearest `PanelContainer` above it, held
 ## by one height of anchors, as a panel in the middle of the screen is), whose
@@ -14,12 +15,21 @@ extends Node
 ## measures again as the view changes, as a list's rows change (a shop that
 ## fills its list as it opens) and as the panel's own lines do.
 
+## The height of the view the core's menus are laid out in (480x270).
+const CORE_VIEW_HEIGHT := 270.0
+
 ## Whether the panel also shrinks to what its rows need when they need less
 ## than the scene gives it, so a page of two lines shows in a small panel
 ## rather than at the top of a tall, empty one (`ChoiceMenu`'s). A menu
 ## whose rows come and go while it is open keeps the scene's height, so it
 ## stands still under the player's finger.
 @export var shrinks := false
+## The height of the view the scene lays the panel out in, or 0 for the
+## game's own view (`display/window/size/viewport_height`, or the phone's).
+## The core's menus are laid out in a view `CORE_VIEW_HEIGHT` high, and grow
+## in a game whose view is taller (a port of an old game at 640x360, a
+## portrait desktop pet), as they do on a tablet.
+@export var laid_out_in := 0.0
 
 var _panel: PanelContainer
 # The panel's height as the scene lays it out.
@@ -76,10 +86,17 @@ func get_needed_height() -> float:
 func _refit() -> void:
 	_fit.call_deferred()
 
+## The height of the view the scene lays the panel out in: `laid_out_in`, or
+## the game's own view's.
+func get_layout_height() -> float:
+	if laid_out_in > 0.0 or not is_inside_tree():
+		return laid_out_in
+	return float(get_tree().root.content_scale_size.y)
+
 func _fit() -> void:
 	if not is_inside_tree():
 		return
-	fit_to(get_viewport().get_visible_rect().size.y, float(get_tree().root.content_scale_size.y))
+	fit_to(get_viewport().get_visible_rect().size.y, get_layout_height())
 
 # The control a list scrolls, or null.
 static func _rows_of(list: ScrollContainer) -> Control:

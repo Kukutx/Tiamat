@@ -331,3 +331,4 @@ cancel_button_text = "Cancel"
 
 [node name="MenuHeight" type="Node" parent="Dim/Panel"]
 script = ExtResource("menu_height")
+laid_out_in = 270.0

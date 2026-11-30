@@ -122,6 +122,7 @@ autowrap_mode = 3
 [node name="MenuHeight" type="Node" parent="Dim/Panel"]
 script = ExtResource("4_menu_height")
 shrinks = true
+laid_out_in = 270.0
 
 [node name="SettingsMenu" parent="." instance=ExtResource("2_settings")]
 
