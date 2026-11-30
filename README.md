@@ -13,7 +13,8 @@ tiamat/core/        Genre-agnostic foundation services (save, content, session, 
 tiamat/modules/     Optional gameplay modules: items, skills, combat, lifesim, npc_social, npc_ai, platformer, progression, roguelite, rts, tactics
 tiamat/templates/   The template tools/new_game.js creates a game from, and the starters
                       that begin one in another genre (starters/platformer: a side view;
-                      starters/action: a fight seen from above)
+                      starters/action: a fight seen from above; starters/tactics:
+                      battles on a grid)
 tiamat/tiamat.json  The core's autoloads, the modules with the modules each one requires and the
                       addons and autoloads each one uses, and the addons every game links
 addons/               Vendored third-party Godot addons shared by every game (Dialogue Manager, GUT)
@@ -48,7 +49,7 @@ node tools/link.js
 
 Then open `games/<id>/project.godot` in a stable Godot 4.x editor. The shared engine baseline is `.godot-version` (currently 4.7.2); newer stable 4.x releases are allowed locally. The tooling needs Node.js 26 (the current LTS) or newer and has no other dependency; tools use `--godot-bin <path>`, else `GODOT_BIN`, else `godot` from `PATH`. Every tool says what it does and lists its options with `--help` (`node tools/export.js --help`).
 
-Create a new game, a small one that plays on the core and the modules it names (with every module they require; none without `--modules`), seen from above, from the side with `--starter platformer`, or with a fight in it with `--starter action`, with:
+Create a new game, a small one that plays on the core and the modules it names (with every module they require; none without `--modules`), seen from above, from the side with `--starter platformer`, with a fight in it with `--starter action`, or with battles on a grid with `--starter tactics`, with:
 
 ```text
 node tools/new_game.js --id <id> --name "<Game Name>" [--description "<One line>"] [--modules <module>[,<module>...]] [--starter <starter>]

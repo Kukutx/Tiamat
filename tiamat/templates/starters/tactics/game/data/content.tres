@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ContentPack" format=3]
+
+[ext_resource type="Script" path="res://tiamat/core/content/content_pack.gd" id="1_pack"]
+[ext_resource type="Resource" path="res://game/data/start_location.tres" id="2_start"]
+[ext_resource type="Resource" path="res://game/data/lookout_location.tres" id="3_lookout"]
+[ext_resource type="Resource" path="res://game/data/hints/start_controls.tres" id="4_hint_start"]
+[ext_resource type="Resource" path="res://game/data/triggers/hint_start_controls.tres" id="5_trigger_hint_start"]
+[ext_resource type="Resource" path="res://game/data/achievements/the_whole_valley.tres" id="6_achievement_valley"]
+[ext_resource type="Resource" path="res://game/data/triggers/achievement_the_whole_valley.tres" id="7_trigger_achievement_valley"]
+[ext_resource type="Resource" path="res://game/data/tactics/action_strike.tres" id="8_action_strike"]
+[ext_resource type="Resource" path="res://game/data/tactics/action_shoot.tres" id="9_action_shoot"]
+[ext_resource type="Resource" path="res://game/data/tactics/unit_squire.tres" id="10_unit_squire"]
+[ext_resource type="Resource" path="res://game/data/tactics/unit_archer.tres" id="11_unit_archer"]
+[ext_resource type="Resource" path="res://game/data/tactics/unit_bandit.tres" id="12_unit_bandit"]
+[ext_resource type="Resource" path="res://game/data/tactics/map_meadow.tres" id="13_map_meadow"]
+[ext_resource type="Resource" path="res://game/data/tactics/skirmish.tres" id="14_skirmish"]
+
+[resource]
+script = ExtResource("1_pack")
+entries = [ExtResource("2_start"), ExtResource("3_lookout"), ExtResource("4_hint_start"), ExtResource("5_trigger_hint_start"), ExtResource("6_achievement_valley"), ExtResource("7_trigger_achievement_valley"), ExtResource("8_action_strike"), ExtResource("9_action_shoot"), ExtResource("10_unit_squire"), ExtResource("11_unit_archer"), ExtResource("12_unit_bandit"), ExtResource("13_map_meadow"), ExtResource("14_skirmish")]

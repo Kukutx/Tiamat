@@ -183,6 +183,29 @@ test("a new game begins from the action starter: a player who fights, a slime at
   }
 });
 
+test("a new game begins from the tactics starter: a war table at the lookout that plays a grid battle", () => {
+  const out = tempFile("tiamat-tactics-starter-test");
+  try {
+    assert.ok(listStarters().includes("tactics"), "the grid battle's starter");
+    const game = createGame({ id: "probe", name: "Probe Game", starter: "tactics", out });
+    assert.deepEqual(game.modules, ["damage", "tactics"], "the modules the starter needs, with those they require");
+    const lookout = fs.readFileSync(gamePath(game, "game", "world", "lookout.tscn"), "utf8");
+    assert.ok(lookout.includes("res://tiamat/core/minigames/minigame_station.tscn"), "a war table stands at the lookout");
+    assert.ok(lookout.includes('minigame_id = &"skirmish"'), "and plays the skirmish");
+    const skirmish = fs.readFileSync(gamePath(game, "game", "data", "tactics", "skirmish.tres"), "utf8");
+    assert.ok(skirmish.includes("res://tiamat/modules/tactics/view/grid_battle_game.tscn"), "a grid battle");
+    const content = fs.readFileSync(gamePath(game, "game", "data", "content.tres"), "utf8");
+    for (const entry of ["skirmish", "map_meadow", "unit_squire", "unit_archer", "unit_bandit", "action_strike", "action_shoot"]) {
+      assert.ok(content.includes(`res://game/data/tactics/${entry}.tres`), `the game's content lists ${entry}`);
+    }
+    assert.ok(fs.existsSync(gamePath(game, "test", "unit", "test_tactics_start.gd")), "and the starter's own test");
+    assert.ok(projectInSync(game));
+    assert.equal(quietly(() => checkLocalization(game)), 0);
+  } finally {
+    removeRecursive(out);
+  }
+});
+
 test("a new game takes its description, with a catalog entry that keeps the English text until it is translated", () => {
   const out = tempFile("tiamat-description-test");
   try {
