@@ -135,6 +135,28 @@ func test_what_to_do_shows_whole_beside_the_clock_and_the_commands() -> void:
 	for button: Button in game.get("_buttons"):
 		assert_true(button.is_visible_in_tree(), "%s stays in view" % button.text)
 
+func test_what_to_do_follows_the_device_in_use() -> void:
+	# A finger read "Click or drag a box", and a gamepad, which drags no box.
+	(func() -> void: await MiniGameHost.run(MINIGAME)).call()
+	var game := _game()
+	var info: Label = game.get("_info")
+	assert_eq(info.text, tr("Click or drag a box to select your units."), "a mouse clicks")
+	InputPrompts.call("_set_using_touch", true)
+	assert_eq(info.text, tr("Tap or drag a box to select your units."), "a finger taps, told as it takes over")
+	game.command(RtsBattleGame.Command.SELECT_ALL)
+	game.command(RtsBattleGame.Command.ATTACK_MOVE)
+	assert_true(game.is_armed())
+	assert_eq(info.text, tr("Tap where they attack-move. × drops it."))
+	InputPrompts.call("_set_using_gamepad", true)
+	assert_eq(info.text, tr("Pick where they attack-move. Cancel drops it."))
+	var none: Array[RtsUnit] = []
+	game.select(none)
+	var accept := InputPrompts.get_action_prompt(&"ui_accept")
+	assert_false(accept.is_empty(), "accept's button is named")
+	assert_eq(info.text, tr("Move the cursor onto your units and press %s to select them.") % accept, "a gamepad moves the cursor and presses accept")
+	InputPrompts.call("_set_using_gamepad", false)
+	assert_eq(info.text, tr("Click or drag a box to select your units."))
+
 func test_units_that_arrive_are_told() -> void:
 	var map := RtsMapData.find(&"fixture_meadow")
 	var foes := RtsFixture.placement(&"fixture_raider", FactionData.MONSTERS, Vector2(180.0, 90.0))
