@@ -263,22 +263,31 @@ func test_a_portal_runs_its_actions_before_the_travel_and_stays_when_one_fails()
 	var failures: Array[String] = []
 	var record := func(_scene_path: String, _spawn_id: StringName, reason: String) -> void: failures.append(reason)
 	WorldTravel.travel_failed.connect(record)
+	_step_in(walk_in)
 	walk_in.call("_start_travel")
 	assert_eq(failures, [] as Array[String], "a walked-in portal whose toll fails starts no travel")
 	assert_true(walk_in.enabled, "and opens again")
+	assert_false(bool(walk_in.get("_travel_requested")))
 	walk_in.actions = PackedStringArray(["ADD_FLAG test_world_travel:walked"])
 	# Another portal started a travel since the player stepped in.
 	WorldTravel.set("_traveling", true)
+	_step_in(walk_in)
 	walk_in.call("_start_travel")
 	WorldTravel.set("_traveling", false)
 	assert_eq(WorldState.get_int(&"test_world_travel:walked"), 0, "no toll for a travel that cannot start")
-	assert_true(walk_in.enabled)
+	assert_true(walk_in.enabled, "and opens again")
+	assert_false(bool(walk_in.get("_travel_requested")))
 	walk_in.call("_start_travel")
 	WorldTravel.travel_failed.disconnect(record)
 	assert_eq(WorldState.get_int(&"test_world_travel:walked"), 1, "its actions run before the travel")
 	assert_eq(failures.size(), 1, "which then starts")
 	walk_in.actions = PackedStringArray(["FIXTURE_UNKNOWN"])
 	assert_eq(walk_in.find_scene_problems(registry, location).size(), 1)
+
+## A portal as the player leaves it on stepping in: closed, its travel asked for.
+func _step_in(portal: ScenePortal) -> void:
+	portal.enabled = false
+	portal.set("_travel_requested", true)
 
 func _interactive_portal() -> InteractivePortal:
 	var portal := InteractivePortal.new()
