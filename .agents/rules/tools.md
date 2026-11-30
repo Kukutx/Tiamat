@@ -58,7 +58,7 @@ node tools/check_localization.js [--game <id>]...
 node tools/generate_reference.js [--check]
 node tools/export.js [--game <id> | --all] [--preset "Windows Desktop"|Linux|macOS|Android|Web] [--skip-validation] [--allow-engine-drift]
 node tools/smoke_export.js [--game <id>] [--target Windows|Linux|macOS|Android|Web]... [--from-package]
-node tools/screenshot.js [--game <id>] [--phone] [--pages] [--size <WxH>[,<WxH>...]] [--locale <locale>] [--seconds <n>] [--out <dir>]
+node tools/screenshot.js [--game <id>] [--phone] [--pages] [--title] [--size <WxH>[,<WxH>...]] [--locale <locale>] [--seconds <n>] [--out <dir>]
 node tools/release_readiness.js [--game <id>]
 node tools/package_release.js [--game <id>]
 node tools/generate_release_manifest.js [--game <id>]

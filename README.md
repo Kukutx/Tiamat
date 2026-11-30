@@ -90,10 +90,10 @@ Tools that act on one game take `--game <id>` or `TIAMAT_GAME`, which they need 
 node tools/export.js [--game <id>] [--preset "<name>"]
 node tools/release_readiness.js [--game <id>]
 node tools/update_game_version.js [--game <id>] --version <next-semver>
-node tools/screenshot.js [--game <id>] [--phone] [--pages] [--size <WxH,...>] [--locale <locale>]
+node tools/screenshot.js [--game <id>] [--phone] [--pages] [--title] [--size <WxH,...>] [--locale <locale>]
 ```
 
-`screenshot.js` checks a layout without a device: it starts a new game in a window of each size and saves a picture of play and one of the pause menu into `artifacts/<id>/screenshots/`; `--phone` takes a wide phone, a narrow phone and a tablet, with the touch controls showing, and `--pages` adds the settings and each page of the pause menu. Builds go to `build/<id>/<platform>/`, packages to `dist/<id>/` and QA output to `artifacts/<id>/`. A game's version lives only in `config/version` of its `project.godot`; the engine baseline moves separately with `node tools/update_engine_baseline.js --version <x.y.z>`, which also refreshes the official Godot LICENSE/COPYRIGHT bundle.
+`screenshot.js` checks a layout without a device: it starts a new game in a window of each size and saves a picture of play and one of the pause menu into `artifacts/<id>/screenshots/`; `--phone` takes a wide phone, a narrow phone and a tablet, with the touch controls showing, `--pages` adds the settings and each page of the pause menu, and `--title` the title screen before the game starts. Builds go to `build/<id>/<platform>/`, packages to `dist/<id>/` and QA output to `artifacts/<id>/`. A game's version lives only in `config/version` of its `project.godot`; the engine baseline moves separately with `node tools/update_engine_baseline.js --version <x.y.z>`, which also refreshes the official Godot LICENSE/COPYRIGHT bundle.
 
 GitHub Actions:
 
