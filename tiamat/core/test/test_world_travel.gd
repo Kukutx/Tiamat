@@ -6,8 +6,14 @@ const LOCATION := &"fixture_cellar"
 const ENTRY := &"fixture_entry"
 
 var _scene_path := SCENE_DIRECTORY.path_join("fixture_cellar.tscn")
+var _world: Dictionary
+
+func before_each() -> void:
+	_world = WorldState.to_save_data()
 
 func after_each() -> void:
+	WorldState.load_save_data(_world)
+	GameRules._actions.erase(&"FIXTURE_TOLL")
 	# GUT frees the fixture content only after this hook.
 	ContentRegistry.active = ContentDB
 	var current := get_tree().current_scene
@@ -223,6 +229,50 @@ func test_an_interactive_portal_checks_where_it_leads_and_stays_put_when_it_cann
 	assert_signal_not_emitted(portal, "about_to_travel")
 	assert_eq(toasts, ["That way is closed for now"])
 	assert_false(WorldTravel.is_traveling())
+
+func test_a_portal_runs_its_actions_before_the_travel_and_stays_when_one_fails() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SCENE_DIRECTORY))
+	assert_eq(ResourceSaver.save(_location_scene(), _scene_path), OK)
+	var location := WorldLocationData.new()
+	location.id = LOCATION
+	location.scene_path = _scene_path
+	location.default_spawn_id = ENTRY
+	var registry := ContentFixture.use(self, [location])
+	registry.find_problems()
+	# A toll the player cannot pay while the world says so.
+	GameRules.register_action(&"FIXTURE_TOLL", func(_args: PackedStringArray, _context: Dictionary) -> bool:
+		return WorldState.get_bool(&"test_world_travel:paid"), 0, 0)
+	var portal := _interactive_portal()
+	portal.target_location_id = LOCATION
+	portal.actions = PackedStringArray(["ADD_FLAG test_world_travel:knocked", "FIXTURE_TOLL"])
+	assert_eq(portal.find_scene_problems(registry, location), PackedStringArray(), "actions that run as written")
+	watch_signals(portal)
+	assert_false(portal.take(), "a toll unpaid keeps the player here")
+	assert_signal_not_emitted(portal, "about_to_travel")
+	assert_false(WorldTravel.is_traveling())
+	assert_eq(WorldState.get_int(&"test_world_travel:knocked"), 1, "the actions before it ran")
+	portal.actions = PackedStringArray(["FIXTURE_UNKNOWN"])
+	assert_eq(portal.find_scene_problems(registry, location).size(), 1, "an action that is none")
+	assert_string_contains(portal.find_scene_problems(registry, location)[0], "portal '%s': " % portal.name)
+
+	var walk_in := ScenePortal.new()
+	walk_in.name = "WalkIn"
+	walk_in.target_location_id = &"removed_future_location"
+	walk_in.actions = PackedStringArray(["FIXTURE_TOLL"])
+	add_child_autofree(walk_in)
+	var failures: Array[String] = []
+	var record := func(_scene_path: String, _spawn_id: StringName, reason: String) -> void: failures.append(reason)
+	WorldTravel.travel_failed.connect(record)
+	walk_in.call("_start_travel")
+	assert_eq(failures, [] as Array[String], "a walked-in portal whose toll fails starts no travel")
+	assert_true(walk_in.enabled, "and opens again")
+	walk_in.actions = PackedStringArray(["ADD_FLAG test_world_travel:walked"])
+	walk_in.call("_start_travel")
+	WorldTravel.travel_failed.disconnect(record)
+	assert_eq(WorldState.get_int(&"test_world_travel:walked"), 1, "its actions run before the travel")
+	assert_eq(failures.size(), 1, "which then starts")
+	walk_in.actions = PackedStringArray(["FIXTURE_UNKNOWN"])
+	assert_eq(walk_in.find_scene_problems(registry, location).size(), 1)
 
 func _interactive_portal() -> InteractivePortal:
 	var portal := InteractivePortal.new()
