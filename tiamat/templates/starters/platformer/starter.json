@@ -1,4 +1,4 @@
 {
-  "description": "A world seen from the side: the platformer module's player, who runs and jumps, in two rooms joined by portals",
+  "description": "A world seen from the side: the platformer module's player, who runs and jumps, in two rooms joined by portals, and a spring at the lookout that throws the player up to a flower on a perch",
   "modules": ["platformer"]
 }
