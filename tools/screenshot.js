@@ -13,7 +13,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { linkGame } = require("./link");
-const { fail, importProject, main, parseToolArgs, resolveGodotBin, rootPath, runGodotStep } = require("./lib/common");
+const { fail, importProject, main, parseToolArgs, removeRecursive, resolveGodotBin, rootPath, runGodotStep, tempFile } = require("./lib/common");
 const { gamePath, resolveGame } = require("./lib/games");
 
 const DESKTOP_SIZES = "1280x720";
@@ -55,6 +55,20 @@ function tourArgs({ project, size, out, phone, locale, seconds }) {
   return args;
 }
 
+// Copies the pictures a run saved in `taken` into `folder`, over the earlier
+// ones of the same name, and returns where they now are; a picture the run
+// did not save (a pause menu the game lacks) keeps its earlier copy, which is
+// not this run's.
+function keepPictures(taken, folder) {
+  const kept = [];
+  for (const name of fs.readdirSync(taken).filter((file) => file.endsWith(".png")).sort()) {
+    const picture = path.join(folder, name);
+    fs.copyFileSync(path.join(taken, name), picture);
+    kept.push(picture);
+  }
+  return kept;
+}
+
 // How to start Godot here: under xvfb-run, with a screen a little larger than
 // the window, on Linux without a display; else as it is.
 function windowCommand(godotBin, args, size) {
@@ -81,17 +95,21 @@ async function takeScreenshots({ game, sizes, phone = false, locale = "", second
   const saved = [];
   for (const size of sizes) {
     const name = shotName(size, phone);
-    const [play, pause] = ["play", "pause"].map((shot) => path.join(folder, `${name}-${shot}.png`));
-    // A picture of this run is one written since it started: the tool
-    // deletes nothing, and a run that fails leaves the last pictures.
-    const started = Date.now() - 1000;
-    const isNew = (picture) => fs.existsSync(picture) && fs.statSync(picture).mtimeMs >= started;
-    const { command, args } = windowCommand(godot, tourArgs({ project, size, out: folder, phone, locale, seconds }), size);
-    await runGodotStep(command, `${game.id}: screenshots ${name}`, args);
-    if (!isNew(play)) fail(`${game.id}: ${path.basename(play)} was not saved.`);
-    // A game with no pause menu has no picture of it; the tour fails where
-    // one does not open.
-    saved.push(...[play, pause].filter(isNew));
+    // Each size's pictures are saved in a folder of their own first, so a
+    // picture of --out is this run's only if this run saved it, and a run
+    // that fails leaves the last pictures as they were.
+    const taken = tempFile(`tiamat-screenshots-${game.id}`);
+    fs.mkdirSync(taken, { recursive: true });
+    try {
+      const { command, args } = windowCommand(godot, tourArgs({ project, size, out: taken, phone, locale, seconds }), size);
+      await runGodotStep(command, `${game.id}: screenshots ${name}`, args);
+      if (!fs.existsSync(path.join(taken, `${name}-play.png`))) fail(`${game.id}: ${name}-play.png was not saved.`);
+      // A game with no pause menu has no picture of it; the tour fails where
+      // one does not open.
+      saved.push(...keepPictures(taken, folder));
+    } finally {
+      removeRecursive(taken);
+    }
   }
   console.log("");
   console.log(`Saved ${saved.length} picture(s) of ${game.id}:`);
@@ -99,7 +117,7 @@ async function takeScreenshots({ game, sizes, phone = false, locale = "", second
   return saved;
 }
 
-module.exports = { DESKTOP_SIZES, PHONE_SIZES, parseSizes, shotName, takeScreenshots, tourArgs };
+module.exports = { DESKTOP_SIZES, PHONE_SIZES, keepPictures, parseSizes, shotName, takeScreenshots, tourArgs };
 
 if (require.main === module) {
   main(async () => {

@@ -313,25 +313,29 @@ func test_a_control_held_by_its_offsets_alone_drifts() -> void:
 	assert_eq(drift.size(), 1, str(drift))
 	assert_string_starts_with(drift[0] if not drift.is_empty() else "", "Corner:")
 
-func test_a_control_held_by_its_offsets_alone_drifts_from_the_foot_of_a_tablet() -> void:
+func test_a_line_at_the_foot_of_a_tablet_drifts_unless_the_foot_holds_it() -> void:
 	var hud := CanvasLayer.new()
-	for anchored: bool in [false, true]:
+	# Each at the foot of the view: held by the foot, by its offsets alone,
+	# and by the middle (as a menu's column is, though it is no column).
+	for anchor: float in [1.0, 0.0, 0.5]:
 		var line := Label.new()
-		line.name = "Anchored" if anchored else "Foot"
+		line.name = {1.0: "Anchored", 0.0: "Foot", 0.5: "Middle"}[anchor]
 		line.text = "Saved"
-		line.anchor_top = 1.0 if anchored else 0.0
-		line.anchor_bottom = line.anchor_top
-		line.offset_left = 100.0 if anchored else 8.0
+		line.anchor_top = anchor
+		line.anchor_bottom = anchor
+		line.offset_left = {1.0: 100.0, 0.0: 8.0, 0.5: 160.0}[anchor]
 		line.offset_right = line.offset_left + 72.0
-		line.offset_top = -20.0 if anchored else 250.0
+		line.offset_top = 250.0 - 270.0 * anchor
 		line.offset_bottom = line.offset_top + 16.0
 		hud.add_child(line)
 		line.owner = hud
 	var scene := PackedScene.new()
 	scene.pack(hud)
 	hud.free()
-	assert_eq(await ScreenFit.find_drift(self, scene, Vector2(480, 270)), PackedStringArray(), "both keep to the left on a wide phone")
+	assert_eq(await ScreenFit.find_drift(self, scene, Vector2(480, 270)), PackedStringArray(), "each keeps to the left on a wide phone")
 	var drift := await ScreenFit.find_drift(self, scene, Vector2(480, 270), Vector2.AXIS_Y)
-	assert_eq(drift.size(), 1, str(drift))
-	assert_string_starts_with(drift[0] if not drift.is_empty() else "", "Foot:")
-	assert_string_contains(drift[0] if not drift.is_empty() else "", "wanted from y 340 to", "as far from the foot as before")
+	drift.sort()
+	assert_eq(drift.size(), 2, str(drift))
+	assert_string_starts_with(drift[0] if drift.size() > 0 else "", "Foot:")
+	assert_string_contains(drift[0] if drift.size() > 0 else "", "wanted from y 340 to", "as far from the foot as before")
+	assert_string_starts_with(drift[1] if drift.size() > 1 else "", "Middle:", "a line at the foot keeps to it though the middle holds it")

@@ -1,0 +1,85 @@
+class_name MenuHeight
+extends Node
+
+## Lets a menu's panel grow taller in a view taller than the one the game is
+## laid out in (a 4:3 tablet's, a 16:10 screen's), so its lists show more of
+## their rows at once instead of the same few above empty screen. The panel
+## grows by as much as the view is taller, about its middle, and no taller
+## than its rows need unscrolled: a short list keeps the panel's height as the
+## scene lays it out, and so does every panel in the game's own view.
+##
+## A child of the menu's panel (the nearest `PanelContainer` above it, held
+## by one height of anchors, as a panel in the middle of the screen is), whose
+## lists are the `ScrollContainer`s under it that scroll up and down. It
+## measures again as the view changes and as a list's rows change (a shop
+## that fills its list as it opens).
+
+var _panel: PanelContainer
+# The panel's height as the scene lays it out.
+var _height := 0.0
+var _lists: Array[ScrollContainer] = []
+
+func _ready() -> void:
+	_panel = _find_panel()
+	if _panel == null:
+		push_warning("MenuHeight %s: no PanelContainer above it" % get_path())
+		return
+	if not is_equal_approx(_panel.anchor_top, _panel.anchor_bottom):
+		push_warning("MenuHeight %s: its panel stretches with the view already" % get_path())
+		_panel = null
+		return
+	_height = _panel.offset_bottom - _panel.offset_top
+	for node: Node in _panel.find_children("*", "ScrollContainer", true, false):
+		var list := node as ScrollContainer
+		if list.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
+			_lists.append(list)
+			var rows := _rows_of(list)
+			if rows != null:
+				rows.minimum_size_changed.connect(_refit)
+	get_viewport().size_changed.connect(_refit)
+	_refit()
+
+## Lays the panel out for a view `view_height` high, in a game laid out in a
+## view `base_height` high.
+func fit_to(view_height: float, base_height: float) -> void:
+	if _panel == null:
+		return
+	var height := _height
+	if base_height > 0.0 and view_height > base_height:
+		height = clampf(get_needed_height(), _height, _height + view_height - base_height)
+	var middle := (_panel.offset_top + _panel.offset_bottom) / 2.0
+	_panel.offset_top = middle - height / 2.0
+	_panel.offset_bottom = middle + height / 2.0
+
+## The height the panel needs to show every row of its lists unscrolled.
+func get_needed_height() -> float:
+	if _panel == null:
+		return 0.0
+	var needed := _panel.get_combined_minimum_size().y
+	for list: ScrollContainer in _lists:
+		var rows := _rows_of(list)
+		if rows != null:
+			needed += maxf(rows.get_combined_minimum_size().y - list.get_combined_minimum_size().y, 0.0)
+	return needed
+
+func _refit() -> void:
+	_fit.call_deferred()
+
+func _fit() -> void:
+	if not is_inside_tree():
+		return
+	fit_to(get_viewport().get_visible_rect().size.y, float(get_tree().root.content_scale_size.y))
+
+# The control a list scrolls, or null.
+static func _rows_of(list: ScrollContainer) -> Control:
+	for child: Node in list.get_children():
+		if child is Control:
+			return child as Control
+	return null
+
+# The menu's panel, the nearest `PanelContainer` above, or null.
+func _find_panel() -> PanelContainer:
+	var node := get_parent()
+	while node != null and not node is PanelContainer:
+		node = node.get_parent()
+	return node as PanelContainer

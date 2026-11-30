@@ -1,6 +1,7 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://tiamat/core/ui/settings_menu.gd" id="1_settings"]
+[ext_resource type="Script" path="res://tiamat/core/ui/menu_height.gd" id="menu_height"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_pages"]
 content_margin_left = 6.0
@@ -327,3 +328,6 @@ title = "Reset All Settings"
 dialog_text = "Restore every setting except the language to its default?"
 ok_button_text = "Reset"
 cancel_button_text = "Cancel"
+
+[node name="MenuHeight" type="Node" parent="Dim/Panel"]
+script = ExtResource("menu_height")

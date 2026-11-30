@@ -1,8 +1,10 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
 const test = require("node:test");
 const { rootPath } = require("./lib/common");
-const { DESKTOP_SIZES, PHONE_SIZES, parseSizes, shotName, tourArgs } = require("./screenshot");
+const { DESKTOP_SIZES, PHONE_SIZES, keepPictures, parseSizes, shotName, tourArgs } = require("./screenshot");
 
 test("a window size list reads as widths and heights, and a wrong one is named", () => {
   assert.deepEqual(parseSizes(" 1200x540, 960X720 ,"), [
@@ -33,5 +35,22 @@ test("the pictures of a size are named for it, and the tour is told where to sav
   const tour = fs.readFileSync(rootPath(script.replace("res://", "")), "utf8");
   for (const option of ["out", "name", "size", "touch", "locale", "seconds"]) {
     assert.match(tour, new RegExp(`--${option}\\b`), `the tour reads --${option}`);
+  }
+});
+
+test("only the pictures a run saved are its own, and an earlier one it did not take stays", () => {
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "tiamat-screenshot-test-"));
+  try {
+    const [taken, folder] = ["taken", "out"].map((name) => path.join(scratch, name));
+    fs.mkdirSync(taken);
+    fs.mkdirSync(folder);
+    fs.writeFileSync(path.join(folder, "phone-960x720-play.png"), "old play");
+    fs.writeFileSync(path.join(folder, "phone-960x720-pause.png"), "old pause");
+    fs.writeFileSync(path.join(taken, "phone-960x720-play.png"), "new play");
+    assert.deepEqual(keepPictures(taken, folder), [path.join(folder, "phone-960x720-play.png")], "the pause picture is not this run's");
+    assert.equal(fs.readFileSync(path.join(folder, "phone-960x720-play.png"), "utf8"), "new play");
+    assert.equal(fs.readFileSync(path.join(folder, "phone-960x720-pause.png"), "utf8"), "old pause");
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
   }
 });

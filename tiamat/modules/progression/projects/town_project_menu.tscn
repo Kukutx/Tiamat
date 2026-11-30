@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://tiamat/modules/progression/projects/town_project_menu.gd" id="1_menu"]
+[ext_resource type="Script" path="res://tiamat/core/ui/menu_height.gd" id="menu_height"]
 
 [node name="TownProjectMenu" type="CanvasLayer"]
 layer = 50
@@ -49,3 +50,6 @@ theme_override_constants/separation = 12
 
 [node name="Close" type="Button" parent="Panel/Layout"]
 text = "Close"
+
+[node name="MenuHeight" type="Node" parent="Panel"]
+script = ExtResource("menu_height")

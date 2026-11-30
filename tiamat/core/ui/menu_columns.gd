@@ -2,9 +2,9 @@ class_name MenuColumns
 extends Node
 
 ## Lays a menu's list beside the words it shows of the entry in focus while
-## the view is wide enough, and above them in a narrower view (a 4:3
-## tablet's), so the words of a long entry (a dish and all it does) read
-## whole beside a list that keeps its height.
+## the view is wide enough, and above them in a narrower view (a game laid
+## out narrower than `wide_width`), so the words of a long entry (a dish and
+## all it does) read whole beside a list that keeps its height.
 ##
 ## A child of the `BoxContainer` that holds the list and the words: it turns
 ## that box (`BoxContainer.vertical`), widens the menu's panel (the nearest
