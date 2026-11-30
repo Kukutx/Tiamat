@@ -293,11 +293,12 @@ test("a new game begins from the village starter: Wren by the start and the ques
     assert.ok(start.includes("res://tiamat/modules/npc_social/npc/villager.tscn"), "a villager by the start");
     assert.ok(start.includes('"wildflowers": "QUEST_ACTIVE wildflowers_for_wren"'), "who speaks of the quest under way");
     assert.ok(start.includes("offers_gifts = true"), "and takes a gift a day");
+    assert.ok(start.includes("res://tiamat/modules/items/shop/shop_stand.tscn"), "a store by the path");
     assert.ok(start.includes('actions = PackedStringArray("ADD_ITEM wildflower 1")'), "and wildflowers in the meadow");
     const hud = fs.readFileSync(gamePath(game, "game", "ui", "hud.tscn"), "utf8");
     assert.ok(hud.includes("res://tiamat/modules/progression/quests/quest_line.gd"), "the HUD tells the quest");
     const content = fs.readFileSync(gamePath(game, "game", "data", "content.tres"), "utf8");
-    for (const entry of ["npcs/wren", "items/wildflower", "items/herb_tea", "quests/meet_wren", "quests/wildflowers_for_wren", "heart_events/wren_one_heart"]) {
+    for (const entry of ["npcs/wren", "items/wildflower", "items/herb_tea", "quests/meet_wren", "quests/wildflowers_for_wren", "heart_events/wren_one_heart", "shops/village_store"]) {
       assert.ok(content.includes(`res://game/data/${entry}.tres`), `the game's content lists ${entry}`);
     }
     assert.ok(fs.existsSync(gamePath(game, "test", "unit", "test_village_start.gd")), "and the starter's own test");

@@ -5,13 +5,17 @@ extends GutTest
 ## focus starts in the menu on a control that works, and every control fits
 ## the view, a long list scrolling within it; the mailbox stays on the
 ## letter claimed from and the button pressed; and a project tells where to
-## get a material the player still lacks.
+## get a material the player still lacks. A board, a forge and a mailbox open
+## a menu of their own in a game that holds none.
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 const MenuFit := preload("res://tiamat/core/test/menu_fit.gd")
 const PROJECT_MENU := preload("res://tiamat/modules/progression/projects/town_project_menu.tscn")
 const UPGRADE_MENU := preload("res://tiamat/modules/progression/upgrades/tool_upgrade_menu.tscn")
 const MAILBOX_MENU := preload("res://tiamat/modules/progression/mail/mailbox_menu.tscn")
+const PROJECT_BOARD := preload("res://tiamat/modules/progression/projects/town_project_board.tscn")
+const FORGE := preload("res://tiamat/modules/progression/upgrades/tool_upgrade_station.tscn")
+const MAILBOX := preload("res://tiamat/modules/progression/mail/mailbox.tscn")
 ## More entries than any of the menus shows at once.
 const ENTRY_COUNT := 8
 const TOWN := &"fixture_menu_town"
@@ -59,6 +63,19 @@ func test_each_menu_holds_the_focus_and_fits_the_view_with_nothing_to_show() -> 
 	ContentFixture.use(self, [])
 	await _check(PROJECT_MENU, func(menu: Node) -> void: menu.call("open", TOWN))
 	await _check(UPGRADE_MENU, func(menu: Node) -> void: menu.call("open"))
+
+func test_a_board_a_forge_and_a_mailbox_open_their_own_menu_where_the_game_has_none() -> void:
+	# A letter to read: the mailbox only tells an empty box.
+	ContentFixture.use(self, [_mail(0)])
+	var expected := {PROJECT_BOARD: TownProjectMenu.MENU_ID, FORGE: ToolUpgradeMenu.MENU_ID, MAILBOX: MailboxMenu.MENU_ID}
+	for scene: PackedScene in expected:
+		var thing := scene.instantiate()
+		add_child_autofree(thing)
+		var menu := MenuFit.use_for_own_menu(thing)
+		assert_not_null(menu, "%s opens a menu of its own" % thing.name)
+		if menu != null:
+			assert_eq(menu.menu_id, expected[scene])
+			menu.close()
 
 func test_the_mailbox_stays_on_the_letter_claimed_from_and_the_button_pressed() -> void:
 	var letters: Array[MailData] = [_mail(0), _mail(1), _mail(2)]

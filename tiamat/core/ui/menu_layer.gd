@@ -8,7 +8,9 @@ extends CanvasLayer
 ## the menu is on top (`InputLock.is_top()`). Its opening and closing are
 ## told as `GameEvents.menu_opened` and `menu_closed`, which the game's menu
 ## sounds play on (`GameAudio`). A menu is found by its id as a group:
-## `get_tree().get_first_node_in_group(&"shop_menu")`.
+## `get_tree().get_first_node_in_group(&"shop_menu")`; a thing of the world
+## that opens one (a shop's stand) takes it with `find_or_add()`, so the game
+## need not put the menu in its HUD.
 ##
 ## A menu passes its id to the constructor (`super(&"shop_menu")` in its
 ## `_init()`), opens with arguments of its own and then calls `show_menu()`.
@@ -34,6 +36,21 @@ func _init(id: StringName) -> void:
 	# It works while the world it pauses stands still.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
+
+## The menu `id` of the running game (the first of its group: one a game's
+## HUD or location holds, with the game's own look), or else one of
+## `scene_path` that `host` adds the first time it is wanted and keeps for the
+## next: so a thing of the world that opens a menu (a shop's stand, a chest)
+## works in any game that places it. Null when `host` is not in the tree.
+static func find_or_add(host: Node, id: StringName, scene_path: String) -> MenuLayer:
+	if not host.is_inside_tree():
+		return null
+	var menu := host.get_tree().get_first_node_in_group(id) as MenuLayer
+	if menu != null:
+		return menu
+	menu = (load(scene_path) as PackedScene).instantiate() as MenuLayer
+	host.add_child(menu)
+	return menu
 
 ## A button for one entry of a menu's list (a recipe, an item to buy): its
 ## text wraps at the menu's width instead of widening the menu past the view,

@@ -279,6 +279,14 @@ func test_incomplete_accepted_contract_expires_and_refreshes_after_deadline() ->
 	assert_eq(int(refreshed["generated_day"]), expires + 1)
 	assert_false(bool(refreshed["accepted"]))
 
+func test_the_notice_board_opens_its_own_menu_where_the_game_has_none() -> void:
+	var board := (load("res://tiamat/modules/lifesim/contracts/notice_board.tscn") as PackedScene).instantiate()
+	add_child_autofree(board)
+	var menu := MenuFit.use_for_own_menu(board)
+	assert_true(menu is DailyContractMenu, "the board adds the game's daily contract menu")
+	if menu != null:
+		menu.close()
+
 func test_the_notice_board_menu_holds_the_focus_and_fits_the_view() -> void:
 	assert_true(ResourceLoader.exists("res://tiamat/modules/lifesim/contracts/notice_board.tscn"))
 	var menu := (load("res://tiamat/modules/lifesim/contracts/daily_contract_menu.tscn") as PackedScene).instantiate() as DailyContractMenu

@@ -100,12 +100,6 @@ msgstr "新邮件：%s"
 msgid "Make room in your inventory before claiming this letter"
 msgstr "领取邮件附件前请先清理背包空间"
 
-msgid "Mailbox UI is unavailable"
-msgstr "邮箱界面不可用"
-
-msgid "Forge menu is unavailable"
-msgstr "锻造界面不可用"
-
 msgid "Missing tool, materials, money, or requirements"
 msgstr "缺少工具、材料、金钱或未满足条件"
 
@@ -123,9 +117,6 @@ msgstr "任务已完成——请为奖励腾出背包空间"
 
 msgid "Quest complete: %s"
 msgstr "任务完成：%s"
-
-msgid "Town project UI is unavailable"
-msgstr "城镇建设界面不可用"
 
 msgid "Project complete: %s"
 msgstr "建设项目完成：%s"

@@ -7,14 +7,17 @@ extends GutTest
 ## tea, with thanks said once; the pause menu's Quests page tells the chain.
 ## Speaking to Wren while carrying a gift asks to talk or give one, a gift a
 ## day, and the pause menu's Townsfolk page tells how far off Wren's birthday
-## is; at one heart of friendship Wren shares a scene once. Extend these with
-## the game's own tests.
+## is; at one heart of friendship Wren shares a scene once. The store by the
+## path sells herbal tea at a counter of its own, which the HUD need not hold.
+## Extend these with the game's own tests.
 
 const WREN := &"wren"
 const MEET := &"meet_wren"
 const WILDFLOWERS := &"wildflowers_for_wren"
 const FLOWER := &"wildflower"
 const TEA := &"herb_tea"
+## The answers the player has to Wren's tea in the scene at one heart.
+const SCENE_ANSWERS := 2
 
 var _quests: Dictionary
 var _inventory: Dictionary
@@ -91,6 +94,22 @@ func test_two_wildflowers_from_the_meadow_brought_to_wren_pay_a_herbal_tea() -> 
 	assert_eq(Wallet.money, money + 40)
 	assert_eq(await _talk(start), "Morning! The meadow smells of rain and thyme today.", "thanks once, then the day's lines")
 
+func test_the_store_by_the_path_sells_herbal_tea_at_a_counter_of_its_own() -> void:
+	var start := _place("start")
+	var store := start.get_node("Store") as ShopStand
+	(store.get_node("Interactable") as Interactable).interact(start.get_node("Player"))
+	var counter := get_tree().get_first_node_in_group(ShopMenu.MENU_ID) as ShopMenu
+	assert_not_null(counter, "the stand opens a counter of its own")
+	if counter == null:
+		return
+	assert_eq(counter.get_parent(), store)
+	assert_true(counter.is_open())
+	Wallet.money = 50
+	assert_eq(ShopState.buy(store.shop, TEA), 1, "a herbal tea, for the money the quests pay")
+	assert_eq(Wallet.money, 0)
+	assert_eq(InventoryState.get_quantity(TEA), 1)
+	counter.close()
+
 func test_the_pause_menu_s_quests_page_tells_the_chain() -> void:
 	var start := _place("start")
 	NpcSocialEvents.npc_talked.emit(WREN, true)
@@ -137,27 +156,44 @@ func test_at_one_heart_wren_shares_a_scene_once() -> void:
 	assert_not_null(scene, "at one heart Wren has a scene")
 	var first_line := "You keep coming by. Most folk only visit when they've a cough."
 	assert_eq(await _talk(start), first_line, "which plays in place of the day's lines")
-	# The scene counts as seen once its dialogue ends.
-	HeartEvents.mark_seen(scene)
-	assert_ne(await _talk(start), first_line, "once")
+	assert_false(HeartEvents.is_seen(scene.id), "a scene left before its end plays again")
+	for response: int in SCENE_ANSWERS:
+		WorldState.clear()
+		assert_eq(await _talk(start, response), first_line)
+		assert_true(HeartEvents.is_seen(scene.id), "it counts as seen once its dialogue ends, whatever the player answers")
+		assert_ne(await _talk(start), first_line, "so it plays once")
 
 # The first line Wren says to the player now, who picks Talk when Wren asks
-# whether they talk or give a gift; the conversation then closes.
-func _talk(start: Node) -> String:
+# whether they talk or give a gift; the conversation then closes, or, given a
+# `response`, plays on to its end, the player picking that answer when asked.
+func _talk(start: Node, response := -1) -> String:
 	(start.get_node("Wren/Interactable") as Interactable).interact(start.get_node("Player"))
 	var asked := ChoiceMenu.of(start.get_node("Wren"))
 	if asked != null and asked.is_open():
 		asked.choose(GameNpc.TALK)
-	var text := ""
+	var balloon: DialogueBalloon = null
 	# The tree's frames go on while a conversation pauses the world.
 	var deadline := Time.get_ticks_msec() + 3000
-	while Time.get_ticks_msec() < deadline:
+	while balloon == null and Time.get_ticks_msec() < deadline:
 		var balloons := get_tree().root.find_children("*", "DialogueBalloon", true, false)
 		if not balloons.is_empty() and (balloons[0] as DialogueBalloon).get_line() != null:
-			text = (balloons[0] as DialogueBalloon).get_line().text
-			balloons[0].free()
-			break
+			balloon = balloons[0] as DialogueBalloon
+		else:
+			await get_tree().process_frame
+	if balloon == null:
+		return ""
+	var text := balloon.get_line().text
+	deadline = Time.get_ticks_msec() + 5000
+	while response >= 0 and is_instance_valid(balloon) and Time.get_ticks_msec() < deadline:
+		var line := balloon.get_line()
+		var answers := balloon.get_node("%Responses") as DialogueResponsesMenu
+		if line != null and not line.responses.is_empty() and answers.visible:
+			answers.response_selected.emit(line.responses[response])
+		elif line != null:
+			balloon.advance()
 		await get_tree().process_frame
+	if is_instance_valid(balloon):
+		balloon.free()
 	return text
 
 func _place(place: String) -> Node:

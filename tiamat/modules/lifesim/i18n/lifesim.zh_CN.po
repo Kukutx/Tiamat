@@ -336,9 +336,6 @@ msgstr "制作%s"
 msgid "%s finished %s"
 msgstr "%s完成了%s"
 
-msgid "Animal ledger UI is unavailable"
-msgstr "动物管理界面不可用"
-
 msgid "Renamed animal to %s"
 msgstr "动物已重命名为%s"
 
@@ -533,9 +530,6 @@ msgstr "每日委托已过期"
 
 msgid "Daily contract complete — return to the notice board"
 msgstr "每日委托已完成——返回公告板领取奖励"
-
-msgid "Notice board UI is unavailable"
-msgstr "公告板界面不可用"
 
 msgid "Daily contract"
 msgstr "每日委托"

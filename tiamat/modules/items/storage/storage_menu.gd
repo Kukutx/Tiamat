@@ -9,6 +9,11 @@ extends MenuLayer
 ## matching puts every item the chest already holds, all the player carries
 ## of it, onto its stacks (`store_matching()`), tools aside.
 
+## The menu's id (its group) and its scene, which a storage chest adds when the
+## game holds none of its own (`MenuLayer.find_or_add()`).
+const MENU_ID := &"storage_menu"
+const SCENE_PATH := "res://tiamat/modules/items/storage/storage_menu.tscn"
+
 ## The amounts one press stores or takes, in the order the amount button steps
 ## through them, the first as the chest opens; 0 is all of the item there is
 ## on that side. One amount hides the button.
@@ -30,7 +35,7 @@ var _max_slots := 24
 var _amount_index := 0
 
 func _init() -> void:
-	super(&"storage_menu")
+	super(MENU_ID)
 
 func _ready() -> void:
 	store_button.pressed.connect(_store_selected)

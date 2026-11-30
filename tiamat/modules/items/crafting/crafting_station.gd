@@ -21,8 +21,6 @@ func _refresh_label() -> void:
 		label.text = tr(station_name)
 
 func _on_interacted(_actor: Node) -> void:
-	var menu := get_tree().get_first_node_in_group("crafting_menu") as CraftingMenu
-	if menu == null:
-		GameEvents.toast("Crafting UI is unavailable")
-		return
-	menu.open(category, station_name)
+	var menu := MenuLayer.find_or_add(self, CraftingMenu.MENU_ID, CraftingMenu.SCENE_PATH) as CraftingMenu
+	if menu != null:
+		menu.open(category, station_name)
