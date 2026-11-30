@@ -277,9 +277,11 @@ test("a new game begins from the roguelite starter: runs into a cave, on the act
     assert.ok(cave.includes("res://tiamat/modules/roguelite/runs/boon_altar.tscn"), "an altar in the cave");
     assert.ok(cave.includes('actions = PackedStringArray("END_RUN")'), "and a way back that ends the run");
     const content = fs.readFileSync(gamePath(game, "game", "data", "content.tres"), "utf8");
-    for (const entry of ["items/stick", "enemies/slime", "cave_location", "boons/quick_feet", "run_tallies/creatures_defeated"]) {
+    for (const entry of ["items/stick", "items/slime_jelly", "enemies/slime", "cave_location", "boons/quick_feet", "run_tallies/creatures_defeated", "triggers/hint_cave_run"]) {
       assert.ok(content.includes(`res://game/data/${entry}.tres`), `the game's content lists ${entry}`);
     }
+    assert.ok(!fs.existsSync(rootPath("tiamat", "templates", "starters", "roguelite", "game", "data", "content.tres")),
+      "the starter lists its content in the action starter's pack, with no pack of its own");
     assert.ok(fs.existsSync(gamePath(game, "test", "unit", "test_roguelite_start.gd")), "and the starter's own test");
     assert.ok(projectInSync(game));
     assert.equal(quietly(() => checkLocalization(game)), 0);
