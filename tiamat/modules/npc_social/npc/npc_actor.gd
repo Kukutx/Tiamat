@@ -1,6 +1,10 @@
 class_name GameNpc
 extends CharacterBody2D
 
+## The choices `offers_gifts` asks between.
+const TALK := &"talk"
+const GIFT := &"gift"
+
 @export var profile: NpcProfileData
 @export var location_id: StringName
 @export var display_name: String = "Villager"
@@ -18,6 +22,12 @@ extends CharacterBody2D
 ## so a square full of villagers shows their names alone; false shows it
 ## always.
 @export var activity_shown_near := true
+## Whether speaking to them first asks the player to talk or to give a gift
+## (`ChoiceMenu`), while the player carries one and gave them none today
+## (`can_take_gift()`), so a game's player gives gifts without a control of
+## its own; a game whose player gives them by a control and a `GiftMenu`
+## (Farm1's) leaves it off.
+@export var offers_gifts := false
 
 @onready var label: Label = $NameLabel
 @onready var activity_label: Label = $ActivityLabel
@@ -68,11 +78,46 @@ func get_relationship_text() -> String:
 	var hearts := RelationshipState.get_hearts(get_npc_id())
 	return tr_n("%d heart", "%d hearts", hearts) % hearts
 
-func _on_interacted(actor: Node) -> void:
+## Whether the player can give them a gift now: they have a profile, took
+## none from the player today, and the player carries one
+## (`GiftMenu.list_gifts()`).
+func can_take_gift() -> bool:
+	return profile != null and not RelationshipState.has_given_gift_today(profile.id) and not GiftMenu.list_gifts(profile).is_empty()
+
+## Asks the player which gift they give (`ChoiceMenu`), each one carried with
+## how the NPC took it before, and gives it; the friendship it gave, 0 when
+## the player gave none.
+func choose_gift() -> int:
+	var choices: Array[ChoiceMenu.Choice] = []
+	for row: Dictionary in GiftMenu.list_gifts(profile):
+		choices.append(ChoiceMenu.Choice.new(StringName(String(row["key"])), String(row["text"])))
+	var body := String(TranslationServer.translate("Their birthday: a gift counts twice")) if profile.is_birthday() else ""
+	var title := String(TranslationServer.translate("A gift for %s")) % TranslationServer.translate(profile.display_name)
+	var picked: StringName = await ChoiceMenu.ask(self, choices, title, &"", body)
+	if picked == &"":
+		return 0
+	return receive_gift(picked)
+
+## Starts the conversation, which counts as today's talk with them.
+func talk(actor: Node) -> void:
 	var npc_id := get_npc_id()
 	var first_today := RelationshipState.record_talk(npc_id)
 	NpcSocialEvents.npc_talked.emit(npc_id, first_today)
 	ConversationService.start_conversation(self, actor, dialogue, dialogue_title)
+
+func _on_interacted(actor: Node) -> void:
+	if offers_gifts and can_take_gift():
+		var choices: Array[ChoiceMenu.Choice] = [
+			ChoiceMenu.Choice.new(TALK, String(TranslationServer.translate("Talk"))),
+			ChoiceMenu.Choice.new(GIFT, String(TranslationServer.translate("Give a Gift"))),
+		]
+		var picked: StringName = await ChoiceMenu.ask(self, choices, display_name)
+		if picked == GIFT:
+			await choose_gift()
+			return
+		if picked != TALK:
+			return
+	talk(actor)
 
 func _show_activity(near: bool) -> void:
 	activity_label.visible = near or not activity_shown_near

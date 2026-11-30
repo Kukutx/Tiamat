@@ -175,6 +175,7 @@ position = Vector2(-70, 10)
 profile = ExtResource("7_wren")
 location_id = &"starting_point"
 dialogue = ExtResource("8_wren_dialogue")
+offers_gifts = true
 titles_when = Dictionary[String, String]({
 "thanks": "QUEST_COMPLETED wildflowers_for_wren, !WORLD_FLAG wren_thanked",
 "wildflowers": "QUEST_ACTIVE wildflowers_for_wren"

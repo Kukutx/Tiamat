@@ -4,11 +4,15 @@ const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 
 var _inventory_snapshot: Dictionary
 var _clock_snapshot: Dictionary
+var _relationships_snapshot: Dictionary
+var _memory_snapshot: Dictionary
 var _profile: NpcProfileData
 
 func before_each() -> void:
 	_inventory_snapshot = InventoryState.to_save_data()
 	_clock_snapshot = WorldClock.to_save_data()
+	_relationships_snapshot = RelationshipState.to_save_data()
+	_memory_snapshot = NpcMemory.to_save_data()
 	InventoryState.clear()
 	_profile = NpcProfileData.new()
 	_profile.id = &"fixture_npc"
@@ -25,6 +29,8 @@ func after_each() -> void:
 	# The game's content is active again before the inventory loads its items.
 	ContentRegistry.active = ContentDB
 	WorldClock.load_save_data(_clock_snapshot)
+	RelationshipState.load_save_data(_relationships_snapshot)
+	NpcMemory.load_save_data(_memory_snapshot)
 	InventoryState.load_save_data(_inventory_snapshot)
 
 func test_profile_scores_loved_liked_and_disliked_gifts() -> void:
@@ -171,6 +177,54 @@ func test_the_townsfolk_page_counts_the_days_to_each_birthday() -> void:
 	assert_eq(state.describe_birthday(_profile), "Birthday in %d days: Spring 14, Year 2" % (year - 1), "the next one is a year on")
 	_profile.birthday_season = ""
 	assert_eq(state.describe_birthday(_profile), "", "an NPC without a birthday")
+
+func test_a_villager_that_offers_gifts_asks_to_talk_or_give_one() -> void:
+	WorldClock.set_time(3, 10 * 60)
+	var npc := (load("res://tiamat/modules/npc_social/npc/villager.tscn") as PackedScene).instantiate() as GameNpc
+	npc.profile = _profile
+	npc.offers_gifts = true
+	add_child_autofree(npc)
+	assert_false(npc.can_take_gift(), "nothing carried to give")
+	InventoryState.add_item_by_id(&"fixture_berry", 2)
+	InventoryState.add_item_by_id(&"fixture_twig", 1)
+	assert_true(npc.can_take_gift())
+	npc.interactable.interacted.emit(self)
+	var menu := ChoiceMenu.of(npc)
+	assert_not_null(menu, "speaking to them asks first")
+	if menu == null:
+		return
+	assert_eq(menu.get_choice_ids(), [GameNpc.TALK, GameNpc.GIFT] as Array[StringName])
+	assert_true(menu.choose(GameNpc.GIFT))
+	assert_true(menu.is_open(), "then which gift")
+	assert_eq(menu.get_choice_ids(), [&"fixture_berry", &"fixture_twig"] as Array[StringName], "each gift carried")
+	assert_true(menu.choose(&"fixture_berry"))
+	assert_eq(RelationshipState.get_known_taste(&"fixture_npc", &"fixture_berry"), NpcProfileData.Taste.LOVED, "the gift given")
+	assert_eq(InventoryState.get_quantity(&"fixture_berry"), 1)
+	assert_false(npc.can_take_gift(), "one gift a day")
+	npc.interactable.interacted.emit(self)
+	assert_false(menu.is_open(), "so the next word is a talk")
+	for balloon: Node in get_tree().root.find_children("*", "DialogueBalloon", true, false):
+		balloon.free()
+	InputLock.unlock(DialogueService.LOCK)
+
+func test_a_villager_that_offers_gifts_talks_when_the_player_picks_talk() -> void:
+	WorldClock.set_time(3, 10 * 60)
+	var npc := (load("res://tiamat/modules/npc_social/npc/villager.tscn") as PackedScene).instantiate() as GameNpc
+	npc.profile = _profile
+	npc.offers_gifts = true
+	add_child_autofree(npc)
+	InventoryState.add_item_by_id(&"fixture_berry", 1)
+	var talked: Array[StringName] = []
+	var on_talked := func(npc_id: StringName, _first: bool) -> void: talked.append(npc_id)
+	NpcSocialEvents.npc_talked.connect(on_talked)
+	npc.interactable.interacted.emit(self)
+	assert_true(ChoiceMenu.of(npc).choose(GameNpc.TALK))
+	NpcSocialEvents.npc_talked.disconnect(on_talked)
+	assert_eq(talked, [&"fixture_npc"] as Array[StringName], "the talk counts as today's")
+	assert_eq(InventoryState.get_quantity(&"fixture_berry"), 1, "and gives nothing")
+	for balloon: Node in get_tree().root.find_children("*", "DialogueBalloon", true, false):
+		balloon.free()
+	InputLock.unlock(DialogueService.LOCK)
 
 func test_relationship_points_are_bounded_and_persist() -> void:
 	var state := RelationshipManager.new()
