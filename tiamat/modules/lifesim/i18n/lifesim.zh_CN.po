@@ -710,3 +710,27 @@ msgstr "出货 %d 个"
 
 msgid "Ship all"
 msgstr "全部出货"
+
+msgid "Nothing to use %s on"
+msgstr "没有可使用%s的目标"
+
+msgid "Placed %s"
+msgstr "已放置%s"
+
+msgid "Tilled %d plots"
+msgstr "已翻耕 %d 块农田"
+
+msgid "Watered %d plots"
+msgstr "已浇灌 %d 块农田"
+
+msgid "You cannot build here"
+msgstr "这里不能建造"
+
+msgid "%s cannot be placed here"
+msgstr "%s不能放在这里"
+
+msgid "Not enough space to place %s"
+msgstr "没有足够空间放置%s"
+
+msgid "Use Tool"
+msgstr "使用工具"

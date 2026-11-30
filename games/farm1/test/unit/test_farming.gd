@@ -102,7 +102,7 @@ func test_copper_farm_tools_affect_two_adjacent_plots_for_one_energy_charge() ->
 	await get_tree().process_frame
 	var plots := field.get_all_plots()
 	assert_eq(plots.size(), 3)
-	var controller := FarmToolController.new()
+	var controller := ToolUse.new()
 	add_child_autofree(controller)
 	var target := field.get_plot(Vector2i(0, 0))
 	Vitals.set_value(&"energy", 100)
@@ -137,7 +137,7 @@ func test_multi_plot_tool_blocks_energy_changed_reentrancy() -> void:
 	field.cell_spacing = Vector2(45, 32)
 	add_child_autofree(field)
 	await get_tree().process_frame
-	var controller := FarmToolController.new()
+	var controller := ToolUse.new()
 	add_child_autofree(controller)
 	var target := field.get_plot(Vector2i(0, 0))
 	var tool := ItemData.find(&"copper_hoe")

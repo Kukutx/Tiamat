@@ -2,7 +2,7 @@ class_name GamePlayer
 extends TopDownPlayer
 
 ## Farm1's player: walks, works the soil with the selected tool (its
-## `FarmToolController`), attacks (its `MeleeAttack`) and uses what is near
+## `ToolUse`, the lifesim module's), attacks (its `MeleeAttack`) and uses what is near
 ## (its `InteractionController`), as a `TopDownPlayer`; picks a hotbar slot
 ## (its `HotbarInput`); gives a gift, picked in the HUD's `GiftMenu`, and packs
 ## up a placed structure.
