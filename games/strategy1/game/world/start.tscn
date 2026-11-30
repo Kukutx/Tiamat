@@ -139,6 +139,9 @@ horizontal_alignment = 1
 [node name="Captain" parent="." instance=ExtResource("6_spot")]
 position = Vector2(110, 50)
 dialogue = ExtResource("7_camp_dialogue")
+titles_when = Dictionary[String, String]({
+"both_taken": "MINIGAME_WON ford_battle pass_battle"
+})
 
 [node name="Figure" type="Polygon2D" parent="Captain"]
 z_index = -1

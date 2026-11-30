@@ -147,6 +147,22 @@ msgctxt "dialogue"
 msgid "Good luck out there."
 msgstr "祝你好运。"
 
+msgctxt "dialogue"
+msgid "The ford and the pass are ours again. The raiders will not forget it, and neither will I."
+msgstr "渡口和山口又回到我们手里了。掠夺者不会忘记这一仗，我也不会。"
+
+msgctxt "dialogue"
+msgid "What now?"
+msgstr "接下来呢？"
+
+msgctxt "dialogue"
+msgid "Rest the troops, then see what the war table and the muster hold next."
+msgstr "让部队歇一歇，再去战术桌和集结点看看下一步。"
+
+msgctxt "dialogue"
+msgid "Good work out there."
+msgstr "干得漂亮。"
+
 msgid "Ford Held"
 msgstr "守住渡口"
 
