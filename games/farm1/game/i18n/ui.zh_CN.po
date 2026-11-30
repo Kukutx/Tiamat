@@ -10,9 +10,6 @@ msgstr ""
 msgid "A farming life-sim on Tiamat"
 msgstr "基于 Tiamat 的农场生活模拟"
 
-msgid "Quests"
-msgstr "任务"
-
 msgid "Calendar"
 msgstr "日历"
 
@@ -659,9 +656,6 @@ msgstr "港口储备 · 已补充"
 
 msgid "Home Interior"
 msgstr "住宅内部"
-
-msgid "NPC"
-msgstr "NPC"
 
 msgid "Starter Farm"
 msgstr "起始农场"

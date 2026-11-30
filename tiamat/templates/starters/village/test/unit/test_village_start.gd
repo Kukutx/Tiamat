@@ -4,7 +4,8 @@ extends GutTest
 ## start, keeps a daily round there; a new game starts the quest to meet
 ## Wren, which the HUD tells; the talk leads on to two wildflowers from the
 ## meadow, which Wren asks for, takes and pays for with money and a herbal
-## tea, with thanks said once. Extend these with the game's own tests.
+## tea, with thanks said once; the pause menu's Quests page tells the chain.
+## Extend these with the game's own tests.
 
 const WREN := &"wren"
 const MEET := &"meet_wren"
@@ -86,6 +87,25 @@ func test_two_wildflowers_from_the_meadow_brought_to_wren_pay_a_herbal_tea() -> 
 	assert_eq(InventoryState.get_quantity(TEA), 1, "for a herbal tea")
 	assert_eq(Wallet.money, money + 40)
 	assert_eq(await _talk(start), "Morning! The meadow smells of rain and thyme today.", "thanks once, then the day's lines")
+
+func test_the_pause_menu_s_quests_page_tells_the_chain() -> void:
+	var start := _place("start")
+	NpcSocialEvents.npc_talked.emit(WREN, true)
+	assert_true(QuestState.is_active(WILDFLOWERS), "the talk with Wren leads on")
+	var pause := start.get_node("Player/HUD/PauseMenu") as PauseMenu
+	pause.open()
+	var page := pause.get_page_button(&"quests")
+	assert_not_null(page, "the pause menu offers the quests")
+	if page != null:
+		page.pressed.emit()
+		assert_eq(ChoiceMenu.of(pause).get_body(), "\n".join([
+			tr("Wildflowers for Wren"),
+			"  " + tr("Pick two wildflowers in the meadow and bring them to Wren."),
+			"  · %s  0/2" % tr("Pick two wildflowers"),
+			"  · %s  0/1" % tr("Bring them to Wren"),
+			tr("%s · Complete") % tr("Meet Wren"),
+		]), "the quest under way and its objectives, then the one done")
+	pause.close()
 
 # The first line Wren says to the player now; the conversation then closes.
 func _talk(start: Node) -> String:

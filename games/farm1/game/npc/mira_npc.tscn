@@ -1,6 +1,6 @@
 [gd_scene load_steps=4 format=3]
 
-[ext_resource type="PackedScene" path="res://game/npc/npc.tscn" id="1_base"]
+[ext_resource type="PackedScene" path="res://tiamat/modules/npc_social/npc/villager.tscn" id="1_base"]
 [ext_resource type="Resource" path="res://game/data/npcs/mira.tres" id="2_profile"]
 [ext_resource type="Resource" path="res://game/dialogue/intro.dialogue" id="3_dialogue"]
 

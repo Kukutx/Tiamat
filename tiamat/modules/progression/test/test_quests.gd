@@ -197,6 +197,25 @@ func test_a_quest_of_several_objectives_completes_once_all_are_met() -> void:
 	assert_eq((journal[0]["objectives"] as Array).size(), 2)
 	assert_eq(journal[0]["objectives"][1], {"description": "Tell the fixture NPC", "progress": 1, "required": 1})
 
+func test_the_quests_page_tells_each_quest_under_way_then_those_done() -> void:
+	assert_true(PauseMenu.get_page_ids().has(&"quests"), "the module adds the page")
+	QuestState.load_save_data({})
+	assert_eq(PauseMenu.get_page_lines(&"quests"), PackedStringArray(), "none before a quest starts, so it is not offered")
+	assert_true(QuestState.start_quest(&"fixture_intro"))
+	assert_true(QuestState.start_quest(&"fixture_bouquet"))
+	InventoryState.add_item_by_id(&"fixture_berry", 1)
+	var bouquet := PackedStringArray([
+		"Fixture Bouquet",
+		"  Berries for the elder",
+		"  · Pick two berries  1/2",
+		"  · Bring them to the elder  0/1",
+	])
+	assert_eq(QuestState.describe_journal(), bouquet + PackedStringArray(["Fixture Intro  0/1"]),
+		"a quest of one objective tells how far it came by its title, one of several each objective")
+	NpcSocialEvents.npc_talked.emit(&"fixture_npc", true)
+	assert_eq(PauseMenu.get_page_lines(&"quests"), bouquet + PackedStringArray(["Fixture Gather  0/3", "Fixture Intro · Complete"]),
+		"the next of the chain under way, the quest done after them")
+
 func test_a_delivery_follows_what_the_player_carries_and_is_taken_as_the_reward_is_given() -> void:
 	QuestState.load_save_data({})
 	InventoryState.add_item_by_id(&"fixture_berry", 1)
@@ -224,6 +243,12 @@ func test_a_measure_passes_its_arguments_as_the_types_its_method_takes() -> void
 	assert_eq(tally.read_measure(), 3)
 	tally.measure = &"WorldState.get_int fixture_tally many"
 	assert_eq(tally.read_measure(), 0, "a word where it takes an int reads nothing")
+	tally.measure = &"WorldState.get_int fixture_unset 9223372036854775807"
+	assert_eq(tally.read_measure(), 9223372036854775807, "the largest int")
+	tally.measure = &"WorldState.get_int fixture_unset -9223372036854775808"
+	assert_eq(tally.read_measure(), -9223372036854775807 - 1, "and the smallest")
+	tally.measure = &"WorldState.get_int fixture_unset 9223372036854775808"
+	assert_eq(tally.read_measure(), 0, "a number beyond an int reads nothing")
 
 func test_a_delivery_met_without_the_items_waits_for_them() -> void:
 	QuestState.load_save_data({"fixture_bouquet": {"status": QuestManager.Status.ACTIVE, "progress": [2, 1]}})
@@ -278,6 +303,7 @@ func _content() -> Array:
 	bring.description = "Bring them to the elder"
 	var bouquet := _quest(&"fixture_bouquet", [pick, bring], &"")
 	bouquet.entry_point = true
+	bouquet.description = "Berries for the elder"
 	bouquet.delivered_items = {"fixture_berry": 2}
 	bouquet.reward_items = {"fixture_snack": 1}
 	bouquet.reward_money = 30

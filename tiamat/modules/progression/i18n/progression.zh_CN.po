@@ -172,6 +172,9 @@ msgstr "已修复"
 msgid "No active quest"
 msgstr "没有进行中的任务"
 
+msgid "Quests"
+msgstr "任务"
+
 msgid "Unknown project"
 msgstr "未知建设项目"
 

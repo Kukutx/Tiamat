@@ -109,6 +109,31 @@ func get_active_summary() -> String:
 				return "%s  %d/%d" % [tr(named), int(progress[index]), objective.required_amount]
 	return tr("No active quest")
 
+## The pause menu's Quests page: each active quest with its description and,
+## for a quest of several objectives, how far each objective has come
+## ("Meet Wren  0/1", or "Wildflowers for Wren" over "  · Pick two
+## wildflowers  1/2"), then each completed quest ("Meet Wren · Complete").
+## None before a quest has started, so the page is not offered.
+func describe_journal() -> PackedStringArray:
+	var active := PackedStringArray()
+	var completed := PackedStringArray()
+	for entry: Dictionary in get_journal_entries():
+		var title := String(tr(String(entry["title"])))
+		if bool(entry["completed"]):
+			completed.append(tr("%s · Complete") % title)
+			continue
+		var objectives: Array = entry["objectives"]
+		active.append(_with_progress(title, objectives[0]) if objectives.size() == 1 else title)
+		var description := String(entry["description"])
+		if not description.is_empty():
+			active.append("  " + String(tr(description)))
+		if objectives.size() > 1:
+			for objective: Dictionary in objectives:
+				var named := String(objective["description"])
+				active.append("  · " + _with_progress(String(tr(named)) if not named.is_empty() else title, objective))
+	active.append_array(completed)
+	return active
+
 ## The started quests, sorted by id: {"id", "title", "description",
 ## "completed", "objectives": [{"description", "progress", "required"}]}.
 func get_journal_entries() -> Array[Dictionary]:
@@ -134,6 +159,11 @@ func get_journal_entries() -> Array[Dictionary]:
 			"objectives": objectives,
 		})
 	return result
+
+# "Pick two wildflowers  1/2": `named` and how far `objective`, a journal
+# entry's objective, has come.
+static func _with_progress(named: String, objective: Dictionary) -> String:
+	return "%s  %d/%d" % [named, int(objective["progress"]), int(objective["required"])]
 
 func to_save_data() -> Dictionary:
 	return _states.duplicate(true)
