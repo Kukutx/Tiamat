@@ -117,6 +117,7 @@ hints = Dictionary[StringName, String]({
 &"move": "move",
 &"attack": "attack",
 &"dodge": "dodge",
+&"drink_potion": "drink",
 &"interact": "use",
 &"quick_save": "save",
 &"quick_load": "load"

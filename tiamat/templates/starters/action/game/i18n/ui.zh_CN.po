@@ -52,8 +52,17 @@ msgstr "路边捡来的一根结实木棍，凑合能用。"
 msgid "Slime"
 msgstr "史莱姆"
 
+msgid "Slime Jelly"
+msgstr "史莱姆果冻"
+
+msgid "Wobbly and faintly sweet; a gulp mends a bruise."
+msgstr "软软的，带点甜味；喝一口能治好淤伤。"
+
 msgid "attack"
 msgstr "攻击"
 
 msgid "dodge"
 msgstr "闪避"
+
+msgid "drink"
+msgstr "喝药"

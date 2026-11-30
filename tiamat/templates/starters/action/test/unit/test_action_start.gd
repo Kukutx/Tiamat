@@ -2,11 +2,14 @@ extends GutTest
 
 ## What the action starter gives a new game: a stick in the hotbar from the
 ## start, which the player swings at the slime of the lookout, and a slime
-## whose touch takes the player's health, which the HUD shows. Extend these
-## with the game's own tests.
+## whose touch takes the player's health, which the HUD shows; a slime
+## defeated leaves a jelly that mends the player at a press of the drink
+## control (the combat module's `PotionDrinker`). Extend these with the
+## game's own tests.
 
 const STICK := &"stick"
 const HEALTH := &"health"
+const JELLY := &"slime_jelly"
 ## Physics frames a slime gets to reach the player and strike.
 const STRIKE_FRAMES := 180
 
@@ -68,6 +71,22 @@ func test_the_slime_s_touch_takes_health_which_the_hud_shows() -> void:
 	assert_lt(Vitals.get_value(HEALTH), full, "the slime strikes the player beside it")
 	await get_tree().process_frame
 	assert_eq((lookout.get_node("Player/HUD/Health") as Label).text, Vitals.describe(HEALTH), "and the HUD shows the health left")
+
+func test_a_defeated_slime_leaves_a_jelly_the_player_drinks_at_a_press() -> void:
+	var lookout := _lookout()
+	var slime := lookout.get_node("Slime") as HostileCreature
+	assert_true(slime.take_damage(slime.get_max_health()))
+	assert_true(slime.is_defeated)
+	assert_eq(InventoryState.get_quantity(JELLY), 1, "the slime leaves a jelly in the bag")
+	Vitals.drain(HEALTH, 10)
+	var hurt := Vitals.get_value(HEALTH)
+	var press := InputEventAction.new()
+	press.action = &"drink_potion"
+	press.pressed = true
+	Input.parse_input_event(press)
+	await get_tree().process_frame
+	assert_eq(InventoryState.get_quantity(JELLY), 0, "a press of the drink control drinks it")
+	assert_eq(Vitals.get_value(HEALTH), hurt + 8, "and it mends the player")
 
 func _lookout() -> Node:
 	var lookout := (load("res://game/world/lookout.tscn") as PackedScene).instantiate()

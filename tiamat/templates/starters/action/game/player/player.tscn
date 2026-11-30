@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://tiamat/core/player/top_down_player.gd" id="1_player"]
 [ext_resource type="Script" path="res://tiamat/core/interactions/interaction_controller.gd" id="2_interaction"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://tiamat/modules/combat/combat/melee_attack.gd" id="4_melee"]
 [ext_resource type="Script" path="res://tiamat/modules/combat/combat/dodge_roll.gd" id="5_dodge"]
 [ext_resource type="Script" path="res://tiamat/modules/combat/combat/player_hurtbox.gd" id="6_hurtbox"]
+[ext_resource type="Script" path="res://tiamat/modules/combat/combat/potion_drinker.gd" id="7_potion"]
 [ext_resource type="Script" path="res://tiamat/core/camera/game_camera.gd" id="90_camera"]
 
 [sub_resource type="CapsuleShape2D" id="Capsule_player"]
@@ -58,6 +59,9 @@ shape = SubResource("Circle_attack")
 
 [node name="DodgeRoll" type="Node" parent="."]
 script = ExtResource("5_dodge")
+
+[node name="PotionDrinker" type="Node" parent="."]
+script = ExtResource("7_potion")
 
 [node name="Hurtbox" type="Area2D" parent="."]
 collision_layer = 2

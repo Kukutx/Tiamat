@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://tiamat/modules/combat/combat_settings.gd" id="4_combat_settings"]
 [ext_resource type="Resource" path="res://tiamat/modules/combat/controls/attack.tres" id="5_attack"]
 [ext_resource type="Resource" path="res://tiamat/modules/combat/controls/dodge.tres" id="6_dodge"]
+[ext_resource type="Resource" path="res://tiamat/modules/combat/controls/drink_potion.tres" id="7_drink"]
 
 [sub_resource type="Resource" id="Settings_items"]
 script = ExtResource("3_items_settings")
@@ -27,5 +28,5 @@ home_spawn_id = &"arrival"
 start_day = 1
 start_minute_of_day = 480
 world_seed = 1
-controls = Array[Resource]([ExtResource("5_attack"), ExtResource("6_dodge")])
+controls = Array[Resource]([ExtResource("5_attack"), ExtResource("6_dodge"), ExtResource("7_drink")])
 module_settings = Array[Resource]([SubResource("Settings_items"), SubResource("Settings_combat")])

@@ -55,6 +55,12 @@ msgstr "攻击"
 msgid "Dodge"
 msgstr "闪避"
 
+msgid "Drink Potion"
+msgstr "喝药水"
+
+msgid "No potion at hand"
+msgstr "手头没有药水"
+
 msgid "Dodge cooldown"
 msgstr "闪避冷却"
 

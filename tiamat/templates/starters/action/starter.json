@@ -1,4 +1,4 @@
 {
-  "description": "A world seen from above with a fight in it: the combat module's player swings a stick in the hotbar and rolls aside, and a slime waits at the lookout",
+  "description": "A world seen from above with a fight in it: the combat module's player swings a stick in the hotbar and rolls aside, and a slime waits at the lookout, leaving a jelly that heals at a press",
   "modules": ["combat"]
 }

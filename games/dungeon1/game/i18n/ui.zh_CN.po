@@ -44,9 +44,6 @@ msgid "Camp Merchant"
 msgstr "营地商人"
 
 
-msgid "Drink Potion"
-msgstr "喝药水"
-
 msgid "Next Item"
 msgstr "下一个物品"
 
@@ -64,9 +61,6 @@ msgstr "前路已开"
 
 msgid "Return to camp to save"
 msgstr "回到营地才能存档"
-
-msgid "No potion at hand"
-msgstr "手头没有药水"
 
 msgid "Rusty Sword"
 msgstr "生锈的剑"
