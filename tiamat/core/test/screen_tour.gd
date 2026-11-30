@@ -6,7 +6,9 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## pause menu as `<--name>-pause.png` (where the game has one: a desktop
 ## pet's has none), each of the whole window. `--pages` also saves the
 ## settings' main page as `<--name>-settings.png` and each page the pause
-## menu offers (`PauseMenu.add_page()`) as `<--name>-page-<id>.png`. `--touch`
+## menu offers (`PauseMenu.add_page()`) as `<--name>-page-<id>.png`, and
+## `--title` the game's main scene (its title screen) as `<--name>-title.png`
+## before the game starts. `--touch`
 ## plays on a touchscreen, so the touch controls show, and lays the screens
 ## out in the game's view for a phone where it names one
 ## (`window/size/viewport_width.mobile`); `--locale=<locale>` shows the game
@@ -53,6 +55,8 @@ func _run() -> void:
 		if ProjectSettings.has_setting(PHONE_WIDTH) and ProjectSettings.has_setting(PHONE_HEIGHT):
 			root.content_scale_size = Vector2i(int(ProjectSettings.get_setting(PHONE_WIDTH)), int(ProjectSettings.get_setting(PHONE_HEIGHT)))
 		root.get_node("InputPrompts").call("_set_using_touch", true)
+	if _options.has("title") and not await _show_title(out.path_join("%s-title.png" % prefix)):
+		return
 	if not bool(root.get_node("GameSession").call("start_new_game")):
 		_fail("The game did not start.")
 		return
@@ -124,6 +128,24 @@ func _check_open(menu: Node, failure: String) -> bool:
 	var open := is_instance_valid(menu) and bool(menu.get("visible"))
 	_check(open, failure)
 	return open
+
+# The game's main scene as the player first sees it, saved once it has shown
+# for a moment (a title fades in); false when it does not show.
+func _show_title(path: String) -> bool:
+	var main_scene := String(ProjectSettings.get_setting("application/run/main_scene", ""))
+	if main_scene.is_empty() or change_scene_to_file(main_scene) != OK:
+		_fail("The game has no main scene to show.")
+		return false
+	for _frame: int in 300:
+		await process_frame
+		if current_scene != null:
+			break
+	if current_scene == null:
+		_fail("The main scene %s did not show." % main_scene)
+		return false
+	await create_timer(1.5).timeout
+	_save(path)
+	return true
 
 func _is_paused() -> bool:
 	for menu: Node in get_nodes_in_group(PAUSE_MENU):
