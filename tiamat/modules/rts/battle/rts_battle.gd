@@ -9,8 +9,8 @@ extends RefCounted
 ## allies among them, march on the nearest foe when the battle says they
 ## advance (`computer_advances`, `RtsBattleAi`), each in its turn. A unit
 ## with nothing to do, or attack-moving, goes after the foes it sees and lets
-## one go once it gets well out of sight (`LEASH`); a holding unit fights only
-## what it reaches.
+## one go once it gets well out of sight (`RtsUnitData.leash`); a holding
+## unit fights only what it reaches.
 ## A healer (`RtsUnitData.heal`) mends the most hurt friend it sees instead
 ## of fighting, and may lift the afflictions on it (`RtsUnitData.cures`). An
 ## attack also lays its kind's affliction (`RtsUnitData.affliction_id`) on the
@@ -61,9 +61,6 @@ const REPATH_SECONDS := 0.5
 ## (`RtsBattleAi`): once a second. They take turns by their place among the
 ## units, so a large battle does not think all in one step.
 const THINK_STEPS := 30
-## How far, as a share of its sight, a unit not ordered to attack a foe goes
-## after it before it lets it go.
-const LEASH := 1.5
 ## The room between the places of a group sent somewhere together.
 const FORMATION_GAP := 2.0
 ## How near the point it walks to a unit stops, besides its own radius.

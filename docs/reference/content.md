@@ -687,6 +687,7 @@ The kinds of content the core and the modules define. An entry is a `.tres` reso
 | `attack_cooldown` | `float`, 0.1 to 10 | `1.0` | The seconds between its attacks. |
 | `move_speed` | `float`, 1 to 400 | `30.0` | How fast it walks, in pixels a second. |
 | `sight_range` | `float`, 1 to 600 | `80.0` | How far from its edge it notices a foe and goes after it. |
+| `leash` | `float`, 1 to 4 | `1.5` | How far it goes after a foe it fights of its own accord before it lets it go, as a share of its `sight_range`: a rider runs a fleeing foe down, a guard keeps near where it stands. At least its sight, so it never lets go of a foe it still sees. |
 | `radius` | `float`, 2 to 32 | `5.0` | The size of its round body, which other units keep out of. |
 | `strong_against` | `Array[StringName]` | `[]` | The kinds of unit (`RtsUnitData` ids) its attacks hit `strong_multiplier` times as hard, and which it goes after before the rest it sees: a rider running down slingers, a spear holding off a brute. |
 | `strong_multiplier` | `float`, 1 to 4 | `2.0` | With `strong_against`, above. |
