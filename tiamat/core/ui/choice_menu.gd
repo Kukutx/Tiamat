@@ -29,8 +29,6 @@ signal picked(choice_id: StringName)
 const MENU_ID := &"choice_menu"
 ## The name of the menu `ask()` adds to the node that asks.
 const NODE_NAME := &"ChoiceMenu"
-## The colour of the lines under a choice.
-const NOTE_COLOR := Color(0.78, 0.78, 0.84)
 const SCENE_PATH := "res://tiamat/core/ui/choice_menu.tscn"
 ## The id of the one choice `tell()` lists, OK.
 const OK_ID := &"ok"
@@ -220,8 +218,8 @@ func _fill(choices: Array[Choice]) -> void:
 		label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		label.text = GameText.keep_dots(choice.note)
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		label.add_theme_color_override(&"font_color", NOTE_COLOR)
 		row.add_child(label)
+		MenuLayer.quieten(label)
 		_notes[choice.id] = label
 	ReadableText.raise(_list)
 

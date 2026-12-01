@@ -26,6 +26,14 @@ const FOCUS_KEY := &"focus_key"
 ## `refill_list()`): a smaller icon keeps its size, a larger one shrinks, so a
 ## large texture does not make the rows tall.
 const LIST_ICON_SIZE := 24
+## The theme type of a menu's quieter lines (the note under a choice, an
+## achievement's description and progress), a variation of Label: a game's
+## theme that gives it a `font_color` colours them (`quieten()`), as the core's
+## theme does; one that declares it a variation of Label may style the rest of
+## them too.
+const NOTE_LABEL := &"NoteLabel"
+## The colour of those lines where the game's theme names none for them.
+const NOTE_COLOR := Color(0.78, 0.78, 0.84)
 
 ## The menu's name: its group and the reason of its lock.
 var menu_id: StringName
@@ -62,6 +70,17 @@ static func list_button(text := "", icon: Texture2D = null) -> Button:
 	button.icon = icon
 	button.add_theme_constant_override(&"icon_max_width", LIST_ICON_SIZE)
 	return button
+
+## Draws `label` as a quieter line of a menu (`NOTE_LABEL`): in the
+## `font_color` a theme gives that type, or in `NOTE_COLOR` where none does.
+## Called once the label is in its menu, a theme the menu's scene gives counts
+## as well as the game's.
+static func quieten(label: Label) -> void:
+	# Asked before the label takes the type, so only a theme that names the
+	# type itself answers, not the colour every theme gives a Label.
+	var colour := label.get_theme_color(&"font_color", NOTE_LABEL) if label.has_theme_color(&"font_color", NOTE_LABEL) else NOTE_COLOR
+	label.theme_type_variation = NOTE_LABEL
+	label.add_theme_color_override(&"font_color", colour)
 
 ## Gives `control` the focus. In a list that scrolls to the focus (a
 ## `ScrollContainer` with `follow_focus`), the list then shows it once the

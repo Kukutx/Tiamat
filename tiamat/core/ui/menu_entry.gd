@@ -12,8 +12,14 @@ extends PanelContainer
 
 ## The side of an entry's icon.
 const ICON_SIZE := 24.0
-## A bar's height, and its colours: what is left, and what is filled.
+## A bar's height.
 const BAR_HEIGHT := 4.0
+## The theme type of a bar (a variation of ProgressBar): a game's theme that
+## gives it a `background` or a `fill` draws every entry's bar with them, as
+## the core's theme does.
+const BAR_TYPE := &"MenuEntryBar"
+## A bar's colours where the game's theme draws none: what is left, and what
+## is filled.
 const BAR_BACK := Color(1.0, 1.0, 1.0, 0.14)
 const BAR_FILL := Color(0.55, 0.8, 0.64)
 
@@ -63,9 +69,15 @@ func add_bar(value: float, maximum: float) -> ProgressBar:
 	bar.show_percentage = false
 	bar.custom_minimum_size = Vector2(0, BAR_HEIGHT)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.add_theme_stylebox_override(&"background", _bar_style(BAR_BACK))
-	bar.add_theme_stylebox_override(&"fill", _bar_style(BAR_FILL))
 	_lines.add_child(bar)
+	# Asked in the entry, so a theme its menu gives counts, and before the bar
+	# takes the type, so only a theme that names the type itself answers, not
+	# the styles every theme gives a ProgressBar.
+	var styles := {&"background": BAR_BACK, &"fill": BAR_FILL}
+	for style: StringName in styles:
+		var box := bar.get_theme_stylebox(style, BAR_TYPE) if bar.has_theme_stylebox(style, BAR_TYPE) else _bar_style(styles[style])
+		bar.add_theme_stylebox_override(style, box)
+	bar.theme_type_variation = BAR_TYPE
 	return bar
 
 ## The bar the entry shows, or null.

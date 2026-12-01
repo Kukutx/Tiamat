@@ -135,12 +135,16 @@ func _process(delta: float) -> void:
 		var route: Array = _routes.get(unit, [])
 		if GameSettings.reduced_motion:
 			route.clear()
+		var at: Vector2 = _shown.get(unit, Vector2(unit.cell))
+		var left := steps
+		# A step that reaches a cell of the route carries on to the next, so a
+		# unit walks as fast however often the board draws.
+		while not route.is_empty() and at.distance_to(Vector2(route[0])) <= left:
+			left -= at.distance_to(Vector2(route[0]))
+			at = Vector2(route.pop_front())
 		var goal := Vector2(route[0] if not route.is_empty() else unit.cell)
-		var at: Vector2 = _shown.get(unit, goal)
-		at = goal if GameSettings.reduced_motion else at.move_toward(goal, steps)
+		at = goal if GameSettings.reduced_motion else at.move_toward(goal, left)
 		_shown[unit] = at
-		if not route.is_empty() and at == goal:
-			route.pop_front()
 		if route.is_empty():
 			_routes.erase(unit)
 	for index in range(_floats.size() - 1, -1, -1):

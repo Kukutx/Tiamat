@@ -19,8 +19,6 @@ signal closed
 const MENU_ID := &"achievements_menu"
 ## How a locked achievement shows.
 const LOCKED_TINT := Color(1.0, 1.0, 1.0, 0.5)
-## The colour of a description, under the brighter name.
-const DESCRIPTION_COLOR := Color(0.76, 0.8, 0.78)
 ## The heading over the records.
 const RECORDS_HEADING := "Records"
 ## What a hidden achievement shows until it is unlocked.
@@ -137,12 +135,15 @@ func _fill() -> void:
 		var is_unlocked := GameProfile.is_unlocked(achievement.id)
 		var shown := is_unlocked or not achievement.hidden
 		var entry := MenuEntry.new()
+		# In the list first, so its lines take the colours the menu's theme gives.
+		_list.add_child(entry)
 		entry.add_line(achievement.display_name if shown else HIDDEN_NAME)
 		var about := entry.add_line(achievement.description if shown else HIDDEN_DESCRIPTION)
-		about.add_theme_color_override(&"font_color", DESCRIPTION_COLOR)
+		# Quieter than the name over it.
+		MenuLayer.quieten(about)
 		if shown and not is_unlocked and achievement.counts_progress():
 			var progress := entry.add_line(progress_text(achievement), false)
-			progress.add_theme_color_override(&"font_color", DESCRIPTION_COLOR)
+			MenuLayer.quieten(progress)
 			entry.add_bar(GameProfile.get_progress(achievement.id), achievement.goal)
 		if shown:
 			entry.set_icon(achievement.icon)
@@ -150,7 +151,6 @@ func _fill() -> void:
 			unlocked += 1
 		else:
 			entry.modulate = LOCKED_TINT
-		_list.add_child(entry)
 		_achievement_entries.append(entry)
 	_summary.text = tr("%d of %d unlocked") % [unlocked, achievements.size()]
 	_summary.visible = not achievements.is_empty()

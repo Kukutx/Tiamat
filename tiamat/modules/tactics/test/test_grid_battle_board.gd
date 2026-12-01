@@ -1,9 +1,9 @@
 extends GutTest
 
 ## How a grid battle's board times what it shows (`GridBattleBoard`): a unit
-## walks its path at the game's `walk_cells_per_second`, or stands where it
-## went at once with reduced motion, and the number of a hit shows for the
-## game's `float_seconds`.
+## walks its path at the game's `walk_cells_per_second`, past as many cells in
+## a frame as that takes, or stands where it went at once with reduced motion,
+## and the number of a hit shows for the game's `float_seconds`.
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 const TacticsFixture := preload("res://tiamat/modules/tactics/test/tactics_fixture.gd")
@@ -40,6 +40,20 @@ func test_a_unit_walks_as_fast_as_the_game_sets() -> void:
 	GameSettings.reduced_motion = true
 	board._process(0.01)
 	assert_true(board.is_settled(), "with reduced motion it stands where it went at once")
+
+func test_a_fast_unit_walks_past_several_cells_in_one_frame() -> void:
+	var battle := TacticsFixture.battle()
+	var knight := battle.add_unit(BattleUnitData.find(&"fixture_knight"), FactionData.PLAYER, Vector2i(0, 0))
+	var board: GridBattleBoard = autofree(GridBattleBoard.new())
+	board.walk_cells_per_second = 10.0
+	board.show_battle(battle)
+	var path: Array[Vector2i] = [Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0)]
+	knight.cell = Vector2i(3, 0)
+	battle.unit_moved.emit(knight, path)
+	board._process(0.25)
+	assert_false(board.is_settled(), "two and a half cells of three in a quarter second")
+	board._process(0.06)
+	assert_true(board.is_settled(), "all three in under a third of a second, not a cell a frame")
 
 func test_a_hit_s_number_shows_as_long_as_the_game_sets() -> void:
 	var battle := TacticsFixture.battle()
