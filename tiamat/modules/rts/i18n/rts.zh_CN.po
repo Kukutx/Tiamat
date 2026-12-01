@@ -22,11 +22,11 @@ msgstr "点击或拖框来选中你的部队。"
 msgid "Tap or drag a box to select your units."
 msgstr "点选或拖框来选中你的部队。"
 
-msgid "Move the cursor onto your units and press %s to select them."
-msgstr "把光标移到你的部队上，按 %s 选中。"
+msgid "Move the cursor onto your units and press {ui_accept} to select them."
+msgstr "把光标移到你的部队上，按 {ui_accept} 选中。"
 
-msgid "Tap where they attack-move. × drops it."
-msgstr "点选攻击移动的目的地。点 × 放弃。"
+msgid "Tap where they attack-move. {ui_cancel} drops it."
+msgstr "点选攻击移动的目的地。点 {ui_cancel} 放弃。"
 
 msgid "Command Battle"
 msgstr "指挥战斗"
@@ -37,8 +37,8 @@ msgstr "已编为第 %d 队。"
 msgid "Hold"
 msgstr "坚守"
 
-msgid "Pick where they attack-move. Cancel drops it."
-msgstr "选择攻击移动的目的地。按取消放弃。"
+msgid "Pick where they attack-move. {ui_cancel} drops it."
+msgstr "选择攻击移动的目的地。按 {ui_cancel} 放弃。"
 
 msgid "Select All"
 msgstr "全选"

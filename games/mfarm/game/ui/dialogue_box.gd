@@ -77,7 +77,7 @@ func get_continue_text() -> String:
 	return _continue_label.text
 
 func _name_continue() -> void:
-	_continue_label.text = tr("Tap to continue") if InputPrompts.using_touch else GameText.close_cjk_spaces(tr("Press %s to continue") % GameText.control(InputPrompts.get_action_prompt(&"interact")))
+	_continue_label.text = tr("Tap to continue") if InputPrompts.using_touch else InputPrompts.name_controls(tr("Press {interact} to continue"))
 
 func is_talking() -> bool:
 	return _index >= 0

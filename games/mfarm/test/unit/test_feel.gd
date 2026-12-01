@@ -60,10 +60,10 @@ func test_the_notes_name_how_to_go_on_with_the_device_in_use() -> void:
 	add_child_autofree(intro)
 	intro.play()
 	var skip := intro.get_node("Comic/SkipHint") as Label
-	assert_eq(skip.text, tr("%s to skip") % InputPrompts.get_action_prompt(&"pause"), "the key that pauses skips")
+	assert_eq(skip.text, "%s to skip" % InputPrompts.get_action_prompt(&"pause"), "the key that pauses skips")
 	var box := MFarmDialogueBox.new()
 	add_child_autofree(box)
-	assert_eq(box.get_continue_text(), tr("Press %s to continue") % InputPrompts.get_action_prompt(&"interact"))
+	assert_eq(box.get_continue_text(), "Press %s to continue" % InputPrompts.get_action_prompt(&"interact"))
 	InputPrompts.call("_set_using_touch", true)
 	assert_eq(skip.text, tr("Tap × to skip"), "the close button skips on a touchscreen")
 	assert_eq(box.get_continue_text(), tr("Tap to continue"))

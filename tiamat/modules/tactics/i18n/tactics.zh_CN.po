@@ -37,17 +37,17 @@ msgstr "%s 退回原位。"
 msgid "Pick a command."
 msgstr "选择指令。"
 
-msgid "Pick what it aims at. Cancel goes back."
-msgstr "选择目标格。取消可返回。"
+msgid "Pick what it aims at. {ui_cancel} goes back."
+msgstr "选择目标格。按 {ui_cancel} 返回。"
 
-msgid "Pick where it moves. Cancel goes back."
-msgstr "选择要移动到的格子。取消可返回。"
+msgid "Pick where it moves. {ui_cancel} goes back."
+msgstr "选择要移动到的格子。按 {ui_cancel} 返回。"
 
-msgid "Tap what it aims at, then tap it again. × goes back."
-msgstr "点选目标格，再点一次确认。点 × 返回。"
+msgid "Tap what it aims at, then tap it again. {ui_cancel} goes back."
+msgstr "点选目标格，再点一次确认。点 {ui_cancel} 返回。"
 
-msgid "Tap where it moves, then tap it again. × goes back."
-msgstr "点选要移动到的格子，再点一次确认。点 × 返回。"
+msgid "Tap where it moves, then tap it again. {ui_cancel} goes back."
+msgstr "点选要移动到的格子，再点一次确认。点 {ui_cancel} 返回。"
 
 msgid "Grid Battle Speed"
 msgstr "战棋速度"

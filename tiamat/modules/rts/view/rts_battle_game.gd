@@ -342,7 +342,7 @@ func _set_selection(units: Array[RtsUnit]) -> void:
 func _show_selection() -> void:
 	_field.selection = _selection
 	if _armed:
-		_info.text = tr("Tap where they attack-move. × drops it.") if InputPrompts.using_touch else tr("Pick where they attack-move. Cancel drops it.")
+		_info.text = InputPrompts.name_controls(tr("Tap where they attack-move. {ui_cancel} drops it.") if InputPrompts.using_touch else tr("Pick where they attack-move. {ui_cancel} drops it."))
 	elif _selection.is_empty():
 		_info.text = get_select_hint()
 	else:
@@ -378,7 +378,7 @@ func get_select_hint() -> String:
 	if InputPrompts.using_touch:
 		return tr("Tap or drag a box to select your units.")
 	if InputPrompts.using_gamepad:
-		return GameText.close_cjk_spaces(tr("Move the cursor onto your units and press %s to select them.") % GameText.control(InputPrompts.get_action_prompt(&"ui_accept")))
+		return InputPrompts.name_controls(tr("Move the cursor onto your units and press {ui_accept} to select them."))
 	return tr("Click or drag a box to select your units.")
 
 func _on_unit_defeated(unit: RtsUnit) -> void:

@@ -13,8 +13,8 @@ msgstr "四季流转的小农场和海边小镇，由 Unity 版 MFarm 演示重�
 msgid "%d.%02d.%02d"
 msgstr "%d年%02d月%02d日"
 
-msgid "%s to skip"
-msgstr "按 %s 跳过"
+msgid "{pause} to skip"
+msgstr "按 {pause} 跳过"
 
 msgid "%s use the item | %s %s switch it | %s bag"
 msgstr "%s 使用物品 | %s %s 切换物品 | %s 背包"
@@ -256,8 +256,8 @@ msgstr "土豆"
 msgid "Potato Seeds"
 msgstr "土豆种子"
 
-msgid "Press %s to continue"
-msgstr "按 %s 继续"
+msgid "Press {interact} to continue"
+msgstr "按 {interact} 继续"
 
 msgid "Previous Item"
 msgstr "上一件物品"

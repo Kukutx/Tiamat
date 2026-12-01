@@ -391,6 +391,15 @@ test("a translation keeps the kinds and the order of its text's placeholders, wh
   assert.equal(placeholderProblem("Ate %s", ""), "", "an empty translation is a missing one, told apart");
 });
 
+test("a translation keeps the names its text fills in braces", () => {
+  assert.equal(placeholderProblem("Hold {move_down} and press {jump}.", "按住 {move_down} 再按 {jump}。"), "");
+  assert.equal(placeholderProblem("Press {jump}, then {dash}.", "先 {dash}，再 {jump}。"), "", "in any order: each is filled by its name");
+  assert.equal(placeholderProblem("Press {jump} or {jump}.", "按 {jump}。"), "", "a name the text gives twice, given once");
+  assert.equal(placeholderProblem("Press {jump}.", "按 {跳跃}。"), 'translates "Press {jump}." naming none in braces, not {jump}: the game fills each by its name');
+  assert.match(placeholderProblem("It's {season}.", "现在是{season}，{weather}。"), /naming \{season\} \{weather\} in braces, not \{season\}/, "a name the text does not fill");
+  assert.match(placeholderProblem("Press {jump} %d times", "按 %d 次"), /naming none in braces, not \{jump\}/, "the placeholders of % kept, the braces are checked too");
+});
+
 test("a Chinese or Japanese translation writes its own punctuation", () => {
   assert.equal(punctuationProblem("zh_CN", "获取途径：%s；按 E 继续……（满级）"), "");
   assert.equal(punctuationProblem("zh_CN", "按 A 键, 再按 B"), 'writes "," beside a zh_CN word in "按 A 键, 再按 B": write the full-width mark');

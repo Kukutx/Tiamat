@@ -153,7 +153,7 @@ func test_a_finger_shows_a_cell_then_picks_it_on_a_second_tap() -> void:
 	var board := game.get_board()
 	var cell := Vector2i(1, 1)
 	assert_true(board.choices.has(cell) and board.cursor != cell)
-	assert_true(_shows(game, tr("Tap where it moves, then tap it again. × goes back.")), "the hint tells to tap twice")
+	assert_true(_shows(game, "Tap where it moves, then tap it again. × goes back."), "the hint tells to tap twice, and names the close button")
 	board.cell_clicked.emit(cell)
 	assert_eq(board.cursor, cell, "a first tap shows the cell")
 	assert_eq(game.battle.get_turn_unit().cell, Vector2i(0, 1), "and moves no one")
@@ -161,7 +161,9 @@ func test_a_finger_shows_a_cell_then_picks_it_on_a_second_tap() -> void:
 	assert_eq(game.battle.get_turn_unit().cell, cell, "a second tap moves the knight there")
 	InputPrompts.call("_set_using_touch", false)
 	game.choose_command(1)
-	assert_true(_shows(game, tr("Pick what it aims at. Cancel goes back.")), "the hint follows the device in use")
+	var cancel := InputPrompts.get_action_prompt(&"ui_cancel")
+	assert_false(cancel.is_empty())
+	assert_true(_shows(game, "Pick what it aims at. %s goes back." % cancel), "the hint follows the device in use, and names the key that cancels")
 
 func test_a_flick_of_the_stick_moves_the_cursor_a_cell_and_a_held_key_or_pad_moves_it_on() -> void:
 	(func() -> void: await MiniGameHost.run(MINIGAME)).call()

@@ -23,7 +23,7 @@ func test_supported_locale_translation_and_selector() -> void:
 	assert_eq(TranslationServer.translate("Rain"), "下雨")
 	assert_eq(TranslationServer.translate("Starter Town"), "起始镇")
 	assert_eq(TranslationServer.translate("Copper Pickaxe"), "铜镐")
-	assert_eq(TranslationServer.translate("BITE! Press %s"), "上钩了！按 %s")
+	assert_eq(TranslationServer.translate("BITE! Press {interact}"), "上钩了！按 {interact}")
 	TranslationServer.set_locale(previous)
 
 	var scene := load("res://tiamat/core/ui/settings_menu.tscn") as PackedScene
