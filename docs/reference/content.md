@@ -424,6 +424,10 @@ The kinds of content the core and the modules define. An entry is a `.tres` reso
 | `eat_to` | `int`, 0 to 999 | `0` | With `idle_from`, above. |
 | `move_speed` | `float`, 1 to 300 | `28.0` | How fast it walks, in pixels a second. |
 | `wander_radius` | `float`, 8 to 256 | `56.0` | How far from where it stands it wanders, in pixels. |
+| `walk_chance` | `float`, 0 to 1 | `0.34` | How often, each time it picks what to do next, it walks somewhere and how often it eats; the rest of the time it stands. A restless hen walks more, a pig eats more. |
+| `eat_chance` | `float`, 0 to 1 | `0.3` | With `walk_chance`, above. |
+| `busy_from` | `float`, 0.1 to 30 s | `1.5` | The shortest and longest it keeps at what it picked, in seconds; a walk ends sooner once it gets there. |
+| `busy_to` | `float`, 0.1 to 30 s | `4.2` | With `busy_from`, above. |
 | `collision_size` | `Vector2` | `Vector2(14, 10)` | The box it stands in, in pixels. |
 | `visual_offset` | `Vector2` | `Vector2.ZERO` | Where its sprite is drawn from where it stands, in pixels. |
 | `visual_scale` | `float`, 0.1 to 4 | `1.0` | How large its sprite is drawn. |

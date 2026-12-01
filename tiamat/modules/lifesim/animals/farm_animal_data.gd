@@ -28,6 +28,15 @@ const KIND := &"farm_animal"
 @export_range(1.0, 300.0, 1.0) var move_speed := 28.0
 ## How far from where it stands it wanders, in pixels.
 @export_range(8.0, 256.0, 1.0) var wander_radius := 56.0
+## How often, each time it picks what to do next, it walks somewhere and how
+## often it eats; the rest of the time it stands. A restless hen walks more,
+## a pig eats more.
+@export_range(0.0, 1.0, 0.01) var walk_chance := 0.34
+@export_range(0.0, 1.0, 0.01) var eat_chance := 0.3
+## The shortest and longest it keeps at what it picked, in seconds; a walk
+## ends sooner once it gets there.
+@export_range(0.1, 30.0, 0.1, "suffix:s") var busy_from := 1.5
+@export_range(0.1, 30.0, 0.1, "suffix:s") var busy_to := 4.2
 ## The box it stands in, in pixels.
 @export var collision_size := Vector2(14, 10)
 ## Where its sprite is drawn from where it stands, in pixels.
@@ -81,6 +90,10 @@ func find_problems(registry: ContentRegistry) -> PackedStringArray:
 	var problems := PackedStringArray()
 	if not has_valid_animation_ranges():
 		problems.append("has invalid animation ranges")
+	if walk_chance + eat_chance > 1.0 and not is_equal_approx(walk_chance + eat_chance, 1.0):
+		problems.append("walks and eats more often than it does anything (%s and %s)" % [walk_chance, eat_chance])
+	if busy_from > busy_to:
+		problems.append("keeps at what it does at least %s seconds but at most %s" % [busy_from, busy_to])
 	if frame_size.x <= 0 or frame_size.y <= 0:
 		problems.append("has invalid frame size")
 	if housing_type == &"":
