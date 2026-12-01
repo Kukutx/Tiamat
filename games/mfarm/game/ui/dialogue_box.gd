@@ -63,8 +63,7 @@ func _ready() -> void:
 	_continue_label.size = Vector2(120, 20)
 	_continue.add_child(_continue_label)
 	MFarmUiArt.place(self, _continue, Vector2(35, 67))
-	InputPrompts.input_method_changed.connect(_name_continue.unbind(1))
-	GameSettings.controls_changed.connect(_name_continue)
+	InputPrompts.prompts_changed.connect(_name_continue)
 	_name_continue()
 
 func _notification(what: int) -> void:

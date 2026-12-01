@@ -17,9 +17,7 @@ extends HudLine
 }
 
 func _watch() -> void:
-	watch(InputPrompts.input_method_changed)
 	watch(InputPrompts.prompts_changed)
-	watch(GameSettings.controls_changed)
 
 func _get_parts() -> PackedStringArray:
 	var parts := PackedStringArray()

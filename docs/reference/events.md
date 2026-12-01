@@ -20,7 +20,7 @@ The signals of the foundation's autoloads. A trigger or a quest objective names 
 
 - `InputPrompts.input_method_changed(using_gamepad: bool)`
 - `InputPrompts.gamepad_disconnected()`
-- `InputPrompts.prompts_changed()`: A module named or took back the prompt of a control (`register_prompt()`), so a line that names the controls names them anew.
+- `InputPrompts.prompts_changed()`: A control may read otherwise: the player picked up another device or another kind of gamepad (as `input_method_changed` tells), bound a control anew (`GameSettings.controls_changed`) or picked another language, or a module named or took back the prompt of a control (`register_prompt()`). Whatever names a control names it anew on this alone (`ControlsLine`, `ControlsLabel`, a hint on a `StatusLine`, an interaction's prompt).
 
 ## InputLock (core)
 

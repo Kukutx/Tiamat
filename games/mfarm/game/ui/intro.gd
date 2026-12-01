@@ -85,7 +85,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
 	GameSession.new_game_started.connect(_on_new_game_started)
-	InputPrompts.input_method_changed.connect(_name_skip.unbind(1))
+	InputPrompts.prompts_changed.connect(_name_skip)
 	# The comic covers the beach from the first frame of a new game, before
 	# the view fades in.
 	if GameSession.is_starting_new_game():

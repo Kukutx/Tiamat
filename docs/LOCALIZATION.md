@@ -81,7 +81,7 @@ Every catalog's header carries `Plural-Forms`; Godot reads no plural entry witho
 
 Text assigned from code keeps the language it was assigned in: a label given `tr("Hello")` still shows the English text after the locale changes, while text typed into a scene property is re-translated by the engine. Confirmed on Godot 4.7.2.
 
-Any node that assigns visible text from code connects `GameSettings.locale_changed` and runs its refresh again, as `world_hud.gd`, `farm_plot.gd`, `interaction_controller.gd` and the menus do. A new label, prompt or list filled from code needs the same connection, otherwise it is correct at startup and wrong after the player changes the language in Settings.
+Any node that assigns visible text from code connects `GameSettings.locale_changed` and runs its refresh again, as `world_hud.gd`, `farm_plot.gd` and the menus do. A new label, prompt or list filled from code needs the same connection, otherwise it is correct at startup and wrong after the player changes the language in Settings. A text that names a control connects `InputPrompts.prompts_changed` instead, which fires on a change of language too, and on a change of device or binding, as `interaction_controller.gd`, `ControlsLabel` and a hint's `StatusLine` do.
 
 ## Dialogue
 

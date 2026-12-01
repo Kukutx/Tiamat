@@ -19,9 +19,9 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	area_entered.connect(_on_area_entered)
 	area_exited.connect(_on_area_exited)
-	InputPrompts.input_method_changed.connect(_on_prompt_context_changed)
-	GameSettings.controls_changed.connect(_on_prompt_context_changed)
-	GameSettings.locale_changed.connect(_on_locale_changed)
+	# The prompt names the key or button on the device in use, in the
+	# player's language.
+	InputPrompts.prompts_changed.connect(_update_prompt)
 	# Nothing can be pressed while the controls are held (a talk, a menu, a
 	# cutscene), so the prompt waits until they are given back.
 	InputLock.changed.connect(_update_prompt)
@@ -104,8 +104,3 @@ func _update_prompt() -> void:
 	prompt_label.visible = _focused != null and not InputLock.is_locked()
 	prompt_label.text = "[%s] %s" % [InputPrompts.get_action_prompt(action), _focused.get_prompt_text()] if _focused != null else ""
 
-func _on_prompt_context_changed(_value: Variant = null) -> void:
-	_update_prompt()
-
-func _on_locale_changed(_locale: String) -> void:
-	_update_prompt()

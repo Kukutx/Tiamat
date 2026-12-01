@@ -90,7 +90,7 @@ var _text := GridBattleText.new()
 func setup(settings: Dictionary) -> void:
 	map = BattleMapData.find(StringName(str(settings.get("map", ""))))
 	_build()
-	InputPrompts.input_method_changed.connect(_show_hint.unbind(1))
+	InputPrompts.prompts_changed.connect(_show_hint)
 	if map == null:
 		push_warning("GridBattleGame: unknown battle map '%s'" % settings.get("map", ""))
 		# Deferred: the host waits for `finished` only once setup returns.

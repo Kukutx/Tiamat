@@ -31,7 +31,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
 	_back.pressed.connect(close)
-	InputPrompts.input_method_changed.connect(_on_input_method_changed.unbind(1))
+	InputPrompts.prompts_changed.connect(_on_prompts_changed)
 	# Its small print reads on a phone, in a narrow view as in a wide one.
 	ReadableText.raise(self)
 
@@ -75,7 +75,7 @@ func _fill() -> void:
 		_list.add_child(entry)
 	ReadableText.raise(_list)
 
-func _on_input_method_changed() -> void:
+func _on_prompts_changed() -> void:
 	if not visible:
 		return
 	# The tip in focus keeps it as the tips name their controls anew.

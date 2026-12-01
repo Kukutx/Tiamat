@@ -234,7 +234,7 @@ func _build_keys(content: Control) -> void:
 	keys_label.size = Vector2(200, 40)
 	MFarmUiArt.place(content, keys_label, (PAPER_SIZE - keys_label.size) / 2)
 	_name_keys()
-	InputPrompts.input_method_changed.connect(_name_keys.unbind(1))
+	InputPrompts.prompts_changed.connect(_name_keys)
 
 ## The help page as the device in use plays: the old game's keys and its two
 ## time keys on a keyboard, the stick on a gamepad or a touchscreen, which
