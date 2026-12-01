@@ -157,6 +157,33 @@ test("a mode that locks for itself reads its keys only while its lock is on top"
   assert.match(checkScript("games/farm1/game/ui/board.gd", trailing.join("\n")).join("\n"), /board\.gd:1 takes a lock for itself/, "a trailing comma after self");
 });
 
+test("a press a stick can make is read once a flick", () => {
+  const reads = [
+    "func _unhandled_input(event: InputEvent) -> void:",
+    "\tif event.is_action_pressed(&\"ui_left\"):",
+    "\t\tstep(-1)",
+    "\tif event.is_action_pressed(action, true):",
+    "\t\tstep(1)",
+    "\tif event.is_action_pressed( \"ui_down\" , false):",
+    "\t\tstep(2)",
+  ];
+  const problems = checkScript("tiamat/modules/tactics/view/board.gd", reads.join("\n"));
+  assert.deepEqual(problems.map((problem) => problem.split(" ")[0]), ["tiamat/modules/tactics/view/board.gd:2", "tiamat/modules/tactics/view/board.gd:4", "tiamat/modules/tactics/view/board.gd:6"]);
+  assert.match(problems[0], /reads a press a stick can make with is_action_pressed\(\).*ControlAction\.is_press\(event, action, allow_echo\)/);
+  const fine = [
+    "func _unhandled_input(event: InputEvent) -> void:",
+    "\tif ControlAction.is_press(event, &\"ui_left\", true):",
+    "\t\tstep(-1)",
+    "\tif event.is_action_pressed(&\"ui_accept\") or event.is_action_pressed(\"interact\", false):",
+    "\t\tpick()",
+    "\tif Input.is_action_pressed(&\"ui_up\"):",
+    "\t\thold()",
+    "\t# event.is_action_pressed(&\"ui_right\", true) steps too often",
+  ];
+  assert.deepEqual(checkScript("tiamat/modules/tactics/view/board.gd", fine.join("\n")), [], "a button, a held state, a comment");
+  assert.deepEqual(checkScript("tiamat/modules/tactics/test/test_board.gd", reads.join("\n")), [], "a test reads as it likes");
+});
+
 test("every script keeps its .uid file, and no .uid file outlives its script", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "check-code-"));
   try {

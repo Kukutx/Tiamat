@@ -107,8 +107,9 @@ func get_most() -> int:
 func _on_amount_input(event: InputEvent) -> void:
 	if not (event is InputEventJoypadButton or event is InputEventJoypadMotion):
 		return
-	if event.is_action_pressed(&"ui_left", true) or event.is_action_pressed(&"ui_right", true):
-		step_amount(1 if event.is_action_pressed(&"ui_right", true) else -1)
+	var step := 1 if ControlAction.is_press(event, &"ui_right", true) else (-1 if ControlAction.is_press(event, &"ui_left", true) else 0)
+	if step != 0:
+		step_amount(step)
 		_amount.accept_event()
 	elif event.is_action_pressed(&"ui_accept"):
 		_amount.accept_event()

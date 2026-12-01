@@ -116,15 +116,18 @@ static func bound_events(binding: Dictionary, button: JoyButton) -> Array[InputE
 ## Whether `event` presses `action` once: a key or a button as it goes down, a
 ## stick or a trigger only as it first passes its deadzone
 ## (`Input.is_action_just_pressed_by_event()`), not at each sample after while
-## it is held there, as `event.is_action_pressed()` takes it. A handler that
-## steps once a press (a hotbar's next slot) reads presses here. False for an
-## action the input map has not.
-static func is_press(event: InputEvent, action: StringName) -> bool:
+## it is held there, as `event.is_action_pressed()` takes it: a flick of the
+## stick sends several samples past the deadzone, each of which that takes as
+## a press. A handler that steps once a press (a hotbar's next slot, a grid's
+## cursor, an amount) reads presses here; with `allow_echo`, a key held down
+## repeats as the system repeats it, where a stick or a pad never does, as the
+## engine's own focus moves. False for an action the input map has not.
+static func is_press(event: InputEvent, action: StringName, allow_echo := false) -> bool:
 	if action == &"" or not InputMap.has_action(action):
 		return false
 	if event is InputEventJoypadMotion:
 		return Input.is_action_just_pressed_by_event(action, event)
-	return event.is_action_pressed(action)
+	return event.is_action_pressed(action, allow_echo)
 
 static func _key_event(key: Key) -> InputEventKey:
 	var event := InputEventKey.new()

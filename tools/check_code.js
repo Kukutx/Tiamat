@@ -17,6 +17,11 @@
 //     self)`) and reads input of its own asks InputLock.is_top(): it reads
 //     its keys only while its lock is on top, so a menu opened over it (the
 //     pause menu, as a gamepad goes away) keeps them;
+//   - a press a stick can make (ui_left and the other directions, which the
+//     left stick drives, or any action read with its key's repeats) is read
+//     with ControlAction.is_press(): event.is_action_pressed() takes each
+//     sample a flick of the stick sends past the deadzone as a press of its
+//     own, so a cursor or an amount would run several steps a flick;
 //   - every script has its .uid file beside it, and no .uid file outlives its
 //     script: scenes and resources find a script by its uid, and the editor
 //     writes a new one, which nobody commits, when it is missing;
@@ -45,6 +50,10 @@ const LIST_JOIN = /(["']),\s?\1\.join\s*\(/;
 const LOCK_CALL = /\bInputLock\.lock\s*\(/g;
 const READS_INPUT = /^func\s+_(?:input|unhandled_input|unhandled_key_input|shortcut_input)\s*\(/m;
 const ASKS_TOP = /\bis_top\s*\(/;
+// A press read from an event where a stick can make it: a direction, or any
+// action with its key's repeats (`event.is_action_pressed(action, true)`);
+// not whether one is held (`Input.is_action_pressed()`).
+const STICK_PRESS = /(?<!\bInput)\.is_action_pressed\s*\(\s*(?:&?(["'])ui_(?:left|right|up|down)\1|[^,()]+,\s*true\b)/;
 
 // A call that loads a resource from the path it is given.
 const RESOURCE_LOAD = /(?:(?<![\w.])(?:preload|load)|\bResourceLoader\.(?:load|load_threaded_request|load_threaded_get))\s*\(/g;
@@ -126,6 +135,7 @@ function checkScript(file, source) {
     if (!isTest && RESOURCE_SAVE.test(line)) problems.push(`${at} saves a resource at runtime; write player data as JSON`);
     if (!isTest && OBJECT_PARSER.test(line)) problems.push(`${at} parses text that can name resources and objects; read player data as JSON`);
     if (pauseWrites.some((pattern) => pattern.test(line)) && file !== PAUSE_OWNER) problems.push(`${at} sets SceneTree.paused; take a lock with InputLock.lock(reason, true) instead`);
+    if (!isTest && STICK_PRESS.test(line)) problems.push(`${at} reads a press a stick can make with is_action_pressed(), which takes each sample of a flick past the deadzone as a press; read it with ControlAction.is_press(event, action, allow_echo)`);
     if (!isTest && !MODEL_TEXT.includes(file) && LIST_JOIN.test(line)) problems.push(`${at} joins a list with ", "; join what the player reads with GameText.list(parts), whose separator each language translates`);
   });
   return problems;

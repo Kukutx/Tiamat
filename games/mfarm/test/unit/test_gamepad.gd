@@ -5,7 +5,7 @@ extends GutTest
 ## the triggers step through the action bar, a slot a squeeze, the d-pad
 ## walks the slots of the bags open, the accept button lifts a stack and puts
 ## it down, a menu over the bags keeps the input, and a trade's amount steps
-## with left and right.
+## with left and right, once a flick of the stick.
 
 const PlayerScene := preload("res://game/player/player.tscn")
 const MenuFit := preload("res://tiamat/core/test/menu_fit.gd")
@@ -146,7 +146,7 @@ func test_a_menu_over_the_bag_keeps_the_input_and_the_focus() -> void:
 	menu.close()
 
 func test_a_shop_trades_with_the_pad() -> void:
-	Bags.set_money(25)
+	Bags.set_money(45)
 	var menu := MFarmBagMenu.new()
 	add_child_autofree(menu)
 	await get_tree().process_frame
@@ -167,15 +167,18 @@ func test_a_shop_trades_with_the_pad() -> void:
 	var amount := get_viewport().gui_get_focus_owner()
 	assert_true(amount is LineEdit, "the amount has the focus")
 	assert_lte(amount.size.y, (amount.get_parent() as Control).size.y + 1.0, "the amount stands in its frame, not below it")
+	for value: float in [0.3, 0.6, 0.8, 1.0, 0.7, 0.2, 0.0]:
+		_squeeze(JOY_AXIS_LEFT_X, value)
+	assert_eq(trade.get_amount(), 2, "a step a flick of the stick, however many samples pass its deadzone")
 	for press: int in 3:
 		amount.gui_input.emit(right)
-	assert_eq(trade.get_amount(), 2, "no more than 25 coins pay for")
+	assert_eq(trade.get_amount(), 4, "no more than 45 coins pay for")
 	var accept := InputEventJoypadButton.new()
 	accept.button_index = JOY_BUTTON_A
 	accept.pressed = true
 	amount.gui_input.emit(accept)
 	assert_false(trade.visible)
-	assert_eq(Bags.count(Bags.PLAYER, &"grape_seed"), 2)
+	assert_eq(Bags.count(Bags.PLAYER, &"grape_seed"), 4)
 	assert_eq(Bags.money, 5)
 	await get_tree().process_frame
 	assert_eq(get_viewport().gui_get_focus_owner(), seeds, "back on the stack bought from")
@@ -191,7 +194,8 @@ func _press(button: JoyButton) -> void:
 		Input.parse_input_event(event)
 		Input.flush_buffered_events()
 
-# The trigger on `axis` held at `value`, as the pad sends it through the engine.
+# The trigger or stick on `axis` held at `value`, as the pad sends it through
+# the engine.
 func _squeeze(axis: JoyAxis, value: float) -> void:
 	var motion := InputEventJoypadMotion.new()
 	motion.axis = axis
