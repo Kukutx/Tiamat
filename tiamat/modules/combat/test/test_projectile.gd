@@ -8,14 +8,17 @@ const HOSTILE_CREATURE_SCENE := preload("res://tiamat/modules/combat/combat/host
 
 var _vitals_snapshot: Dictionary
 var _world_snapshot: Dictionary
+var _reduced_motion := false
+var _settings: CombatSettings
 
 func before_each() -> void:
 	_vitals_snapshot = Vitals.to_save_data()
 	_world_snapshot = WorldState.to_save_data()
+	_reduced_motion = GameSettings.reduced_motion
 	ContentFixture.use(self, [_wisp(), ContentFixture.vital(&"fixture_hp")])
-	var settings := CombatSettings.new()
-	settings.health_vital_id = &"fixture_hp"
-	ContentFixture.use_settings(self, [settings])
+	_settings = CombatSettings.new()
+	_settings.health_vital_id = &"fixture_hp"
+	ContentFixture.use_settings(self, [_settings])
 	WorldState.clear()
 	Vitals.reset_new_game()
 
@@ -27,9 +30,11 @@ func after_each() -> void:
 	WorldState.load_save_data(_world_snapshot)
 	# The creatures the test left go after this hook; their fight goes now.
 	FightState.end_fight()
-	# So do the shots still flying, which no later test should meet.
+	GameSettings.reduced_motion = _reduced_motion
+	# So do the shots still flying and their bursts, which no later test
+	# should meet.
 	for child in get_children():
-		if child is Projectile:
+		if child is Projectile or child is ShotBurst:
 			child.free()
 
 func test_a_shot_flies_to_the_player_hurts_them_and_is_gone() -> void:
@@ -40,6 +45,33 @@ func test_a_shot_flies_to_the_player_hurts_them_and_is_gone() -> void:
 	assert_eq(Vitals.get_value(&"fixture_hp"), 93)
 	await get_tree().process_frame
 	assert_false(is_instance_valid(shot), "and lands only once")
+
+func test_a_shot_leaves_a_ring_where_it_lands_that_grows_and_fades() -> void:
+	GameSettings.reduced_motion = false
+	_settings.shot_burst_seconds = 0.3
+	var player := _add_player(Vector2(6060, 6000))
+	var shot := Projectile.fire(_add_spot(Vector2(6000, 6000)), player.global_position, 300.0, 200.0, Damage.new(7, FactionData.MONSTERS), Color.ORANGE)
+	assert_true(await wait_until(func() -> bool: return not Vitals.is_full(&"fixture_hp"), 1.0))
+	var bursts := _bursts()
+	assert_eq(bursts.size(), 1, "one ring")
+	var burst := bursts[0]
+	assert_between(burst.global_position.x, 6040.0, 6060.0, "where it hit")
+	assert_eq(burst.color, Color.ORANGE, "in its colour")
+	await get_tree().create_timer(0.15).timeout
+	assert_gt(burst.radius, Projectile.RADIUS * 1.5, "growing")
+	assert_lt(burst.modulate.a, 1.0, "fading")
+	await get_tree().create_timer(0.25).timeout
+	assert_false(is_instance_valid(burst), "then gone")
+	assert_false(is_instance_valid(shot))
+
+func test_with_reduced_motion_a_shot_s_ring_only_fades_and_a_game_may_show_none() -> void:
+	GameSettings.reduced_motion = true
+	var burst := ShotBurst.leave(_add_spot(Vector2(6000, 6000)), 5.0, Color.ORANGE)
+	await get_tree().create_timer(_settings.shot_burst_seconds * 0.5).timeout
+	assert_eq(burst.radius, 5.0, "it does not grow")
+	assert_lt(burst.modulate.a, 1.0, "it fades")
+	_settings.shot_burst_seconds = 0.0
+	assert_null(ShotBurst.leave(_add_spot(Vector2(6000, 6000)), 5.0, Color.ORANGE), "none")
 
 func test_a_shot_spares_its_own_side_and_fades_past_its_reach() -> void:
 	var ally := _add_actor(Vector2(6030, 6000), FactionData.MONSTERS)
@@ -248,6 +280,13 @@ func _shots() -> Array[Projectile]:
 		if child is Projectile and not (child as Projectile).is_spent():
 			shots.append(child)
 	return shots
+
+func _bursts() -> Array[ShotBurst]:
+	var bursts: Array[ShotBurst] = []
+	for child in get_children():
+		if child is ShotBurst:
+			bursts.append(child)
+	return bursts
 
 # Whether `shot` is gone, without holding on to it.
 func _gone(shot: Projectile) -> Callable:
