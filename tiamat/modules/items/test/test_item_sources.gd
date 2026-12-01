@@ -85,7 +85,7 @@ func test_the_crafting_menu_says_where_to_get_what_a_recipe_lacks() -> void:
 	add_child_autofree(menu)
 	menu.open()
 	var button := menu.recipes_container.get_child(0) as Button
-	assert_eq(button.text, "Bar  (Ore x2, Coal x1)\nOre: Sold at Smithy", "what the player lacks, not what they have")
+	assert_eq(button.text, "Bar (Ore x2, Coal x1)\nOre: Sold at Smithy", "what the player lacks, not what they have")
 	assert_true(button.disabled)
 	menu.close()
 
@@ -127,7 +127,7 @@ func test_a_chinese_player_reads_where_to_get_an_item_with_chinese_marks() -> vo
 	add_child_autofree(menu)
 	menu.open()
 	var button := menu.recipes_container.get_child(0) as Button
-	assert_string_ends_with(button.text, "\nOre：Camp有售", "what the recipe lacks")
+	assert_eq(button.text, "Bar（Ore x2）\nOre：Camp有售", "what the recipe takes in full-width brackets, and what it lacks")
 	menu.close()
 
 func test_an_item_tells_what_it_restores_and_the_buff_it_gives() -> void:

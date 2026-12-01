@@ -603,3 +603,6 @@ msgstr "、"
 
 msgid "; "
 msgstr "；"
+
+msgid " (%s)"
+msgstr "（%s）"

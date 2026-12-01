@@ -84,7 +84,7 @@ func _recipe_text(recipe: RecipeData, sources: ItemSources) -> String:
 		var label := tr(item.display_name) if item != null else String(raw_id)
 		parts.append("%s x%d" % [label, int(recipe.ingredients[raw_id]) * times])
 	var title := tr(recipe.display_name) if times == 1 else "%s x%d" % [tr(recipe.display_name), times]
-	var lines := PackedStringArray(["%s  (%s)" % [title, GameText.list(parts)]])
+	var lines := PackedStringArray([title + GameText.aside(GameText.list(parts))])
 	# A recipe the player cannot craft yet says what it still needs.
 	var needs := GameRules.describe(recipe.condition) if not GameRules.check(recipe.condition) else PackedStringArray()
 	if not needs.is_empty():

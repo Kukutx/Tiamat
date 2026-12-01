@@ -28,6 +28,13 @@ func test_a_list_of_phrases_reads_in_the_player_s_language() -> void:
 	TranslationServer.set_locale("zh_CN")
 	assert_eq(GameText.clauses(PackedStringArray(["铁匠铺有售", "宝箱中找到"])), "铁匠铺有售；宝箱中找到")
 
+func test_a_note_in_brackets_reads_in_the_player_s_language() -> void:
+	TranslationServer.set_locale("en")
+	assert_eq("Stew" + GameText.aside("+20 Energy"), "Stew (+20 Energy)")
+	assert_eq("Stew" + GameText.aside(""), "Stew", "no note, no brackets")
+	TranslationServer.set_locale("zh_CN")
+	assert_eq("炖菜" + GameText.aside("+20 体力"), "炖菜（+20 体力）", "full-width, with no space before")
+
 func test_a_line_of_parts_wraps_after_a_dot_never_before_one() -> void:
 	var parts := PackedStringArray(["Attack 6", "Defense 2", "Move 3"])
 	assert_eq(GameText.parts(parts), "Attack 6\u00a0· Defense 2\u00a0· Move 3")
