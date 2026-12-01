@@ -17,6 +17,10 @@ func test_a_unit_needs_a_name_and_sees_at_least_as_far_as_it_attacks() -> void:
 	unit.display_name = ""
 	unit.sight_range = 40.0
 	assert_eq(unit.find_problems(_registry), PackedStringArray(["has no display name", "sees 40.0, less far than it attacks, 50.0"]))
+	unit.display_name = "Bowman"
+	unit.sight_range = 70.0
+	unit.leash = 0.8
+	assert_eq(unit.find_problems(_registry), PackedStringArray(["lets a foe go at 0.8 of its sight, while it still sees it"]))
 
 func test_a_unit_is_strong_against_known_units_and_only_when_it_fights() -> void:
 	var footman := RtsUnitData.find(&"fixture_footman")

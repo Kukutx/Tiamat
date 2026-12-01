@@ -159,6 +159,17 @@ func test_units_with_nothing_to_do_go_after_the_foes_they_see_and_no_others() ->
 	assert_eq(idle.position, Vector2(40.0, 80.0), "65 away: out of its sight")
 	assert_eq(brute.position, Vector2(117.0, 80.0))
 
+func test_a_unit_lets_a_foe_go_as_far_out_of_sight_as_its_kind_says() -> void:
+	var battle := RtsFixture.battle()
+	var footman := RtsFixture.add(battle, &"fixture_footman", FactionData.PLAYER, Vector2(40.0, 80.0))
+	# 80 from the footman's edge, which sees 60: out of sight, within 1.5 of it.
+	var brute := RtsFixture.add(battle, &"fixture_brute", FactionData.MONSTERS, Vector2(132.0, 80.0))
+	footman.target_index = brute.index
+	assert_eq(RtsTargets.choose(battle, footman), brute, "a footman goes on after the brute it fights")
+	footman.data.leash = 1.2
+	assert_null(RtsTargets.choose(battle, footman), "one that lets a foe go at 72 does not")
+	assert_eq(footman.target_index, -1)
+
 func test_a_holding_unit_fights_only_what_it_reaches_from_where_it_stands() -> void:
 	var battle := RtsFixture.battle()
 	var bowman := RtsFixture.add(battle, &"fixture_bowman", FactionData.PLAYER, Vector2(40.0, 80.0))

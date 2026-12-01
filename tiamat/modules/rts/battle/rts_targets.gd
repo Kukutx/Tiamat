@@ -3,7 +3,7 @@ extends RefCounted
 
 ## What a unit of a command battle (`RtsBattle`) goes after each step, as its
 ## order lets it. A fighter goes after a foe: the one it is ordered to attack,
-## else the one it already fights while it stays near (`RtsBattle.LEASH`
+## else the one it already fights while it stays near (`RtsUnitData.leash`
 ## times its sight), else the nearest it reaches, else the nearest it sees,
 ## of each one it is strong against (`RtsUnitData.strong_against`) before
 ## the rest, so it never walks past a foe at its edge; holding, only one it
@@ -27,7 +27,7 @@ static func choose(battle: RtsBattle, unit: RtsUnit) -> RtsUnit:
 			if current != null and unit.reaches(current):
 				return current
 			return _take(unit, battle.get_nearest_foe(unit, unit.data.attack_range, true))
-	if current != null and unit.get_gap_to(current) <= unit.data.sight_range * RtsBattle.LEASH:
+	if current != null and unit.get_gap_to(current) <= unit.data.sight_range * unit.data.leash:
 		return current
 	var reached := battle.get_nearest_foe(unit, unit.data.attack_range, true)
 	return _take(unit, reached if reached != null else battle.get_nearest_foe(unit, unit.data.sight_range, true))
@@ -41,7 +41,7 @@ static func _patient(battle: RtsBattle, healer: RtsUnit) -> RtsUnit:
 		if hurt and healer.reaches(current):
 			return current
 		return _take(healer, battle.get_most_hurt_friend(healer, healer.data.attack_range))
-	if hurt and healer.get_gap_to(current) <= healer.data.sight_range * RtsBattle.LEASH:
+	if hurt and healer.get_gap_to(current) <= healer.data.sight_range * healer.data.leash:
 		return current
 	return _take(healer, battle.get_most_hurt_friend(healer, healer.data.sight_range))
 

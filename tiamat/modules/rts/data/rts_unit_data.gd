@@ -43,6 +43,11 @@ const KIND := &"rts_unit"
 @export_range(1.0, 400.0, 0.5) var move_speed := 30.0
 ## How far from its edge it notices a foe and goes after it.
 @export_range(1.0, 600.0, 0.5) var sight_range := 80.0
+## How far it goes after a foe it fights of its own accord before it lets it
+## go, as a share of its `sight_range`: a rider runs a fleeing foe down, a
+## guard keeps near where it stands. At least its sight, so it never lets go
+## of a foe it still sees.
+@export_range(1.0, 4.0, 0.05) var leash := 1.5
 ## The size of its round body, which other units keep out of.
 @export_range(2.0, 32.0, 0.5) var radius := 5.0
 ## The kinds of unit (`RtsUnitData` ids) its attacks hit `strong_multiplier`
@@ -106,4 +111,6 @@ func find_problems(registry: ContentRegistry) -> PackedStringArray:
 		problems.append("has no display name")
 	if sight_range < attack_range:
 		problems.append("sees %s, less far than it attacks, %s" % [sight_range, attack_range])
+	if leash < 1.0:
+		problems.append("lets a foe go at %s of its sight, while it still sees it" % leash)
 	return problems
