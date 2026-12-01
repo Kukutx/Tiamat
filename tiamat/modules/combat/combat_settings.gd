@@ -2,8 +2,8 @@ class_name CombatSettings
 extends ModuleSettings
 
 ## What a game sets for the combat module (`GameDefinition.module_settings`):
-## which vitals a fight takes and spends, what a defeat costs, and the music
-## of a fight.
+## which vitals a fight takes and spends, what a defeat costs, the music of a
+## fight, and how the numbers a hit pops up look (`DamageNumbers`).
 
 ## The vital hits take (`PlayerHurtbox`); the player is defeated when it runs
 ## out (`PlayerDefeat`). Empty: hits hurt nothing.
@@ -17,6 +17,19 @@ extends ModuleSettings
 @export var fight_music_cue_id: StringName = &""
 ## How long after the last creature stops hunting the player the fight ends.
 @export_range(0.0, 30.0, 0.5) var fight_calm_seconds := 3.0
+
+@export_group("Hit numbers")
+## How far over the player's position the health they lost pops up, in
+## pixels: over their head, however tall the game draws them.
+@export_range(0.0, 200.0, 1.0) var player_number_lift := 22.0
+## The color of the health a creature lost, of the health the player lost,
+## and of the outline round both.
+@export var enemy_number_color := Color(1.0, 0.95, 0.82)
+@export var player_number_color := Color(1.0, 0.42, 0.38)
+@export var number_outline_color := Color(0.1, 0.06, 0.05)
+## Their font size, in pixels of the world, raised where it would draw too
+## small to read on a phone (`ReadableText`).
+@export_range(4, 48, 1) var number_font_size := 10
 
 ## The running game's combat settings.
 static func current() -> CombatSettings:
