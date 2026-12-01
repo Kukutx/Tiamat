@@ -45,6 +45,10 @@ const MAX_AIMED := 32
 ## How long a streak a shot draws behind it, in pixels (`Projectile.trail`):
 ## an arrow's shaft; 0 a ball alone.
 @export_range(0.0, 64.0, 1.0) var shot_trail := 0.0
+## A scene of the game's own that draws each shot instead of its ball and
+## streak (an arrow's sprite), its root a `Node2D` turned the way the shot
+## flies (`Projectile.show_look()`); none, the ball.
+@export var shot_scene: PackedScene
 ## The layers of the hurtboxes aimed at (the games' layer 3, the creatures').
 @export_flags_2d_physics var aim_mask := 4
 ## The layers of the walls a foe behind is not aimed at, which also stop a
@@ -95,6 +99,8 @@ func shoot_selected_weapon() -> bool:
 	var shot := Projectile.fire(actor, actor.global_position + way, shot_speed, distance, hit, shot_color, shot_radius)
 	shot.wall_mask = wall_mask
 	shot.trail = shot_trail
+	if shot_scene != null:
+		shot.show_look(shot_scene)
 	CombatEvents.attack_swung.emit(bow.id)
 	return true
 

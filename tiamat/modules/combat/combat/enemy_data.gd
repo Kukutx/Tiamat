@@ -92,6 +92,10 @@ enum Pose {
 ## sees which way one flies (`Projectile.trail`): an arrow's shaft, a
 ## fireball's tail; 0 a ball alone.
 @export_range(0.0, 64.0, 1.0) var shot_trail := 0.0
+## A scene of the game's own that draws its shots instead of a ball and
+## streak (a bone arrow's sprite), its root a `Node2D` turned the way a shot
+## flies (`Projectile.show_look()`); empty, the ball.
+@export_file("*.tscn", "*.scn") var shot_scene_path: String
 ## What its strikes and shots lay on the player they hurt besides
 ## (`AfflictionData`): an ember wisp's embers burn; empty, nothing.
 @export var affliction_id: StringName
@@ -154,6 +158,11 @@ func find_problems(registry: ContentRegistry) -> PackedStringArray:
 		problems.append("has invalid animation ranges")
 	if keep_away + HostileCreature.KEEP_AWAY_BAND > 1.0:
 		problems.append("keeps so far away that it stands out of its reach (keep_away %s)" % keep_away)
+	if not shot_scene_path.is_empty():
+		if not ResourceLoader.exists(shot_scene_path):
+			problems.append("references missing shot scene '%s'" % shot_scene_path)
+		elif not Projectile.can_look(load(shot_scene_path) as PackedScene):
+			problems.append("shot scene '%s' has no Node2D root" % shot_scene_path)
 	if rest_from > rest_to:
 		problems.append("rests at least %s seconds but at most %s" % [rest_from, rest_to])
 	if drop_item_id != &"" and not registry.has_entry(ItemData.KIND, drop_item_id):

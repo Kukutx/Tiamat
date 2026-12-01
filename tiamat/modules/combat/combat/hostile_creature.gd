@@ -221,6 +221,8 @@ func _strike(player: Node2D, offset: Vector2) -> void:
 	if data.shot_speed > 0.0:
 		var shot := Projectile.fire(self, player.global_position, data.shot_speed, data.attack_range * data.shot_reach, hit, data.shot_color, data.shot_radius)
 		shot.trail = data.shot_trail
+		if not data.shot_scene_path.is_empty():
+			shot.show_look(load(data.shot_scene_path) as PackedScene)
 		_attack_time_left = data.attack_cooldown
 		return
 	var target := Hurtbox.of(player)

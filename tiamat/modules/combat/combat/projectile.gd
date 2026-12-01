@@ -8,13 +8,13 @@ extends Area2D
 ## (`wall_mask`) or once it has flown its `reach`; it passes the hurtboxes of
 ## its own side, and those a wall stands between it and (a large shot's edge
 ## reaching past a thin wall it flies beside) until it clears the wall while
-## it still touches them. Aimed where its target stood, it is dodged by moving aside.
-## It draws itself as a glowing ball in its `color`, as large as its `radius`
-## (a creature's kind and the player's bow say how large), with a streak
-## behind it as long as its `trail`, so the player sees which way it flies.
-## Its collision mask
-## names the hurtboxes it touches: the games' layers 2 and 3 (the player's and
-## the creatures').
+## it still touches them. Aimed where its target stood, it is dodged by moving
+## aside. It draws itself as a glowing ball in its `color`, as large as its
+## `radius` (a creature's kind and the player's bow say how large), with a
+## streak behind it as long as its `trail`, so the player sees which way it
+## flies, or as a game's own scene turned the way it flies (`show_look()`: an
+## arrow's sprite). Its collision mask names the hurtboxes it touches: the
+## games' layers 2 and 3 (the player's and the creatures').
 
 ## The radius of a shot no one sized.
 const RADIUS := 3.5
@@ -32,6 +32,19 @@ var radius := RADIUS:
 var trail := 0.0:
 	set(value):
 		trail = maxf(value, 0.0)
+		queue_redraw()
+
+## What draws it instead of its ball and streak (`show_look()`), a child
+## turned the way it flies; null, the ball.
+var look: Node2D:
+	set(value):
+		if look != null and look != value:
+			look.queue_free()
+		look = value
+		if look != null:
+			if look.get_parent() == null:
+				add_child(look)
+			look.rotation = velocity.angle()
 		queue_redraw()
 
 ## The hit it lands.
@@ -74,6 +87,27 @@ static func fire(from: Node2D, toward: Vector2, speed: float, distance: float, h
 	from.get_parent().add_child(shot)
 	shot.global_position = from.global_position
 	return shot
+
+## Whether `scene` can draw a shot (`show_look()`): its root is a `Node2D`.
+static func can_look(scene: PackedScene) -> bool:
+	if scene == null or not scene.can_instantiate():
+		return false
+	var root := scene.instantiate()
+	var fits := root is Node2D
+	root.free()
+	return fits
+
+## Draws it as `scene` (a game's own: an arrow's sprite) instead of its ball
+## and streak, turned the way it flies; a scene whose root is not a `Node2D`
+## leaves it the ball, and says so.
+func show_look(scene: PackedScene) -> void:
+	var made := scene.instantiate() if scene != null and scene.can_instantiate() else null
+	if made is Node2D:
+		look = made
+		return
+	push_warning("Projectile: the root of shot scene '%s' is not a Node2D; the shot flies as a ball" % (scene.resource_path if scene != null else ""))
+	if made != null:
+		made.free()
 
 func _physics_process(delta: float) -> void:
 	if _spent:
@@ -121,6 +155,8 @@ func get_trail_tip() -> Vector2:
 	return -velocity.normalized() * (radius + get_trail_shown())
 
 func _draw() -> void:
+	if look != null:
+		return
 	if get_trail_shown() > 0.0:
 		var side := velocity.normalized().orthogonal() * radius
 		draw_polygon(PackedVector2Array([get_trail_tip(), side, -side]),

@@ -27,6 +27,10 @@ func after_each() -> void:
 	WorldState.load_save_data(_world_snapshot)
 	# The creatures the test left go after this hook; their fight goes now.
 	FightState.end_fight()
+	# So do the shots still flying, which no later test should meet.
+	for child in get_children():
+		if child is Projectile:
+			child.free()
 
 func test_a_shot_flies_to_the_player_hurts_them_and_is_gone() -> void:
 	var player := _add_player(Vector2(6060, 6000))
@@ -154,6 +158,39 @@ func test_a_creature_s_kind_sizes_its_shots_and_their_streak() -> void:
 	assert_eq(_shots()[0].radius, 6.0, "the kind's size")
 	assert_eq(_shots()[0].trail, 10.0, "and streak")
 
+func test_a_game_s_own_scene_draws_a_shot_turned_the_way_it_flies() -> void:
+	var shot := Projectile.fire(_add_spot(Vector2(6000, 6000)), Vector2(6000, 6100), 60.0, 200.0, Damage.new(7, FactionData.MONSTERS), Color.ORANGE)
+	assert_null(shot.look, "a ball unless a shooter says")
+	shot.show_look(_scene(Sprite2D.new()))
+	assert_true(shot.look is Sprite2D, "the game's scene")
+	assert_eq(shot.look.get_parent(), shot, "flying with it")
+	assert_almost_eq(shot.look.rotation, PI / 2.0, 0.001, "turned the way it flies")
+	assert_true(Projectile.can_look(_scene(Node2D.new())))
+	assert_false(Projectile.can_look(_scene(Control.new())), "a scene whose root is not a Node2D cannot")
+	var ball := Projectile.fire(_add_spot(Vector2(6000, 6000)), Vector2(6100, 6000), 60.0, 200.0, Damage.new(7, FactionData.MONSTERS), Color.ORANGE)
+	ball.show_look(_scene(Control.new()))
+	assert_push_warning("is not a Node2D")
+	assert_null(ball.look, "it flies as a ball")
+
+func test_a_creature_s_kind_draws_its_shots_with_its_scene() -> void:
+	var path := "user://test_projectile/shot_look.tscn"
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	assert_eq(ResourceSaver.save(_scene(Sprite2D.new()), path), OK)
+	var player := _add_player(Vector2(7000, 7000))
+	var wisp := _add_wisp(player.global_position + Vector2(80, 0))
+	wisp.data.shot_scene_path = path
+	assert_eq(wisp.data.find_problems(ContentRegistry.active), PackedStringArray())
+	assert_true(await wait_until(func() -> bool: return not _shots().is_empty(), 1.0))
+	assert_true(_shots()[0].look is Sprite2D, "the kind's scene")
+	wisp.data.shot_scene_path = "user://test_projectile/no_such_look.tscn"
+	assert_eq(wisp.data.find_problems(ContentRegistry.active), PackedStringArray(["references missing shot scene 'user://test_projectile/no_such_look.tscn'"]))
+	var not_drawn := path.get_base_dir().path_join("shot_look_control.tscn")
+	assert_eq(ResourceSaver.save(_scene(Control.new()), not_drawn), OK)
+	wisp.data.shot_scene_path = not_drawn
+	assert_eq(wisp.data.find_problems(ContentRegistry.active), PackedStringArray(["shot scene '%s' has no Node2D root" % not_drawn]))
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(not_drawn)
+
 func test_a_streak_grows_out_of_where_the_shot_was_thrown() -> void:
 	var shot := Projectile.fire(_add_spot(Vector2(6000, 6000)), Vector2(6200, 6000), 60.0, 200.0, Damage.new(7, FactionData.MONSTERS), Color.ORANGE)
 	assert_eq(shot.trail, 0.0, "a ball alone unless a shooter says")
@@ -216,6 +253,13 @@ func _shots() -> Array[Projectile]:
 func _gone(shot: Projectile) -> Callable:
 	var held: WeakRef = weakref(shot)
 	return func() -> bool: return held.get_ref() == null
+
+# A scene whose root is `root`, which it frees.
+func _scene(root: Node) -> PackedScene:
+	var scene := PackedScene.new()
+	scene.pack(root)
+	root.free()
+	return scene
 
 func _box(size: Vector2) -> CollisionShape2D:
 	var shape := CollisionShape2D.new()
