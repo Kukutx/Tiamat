@@ -27,6 +27,7 @@ func after_each() -> void:
 	Vitals.load_save_data(_vitals_snapshot)
 	GameSettings.reduced_motion = _reduced_motion
 	GameSettings.options = _options
+	HitStop.release()
 
 func test_only_damage_of_a_hostile_side_hurts() -> void:
 	var hurtbox := _actor(FactionData.MONSTERS)
@@ -124,6 +125,21 @@ func test_a_game_sets_how_hard_a_hit_on_the_player_shakes_the_screen() -> void:
 	assert_true(hurtbox.receive(Damage.new(10, FactionData.MONSTERS)))
 	assert_true(camera.is_shaking())
 	assert_eq(Vitals.get_value(HP), 70)
+
+func test_a_hit_on_the_player_holds_the_game_a_moment() -> void:
+	var player := Node2D.new()
+	var hurtbox := PlayerHurtbox.new()
+	hurtbox.hit_stop_seconds = 0.0
+	player.add_child(hurtbox)
+	add_child_autofree(player)
+	assert_true(hurtbox.receive(Damage.new(10, FactionData.MONSTERS)))
+	assert_false(HitStop.is_holding(), "a game that holds nothing for a hit")
+	hurtbox.hit_stop_seconds = 0.08
+	hurtbox.set("_invincible_left", 0.0)
+	assert_true(hurtbox.receive(Damage.new(10, FactionData.MONSTERS)))
+	assert_true(HitStop.is_holding(), "a hit on the player holds the game")
+	assert_almost_eq(Engine.time_scale, HitStop.SCALE, 0.0001)
+	assert_eq(Vitals.get_value(HP), 80)
 
 func test_the_player_chooses_how_hard_hits_land_on_them() -> void:
 	GameSettings.reduced_motion = true
