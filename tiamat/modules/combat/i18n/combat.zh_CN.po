@@ -103,6 +103,9 @@ msgstr "远程伤害 %d"
 msgid "Drops %s"
 msgstr "掉落 %s"
 
+msgid "Breaks into %s ×%d"
+msgstr "分裂出%s×%d"
+
 msgid "Inflicts %s"
 msgstr "施加%s"
 

@@ -84,6 +84,13 @@ func test_a_kind_tells_what_it_inflicts_and_what_it_is_immune_to() -> void:
 	Bestiary.record(&"fixture_slime")
 	assert_eq(Bestiary.describe()[2], "  Health 30 · Hits for 8 · Inflicts Burning · Immune to Poison · Drops Gel")
 
+func test_a_kind_tells_what_it_breaks_into() -> void:
+	var king := EnemyData.find(&"fixture_king")
+	king.split_into_id = &"fixture_slime"
+	king.split_count = 3
+	Bestiary.record(&"fixture_king")
+	assert_eq(Bestiary.describe()[2], "  Health 300 · Hits for 20 · Drops Gel · Breaks into Slime ×3")
+
 func test_each_elite_form_defeated_shows_under_its_kind() -> void:
 	assert_true(CombatEvents.elite_defeated.is_connected(Bestiary.record_elite), "the module counts every elite")
 	Bestiary.record(&"fixture_slime")

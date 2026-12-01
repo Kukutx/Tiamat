@@ -4,8 +4,8 @@ extends ContentEntry
 ## A kind of creature that fights the player in real time (`HostileCreature`,
 ## which a scene places with its id): how it looks and moves, how hard it
 ## hits and how it is hurt, what it lays on the player, the side it is on, and
-## what it drops and is worth once defeated. An `EliteData` form makes one
-## stronger.
+## what it drops, breaks into and is worth once defeated. An `EliteData` form
+## makes one stronger.
 
 const KIND := &"enemy"
 
@@ -133,6 +133,11 @@ enum Pose {
 ## How many of it it drops, before the player's loot stat and an elite's
 ## extra.
 @export_range(0, 99, 1) var drop_quantity := 1
+## The kind it breaks into where it falls (`CreatureBrood`), as many as its
+## `split_count`, which go after the player at once and do not come back once
+## defeated: a slime king's brood. Empty: none.
+@export var split_into_id: StringName
+@export_range(1, 8, 1) var split_count := 2
 ## How many days after its defeat it comes back.
 @export_range(1, 28, 1) var respawn_days := 1
 ## Combat experience a defeat is worth, which `CombatEvents.enemy_defeated`
@@ -182,8 +187,26 @@ func find_problems(registry: ContentRegistry) -> PackedStringArray:
 	for immune: StringName in immune_to:
 		if not registry.has_entry(AfflictionData.KIND, immune):
 			problems.append("is immune to unknown affliction '%s'" % immune)
+	if split_into_id != &"":
+		if not registry.has_entry(KIND, split_into_id):
+			problems.append("breaks into unknown enemy '%s'" % split_into_id)
+		elif _breaks_into_itself(registry):
+			problems.append("breaks into '%s', whose brood in the end is of its kind again, without end" % split_into_id)
 	if faction_id == &"":
 		problems.append("has no faction")
 	elif not FactionData.are_hostile(faction_id, FactionData.PLAYER):
 		problems.append("fights on the player's side")
 	return problems
+
+# Whether its brood, or theirs in turn, is of a kind met before on the way:
+# one whose fall would hatch creatures without end.
+func _breaks_into_itself(registry: ContentRegistry) -> bool:
+	var seen := {id: true}
+	var next := split_into_id
+	while next != &"":
+		if seen.has(next):
+			return true
+		seen[next] = true
+		var kind := registry.get_entry(KIND, next) as EnemyData
+		next = kind.split_into_id if kind != null else &""
+	return false

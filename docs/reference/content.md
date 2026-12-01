@@ -200,7 +200,7 @@ The kinds of content the core and the modules define. An entry is a `.tres` reso
 
 ## enemy
 
-`EnemyData` (combat). A kind of creature that fights the player in real time (`HostileCreature`, which a scene places with its id): how it looks and moves, how hard it hits and how it is hurt, what it lays on the player, the side it is on, and what it drops and is worth once defeated. An `EliteData` form makes one stronger.
+`EnemyData` (combat). A kind of creature that fights the player in real time (`HostileCreature`, which a scene places with its id): how it looks and moves, how hard it hits and how it is hurt, what it lays on the player, the side it is on, and what it drops, breaks into and is worth once defeated. An `EliteData` form makes one stronger.
 
 | Field | Type | Default | What it is |
 | --- | --- | --- | --- |
@@ -247,6 +247,8 @@ The kinds of content the core and the modules define. An entry is a `.tres` reso
 | `visual_scale` | `float`, 0.1 to 4 | `1.0` | How large its sprite is drawn. |
 | `drop_item_id` | `StringName` |  | The item (`ItemData`) it drops when defeated; empty, none. |
 | `drop_quantity` | `int`, 0 to 99 | `1` | How many of it it drops, before the player's loot stat and an elite's extra. |
+| `split_into_id` | `StringName` |  | The kind it breaks into where it falls (`CreatureBrood`), as many as its `split_count`, which go after the player at once and do not come back once defeated: a slime king's brood. Empty: none. |
+| `split_count` | `int`, 1 to 8 | `2` | With `split_into_id`, above. |
 | `respawn_days` | `int`, 1 to 28 | `1` | How many days after its defeat it comes back. |
 | `combat_xp` | `int`, 0 to 9999 | `20` | Combat experience a defeat is worth, which `CombatEvents.enemy_defeated` passes on for the game to award (0: none). |
 
