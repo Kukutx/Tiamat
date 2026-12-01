@@ -27,6 +27,9 @@ extends ModuleSettings
 @export var enemy_number_color := Color(1.0, 0.95, 0.82)
 @export var player_number_color := Color(1.0, 0.42, 0.38)
 @export var number_outline_color := Color(0.1, 0.06, 0.05)
+## How thick that outline is, in pixels of the world: thicker for a larger
+## font, 0 for none.
+@export_range(0, 16, 1) var number_outline_size := 3
 ## Their font size, in pixels of the world, raised where it would draw too
 ## small to read on a phone (`ReadableText`).
 @export_range(4, 48, 1) var number_font_size := 10
