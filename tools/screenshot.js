@@ -13,8 +13,9 @@
 // gamepad, so the prompts name its buttons (pad-<style>-<W>x<H>-*.png);
 // --locale <locale> shows the game in that language;
 // --seconds <n> waits longer after the game arrives in its first place (3).
-// It imports the game first when it has not been imported, and on Linux
-// without a display it runs Godot under xvfb-run. The game's saves and the
+// It imports the game first, every time (a few seconds), so scripts and
+// classes added since its last import (a pull, another branch) are known to
+// the run; on Linux without a display it runs Godot under xvfb-run. The game's saves and the
 // player's settings stay as they were.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -114,9 +115,9 @@ async function takeScreenshots({ game, sizes, phone = false, pad, pages = false,
   if (seconds !== undefined && !(Number(seconds) >= 0)) fail(`--seconds '${seconds}' is not a number of seconds.`);
   fs.mkdirSync(folder, { recursive: true });
   linkGame(game);
-  if (!fs.existsSync(path.join(project, ".godot"))) {
-    await importProject(godot, project, `${game.id}: import`);
-  }
+  // An import left from older files would not know a class added since and
+  // fail the run on a parse error, so it imports each time.
+  await importProject(godot, project, `${game.id}: import`);
   const saved = [];
   for (const size of sizes) {
     const name = shotName(size, phone, style);
