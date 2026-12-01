@@ -224,7 +224,9 @@ The kinds of content the core and the modules define. An entry is a `.tres` reso
 | `contact_damage` | `int`, 0 to 999 | `8` | The damage of each strike or shot. |
 | `attack_cooldown` | `float`, 0.1 to 10 s | `1.2` | How long it waits after a strike or a shot before the next. |
 | `windup_seconds` | `float`, 0 to 2 | `0.0` | How long it winds up a strike once the player is in reach, standing still and glowing (`HostileCreature.windup_color`), so the player sees it coming: a step out of reach or a hit that stuns it (`stun_seconds`) before it lands spares them. 0 strikes at once (a slime that hurts at a touch). |
-| `shot_speed` | `float`, 0 to 600 | `0.0` | With a speed, it strikes from afar: it throws a shot (`Projectile`) that flies this fast, in pixels a second, at where the player stands, for its `contact_damage`, and fades past half again its `attack_range`; a wall stops it and a step aside dodges it. It backs away from a player who comes near (`HostileCreature.SHOT_KEEP_AWAY`). 0 strikes in reach. |
+| `shot_speed` | `float`, 0 to 600 | `0.0` | With a speed, it strikes from afar: it throws a shot (`Projectile`) that flies this fast, in pixels a second, at where the player stands, for its `contact_damage`, and fades past its `shot_reach`; a wall stops it and a step aside dodges it. It backs away from a player who comes nearer than its `keep_away`. 0 strikes in reach. |
+| `shot_reach` | `float`, 1 to 4 | `1.5` | How far its shots fly before they fade, in its `attack_range`: past half again its reach, a player who steps back as it shoots is still hit. |
+| `keep_away` | `float`, 0 to 1 | `0.4` | How near one that shoots lets the player come before it backs away, in its `attack_range`; 0 stands its ground (a turret). |
 | `shot_color` | `Color` | `Color(1.0, 0.62, 0.25)` | The colour its shots glow in. |
 | `affliction_id` | `StringName` |  | What its strikes and shots lay on the player they hurt besides (`AfflictionData`): an ember wisp's embers burn; empty, nothing. |
 | `immune_to` | `Array[StringName]` | `[]` | The afflictions that never take hold of it (`Hurtbox.immune_to`): an ember wisp does not burn. |
