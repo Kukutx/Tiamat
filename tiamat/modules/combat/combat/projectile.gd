@@ -7,12 +7,20 @@ extends Area2D
 ## (`Hurtbox`), which it hurts unless that is still invincible, on a wall
 ## (`wall_mask`) or once it has flown its `reach`; it passes the hurtboxes of
 ## its own side. Aimed where its target stood, it is dodged by moving aside.
-## It draws itself as a small glowing ball in its `color`. Its collision mask
+## It draws itself as a glowing ball in its `color`, as large as its `radius`
+## (a creature's kind and the player's bow say how large). Its collision mask
 ## names the hurtboxes it touches: the games' layers 2 and 3 (the player's and
 ## the creatures').
 
-## Its radius, drawn and touching.
+## The radius of a shot no one sized.
 const RADIUS := 3.5
+
+## Its radius, drawn and touching.
+var radius := RADIUS:
+	set(value):
+		radius = maxf(value, 0.5)
+		_circle.radius = radius
+		queue_redraw()
 
 ## The hit it lands.
 var damage: Damage
@@ -25,6 +33,7 @@ var color := Color(1.0, 0.62, 0.25)
 var wall_mask := 1
 var _flown := 0.0
 var _spent := false
+var _circle := CircleShape2D.new()
 
 func _init() -> void:
 	collision_layer = 0
@@ -32,21 +41,21 @@ func _init() -> void:
 	monitorable = false
 	z_index = 9
 	var shape := CollisionShape2D.new()
-	var circle := CircleShape2D.new()
-	circle.radius = RADIUS
-	shape.shape = circle
+	_circle.radius = radius
+	shape.shape = _circle
 	add_child(shape)
 	area_entered.connect(_on_area_entered)
 
 ## Throws a shot of `hit` from where `from` (the actor that throws it) stands
 ## toward `toward`, flying `speed` pixels a second for `distance` pixels, in
-## `tint`, beside `from` in the world.
-static func fire(from: Node2D, toward: Vector2, speed: float, distance: float, hit: Damage, tint: Color) -> Projectile:
+## `tint` and `size` pixels in radius, beside `from` in the world.
+static func fire(from: Node2D, toward: Vector2, speed: float, distance: float, hit: Damage, tint: Color, size := RADIUS) -> Projectile:
 	var shot := Projectile.new()
 	shot.damage = hit
 	shot.velocity = (toward - from.global_position).normalized() * speed
 	shot.reach = distance
 	shot.color = tint
+	shot.radius = size
 	from.get_parent().add_child(shot)
 	shot.global_position = from.global_position
 	return shot
@@ -81,9 +90,9 @@ static func wall_between(space: PhysicsDirectSpaceState2D, from: Vector2, to: Ve
 	return false
 
 func _draw() -> void:
-	draw_circle(Vector2.ZERO, RADIUS + 1.5, Color(color, 0.35))
-	draw_circle(Vector2.ZERO, RADIUS, color)
-	draw_circle(Vector2.ZERO, RADIUS * 0.45, Color(1.0, 0.96, 0.85))
+	draw_circle(Vector2.ZERO, radius + 1.5, Color(color, 0.35))
+	draw_circle(Vector2.ZERO, radius, color)
+	draw_circle(Vector2.ZERO, radius * 0.45, Color(1.0, 0.96, 0.85))
 
 ## Whether it has landed or faded, and hurts nothing more.
 func is_spent() -> bool:

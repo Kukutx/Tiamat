@@ -231,6 +231,7 @@ The kinds of content the core and the modules define. An entry is a `.tres` reso
 | `shot_reach` | `float`, 1 to 4 | `1.5` | How far its shots fly before they fade, in its `attack_range`: past half again its reach, a player who steps back as it shoots is still hit. |
 | `keep_away` | `float`, 0 to 0.85 | `0.4` | How near one that shoots lets the player come before it backs away, in its `attack_range`; 0 stands its ground (a turret), 0.85 keeps to the edge of its reach. It walks closer only from past this and `HostileCreature.KEEP_AWAY_BAND` more, which must lie within its reach. |
 | `shot_color` | `Color` | `Color(1.0, 0.62, 0.25)` | The colour its shots glow in. |
+| `shot_radius` | `float`, 1 to 24 | `3.5` | How large its shots are, in pixels of radius, drawn and touching: a boss's orb is larger and harder to step aside from. |
 | `affliction_id` | `StringName` |  | What its strikes and shots lay on the player they hurt besides (`AfflictionData`): an ember wisp's embers burn; empty, nothing. |
 | `immune_to` | `Array[StringName]` | `[]` | The afflictions that never take hold of it (`Hurtbox.immune_to`): an ember wisp does not burn. |
 | `faction_id` | `StringName` | `FactionData.MONSTERS` | The side it fights on (`FactionData`): it hurts and is hurt by the others. |

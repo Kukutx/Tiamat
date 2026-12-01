@@ -1,7 +1,7 @@
 extends GutTest
 
 ## The player's bow (`RangedAttack`): which item shoots, where a shot flies,
-## what it hurts and what it costs.
+## how large it is, what it hurts and what it costs.
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 ## The vital a shot spends.
@@ -50,8 +50,11 @@ func test_a_shot_flies_the_way_the_player_faces_past_friends_to_the_first_foe() 
 	var foe := _target(FactionData.MONSTERS, Vector2(9110, -9000))
 	await wait_physics_frames(2)
 	watch_signals(CombatEvents)
+	bow.shot_radius = 5.0
 	assert_true(bow.shoot_selected_weapon())
 	assert_signal_emitted_with_parameters(CombatEvents, "attack_swung", [&"fixture_bow"])
+	var shots := get_children().filter(func(node: Node) -> bool: return node is Projectile)
+	assert_eq((shots[0] as Projectile).radius, 5.0, "as large as the bow says")
 	assert_true(await wait_until(func() -> bool: return foe.taken > 0, 1.0), "it reaches the foe")
 	assert_eq(foe.taken, 7, "for the bow's power")
 	assert_eq(friend.taken, 0, "its own side's are passed")

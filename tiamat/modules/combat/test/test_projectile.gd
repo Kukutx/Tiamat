@@ -104,6 +104,25 @@ func test_a_creature_that_keeps_far_away_backs_off_to_the_edge_of_its_reach() ->
 	assert_eq(wisp.velocity, Vector2.ZERO, "and stands there")
 	assert_eq(wisp.get_state(), HostileCreature.STATE_CHASE, "still after the player")
 
+func test_a_larger_shot_hits_a_player_a_small_one_passes_by() -> void:
+	# A player whose 12 pixel box stands 12 pixels off the shot's line, its
+	# edge 6 off: a 3.5 pixel shot passes 2.5 clear, an 8 pixel one touches it.
+	_add_player(Vector2(6060, 6012))
+	var small := Projectile.fire(_add_spot(Vector2(6000, 6000)), Vector2(6120, 6000), 300.0, 200.0, Damage.new(7, FactionData.MONSTERS), Color.ORANGE)
+	assert_eq(small.radius, Projectile.RADIUS, "a shot no one sized")
+	assert_true(await wait_until(_gone(small), 1.0))
+	assert_true(Vitals.is_full(&"fixture_hp"), "the small shot passes by")
+	var large := Projectile.fire(_add_spot(Vector2(6000, 6000)), Vector2(6120, 6000), 300.0, 200.0, Damage.new(7, FactionData.MONSTERS), Color.ORANGE, 8.0)
+	assert_eq(large.radius, 8.0)
+	assert_true(await wait_until(func() -> bool: return not Vitals.is_full(&"fixture_hp"), 1.0), "the large one hits")
+
+func test_a_creature_s_kind_sizes_its_shots() -> void:
+	var player := _add_player(Vector2(7000, 7000))
+	var wisp := _add_wisp(player.global_position + Vector2(80, 0))
+	wisp.data.shot_radius = 6.0
+	assert_true(await wait_until(func() -> bool: return not _shots().is_empty(), 1.0))
+	assert_eq(_shots()[0].radius, 6.0, "the kind's size")
+
 func test_a_creature_that_keeps_so_far_away_it_cannot_reach_is_a_problem() -> void:
 	var wisp := _wisp()
 	wisp.keep_away = 0.9
