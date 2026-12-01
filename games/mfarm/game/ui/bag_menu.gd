@@ -16,6 +16,9 @@ extends Control
 ## the same slot, it is put in the player's hands as a click would), and the
 ## back button puts a lifted stack back, then closes the trade, then the bags.
 ## The trade's amount steps with left and right there.
+##
+## A menu opened over the bags (the pause menu) has their input and the focus
+## while it is on top (`InputLock.is_top()`); they take both back as it closes.
 
 const LOCK := &"mfarm_bag"
 const BAG_COLUMNS := 4
@@ -55,6 +58,7 @@ func _ready() -> void:
 	Bags.selected_changed.connect(func(_index: int) -> void: _refresh_slots(Bags.PLAYER))
 	Bags.money_changed.connect(_on_money_changed)
 	InputPrompts.input_method_changed.connect(_on_input_method_changed.unbind(1))
+	InputLock.changed.connect(_follow_device)
 	_refresh_slots(Bags.PLAYER)
 	_on_money_changed(Bags.money)
 
@@ -142,7 +146,7 @@ func drop_on_ground(bag_key: StringName, index: int) -> void:
 		grid.drop_item(item.id, target, player.global_position)
 
 func _input(event: InputEvent) -> void:
-	if not event.is_action_pressed(&"ui_cancel"):
+	if not event.is_action_pressed(&"ui_cancel") or not _owns_input():
 		return
 	if _lifted != null:
 		_lift(null)
@@ -155,7 +159,7 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"open_bag") and (not InputLock.is_locked() or InputLock.is_held(LOCK)):
+	if event.is_action_pressed(&"open_bag") and _owns_input():
 		toggle_bag()
 		get_viewport().set_input_as_handled()
 
@@ -274,12 +278,16 @@ func _lift(slot: MFarmSlot) -> void:
 # still, and on a gamepad their own bag does too; there the slots of the bags
 # open take the focus, so the d-pad walks them, the one in hand first, or the
 # box's or shop's first, and give it to the trade while it asks how many.
+# A menu over them keeps the input and the focus: the bags leave both alone
+# until it closes (`InputLock.changed` calls this again then).
 func _follow_device() -> void:
 	var pad := InputPrompts.using_gamepad and is_open()
-	if _base_bag.visible or (pad and _player_bag.visible):
-		InputLock.lock(LOCK, false, self)
-	else:
+	if not (_base_bag.visible or (pad and _player_bag.visible)):
 		InputLock.unlock(LOCK)
+	elif not _owns_input():
+		return
+	elif not InputLock.is_held(LOCK):
+		InputLock.lock(LOCK, false, self)
 	for slot: MFarmSlot in _slots:
 		if is_instance_valid(slot):
 			slot.focus_mode = Control.FOCUS_ALL if pad and not _trade.visible and slot.is_visible_in_tree() else Control.FOCUS_NONE
@@ -298,6 +306,11 @@ func _follow_device() -> void:
 		if is_instance_valid(slot) and slot.bag_key == key and slot.index == index:
 			slot.grab_focus()
 			return
+
+# Whether the bags read the input: nothing holds the controls, or their own
+# lock is on top, not a menu opened over them.
+func _owns_input() -> bool:
+	return not InputLock.is_locked() or InputLock.is_top(self)
 
 func _on_input_method_changed() -> void:
 	_name_escape()

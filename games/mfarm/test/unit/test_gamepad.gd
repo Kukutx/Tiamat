@@ -2,9 +2,10 @@ extends GutTest
 
 ## MFarm plays on a gamepad as well as with a mouse: every control it plays
 ## with answers a pad, the farmer uses the item in hand on the cell they face,
-## the triggers step through the action bar, the d-pad walks the slots of the
-## bags open, the accept button lifts a stack and puts it down, and a trade's
-## amount steps with left and right.
+## the triggers step through the action bar, a slot a squeeze, the d-pad
+## walks the slots of the bags open, the accept button lifts a stack and puts
+## it down, a menu over the bags keeps the input, and a trade's amount steps
+## with left and right.
 
 const PlayerScene := preload("res://game/player/player.tscn")
 const MenuFit := preload("res://tiamat/core/test/menu_fit.gd")
@@ -40,14 +41,14 @@ func test_the_triggers_step_through_the_action_bar_past_its_empty_slots() -> voi
 	Bags.move_slot(Bags.PLAYER, 2, Bags.PLAYER, 9)
 	var player := PlayerScene.instantiate() as MFarmPlayer
 	add_child_autofree(player)
-	var next := InputEventJoypadMotion.new()
-	next.axis = JOY_AXIS_TRIGGER_RIGHT
-	next.axis_value = 1.0
 	var steps: Array[int] = []
 	for press: int in 4:
-		player._unhandled_input(next)
+		# A squeeze sends a sample at each step of the trigger, and steps once.
+		for value: float in [0.6, 1.0, 0.8]:
+			_squeeze(JOY_AXIS_TRIGGER_RIGHT, value)
 		steps.append(Bags.selected)
-	assert_eq(steps, [0, 4, 9, 0] as Array[int], "the hoe, the potatoes, the axe and round again")
+		_squeeze(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	assert_eq(steps, [0, 4, 9, 0] as Array[int], "the hoe, the potatoes, the axe and round again, a squeeze a step")
 	player.step_selection(-1)
 	assert_eq(Bags.selected, 9, "the left trigger steps back round the end")
 	Bags.add_item(Bags.PLAYER, &"stone", 1)
@@ -83,42 +84,66 @@ func test_on_a_pad_the_pointer_shows_on_that_cell_and_only_with_an_item_in_hand(
 
 func test_the_d_pad_walks_the_bag_and_the_accept_button_moves_a_stack() -> void:
 	Bags.add_item(Bags.PLAYER, &"hoe", 1)
+	Bags.move_slot(Bags.PLAYER, 0, Bags.PLAYER, Bags.ACTION_BAR_SIZE)
 	var menu := MFarmBagMenu.new()
 	add_child_autofree(menu)
 	await get_tree().process_frame
 	menu.toggle_bag()
 	await wait_process_frames(2)
-	var focus := get_viewport().gui_get_focus_owner() as MFarmSlot
-	assert_not_null(focus, "a slot takes the focus")
-	assert_eq([focus.bag_key, focus.index], [Bags.PLAYER, Bags.ACTION_BAR_SIZE], "the bag's first, with nothing in hand")
+	var hoe := get_viewport().gui_get_focus_owner() as MFarmSlot
+	assert_not_null(hoe, "a slot takes the focus")
+	assert_eq([hoe.bag_key, hoe.index], [Bags.PLAYER, Bags.ACTION_BAR_SIZE], "the bag's first, with nothing in hand")
 	assert_true(InputLock.is_held(MFarmBagMenu.LOCK), "the farmer stands still while the d-pad walks the bag")
 	assert_eq(MenuFit.find_unreachable(menu), PackedStringArray(), "every slot of the bag and the action bar")
-	var accept := InputEventAction.new()
-	accept.action = &"ui_accept"
-	accept.pressed = true
-	var hoe := _slot(menu, Bags.PLAYER, 0)
-	hoe._gui_input(accept)
+	_press(JOY_BUTTON_A)
 	assert_eq(menu.get_lifted(), hoe)
 	assert_true(hoe.is_lifted())
-	_slot(menu, Bags.PLAYER, 12)._gui_input(accept)
+	_press(JOY_BUTTON_DPAD_RIGHT)
+	var moved := get_viewport().gui_get_focus_owner() as MFarmSlot
+	assert_eq([moved.bag_key, moved.index], [Bags.PLAYER, Bags.ACTION_BAR_SIZE + 1], "right walks to the next slot")
+	_press(JOY_BUTTON_A)
 	assert_null(menu.get_lifted())
-	assert_eq(Bags.get_slot(Bags.PLAYER, 12).item, &"hoe", "put down where the focus went")
-	var moved := _slot(menu, Bags.PLAYER, 12)
-	menu.press_slot(moved)
-	menu.press_slot(moved)
-	assert_eq(Bags.selected, 12, "put back where it was lifted, it goes in the hands")
-	menu.press_slot(moved)
+	assert_eq(Bags.get_slot(Bags.PLAYER, moved.index).item, &"hoe", "put down where the focus went")
+	_press(JOY_BUTTON_A)
+	_press(JOY_BUTTON_A)
+	assert_eq(Bags.selected, moved.index, "put back where it was lifted, it goes in the hands")
+	_press(JOY_BUTTON_A)
+	assert_eq(get_viewport().gui_get_focus_owner(), moved, "the focus stays on the stack lifted")
+	_press(JOY_BUTTON_B)
+	assert_null(menu.get_lifted(), "back puts the stack down")
+	assert_false(moved.is_lifted())
+	assert_true(menu.is_open(), "and leaves the bag open")
+	_press(JOY_BUTTON_B)
+	assert_false(menu.is_open())
+	assert_false(InputLock.is_held(MFarmBagMenu.LOCK))
+	assert_eq(moved.focus_mode, Control.FOCUS_NONE, "a closed bag takes no focus")
+
+func test_a_menu_over_the_bag_keeps_the_input_and_the_focus() -> void:
+	Bags.add_item(Bags.PLAYER, &"hoe", 1)
+	var menu := MFarmBagMenu.new()
+	add_child_autofree(menu)
+	await get_tree().process_frame
+	menu.toggle_bag()
+	await wait_process_frames(2)
+	var over := Button.new()
+	add_child_autofree(over)
+	InputLock.lock(&"pad_test_menu", false, over)
+	over.grab_focus()
+	# The pause menu opens as the pad goes away, and the pad comes back.
+	InputPrompts.call("_set_using_gamepad", false)
+	InputPrompts.call("_set_using_gamepad", true)
+	await wait_process_frames(2)
+	assert_true(InputLock.is_top(over), "the menu over the bag keeps the input")
+	assert_eq(get_viewport().gui_get_focus_owner(), over, "and the focus")
 	var back := InputEventAction.new()
 	back.action = &"ui_cancel"
 	back.pressed = true
 	menu._input(back)
-	assert_null(menu.get_lifted(), "back puts the stack down")
-	assert_false(moved.is_lifted())
-	assert_true(menu.is_open(), "and leaves the bag open")
-	menu._input(back)
-	assert_false(menu.is_open())
-	assert_false(InputLock.is_held(MFarmBagMenu.LOCK))
-	assert_eq(moved.focus_mode, Control.FOCUS_NONE, "a closed bag takes no focus")
+	assert_true(menu.is_open(), "back is the menu's, not the bag's")
+	InputLock.unlock(&"pad_test_menu")
+	assert_true(InputLock.is_top(menu), "the bag takes the input back as the menu closes")
+	assert_true(get_viewport().gui_get_focus_owner() is MFarmSlot, "and the focus")
+	menu.close()
 
 func test_a_shop_trades_with_the_pad() -> void:
 	Bags.set_money(25)
@@ -155,6 +180,24 @@ func test_a_shop_trades_with_the_pad() -> void:
 	await get_tree().process_frame
 	assert_eq(get_viewport().gui_get_focus_owner(), seeds, "back on the stack bought from")
 	menu.close()
+
+# A press and release of the pad's `button`, through the engine as a pad sends
+# them: to the control in focus, which the d-pad moves.
+func _press(button: JoyButton) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = button
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+
+# The trigger on `axis` held at `value`, as the pad sends it through the engine.
+func _squeeze(axis: JoyAxis, value: float) -> void:
+	var motion := InputEventJoypadMotion.new()
+	motion.axis = axis
+	motion.axis_value = value
+	Input.parse_input_event(motion)
+	Input.flush_buffered_events()
 
 func _slot(menu: MFarmBagMenu, bag_key: StringName, index: int) -> MFarmSlot:
 	for node: Node in menu.find_children("*", "Control", true, false):

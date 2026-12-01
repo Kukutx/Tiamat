@@ -42,6 +42,8 @@ const ALL_DEVICES := -1
 @export var secondary_key: Key = KEY_NONE
 @export var gamepad_button: JoyButton = JOY_BUTTON_INVALID
 ## A gamepad axis that triggers the action when pushed toward `gamepad_axis_value`.
+## The engine presses the action again at each sample of an axis held past its
+## deadzone, so a handler that acts once a press reads it with `is_press()`.
 @export var gamepad_axis: JoyAxis = JOY_AXIS_INVALID
 @export_range(-1.0, 1.0, 2.0) var gamepad_axis_value := 1.0
 ## The engine's `ui_*` action that also takes this control's key or mouse
@@ -100,6 +102,19 @@ static func bound_events(binding: Dictionary, button: JoyButton) -> Array[InputE
 		press.button_index = button
 		events.append(press)
 	return events
+
+## Whether `event` presses `action` once: a key or a button as it goes down, a
+## stick or a trigger only as it first passes its deadzone
+## (`Input.is_action_just_pressed_by_event()`), not at each sample after while
+## it is held there, as `event.is_action_pressed()` takes it. A handler that
+## steps once a press (a hotbar's next slot) reads presses here. False for an
+## action the input map has not.
+static func is_press(event: InputEvent, action: StringName) -> bool:
+	if action == &"" or not InputMap.has_action(action):
+		return false
+	if event is InputEventJoypadMotion:
+		return Input.is_action_just_pressed_by_event(action, event)
+	return event.is_action_pressed(action)
 
 static func _key_event(key: Key) -> InputEventKey:
 	var event := InputEventKey.new()

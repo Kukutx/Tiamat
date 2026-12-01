@@ -67,8 +67,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			Bags.select(index)
 			get_viewport().set_input_as_handled()
 			return
-	if event.is_action_pressed(&"slot_prev") or event.is_action_pressed(&"slot_next"):
-		step_selection(1 if event.is_action_pressed(&"slot_next") else -1)
+	# A trigger squeezed steps once, not at each sample it sends while held.
+	var step := 1 if ControlAction.is_press(event, &"slot_next") else (-1 if ControlAction.is_press(event, &"slot_prev") else 0)
+	if step != 0:
+		step_selection(step)
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed(&"use_item"):
