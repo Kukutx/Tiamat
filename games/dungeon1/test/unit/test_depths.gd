@@ -542,7 +542,7 @@ func test_five_boons_in_one_run_bless_the_delver() -> void:
 func test_kindling_has_the_delver_s_blows_set_foes_burning() -> void:
 	DepthRun.start_run()
 	var sword := ItemData.find(&"rusty_sword")
-	assert_null(WeaponUse.affliction_of(sword), "a plain blade burns nothing")
+	assert_null(WeaponUse.affliction_of(sword, GameRandom.stream("test_kindling")), "a plain blade burns nothing")
 	assert_eq(AfflictionData.find(&"burning").chance_stat, GameSetup.BURN_CHANCE_STAT)
 	assert_true(RunState.take_boon(&"kindling"))
 	assert_true(RunState.take_boon(&"kindling"))

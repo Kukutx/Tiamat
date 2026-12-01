@@ -244,27 +244,45 @@ func test_a_hazard_s_flare_lays_its_affliction() -> void:
 	assert_eq(spread.find_problems(), PackedStringArray(["lays unknown affliction 'fixture_missing'"]))
 
 func test_a_weapon_that_carries_an_affliction_s_tag_lays_it() -> void:
-	assert_eq(WeaponUse.affliction_of(ItemData.find(&"fixture_brand")), AfflictionData.find(BURN))
-	assert_null(WeaponUse.affliction_of(ItemData.find(&"fixture_gel")), "an item without the tag")
-	assert_null(WeaponUse.affliction_of(null))
+	var rolls := GameRandom.stream("fixture_hits")
+	assert_eq(WeaponUse.affliction_of(ItemData.find(&"fixture_brand"), rolls), AfflictionData.find(BURN))
+	assert_null(WeaponUse.affliction_of(ItemData.find(&"fixture_gel"), rolls), "an item without the tag")
+	assert_null(WeaponUse.affliction_of(null, rolls))
 	assert_eq(AfflictionData.find_all().size(), 3, "the burn, the poison and the slow")
 
 func test_any_hit_of_the_player_s_may_lay_one_by_the_chance_a_stat_gives() -> void:
 	var gel := ItemData.find(&"fixture_gel")
-	assert_null(WeaponUse.affliction_of(gel), "no chance while nothing gives one")
+	var rolls := GameRandom.stream("fixture_hits")
+	assert_null(WeaponUse.affliction_of(gel, rolls), "no chance while nothing gives one")
 	var kindling := _Kindling.new()
 	GameStats.register_source(kindling)
-	assert_eq(WeaponUse.affliction_of(gel), AfflictionData.find(POISON), "every hit from 100 on")
-	assert_eq(WeaponUse.affliction_of(ItemData.find(&"fixture_brand")), AfflictionData.find(BURN), "a weapon's own first")
+	assert_eq(WeaponUse.affliction_of(gel, rolls), AfflictionData.find(POISON), "every hit from 100 on")
+	assert_eq(WeaponUse.affliction_of(ItemData.find(&"fixture_brand"), rolls), AfflictionData.find(BURN), "a weapon's own first")
 	kindling.chance = 0.0
-	assert_null(WeaponUse.affliction_of(gel), "none at 0")
+	assert_null(WeaponUse.affliction_of(gel, rolls), "none at 0")
 	kindling.chance = 50.0
 	var laid := 0
 	for roll: int in 400:
-		laid += 1 if WeaponUse.affliction_of(gel) != null else 0
+		laid += 1 if WeaponUse.affliction_of(gel, rolls) != null else 0
 	assert_between(laid, 140, 260, "about one hit in two")
 	GameStats.unregister_source(kindling)
-	assert_false(AfflictionData.find(BURN).rolls_chance(), "one without a chance stat never does")
+	assert_false(AfflictionData.find(BURN).rolls_chance(rolls), "one without a chance stat never does")
+
+func test_a_world_lays_a_chance_on_the_same_blows_from_the_same_seed() -> void:
+	var gel := ItemData.find(&"fixture_gel")
+	var kindling := _Kindling.new()
+	kindling.chance = 50.0
+	GameStats.register_source(kindling)
+	var first := _blows_laid(gel, GameRandom.stream("fixture_hits"))
+	assert_eq(_blows_laid(gel, GameRandom.stream("fixture_hits")), first, "the same seed lays it on the same blows")
+	assert_ne(_blows_laid(gel, GameRandom.stream("fixture_other_hits")), first, "another stream on others")
+	GameStats.unregister_source(kindling)
+	var swing := MeleeAttack.new()
+	var bow := RangedAttack.new()
+	add_child_autofree(swing)
+	add_child_autofree(bow)
+	assert_eq(WeaponUse.rolls_of(swing).randi(), GameRandom.stream("hits:%s" % swing.get_path()).randi(), "an attack rolls the world's stream for its place")
+	assert_ne(WeaponUse.rolls_of(swing).randi(), WeaponUse.rolls_of(bow).randi(), "each attack its own")
 
 func test_an_item_tagged_its_cure_lifts_it_when_the_player_drinks_one() -> void:
 	var hurtbox := _player(Vector2.ZERO)
@@ -318,6 +336,13 @@ func test_a_weapon_is_weighed_against_the_hardest_hitting_one_the_player_carries
 	assert_eq(WeaponUse.describe(blade), PackedStringArray(["Attack %d (%+d vs. your Saber)" % [WeaponUse.damage_of(blade), gap]]))
 	assert_string_contains(WeaponUse.describe(saber)[0], "(+", "a harder hitter reads as a gain")
 	assert_eq(WeaponUse.describe(bow), PackedStringArray(["Attack %d" % WeaponUse.damage_of(bow)]), "no other bow carried")
+
+# Which of 40 blows of `weapon` a roll of `rolls` lays an affliction on.
+func _blows_laid(weapon: ItemData, rolls: GameRandomStream) -> Array[bool]:
+	var laid: Array[bool] = []
+	for blow: int in 40:
+		laid.append(WeaponUse.affliction_of(weapon, rolls) != null)
+	return laid
 
 func _weapon(id: StringName, display_name: String, action: StringName, power: int) -> ItemData:
 	var weapon := ItemData.new()

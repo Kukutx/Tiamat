@@ -27,17 +27,24 @@ static func damage_of(weapon: ItemData) -> int:
 
 ## The affliction a hit of `weapon` lays now (`AfflictionData`): the first by
 ## id whose `AfflictionData.weapon_tag` it carries, else the first by id that
-## a roll of its `AfflictionData.chance_stat` lays (`rolls_chance()`), or null.
-static func affliction_of(weapon: ItemData) -> AfflictionData:
+## a roll of `rolls` under its `AfflictionData.chance_stat` lays
+## (`rolls_chance()`), or null.
+static func affliction_of(weapon: ItemData, rolls: GameRandomStream) -> AfflictionData:
 	if weapon == null:
 		return null
 	var tagged := tagged_affliction_of(weapon)
 	if tagged != null:
 		return tagged
 	for affliction: AfflictionData in AfflictionData.find_all():
-		if affliction.rolls_chance():
+		if affliction.rolls_chance(rolls):
 			return affliction
 	return null
+
+## The stream an attack of `attack`'s rolls its hits' chances with
+## (`affliction_of()`): the world's for that attack's place in the scene
+## (`GameRandom.stream()`), so a world rolls the same from the same seed.
+static func rolls_of(attack: Node) -> GameRandomStream:
+	return GameRandom.stream("hits:%s" % attack.get_path())
 
 ## The affliction every hit of `weapon` lays: the first by id whose
 ## `AfflictionData.weapon_tag` it carries, or null.
