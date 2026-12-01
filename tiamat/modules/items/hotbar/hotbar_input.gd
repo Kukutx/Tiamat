@@ -30,7 +30,8 @@ func _exit_tree() -> void:
 ## keyboard ("1–9"), else the controls that step through the slots.
 func get_prompt() -> String:
 	if number_keys and not InputPrompts.using_gamepad:
-		return "1–%d" % mini(HotbarService.SLOT_COUNT, 9)
+		var keys := mini(HotbarService.slot_count(), 9)
+		return "1" if keys == 1 else "1–%d" % keys
 	var steps: Array[StringName] = []
 	for action: StringName in [previous_action, next_action]:
 		if action != &"" and InputMap.has_action(action):
@@ -60,7 +61,7 @@ func _slot_for(event: InputEvent) -> int:
 	if not number_keys or key == null or not key.pressed or key.echo:
 		return -1
 	var slot := int(key.physical_keycode) - int(KEY_1)
-	if slot < 0 or slot >= mini(HotbarService.SLOT_COUNT, 9) or _is_bound(event):
+	if slot < 0 or slot >= mini(HotbarService.slot_count(), 9) or _is_bound(event):
 		return -1
 	return slot
 

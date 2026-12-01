@@ -37,6 +37,29 @@ func test_removed_legacy_hotbar_item_is_cleared_without_touching_inventory_paylo
 	assert_eq(hotbar.get_selected_item_id(), &"")
 	assert_null(hotbar.get_selected_item())
 
+func test_a_game_gives_its_hotbar_as_many_slots_as_it_sets() -> void:
+	var settings := ItemsSettings.new()
+	settings.hotbar_slots = 4
+	settings.start_hotbar.assign([&"fixture_pick", &"", &"fixture_hoe"])
+	ContentFixture.use_settings(self, [settings])
+	var hotbar := HotbarService.new()
+	add_child_autofree(hotbar)
+	hotbar.reset_new_game()
+	assert_eq(hotbar.slots, [&"fixture_pick", &"", &"fixture_hoe", &""] as Array[StringName], "a new game's start, padded to its four")
+	hotbar.load_save_data({"selected_slot": 7, "slots": ["fixture_rod", "", "", "", "", "", "", "fixture_net", ""]})
+	assert_eq(hotbar.slots, [&"fixture_rod", &"", &"", &""] as Array[StringName], "a save of nine keeps its first four")
+	assert_eq(hotbar.selected_slot, 3, "and the slot in hand is one of them")
+	hotbar.load_save_data({"selected_slot": 0, "slots": ["fixture_net"]})
+	assert_eq(hotbar.slots.size(), 4, "a shorter save is padded")
+
+func test_a_start_hotbar_longer_than_the_hotbar_is_a_problem() -> void:
+	var settings := ItemsSettings.new()
+	settings.hotbar_slots = 2
+	settings.start_hotbar.assign([&"fixture_pick", &"fixture_hoe", &"fixture_rod"])
+	assert_eq(settings.find_problems(ContentRegistry.active), PackedStringArray(["the start hotbar fills 3 slots of the hotbar's 2"]))
+	settings.hotbar_slots = 3
+	assert_eq(settings.find_problems(ContentRegistry.active), PackedStringArray())
+
 func test_a_press_on_a_slot_of_the_hud_line_picks_it() -> void:
 	var saved := Hotbar.to_save_data()
 	Hotbar.load_save_data({"selected_slot": 0, "slots": ["fixture_pick", "", "fixture_hoe", "", "", "", "", "", ""]})

@@ -9,18 +9,21 @@ extends Node
 signal changed
 signal selected_slot_changed(index: int, item_id: StringName)
 
-const SLOT_COUNT := 9
 ## What stands between two slots in the hotbar's line (`get_text()`).
 const PART_SEPARATOR := "  "
 
 var slots: Array[StringName] = default_slots()
 var selected_slot := 0
 
-## The game's starting hotbar (`ItemsSettings.start_hotbar`), padded to
-## `SLOT_COUNT` slots.
+## How many slots the hotbar has (`ItemsSettings.hotbar_slots`).
+static func slot_count() -> int:
+	return maxi(ItemsSettings.current().hotbar_slots, 1)
+
+## The game's starting hotbar (`ItemsSettings.start_hotbar`), padded or cut
+## to `slot_count()` slots.
 static func default_slots() -> Array[StringName]:
 	var result: Array[StringName] = ItemsSettings.current().start_hotbar.duplicate()
-	result.resize(SLOT_COUNT)
+	result.resize(slot_count())
 	return result
 
 func select_slot(index: int) -> void:
@@ -151,7 +154,11 @@ func load_save_data(data: Dictionary) -> void:
 			slots.append(item_id)
 	if slots.is_empty():
 		slots = default_slots()
-	while slots.size() < SLOT_COUNT:
+	# A save from a hotbar of another size: the slots it has, the first ones.
+	var count := slot_count()
+	if slots.size() > count:
+		slots.resize(count)
+	while slots.size() < count:
 		slots.append(&"")
 	selected_slot = clampi(SaveValues.whole_number_or(data.get("selected_slot", 0), 0), 0, maxi(slots.size() - 1, 0))
 	_emit_all()

@@ -185,7 +185,7 @@ func test_an_item_newly_carried_of_a_kind_the_game_names_takes_a_hotbar_slot() -
 	InventoryState.clear()
 	InventoryState.add_item(ore, 1)
 	var full: Array[String] = []
-	for index: int in HotbarService.SLOT_COUNT:
+	for index: int in HotbarService.slot_count():
 		full.append("fixture_ore" if index == 4 else "fixture_chest")
 	Hotbar.load_save_data({"slots": full, "selected_slot": 0})
 	InventoryState.add_item(plank, 3)

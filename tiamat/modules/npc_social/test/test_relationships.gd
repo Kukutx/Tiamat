@@ -24,6 +24,8 @@ func before_each() -> void:
 	_profile.disliked_items = [&"fixture_twig"]
 	ContentFixture.use(self, [_profile, _item(&"fixture_berry"), _item(&"fixture_radish"), _item(&"fixture_twig"),
 		_location(&"fixture_square", "Fixture Square"), _location(&"fixture_home", "Fixture Home")])
+	# The default friendship counts, whatever the game running the tests sets.
+	ContentFixture.use_settings(self, [NpcSocialSettings.new()])
 
 func after_each() -> void:
 	# The game's content is active again before the inventory loads its items.

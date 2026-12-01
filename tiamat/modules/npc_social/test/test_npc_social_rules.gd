@@ -10,6 +10,8 @@ func before_each() -> void:
 	profile.id = &"fixture_npc"
 	profile.display_name = "Fixture"
 	ContentFixture.use(self, [profile])
+	# The default count of hearts, whatever the game running the tests sets.
+	ContentFixture.use_settings(self, [NpcSocialSettings.new()])
 
 func test_npc_keys_are_registered_and_checked_against_content() -> void:
 	assert_true(GameRules.has_condition(&"HEARTS"))
