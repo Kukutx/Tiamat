@@ -242,7 +242,7 @@ msgid "Stick on the Right"
 msgstr "摇杆放在右边"
 
 msgid "Controls..."
-msgstr "按键设置..."
+msgstr "按键设置……"
 
 msgid "Controls"
 msgstr "按键设置"
@@ -260,7 +260,7 @@ msgid "Reset Controls"
 msgstr "恢复默认按键"
 
 msgid "Press a button..."
-msgstr "请按一个手柄按钮..."
+msgstr "请按一个手柄按钮……"
 
 msgid "Esc cancels"
 msgstr "按 Esc 取消"
@@ -296,7 +296,7 @@ msgid "Settings are saved automatically."
 msgstr "设置会自动保存。"
 
 msgid "Press a key..."
-msgstr "请按一个按键..."
+msgstr "请按一个按键……"
 
 msgid "Autosave"
 msgstr "自动保存"
@@ -317,7 +317,7 @@ msgid "Save Slot %d holds a save this version cannot open. Starting a new game w
 msgstr "存档位 %d 存有当前版本无法读取的存档。开始新游戏会覆盖它，是否继续？"
 
 msgid "Loading Slot %d..."
-msgstr "正在读取存档位 %d..."
+msgstr "正在读取存档位 %d……"
 
 msgid "Delete Save Slot %d? This removes its save, its autosave and their backups."
 msgstr "删除存档位 %d？该存档位的存档、自动存档及其备份都会被删除。"
@@ -338,7 +338,7 @@ msgid "This save slot already contains a game. Starting a new game will replace 
 msgstr "这个存档位已经有游戏。开始新游戏会覆盖它，是否继续？"
 
 msgid "Accessibility..."
-msgstr "无障碍设置..."
+msgstr "无障碍设置……"
 
 msgid "Accessibility"
 msgstr "无障碍设置"

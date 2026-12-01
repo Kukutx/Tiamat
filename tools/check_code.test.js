@@ -45,21 +45,31 @@ test("a list the player reads is joined in their language", () => {
     '\t"Cannot wait (%s): %s" % [name,',
     '\t\t"; ".join(problems)])',
     'var after := "; ".join(ways)',
+    'var named := "push_warning(" + ", ".join(names)',
+    'var long := ", "',
+    '\t.join(names)',
   ].join("\n"));
-  assert.equal(problems.length, 4, "a warning broken over lines is the developer's to its closing bracket");
+  assert.equal(problems.length, 6, "a warning broken over lines is the developer's to its closing bracket");
   assert.match(problems[0], /a\.gd:1 joins a list with ", "; join what the player reads with GameText\.list/);
   assert.match(problems[1], /a\.gd:2 joins a list/);
   assert.match(problems[2], /a\.gd:5 joins a list with "; "; join what the player reads with GameText\.clauses/, "a list of phrases");
   assert.match(problems[3], /a\.gd:10 joins a list with "; "/, "the line after the warning is the player's again");
+  assert.match(problems[4], /a\.gd:11 joins a list with ", "/, "a string naming a warning is no warning");
+  assert.match(problems[5], /a\.gd:12 joins a list with ", "/, "a join broken over lines");
   const asides = checkScript("tiamat/modules/items/a.gd", [
     'var gave := " (%s)" % GameText.list(effects)',
     "line += ' (%d)' % count",
     'line += GameText.aside(progress)',
     'push_warning("could not write (%s)" % path)',
+    "var text := (",
+    '\t" (%s)"',
+    "\t% note",
+    ")",
   ].join("\n"));
-  assert.equal(asides.length, 2);
+  assert.equal(asides.length, 3);
   assert.match(asides[0], /a\.gd:1 puts a note in brackets of its own; follow the text with GameText\.aside/);
   assert.match(asides[1], /a\.gd:2 puts a note in brackets/);
+  assert.match(asides[2], /a\.gd:6 puts a note in brackets/, "the template and its % broken over lines");
   assert.deepEqual(checkScript("tiamat/modules/npc_ai/ai/npc_ai_prompt.gd", 'lines.append("On today: %s." % ", ".join(events))\n'), [], "a prompt a model reads stays English");
   assert.deepEqual(checkScript("tiamat/core/test/test_a.gd", 'assert_eq(", ".join(parts), "a, b")\n'), [], "a test may join as it likes");
 });

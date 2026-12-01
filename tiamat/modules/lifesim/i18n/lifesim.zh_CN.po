@@ -17,7 +17,7 @@ msgid "BITE! Press %s"
 msgstr "上钩了！按 %s"
 
 msgid "Fishing · Waiting..."
-msgstr "钓鱼 · 等待鱼咬钩..."
+msgstr "钓鱼 · 等待鱼咬钩……"
 
 msgid "Fishing · BITE!  Press %s"
 msgstr "钓鱼 · 上钩！按 %s"

@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
-const { checkLocalization, collectNonDialogueKeys, layerLiterals, placeholderProblem, repeatProblem } = require("./check_localization");
+const { checkLocalization, collectNonDialogueKeys, layerLiterals, placeholderProblem, punctuationProblem, repeatProblem } = require("./check_localization");
 const { androidIconPaths, expectedRecord, staleAndroidIcon } = require("./lib/android_icon");
 const { ENGINE_VERSION_RE, removeRecursive, rootPath, tempFile } = require("./lib/common");
 const { assertAutoloadScripts, checkFoundation, checkGameAutoloads, gamePath, gameVersion, listGameIds, loadGame, parseReleaseTag, projectString, readFoundation, releaseTag, resolveGames, templateGame } = require("./lib/games");
@@ -389,6 +389,17 @@ test("a translation keeps the kinds and the order of its text's placeholders, wh
   assert.equal(placeholderProblem("Move speed +10%", "移速 +10%"), "", "a percent sign no letter follows is no placeholder");
   assert.match(placeholderProblem("Ate %s", "吃了"), /with the placeholders "", not "%s"/, "a placeholder the translation drops");
   assert.equal(placeholderProblem("Ate %s", ""), "", "an empty translation is a missing one, told apart");
+});
+
+test("a Chinese or Japanese translation writes its own punctuation", () => {
+  assert.equal(punctuationProblem("zh_CN", "获取途径：%s；按 E 继续……（满级）"), "");
+  assert.equal(punctuationProblem("zh_CN", "按 A 键, 再按 B"), 'writes "," beside a zh_CN word in "按 A 键, 再按 B": write the full-width mark');
+  assert.match(punctuationProblem("zh_CN", "获取途径: %s"), /writes ":" beside a zh_CN word/);
+  assert.match(punctuationProblem("ja", "（満級)"), /writes "\)" beside a ja word/);
+  assert.equal(punctuationProblem("zh_CN", "按键设置..."), 'writes "..." in "按键设置...": write the ellipsis of zh_CN, "……"');
+  assert.equal(punctuationProblem("zh_CN", "HP: %d/%d (max)"), "", "Latin text keeps its marks");
+  assert.equal(punctuationProblem("zh_CN", "%s: %d"), "", "between placeholders, a mark is the text's own");
+  assert.equal(punctuationProblem("de", "Einstellungen..."), "", "a Latin language writes its own");
 });
 
 test("a count's text needs a plural entry with every form its language has", () => {

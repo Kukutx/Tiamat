@@ -359,7 +359,7 @@ msgid "What is left of a pine tree."
 msgstr "针叶树砍倒后剩下的树根。"
 
 msgid "Where am I......."
-msgstr "我这是在哪儿......."
+msgstr "我这是在哪儿……"
 
 msgid "Wood from a broadleaf tree."
 msgstr "阔叶树的木头。"
