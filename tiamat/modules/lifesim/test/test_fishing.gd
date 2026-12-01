@@ -10,6 +10,7 @@ var _vitals_snapshot: Dictionary
 var _hotbar_snapshot: Dictionary
 var _world_snapshot: Dictionary
 var _skill_snapshot: Dictionary
+var _settings: LifesimSettings
 
 func before_each() -> void:
 	_clock_snapshot = WorldClock.to_save_data()
@@ -72,8 +73,7 @@ func test_fishing_state_machine_waits_bites_and_reels() -> void:
 
 	var service := FishingService.new()
 	add_child_autofree(service)
-	service.bite_delay_range = Vector2(0.01, 0.01)
-	service.bite_window = 1.0
+	_quick_bites()
 	assert_true(service.start_cast(&"fixture_river", 0))
 	assert_true(service.is_active())
 	assert_eq(service.cast_state, FishingService.CastState.WAITING)
@@ -83,6 +83,30 @@ func test_fishing_state_machine_waits_bites_and_reels() -> void:
 	assert_false(service.is_active())
 	assert_eq(service.cast_state, FishingService.CastState.IDLE)
 	assert_eq(InventoryState.get_quantity(&"fixture_trout") + InventoryState.get_quantity(&"fixture_carp"), 1)
+
+func test_a_game_sets_how_long_a_fish_takes_to_bite_and_stays_on_the_hook() -> void:
+	WorldClock.set_time(1, 13 * 60)
+	InventoryState.clear()
+	Vitals.refill(ENERGY)
+	Skills.reset_new_game()
+	_settings.bite_delay_from = 3.0
+	_settings.bite_delay_to = 3.0
+	_settings.bite_window = 2.0
+	var service := FishingService.new()
+	add_child_autofree(service)
+	assert_true(service.start_cast(&"fixture_river", 0))
+	service._process(2.9)
+	assert_eq(service.cast_state, FishingService.CastState.WAITING, "the game's wait")
+	service._process(0.2)
+	assert_eq(service.cast_state, FishingService.CastState.BITE)
+	assert_almost_eq(service.get_effective_bite_window(), 2.0, 0.001, "the game's window")
+	service._process(1.9)
+	assert_eq(service.cast_state, FishingService.CastState.BITE, "still on the hook")
+	service._process(0.2)
+	assert_eq(service.cast_state, FishingService.CastState.IDLE, "it got away")
+	assert_eq(_settings.find_problems(ContentRegistry.active), PackedStringArray())
+	_settings.bite_delay_to = 1.0
+	assert_eq(_settings.find_problems(ContentRegistry.active), PackedStringArray(["a cast waits at least 3.0 seconds for a bite but at most 1.0"]))
 
 func test_a_bag_with_room_for_no_fish_casts_no_line_and_keeps_its_energy() -> void:
 	WorldClock.set_time(1, 13 * 60)
@@ -120,8 +144,7 @@ func test_fishing_blocks_energy_and_item_signal_reentrancy() -> void:
 	Vitals.refill(ENERGY)
 	var service := FishingService.new()
 	add_child_autofree(service)
-	service.bite_delay_range = Vector2(0.01, 0.01)
-	service.bite_window = 1.0
+	_quick_bites()
 
 	var energy_before := Vitals.get_value(ENERGY)
 	var start_observed := {"entered": false, "inner_result": true}
@@ -197,6 +220,12 @@ func _fish(id: StringName, location_id: StringName, seasons: PackedStringArray, 
 
 # Makes `ENERGY` the vital the life-sim work spends.
 func _use_energy() -> void:
-	var settings := LifesimSettings.new()
-	settings.energy_vital_id = ENERGY
-	ContentFixture.use_settings(self, [settings])
+	_settings = LifesimSettings.new()
+	_settings.energy_vital_id = ENERGY
+	ContentFixture.use_settings(self, [_settings])
+
+# A fish bites at once, and stays a second.
+func _quick_bites() -> void:
+	_settings.bite_delay_from = 0.01
+	_settings.bite_delay_to = 0.01
+	_settings.bite_window = 1.0

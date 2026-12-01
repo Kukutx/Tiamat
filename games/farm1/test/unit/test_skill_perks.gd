@@ -123,16 +123,17 @@ func test_combat_and_fishing_perks_change_real_action_values() -> void:
 
 	Skills.reset_new_game()
 	var fishing := FishingService.new()
-	fishing.bite_window = 1.0
 	add_child_autofree(fishing)
+	# The game's bite window, which the perks widen.
+	var window := LifesimSettings.current().bite_window
 	assert_almost_eq(fishing.get_effective_wait_multiplier(), 1.0, 0.001)
-	assert_almost_eq(fishing.get_effective_bite_window(), 1.0, 0.001)
+	assert_almost_eq(fishing.get_effective_bite_window(), window, 0.001)
 	Skills.add_xp(&"fishing", 700)
 	assert_almost_eq(fishing.get_effective_wait_multiplier(), 0.9, 0.001)
-	assert_almost_eq(fishing.get_effective_bite_window(), 1.15, 0.001)
+	assert_almost_eq(fishing.get_effective_bite_window(), window * 1.15, 0.001)
 	Skills.add_xp(&"fishing", 2500)
 	assert_almost_eq(fishing.get_effective_wait_multiplier(), 0.8, 0.001)
-	assert_almost_eq(fishing.get_effective_bite_window(), 1.3, 0.001)
+	assert_almost_eq(fishing.get_effective_bite_window(), window * 1.3, 0.001)
 
 func test_social_and_foraging_perks_improve_rewards_without_changing_rng_plan() -> void:
 	var profile := NpcProfileData.find(&"mira")

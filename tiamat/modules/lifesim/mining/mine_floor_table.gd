@@ -33,6 +33,9 @@ extends Resource
 ## none without.
 @export var chests: ChestSpread
 
+# How far, in pixels, a point may miss to count as on an edge or a circle.
+const ROOM_SLACK := 0.01
+
 @export_group("Layout")
 ## Where a floor's rocks, creatures, hazards and chest may stand, in the mine
 ## scene's coordinates.
@@ -101,16 +104,55 @@ func find_problems(registry: ContentRegistry) -> PackedStringArray:
 			problems.append("mine floor table %s" % problem)
 	return problems
 
-# Whether some point of the area, on a grid of the spacing, keeps clear of the
-# ways.
+# Whether some point of the area keeps clear of both ways. A clear part of the
+# area has a corner of its own: a corner of the area, a point where a way's
+# circle crosses an edge of the area, or a point where the two circles cross;
+# so the area has room when one of those is clear.
 func _has_room() -> bool:
-	var step := maxf(spacing, 8.0)
-	var y := area.position.y
-	while y <= area.end.y:
-		var x := area.position.x
-		while x <= area.end.x:
-			if is_clear_of_ways(Vector2(x, y)):
-				return true
-			x += step
-		y += step
+	var corners := PackedVector2Array([area.position, Vector2(area.end.x, area.position.y), area.end, Vector2(area.position.x, area.end.y)])
+	var candidates := corners.duplicate()
+	for index: int in corners.size():
+		var from := corners[index]
+		var to := corners[(index + 1) % corners.size()]
+		candidates.append_array(_circle_meets_segment(way_in, way_in_clearance, from, to))
+		candidates.append_array(_circle_meets_segment(way_down, way_down_clearance, from, to))
+	candidates.append_array(_circles_meet(way_in, way_in_clearance, way_down, way_down_clearance))
+	var within := area.grow(ROOM_SLACK)
+	for point: Vector2 in candidates:
+		if within.has_point(point) and point.distance_to(way_in) >= way_in_clearance - ROOM_SLACK \
+				and point.distance_to(way_down) >= way_down_clearance - ROOM_SLACK:
+			return true
 	return false
+
+# The points where the circle around `center` crosses the segment.
+static func _circle_meets_segment(center: Vector2, radius: float, from: Vector2, to: Vector2) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	var along := to - from
+	var a := along.length_squared()
+	if a <= 0.0:
+		return points
+	var off := from - center
+	var b := 2.0 * off.dot(along)
+	var c := off.length_squared() - radius * radius
+	var d := b * b - 4.0 * a * c
+	if d < 0.0:
+		return points
+	var root := sqrt(d)
+	for t: float in [(-b - root) / (2.0 * a), (-b + root) / (2.0 * a)]:
+		if t >= 0.0 and t <= 1.0:
+			points.append(from + along * t)
+	return points
+
+# The points where two circles cross.
+static func _circles_meet(first: Vector2, first_radius: float, second: Vector2, second_radius: float) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	var apart := first.distance_to(second)
+	if apart <= 0.0 or apart > first_radius + second_radius or apart < absf(first_radius - second_radius):
+		return points
+	var toward := (first_radius * first_radius - second_radius * second_radius + apart * apart) / (2.0 * apart)
+	var half := sqrt(maxf(first_radius * first_radius - toward * toward, 0.0))
+	var direction := (second - first) / apart
+	var middle := first + direction * toward
+	points.append(middle + direction.orthogonal() * half)
+	points.append(middle - direction.orthogonal() * half)
+	return points

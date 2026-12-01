@@ -9,8 +9,9 @@ extends Node
 ## Casting costs energy (`LifesimSettings.energy_vital_id`) and holds the player's controls
 ## (`InputLock`) until the cast ends; a bite that is not reeled in gets away. A
 ## bag with room for none of the fish there casts no line, so no energy goes on
-## a catch it cannot hold (`can_hold_a_catch()`). The wait and the window follow
-## the `fishing_wait` and `fishing_window` stats (`GameStats`). Rolls come from
+## a catch it cannot hold (`can_hold_a_catch()`). The wait and the window are the
+## game's (`LifesimSettings.bite_delay_from`, `bite_delay_to`, `bite_window`)
+## and follow the `fishing_wait` and `fishing_window` stats (`GameStats`). Rolls come from
 ## the world's seed (`GameRandom`) and the count of casts, which is all that is
 ## saved: loading a save ends a cast, and the game cannot be saved while one
 ## runs. `fish_caught` announces each catch.
@@ -24,9 +25,6 @@ enum CastState {
 signal fish_caught(fish_id: StringName, item_id: StringName)
 signal cast_state_changed(state: CastState, message: String)
 signal fishing_active_changed(active: bool)
-
-@export var bite_delay_range := Vector2(0.8, 2.2)
-@export_range(0.2, 5.0, 0.1) var bite_window := 1.2
 
 var cast_count := 0
 var cast_state: CastState = CastState.IDLE
@@ -71,7 +69,7 @@ func reel_in_with_minigame() -> bool:
 	var fish := _pending_fish
 	var result: MiniGameResult = await MiniGameHost.run(reel_minigame_id, {
 		"difficulty": fish.difficulty,
-		"zone_scale": get_effective_bite_window() / maxf(bite_window, 0.01),
+		"zone_scale": get_effective_bite_window() / maxf(LifesimSettings.current().bite_window, 0.01),
 		"seed": "%d:%d" % [WorldClock.day, cast_count],
 	})
 	# A load or a new game during the minigame replaces the session.
@@ -131,8 +129,9 @@ func _start_cast_internal(location_id: StringName, energy_cost: int) -> bool:
 	_pending_fish = fish
 	_active_location_id = location_id
 	var rng := GameRandom.stream("bite:%d:%d:%s" % [WorldClock.day, cast_count, location_id])
-	var min_delay := minf(bite_delay_range.x, bite_delay_range.y)
-	var max_delay := maxf(bite_delay_range.x, bite_delay_range.y)
+	var settings := LifesimSettings.current()
+	var min_delay := minf(settings.bite_delay_from, settings.bite_delay_to)
+	var max_delay := maxf(settings.bite_delay_from, settings.bite_delay_to)
 	_time_remaining = rng.randf_range(maxf(min_delay, 0.05), maxf(max_delay, 0.05)) * get_effective_wait_multiplier()
 	cast_state = CastState.WAITING
 	InputLock.lock(&"fishing_cast", false, self)
@@ -206,7 +205,7 @@ func get_effective_wait_multiplier() -> float:
 	return GameStats.get_multiplier(&"fishing_wait")
 
 func get_effective_bite_window() -> float:
-	return GameStats.apply(&"fishing_window", bite_window)
+	return GameStats.apply(&"fishing_window", LifesimSettings.current().bite_window)
 
 func get_status_text() -> String:
 	match cast_state:
