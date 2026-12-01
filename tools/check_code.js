@@ -47,10 +47,11 @@ const PAUSE_OWNER = "tiamat/core/input/input_lock.gd";
 const MODEL_TEXT = ["tiamat/modules/npc_ai/ai/npc_ai_prompt.gd"];
 // A list joined with a comma or a semicolon of its own ('", ".join(parts)'),
 // and a warning only the developer reads, whose call may break over lines.
-const LIST_JOIN = /(["'])([,;])\s?\1\.join\s*\(/;
+// Matched across the lines an expression breaks over.
+const LIST_JOIN = /(["'])([,;])\s?\1\s*\.join\s*\(/g;
 const DEVELOPER_TEXT = /\bpush_(?:warning|error)\s*\(/g;
 // A note put in brackets of its own (" (%s)" % note).
-const ASIDE = /(["']) ?\(%[sd]\)\1\s*%/;
+const ASIDE = /(["']) ?\(%[sd]\)\1\s*%/g;
 // A lock taken, and a handler of input a node reads whatever has the focus.
 const LOCK_CALL = /\bInputLock\.lock\s*\(/g;
 const READS_INPUT = /^func\s+_(?:input|unhandled_input|unhandled_key_input|shortcut_input)\s*\(/m;
@@ -140,52 +141,76 @@ function checkScript(file, source) {
       problems.push(`${file}:${line} reads a press a stick can make with is_action_pressed(), which takes each sample of a flick past the deadzone as a press; read it with ControlAction.is_press(event, action, allow_echo)`);
     }
   }
-  const developerLines = isTest || MODEL_TEXT.includes(file) ? new Set() : developerTextLines(code);
+  if (!isTest && !MODEL_TEXT.includes(file)) {
+    const developerLines = developerTextLines(code);
+    const playerMatches = (pattern) => [...code.matchAll(pattern)]
+      .map((match) => ({ match, line: code.slice(0, match.index).split("\n").length }))
+      .filter(({ line }) => !developerLines.has(line));
+    for (const { match, line } of playerMatches(LIST_JOIN)) {
+      const [separator, helper] = match[2] === "," ? [", ", "list"] : ["; ", "clauses"];
+      problems.push(`${file}:${line} joins a list with "${separator}"; join what the player reads with GameText.${helper}(parts), whose separator each language translates`);
+    }
+    for (const { line } of playerMatches(ASIDE)) {
+      problems.push(`${file}:${line} puts a note in brackets of its own; follow the text with GameText.aside(note), whose brackets each language translates`);
+    }
+  }
   code.split("\n").forEach((line, index) => {
     const at = `${file}:${index + 1}`;
-    const playerText = !isTest && !MODEL_TEXT.includes(file) && !developerLines.has(index + 1);
     if (!isTest && RESOURCE_SAVE.test(line)) problems.push(`${at} saves a resource at runtime; write player data as JSON`);
     if (!isTest && OBJECT_PARSER.test(line)) problems.push(`${at} parses text that can name resources and objects; read player data as JSON`);
     if (pauseWrites.some((pattern) => pattern.test(line)) && file !== PAUSE_OWNER) problems.push(`${at} sets SceneTree.paused; take a lock with InputLock.lock(reason, true) instead`);
-    const join = playerText ? LIST_JOIN.exec(line) : null;
-    if (join) {
-      const [separator, helper] = join[2] === "," ? [", ", "list"] : ["; ", "clauses"];
-      problems.push(`${at} joins a list with "${separator}"; join what the player reads with GameText.${helper}(parts), whose separator each language translates`);
-    }
-    if (playerText && ASIDE.test(line)) {
-      problems.push(`${at} puts a note in brackets of its own; follow the text with GameText.aside(note), whose brackets each language translates`);
-    }
   });
   return problems;
 }
 
 // The lines (from 1) of `code` that a warning only the developer reads takes
 // up, from its push_warning() or push_error() through its closing bracket.
+// Both are found in the code with its strings blanked, so a string that names
+// a call or holds a bracket neither opens nor closes one.
 function developerTextLines(code) {
   const lines = new Set();
-  for (const match of code.matchAll(DEVELOPER_TEXT)) {
+  const blank = blankStrings(code);
+  for (const match of blank.matchAll(DEVELOPER_TEXT)) {
     let depth = 0;
-    let quote = "";
-    let end = code.length;
-    for (let i = match.index + match[0].length - 1; i < code.length; i++) {
-      const char = code[i];
-      if (quote) {
-        if (char === "\\") i++;
-        else if (char === quote) quote = "";
-      } else if (char === '"' || char === "'") {
-        quote = char;
-      } else if (char === "(") {
-        depth++;
-      } else if (char === ")" && --depth === 0) {
+    let end = blank.length;
+    for (let i = match.index + match[0].length - 1; i < blank.length; i++) {
+      if (blank[i] === "(") depth++;
+      else if (blank[i] === ")" && --depth === 0) {
         end = i;
         break;
       }
     }
-    const first = code.slice(0, match.index).split("\n").length;
-    const last = code.slice(0, end).split("\n").length;
+    const first = blank.slice(0, match.index).split("\n").length;
+    const last = blank.slice(0, end).split("\n").length;
     for (let line = first; line <= last; line++) lines.add(line);
   }
   return lines;
+}
+
+// `code` with what its strings hold blanked to spaces, their quotes, its line
+// breaks and its offsets kept.
+function blankStrings(code) {
+  let out = "";
+  let i = 0;
+  while (i < code.length) {
+    const char = code[i];
+    if (char !== '"' && char !== "'") {
+      out += char;
+      i++;
+      continue;
+    }
+    const quote = code.startsWith(char.repeat(3), i) ? char.repeat(3) : char;
+    out += quote;
+    i += quote.length;
+    while (i < code.length && !code.startsWith(quote, i)) {
+      const step = code[i] === "\\" ? 2 : 1;
+      for (const held of code.slice(i, i + step)) out += held === "\n" ? "\n" : " ";
+      i += step;
+    }
+    out += code.slice(i, i + quote.length);
+    i += quote.length;
+  }
+  return out;
 }
 
 // The lines of `code` where a resource load is given a user:// path: written

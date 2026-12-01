@@ -445,6 +445,22 @@ function placeholderProblem(text, translation) {
   return `translates "${text}" with the placeholders "${found}", not "${wanted}" in that order: Godot's % fills them in order`;
 }
 
+// A Chinese or Japanese character: an ideograph, kana, their punctuation or a
+// full-width form.
+const CJK = "[\\u2e80-\\u9fff\\uf900-\\ufaff\\uff00-\\uffef]";
+// A mark of Latin punctuation written beside one.
+const LATIN_MARK_RE = new RegExp(`${CJK} ?([,;:!?()])|([,;:!?()]) ?${CJK}`);
+// What is wrong with `translation` as text of `locale`, or "": Chinese and
+// Japanese write their own punctuation, full-width ("，；：！？（）") and an
+// ellipsis of their own, which a Latin mark beside their words breaks.
+function punctuationProblem(locale, translation) {
+  if (!translation || !/^(?:zh|ja)(?:_|$)/.test(locale)) return "";
+  if (translation.includes("...")) return `writes "..." in "${translation}": write the ellipsis of ${locale}, "……"`;
+  const mark = LATIN_MARK_RE.exec(translation);
+  if (mark) return `writes "${mark[1] ?? mark[2]}" beside a ${locale} word in "${translation}": write the full-width mark`;
+  return "";
+}
+
 function checkLocalization(game, { reportOnly = false } = {}) {
   const layers = textLayers(game);
   const catalogs = registeredCatalogs(game, layers);
@@ -473,7 +489,7 @@ function checkLocalization(game, { reportOnly = false } = {}) {
         const translation = { res: catalog.res, layer, text: JSON.stringify(entries.get(catalog).plurals.get(key) ?? entries.get(catalog).get(key)) };
         const plural = entries.get(catalog).plurals.get(key);
         for (const form of plural ? plural.forms : [entries.get(catalog).get(key)]) {
-          const problem = placeholderProblem(text, form);
+          const problem = placeholderProblem(text, form) || punctuationProblem(locale, form);
           if (problem) problems.push(`${catalog.res} ${problem}`);
         }
         if (!owners.has(key)) owners.set(key, translation);
@@ -516,7 +532,7 @@ function checkLocalization(game, { reportOnly = false } = {}) {
   return problems.length > 0 && !reportOnly ? 1 : 0;
 }
 
-module.exports = { checkLocalization, collectDialogueKeys, collectNonDialogueKeys, collectPluralKeys, collectPoEntries, layerLiterals, placeholderProblem, repeatProblem, textLayers };
+module.exports = { checkLocalization, collectDialogueKeys, collectNonDialogueKeys, collectPluralKeys, collectPoEntries, layerLiterals, placeholderProblem, punctuationProblem, repeatProblem, textLayers };
 
 if (require.main === module) {
   main(() => {
