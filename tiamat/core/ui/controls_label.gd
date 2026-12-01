@@ -17,9 +17,7 @@ var _source := ""
 func _ready() -> void:
 	_source = text
 	auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	InputPrompts.input_method_changed.connect(_tell.unbind(1))
-	GameSettings.controls_changed.connect(_tell)
-	GameSettings.locale_changed.connect(_tell.unbind(1))
+	InputPrompts.prompts_changed.connect(_tell)
 	_tell()
 
 func _tell() -> void:

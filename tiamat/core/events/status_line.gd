@@ -8,8 +8,9 @@ extends Label
 ## asks to be read; one that arrives while another is shown waits its turn, so
 ## messages sent together, such as a harvest and the achievement it unlocked,
 ## are each read. A hint names its controls anew when the player picks up
-## another device or rebinds them, shown or waiting, so it never names the
-## keyboard's keys to a player on a gamepad or a touchscreen.
+## another device, rebinds them or picks another language, shown or waiting
+## (`InputPrompts.prompts_changed`), so it never names the keyboard's keys to
+## a player on a gamepad or a touchscreen.
 
 ## How long a message stays.
 @export_range(0.1, 30.0, 0.1) var seconds_per_message := 2.5
@@ -50,9 +51,7 @@ func _ready() -> void:
 		GameEvents.toast_requested.connect(show_message)
 	if shows_hints:
 		GameEvents.hint_requested.connect(_show_hint)
-		InputPrompts.input_method_changed.connect(_rename_hint.unbind(1))
 		InputPrompts.prompts_changed.connect(_rename_hint)
-		GameSettings.controls_changed.connect(_rename_hint)
 	if shows_saves:
 		SaveManager.save_completed.connect(_show_save_message)
 		SaveManager.load_completed.connect(_show_save_message)

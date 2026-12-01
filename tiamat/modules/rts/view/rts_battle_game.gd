@@ -455,9 +455,7 @@ func _build() -> void:
 		bar.add_child(button)
 		_buttons.append(button)
 	_show_command_names()
-	InputPrompts.input_method_changed.connect(_show_command_names.unbind(1))
-	GameSettings.controls_changed.connect(_show_command_names)
-	GameSettings.locale_changed.connect(_show_command_names.unbind(1))
+	InputPrompts.prompts_changed.connect(_show_command_names)
 	_info = Label.new()
 	_info.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	rows.add_child(_info)
@@ -466,8 +464,7 @@ func _build() -> void:
 	_message.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	rows.add_child(_message)
 	# What to do follows the device in use and the language.
-	InputPrompts.input_method_changed.connect(_show_selection.unbind(1))
-	GameSettings.locale_changed.connect(_show_selection.unbind(1))
+	InputPrompts.prompts_changed.connect(_show_selection)
 
 # Each command's button names it and its key or button on the device in use.
 func _show_command_names() -> void:

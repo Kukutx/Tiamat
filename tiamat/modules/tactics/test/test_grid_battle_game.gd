@@ -164,6 +164,12 @@ func test_a_finger_shows_a_cell_then_picks_it_on_a_second_tap() -> void:
 	var cancel := InputPrompts.get_action_prompt(&"ui_cancel")
 	assert_false(cancel.is_empty())
 	assert_true(_shows(game, "Pick what it aims at. %s goes back." % cancel), "the hint follows the device in use, and names the key that cancels")
+	var locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("zh_CN")
+	GameSettings.locale_changed.emit("zh_CN")
+	assert_true(_shows(game, "选择目标格。按 %s 返回。" % cancel), "and the language")
+	TranslationServer.set_locale(locale)
+	GameSettings.locale_changed.emit(locale)
 
 func test_a_flick_of_the_stick_moves_the_cursor_a_cell_and_a_held_key_or_pad_moves_it_on() -> void:
 	(func() -> void: await MiniGameHost.run(MINIGAME)).call()

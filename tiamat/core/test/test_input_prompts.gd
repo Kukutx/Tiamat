@@ -4,8 +4,9 @@ extends GutTest
 ## maker prints them, told from the pad's name, in characters the game's font
 ## draws; the engine's menu actions named from the input map; the gamepad in
 ## use leaving takes the prompts back to the keyboard; on touch a control is
-## named as its button reads, a direction as the stick pushed its way; and a
-## control's prompt is a module's, the movement or its actions'.
+## named as its button reads, a direction as the stick pushed its way; a
+## control's prompt is a module's, the movement or its actions'; and one
+## signal tells whatever names a control that it may read otherwise.
 
 var _using_gamepad := false
 var _style := InputPromptService.GamepadStyle.XBOX
@@ -114,6 +115,26 @@ func test_a_control_s_prompt_is_a_module_s_the_movement_or_its_actions() -> void
 	assert_eq(InputPrompts.get_prompt(&"fixture_prompt"), "fixture keys", "only its own registration takes it back")
 	InputPrompts.unregister_prompt(&"fixture_prompt", prompt)
 	assert_eq(InputPrompts.get_prompt(&"fixture_prompt"), "")
+
+func test_one_signal_tells_that_a_control_may_read_otherwise() -> void:
+	InputPrompts.using_gamepad = false
+	watch_signals(InputPrompts)
+	InputPrompts.call("_set_using_gamepad", true)
+	assert_signal_emit_count(InputPrompts, "prompts_changed", 1, "another device")
+	var other := InputPromptService.GamepadStyle.NINTENDO if InputPrompts.gamepad_style != InputPromptService.GamepadStyle.NINTENDO else InputPromptService.GamepadStyle.PLAYSTATION
+	InputPrompts.call("_set_gamepad_style", other)
+	assert_signal_emit_count(InputPrompts, "prompts_changed", 2, "another kind of pad in use")
+	InputPrompts.call("_set_using_gamepad", false)
+	InputPrompts.call("_set_gamepad_style", InputPromptService.GamepadStyle.XBOX)
+	assert_signal_emit_count(InputPrompts, "prompts_changed", 3, "another kind of pad, not in use, changes no name")
+	GameSettings.controls_changed.emit()
+	assert_signal_emit_count(InputPrompts, "prompts_changed", 4, "a control bound anew")
+	GameSettings.locale_changed.emit(TranslationServer.get_locale())
+	assert_signal_emit_count(InputPrompts, "prompts_changed", 5, "another language")
+	var prompt := func() -> String: return "fixture keys"
+	InputPrompts.register_prompt(&"fixture_prompt", prompt)
+	InputPrompts.unregister_prompt(&"fixture_prompt", prompt)
+	assert_signal_emit_count(InputPrompts, "prompts_changed", 7, "a module's prompt named and taken back")
 
 func test_the_pad_in_use_leaving_takes_the_prompts_to_the_keyboard() -> void:
 	InputPrompts.call("_use_gamepad", 7)

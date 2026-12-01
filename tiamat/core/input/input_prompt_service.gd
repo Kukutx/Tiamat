@@ -31,8 +31,12 @@ extends Node
 
 signal input_method_changed(using_gamepad: bool)
 signal gamepad_disconnected
-## A module named or took back the prompt of a control (`register_prompt()`),
-## so a line that names the controls names them anew.
+## A control may read otherwise: the player picked up another device or
+## another kind of gamepad (as `input_method_changed` tells), bound a control
+## anew (`GameSettings.controls_changed`) or picked another language, or a
+## module named or took back the prompt of a control (`register_prompt()`).
+## Whatever names a control names it anew on this alone (`ControlsLine`,
+## `ControlsLabel`, a hint on a `StatusLine`, an interaction's prompt).
 signal prompts_changed
 
 ## How a gamepad's maker names its buttons.
@@ -177,6 +181,9 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	using_touch = starts_on_touch()
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
+	input_method_changed.connect(_tell_prompts_changed)
+	GameSettings.controls_changed.connect(_tell_prompts_changed)
+	GameSettings.locale_changed.connect(_tell_prompts_changed)
 	pad_repeat = PadRepeat.new()
 	pad_repeat.name = "PadRepeat"
 	add_child(pad_repeat)
@@ -384,6 +391,10 @@ func _set_using_touch(value: bool) -> void:
 	if value and using_gamepad:
 		using_gamepad = false
 	input_method_changed.emit(using_gamepad)
+
+# A device, a binding or the language changed (`prompts_changed`).
+func _tell_prompts_changed(_value: Variant = null) -> void:
+	prompts_changed.emit()
 
 # The gamepad in use leaving takes the prompts back to the keyboard and has
 # the game wait for the player.
