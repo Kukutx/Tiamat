@@ -111,6 +111,24 @@ func test_marker_bounces_inside_the_bar() -> void:
 		assert_between(reel.marker, 0.0, 1.0)
 	reel.free()
 
+func test_a_fast_marker_bounces_off_every_end_it_reaches_in_a_frame() -> void:
+	var reel := FishingReelMiniGame.new()
+	reel.setup({"difficulty": 1})
+	reel.marker = 0.9
+	reel.advance(0.2 / reel.marker_speed)
+	assert_almost_eq(reel.marker, 0.9, 0.0001, "off the far end, as before")
+	reel.advance(0.2 / reel.marker_speed)
+	assert_almost_eq(reel.marker, 0.7, 0.0001, "on its way back")
+	reel.marker = 0.0
+	reel.marker_speed = 150.0
+	reel.advance(1.0 / 60.0)
+	assert_almost_eq(reel.marker, 0.5, 0.0001, "two and a half bars in a frame: there and back, then halfway out")
+	reel.advance(1.0 / 60.0)
+	assert_almost_eq(reel.marker, 1.0, 0.0001)
+	reel.advance(1.0 / 60.0)
+	assert_almost_eq(reel.marker, 0.5, 0.0001, "it does not stick to the ends, where no zone lies")
+	reel.free()
+
 func test_a_touchscreen_reels_with_an_interact_button() -> void:
 	var reel := FishingReelMiniGame.new()
 	assert_eq(reel.get_touch_actions(), [&"interact"] as Array[StringName], "the reel reads interact, which a phone has no key for")
