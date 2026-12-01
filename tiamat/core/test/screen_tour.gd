@@ -27,7 +27,8 @@ const PHONE_HEIGHT := "display/window/size/viewport_height.mobile"
 const PAUSE_MENU := &"pause_menu"
 const PAUSE_PRESSES := 3
 # The settings' own pages past their main page, each opened by the button of
-# its name on the main page (`<page>_button`).
+# its name on the main page (`<page>_button`) and shown by its own
+# (`<page>_page`).
 const SETTINGS_PAGES: Array[String] = ["accessibility", "controls"]
 
 var _options := {}
@@ -118,6 +119,10 @@ func _tour_pages(out: String, prefix: String) -> void:
 			(settings.get("%s_button" % page_name) as Button).pressed.emit()
 			await create_timer(0.3).timeout
 			if not _check_open(settings, "The settings closed before their %s page was shown." % page_name):
+				return
+			var shown := settings.get("%s_page" % page_name) as Control
+			if shown == null or not shown.is_visible_in_tree():
+				_fail("The settings' %s page did not show: its picture would show another." % page_name)
 				return
 			_save(out.path_join("%s-settings-%s.png" % [prefix, page_name]))
 		settings.call("close")

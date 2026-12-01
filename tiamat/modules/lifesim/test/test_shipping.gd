@@ -1,6 +1,7 @@
 extends GutTest
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
+const MenuFit := preload("res://tiamat/core/test/menu_fit.gd")
 
 var _clock_day := 1
 var _clock_minute := 0
@@ -147,6 +148,8 @@ func test_the_shipping_menu_ships_the_amount_picked_of_what_the_bin_takes() -> v
 	assert_eq(menu.item_list.item_count, 2, "every item the bin takes")
 	assert_eq(menu.item_list.get_item_text(1), tr("%s x%d — %dg each") % ["Fixture Turnip", 25, 35])
 	assert_eq(menu.item_list.get_selected_items(), PackedInt32Array([1]), "the item in hand is picked first")
+	await get_tree().process_frame
+	assert_eq(MenuFit.find_unreachable(menu), PackedStringArray())
 	assert_eq(menu.ship_selected(), 1)
 	menu.amount_button.pressed.emit()
 	assert_eq(menu.ship_button.text, tr("Ship %d") % 10)

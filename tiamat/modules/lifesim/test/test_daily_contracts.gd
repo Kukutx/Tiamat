@@ -297,6 +297,7 @@ func test_the_notice_board_menu_holds_the_focus_and_fits_the_view() -> void:
 	assert_false(menu.action_button.disabled, "an offer to accept")
 	assert_true(menu.action_button.has_focus())
 	assert_eq(MenuFit.find_focus_problem(menu), "")
+	assert_eq(MenuFit.find_unreachable(menu), PackedStringArray())
 	await get_tree().process_frame
 	assert_eq(await MenuFit.find_overflow_in_views(menu), PackedStringArray())
 	menu.action_button.pressed.emit()
@@ -304,6 +305,7 @@ func test_the_notice_board_menu_holds_the_focus_and_fits_the_view() -> void:
 	assert_true(menu.action_button.disabled, "a contract under way")
 	assert_true(menu.close_button.has_focus(), "the focus leaves the button that went out")
 	assert_eq(MenuFit.find_focus_problem(menu), "")
+	assert_eq(MenuFit.find_unreachable(menu), PackedStringArray())
 	menu.close()
 	InputLock.clear()
 

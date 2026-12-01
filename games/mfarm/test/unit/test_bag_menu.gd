@@ -36,6 +36,7 @@ func test_the_bags_and_the_trade_fit_each_view() -> void:
 	trade.open_trade(SHOP, 0, false)
 	await get_tree().process_frame
 	assert_true(trade.visible, "the trade asks how many")
+	assert_eq(MenuFit.find_unreachable(menu), PackedStringArray(), "and the trade over them")
 	assert_eq(await MenuFit.find_overflow_in_views(menu), PackedStringArray(), "and the trade over them")
 	menu.close()
 

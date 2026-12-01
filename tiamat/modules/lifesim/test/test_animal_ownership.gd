@@ -508,12 +508,14 @@ func test_the_animal_ledger_holds_the_focus_and_fits_the_view() -> void:
 	menu.open(&"fixture_farm")
 	await get_tree().process_frame
 	assert_eq(MenuFit.find_focus_problem(menu), "", "with animals")
+	assert_eq(MenuFit.find_unreachable(menu), PackedStringArray(), "with animals")
 	await get_tree().process_frame
 	assert_eq(await MenuFit.find_overflow_in_views(menu), PackedStringArray())
 	menu.close()
 	menu.open(&"fixture_empty_field")
 	await get_tree().process_frame
 	assert_eq(MenuFit.find_focus_problem(menu), "", "with no animal and no housing")
+	assert_eq(MenuFit.find_unreachable(menu), PackedStringArray(), "with no animal and no housing")
 	await get_tree().process_frame
 	assert_eq(await MenuFit.find_overflow_in_views(menu), PackedStringArray())
 	menu.close()

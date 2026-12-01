@@ -42,6 +42,11 @@ func test_game_menu_keeps_selected_tab_focusable() -> void:
 	assert_eq(get_viewport().gui_get_focus_owner(), quests)
 	await get_tree().process_frame
 	assert_eq(await MenuFit.find_overflow_in_views(menu), PackedStringArray())
+	for tab: String in ["inventory", "quests", "social", "skills", "calendar", "world", "collections"]:
+		menu.call("_show_tab", tab)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		assert_eq(MenuFit.find_unreachable(menu), PackedStringArray(), "the %s tab" % tab)
 	menu.close()
 	assert_signal_emitted_with_parameters(GameEvents, "menu_closed", [GameMenu.MENU_ID])
 
@@ -53,6 +58,9 @@ func test_game_menu_leaves_the_focus_on_the_hotbar_editor_as_it_tells_the_tab_ag
 	InventoryState.add_item(ItemData.find(&"rusty_sword"), 1)
 	var menu := await _instantiate("res://game/ui/game_menu.tscn") as GameMenu
 	menu.open()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_eq(MenuFit.find_unreachable(menu), PackedStringArray(), "the inventory tab with its hotbar editor")
 	menu.item_select.grab_focus()
 	menu.item_select.select(1)
 	menu.item_select.item_selected.emit(1)
@@ -107,6 +115,7 @@ func test_overlay_menus_open_with_a_valid_focus_target_and_fit_the_view() -> voi
 		assert_eq(MenuFit.find_focus_problem(menu), "", String(data["path"]))
 		# Containers sort their children on the frame after a change.
 		await get_tree().process_frame
+		assert_eq(MenuFit.find_unreachable(menu), PackedStringArray(), String(data["path"]))
 		assert_eq(await MenuFit.find_overflow_in_views(menu), PackedStringArray(), String(data["path"]))
 		if menu.has_method("close"):
 			menu.call("close")

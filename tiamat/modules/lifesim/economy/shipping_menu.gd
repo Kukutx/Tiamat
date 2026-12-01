@@ -32,6 +32,14 @@ func _ready() -> void:
 	close_button.pressed.connect(close)
 	item_list.item_selected.connect(_on_item_selected)
 	item_list.item_activated.connect(_on_item_activated)
+	# Down from the list goes to Ship, and the buttons under it lead to each
+	# other, rather than all to the wide list above them.
+	var down: Array[Control] = [item_list, ship_button]
+	MenuLayer.chain_focus(down)
+	var across: Array[Control] = [ship_button, close_button]
+	if amounts.size() > 1:
+		across.push_front(amount_button)
+	MenuLayer.chain_focus(across, true)
 	InventoryState.changed.connect(_refresh_if_open)
 	ShippingState.shipment_changed.connect(_refresh_if_open)
 	GameSettings.locale_changed.connect(_on_locale_changed)

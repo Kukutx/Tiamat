@@ -72,6 +72,54 @@ static func find_focus_problem(menu: Node) -> String:
 		return "%s has its disabled %s in focus" % [menu.name, focus.name]
 	return ""
 
+## What keeps the keys and a gamepad from working all of an open `menu`, or
+## nothing: each control of the menu the player can use (shown, taking the
+## focus, a button not disabled) is reached by the arrows, one press after
+## another, from the control in focus, and no arrow leads the focus out of
+## the menu to the screen behind it. A control that takes an arrow for its
+## own (a slider's value, a text box's caret) is left only by the others; a
+## list lets an arrow go on past its first or last entry.
+static func find_unreachable(menu: Node) -> PackedStringArray:
+	var start := menu.get_viewport().gui_get_focus_owner()
+	if start == null:
+		return PackedStringArray(["%s has nothing in focus" % menu.name])
+	var problems := PackedStringArray()
+	var reached: Dictionary[Control, bool] = {start: true}
+	var queue: Array[Control] = [start]
+	while not queue.is_empty():
+		var at: Control = queue.pop_front()
+		for side: Side in _arrow_sides(at):
+			var next := at.find_valid_focus_neighbor(side)
+			if next == null or reached.has(next):
+				continue
+			reached[next] = true
+			if next != menu and not menu.is_ancestor_of(next):
+				problems.append("%s leads the focus out to %s" % [menu.get_path_to(at), next.get_path()])
+				continue
+			queue.append(next)
+	for node: Node in menu.find_children("*", "Control", true, false):
+		var control := node as Control
+		if _usable(control) and not reached.has(control):
+			problems.append("%s cannot be reached with the arrows" % menu.get_path_to(control))
+	return problems
+
+# The sides an arrow leaves `control` by: all four, but those a slider, a
+# scroll bar or a text box takes for its own.
+static func _arrow_sides(control: Control) -> Array[Side]:
+	if control is HSlider or control is HScrollBar or control is LineEdit or control is SpinBox:
+		return [SIDE_TOP, SIDE_BOTTOM]
+	if control is VSlider or control is VScrollBar:
+		return [SIDE_LEFT, SIDE_RIGHT]
+	if control is TextEdit:
+		return []
+	return [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]
+
+# Whether the player can focus `control` and use it.
+static func _usable(control: Control) -> bool:
+	if not control.is_visible_in_tree() or control.focus_mode != Control.FOCUS_ALL:
+		return false
+	return not (control is BaseButton and (control as BaseButton).disabled)
+
 static func _check(node: Node, view: Rect2, problems: PackedStringArray) -> void:
 	if node is Window or (node is CanvasItem and not (node as CanvasItem).is_visible_in_tree()):
 		return
