@@ -1,0 +1,70 @@
+class_name CreatureStrike
+extends RefCounted
+
+## How a creature (`HostileCreature`) strikes the player: within its kind's
+## `EnemyData.attack_range`, or once its body touches theirs (`TOUCH_REACH`),
+## a blow to their hurtbox (`Hurtbox`) for its `contact_damage` that pushes
+## them back its `knockback`, or with a `shot_speed` a shot at where they
+## stand (`Projectile`) as large, as streaked and as drawn as its kind says.
+## Each lays its kind's affliction (`EnemyData.affliction_id`), or its elite
+## form's, and hits as hard as its elite form scales it. The next waits its
+## `attack_cooldown`, which starts with each shot and only with a blow that
+## hurt (the player may still be invincible from the last).
+
+## How far beyond its body it feels for the player's, in pixels: a creature
+## pushing against the player is in reach, whatever its `attack_range`, which
+## may be shorter than its body and theirs (a slime the player stands beside).
+const TOUCH_REACH := 1.0
+
+## How long until it may strike again, in seconds.
+var cooldown_left := 0.0
+
+var _creature: HostileCreature
+
+func _init(creature: HostileCreature) -> void:
+	_creature = creature
+
+## Counts its cooldown down by `delta` seconds.
+func advance(delta: float) -> void:
+	cooldown_left = maxf(cooldown_left - delta, 0.0)
+
+## Whether it may strike now: its cooldown is over and the player stands
+## (`PlayerHurtbox.is_standing()`).
+func is_ready() -> bool:
+	return cooldown_left <= 0.0 and PlayerHurtbox.is_standing()
+
+## Whether `player`, `offset` from it, is within its `attack_range` or touches
+## its body, however large theirs: stopped (winding up, or walking into them),
+## one step of `TOUCH_REACH` toward them meets them; moving, this frame's step
+## slid along them.
+func reaches(player: Node2D, offset: Vector2) -> bool:
+	if offset.length() <= _creature.data.attack_range:
+		return true
+	if _creature.velocity.is_zero_approx():
+		var contact := KinematicCollision2D.new()
+		return _creature.test_move(_creature.global_transform, offset.normalized() * TOUCH_REACH, contact) \
+			and contact.get_collider() == player
+	for index: int in _creature.get_slide_collision_count():
+		if _creature.get_slide_collision(index).get_collider() == player:
+			return true
+	return false
+
+## Strikes `player`, `offset` from it, or shoots at them, once it `is_ready()`.
+func strike(player: Node2D, offset: Vector2) -> void:
+	if not is_ready():
+		return
+	var data := _creature.data
+	var elite := _creature.elite
+	var power := data.contact_damage * (elite.damage_scale if elite != null else 1.0)
+	var hit := Damage.new(roundi(power), data.faction_id, _creature, offset.normalized() * data.knockback)
+	hit.affliction_id = elite.affliction_id if elite != null and elite.affliction_id != &"" else data.affliction_id
+	if data.shot_speed > 0.0:
+		var shot := Projectile.fire(_creature, player.global_position, data.shot_speed, data.attack_range * data.shot_reach, hit, data.shot_color, data.shot_radius)
+		shot.trail = data.shot_trail
+		if not data.shot_scene_path.is_empty():
+			shot.show_look(load(data.shot_scene_path) as PackedScene)
+		cooldown_left = data.attack_cooldown
+		return
+	var target := Hurtbox.of(player)
+	if target != null and target.receive(hit):
+		cooldown_left = data.attack_cooldown
