@@ -9,6 +9,7 @@ display_name = "Bone Archer"
 fallback_color = Color(0.7, 0.75, 0.86, 1)
 max_health = 30
 move_speed = 40.0
+call_radius = 90.0
 chase_radius = 180.0
 attack_range = 112.0
 contact_damage = 8

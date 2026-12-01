@@ -4,7 +4,8 @@ extends CharacterBody2D
 ## A creature that attacks the player (`EnemyData`): it waits, strolling within
 ## its `wander_radius` of where it was placed (`CreatureRoam`), chases the
 ## player within its `chase_radius`, or however far for its `provoked_seconds`
-## after the player's side hurt it, and strikes their hurtbox (`Hurtbox`) within
+## after the player's side hurt it (`provoke()`, and so do the creatures of its
+## side within its `call_radius`), and strikes their hurtbox (`Hurtbox`) within
 ## its `attack_range`, or once its body touches theirs (`CreatureStrike`), every
 ## `attack_cooldown`, for its `contact_damage`, pushing them back, or with a
 ## `shot_speed` shoots at them from there (`Projectile`) and backs away from
@@ -33,6 +34,8 @@ const KEEP_AWAY_BAND := 0.15
 ## them its number's share of their kinds' health (`GameOption.choice_scales`);
 ## one with none gives them all of it.
 const STRENGTH_OPTION := &"foe_strength"
+## The group every creature is in (its scene's).
+const GROUP := &"enemy"
 const STATE_IDLE := &"idle"
 const STATE_CHASE := &"chase"
 const STATE_HURT := &"hurt"
@@ -317,11 +320,30 @@ func _on_hurt(damage: Damage) -> void:
 	CombatEvents.enemy_hurt.emit(data.id, mini(damage.amount, health.current), global_position)
 	take_damage(damage.amount)
 	if not FactionData.are_hostile(damage.faction, FactionData.PLAYER):
-		_provoked_left = data.provoked_seconds
+		provoke()
+		_call_pack()
 	if not is_defeated and data.stun_seconds > 0.0:
 		# A hit while it is still stunned stuns it again from now.
 		_hurt_left = data.stun_seconds
 		_machine.change(STATE_HURT)
+
+## Has it go after the player however far they are for its kind's
+## `EnemyData.provoked_seconds`, as a hit from the player's side does.
+func provoke() -> void:
+	if not is_defeated and data != null:
+		_provoked_left = maxf(_provoked_left, data.provoked_seconds)
+
+# Its cry (`EnemyData.call_radius`): the creatures of its side within it go
+# after the player too.
+func _call_pack() -> void:
+	if data.call_radius <= 0.0:
+		return
+	for node: Node in get_tree().get_nodes_in_group(GROUP):
+		var other := node as HostileCreature
+		if other != null and other != self and other.data != null \
+				and not FactionData.are_hostile(data.faction_id, other.data.faction_id) \
+				and global_position.distance_to(other.global_position) <= data.call_radius:
+			other.provoke()
 
 # An affliction's tick takes its health, without the stun of a hit.
 func _on_ailed(damage: Damage) -> void:
