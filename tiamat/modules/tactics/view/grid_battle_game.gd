@@ -192,7 +192,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _mode != Mode.PICK_MOVE and _mode != Mode.PICK_TARGET:
 		return
 	for action: StringName in CURSOR_ACTIONS:
-		if event.is_action_pressed(action, true):
+		if ControlAction.is_press(event, action, true):
 			get_viewport().set_input_as_handled()
 			_move_cursor(_board.cursor + (CURSOR_ACTIONS[action] as Vector2i))
 			return

@@ -162,9 +162,9 @@ func _input(event: InputEvent) -> void:
 	if not visible or not _telling or not InputLock.is_top(self):
 		return
 	var step := 0
-	if event.is_action_pressed("ui_up", true):
+	if ControlAction.is_press(event, &"ui_up", true):
 		step = -SCROLL_STEP
-	elif event.is_action_pressed("ui_down", true):
+	elif ControlAction.is_press(event, &"ui_down", true):
 		step = SCROLL_STEP
 	if step != 0:
 		_choices.scroll_vertical += step

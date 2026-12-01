@@ -7,7 +7,8 @@ extends GutTest
 ## recharges tells when it is ready; a goal is told and taking it wins; a
 ## unit that arrives is told, and so is an affliction and each of its ticks,
 ## and what a heal that cures lifts; a
-## finger's tap on a cell shows it and a second tap picks it;
+## finger's tap on a cell shows it and a second tap picks it; a flick of the
+## stick moves the cursor a cell, and a key held down moves it on;
 ## cancel twice gives the battle up; an unknown map ends it at once,
 ## and a definition that names one is a content problem; the player's choice
 ## of speed speeds the game's; the side's words serve any view
@@ -160,6 +161,22 @@ func test_a_finger_shows_a_cell_then_picks_it_on_a_second_tap() -> void:
 	InputPrompts.call("_set_using_touch", false)
 	game.choose_command(1)
 	assert_true(_shows(game, tr("Pick what it aims at. Cancel goes back.")), "the hint follows the device in use")
+
+func test_a_flick_of_the_stick_moves_the_cursor_a_cell_and_a_held_key_moves_it_on() -> void:
+	(func() -> void: await MiniGameHost.run(MINIGAME)).call()
+	var game := _game()
+	assert_true(await _until(func() -> bool: return game.get_mode() == GridBattleGame.Mode.COMMAND), "the knight's turn comes")
+	game.choose_command(0)
+	var board := game.get_board()
+	game._move_cursor(Vector2i(0, 1))
+	# Several samples pass the deadzone as the stick goes over and back.
+	for value: float in [0.3, 0.6, 0.8, 1.0, 0.7, 0.2, 0.0]:
+		_send(_tilt(JOY_AXIS_LEFT_X, value))
+	assert_eq(board.cursor, Vector2i(1, 1), "a cell a flick")
+	for echo: bool in [false, true]:
+		_send(_key(KEY_RIGHT, true, echo))
+	_send(_key(KEY_RIGHT, false, false))
+	assert_eq(board.cursor, Vector2i(3, 1), "a cell a press and a cell each repeat of a key held")
 
 func test_a_unit_with_many_commands_leaves_the_line_under_the_board_in_view() -> void:
 	BattleUnitData.find(&"fixture_knight").action_ids.assign([&"fixture_strike", &"fixture_shot", &"fixture_blast", &"fixture_mend"])
@@ -419,6 +436,26 @@ func _shows(game: GridBattleGame, text: String) -> bool:
 # Whether a label of `game` holds `text` among its lines.
 func _tells(game: GridBattleGame, text: String) -> bool:
 	return game.find_children("*", "Label", true, false).any(func(label: Node) -> bool: return (label as Label).text.split("\n").has(text))
+
+# `event` as the player's device sends it: through the engine, which tells
+# the battle what it presses.
+func _send(event: InputEvent) -> void:
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+func _tilt(axis: JoyAxis, value: float) -> InputEventJoypadMotion:
+	var motion := InputEventJoypadMotion.new()
+	motion.axis = axis
+	motion.axis_value = value
+	return motion
+
+func _key(key: Key, pressed: bool, echo: bool) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.keycode = key
+	event.physical_keycode = key
+	event.pressed = pressed
+	event.echo = echo
+	return event
 
 func _press(game: GridBattleGame, action: StringName) -> void:
 	var event := InputEventAction.new()

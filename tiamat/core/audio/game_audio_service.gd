@@ -241,7 +241,7 @@ func _on_button_pressed() -> void:
 
 func _input(event: InputEvent) -> void:
 	for action: StringName in NAVIGATION_ACTIONS:
-		if event.is_action_pressed(action, true):
+		if ControlAction.is_press(event, action, true):
 			_navigated_frame = Engine.get_process_frames()
 			return
 

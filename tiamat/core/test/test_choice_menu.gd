@@ -138,6 +138,16 @@ func test_a_long_story_reads_from_its_top_and_scrolls_under_the_keys() -> void:
 	menu._input(_action(&"ui_up"))
 	assert_eq(scroll.scroll_vertical, 0)
 	assert_true(menu.get_button(ChoiceMenu.OK_ID).has_focus(), "the focus stays on OK")
+	# Through the engine: a flick of the stick sends several samples past its
+	# deadzone, and scrolls once; a key held down scrolls again as it repeats.
+	for value: float in [0.3, 0.6, 0.8, 1.0, 0.7, 0.2, 0.0]:
+		_send(_tilt(JOY_AXIS_LEFT_Y, value))
+	assert_eq(scroll.scroll_vertical, ChoiceMenu.SCROLL_STEP, "a step a flick")
+	for echo: bool in [false, true, true]:
+		_send(_key(KEY_DOWN, true, echo))
+	_send(_key(KEY_DOWN, false, false))
+	assert_eq(scroll.scroll_vertical, ChoiceMenu.SCROLL_STEP * 4, "and a step each repeat of a key held")
+	assert_true(menu.get_button(ChoiceMenu.OK_ID).has_focus(), "the focus stays on OK")
 	menu.close()
 
 func test_a_long_story_keeps_ok_in_sight_below_it() -> void:
@@ -159,6 +169,24 @@ func test_a_long_story_keeps_ok_in_sight_below_it() -> void:
 	(func() -> void: await ChoiceMenu.ask(_host, _choices())).call()
 	assert_true(scroll.is_ancestor_of(menu.get_button(&"first")), "a list the player picks from scrolls under its body again")
 	menu.close()
+
+static func _send(event: InputEvent) -> void:
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+static func _tilt(axis: JoyAxis, value: float) -> InputEventJoypadMotion:
+	var motion := InputEventJoypadMotion.new()
+	motion.axis = axis
+	motion.axis_value = value
+	return motion
+
+static func _key(key: Key, pressed: bool, echo: bool) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.keycode = key
+	event.physical_keycode = key
+	event.pressed = pressed
+	event.echo = echo
+	return event
 
 static func _action(action: StringName) -> InputEventAction:
 	var event := InputEventAction.new()
