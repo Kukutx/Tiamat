@@ -30,6 +30,11 @@ extends ModuleSettings
 ## Their font size, in pixels of the world, raised where it would draw too
 ## small to read on a phone (`ReadableText`).
 @export_range(4, 48, 1) var number_font_size := 10
+## How far a number rises as it shows, in pixels of the world (none with
+## reduced motion), and how long it shows, in seconds: it fades over the last
+## two fifths.
+@export_range(0.0, 100.0, 0.5) var number_rise := 10.0
+@export_range(0.1, 5.0, 0.05) var number_seconds := 0.7
 
 ## The running game's combat settings.
 static func current() -> CombatSettings:
@@ -43,4 +48,6 @@ func find_problems(registry: ContentRegistry) -> PackedStringArray:
 	problems.append_array(AudioCueData.find_reference_problems(registry, "the fight music", fight_music_cue_id, AudioCueData.CueType.MUSIC))
 	if fight_calm_seconds < 0.0:
 		problems.append("a fight calms down in negative time")
+	if number_seconds <= 0.0:
+		problems.append("hit numbers show for no time")
 	return problems
