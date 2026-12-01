@@ -40,9 +40,9 @@ func test_winning_the_reel_lands_the_biting_fish() -> void:
 	var service := FishingService.new()
 	add_child_autofree(service)
 	service.reel_minigame_id = REEL
-	service.bite_delay_range = Vector2(0.01, 0.01)
 	assert_true(service.start_cast(&"riverside_town", 0))
-	service._process(0.06)
+	# Past the longest wait the game gives a bite.
+	service._process(LifesimSettings.current().bite_delay_to * service.get_effective_wait_multiplier() + 0.01)
 	assert_eq(service.cast_state, FishingService.CastState.BITE)
 	var outcome := {}
 	var runner := func() -> void:

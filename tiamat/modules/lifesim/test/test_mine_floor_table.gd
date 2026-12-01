@@ -355,6 +355,19 @@ func test_a_floor_table_lays_a_floor_out_on_its_own_area_clear_of_its_own_ways()
 	assert_eq(table.find_problems(_registry), PackedStringArray())
 	table.way_in_clearance = 600.0
 	assert_eq(table.find_problems(_registry), PackedStringArray(["mine floor table leaves no room on its floors clear of the ways in and down"]))
+	# Room in a corner of the area that no grid of the spacing would reach.
+	var cornered := MineFloorTable.new()
+	cornered.default_rock_id = &"fixture_stone"
+	cornered.area = Rect2(0, 0, 100, 100)
+	cornered.spacing = 400.0
+	cornered.way_in = Vector2.ZERO
+	cornered.way_in_clearance = 50.0
+	assert_eq(cornered.find_problems(_registry), PackedStringArray(), "the corner far from the way in is clear")
+	cornered.way_down = Vector2(100, 100)
+	cornered.way_down_clearance = 110.0
+	assert_eq(cornered.find_problems(_registry), PackedStringArray(), "by an edge, where the way in's circle crosses it")
+	cornered.way_down_clearance = 130.0
+	assert_eq(cornered.find_problems(_registry), PackedStringArray(["mine floor table leaves no room on its floors clear of the ways in and down"]))
 	table.area = Rect2()
 	assert_eq(table.find_problems(_registry), PackedStringArray(["mine floor table lays its floors out on no area"]))
 
