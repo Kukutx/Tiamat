@@ -77,6 +77,12 @@ msgstr "送礼"
 msgid "Their birthday: a gift counts twice"
 msgstr "今天是生日：礼物效果加倍"
 
+msgid "Their birthday: a gift counts %s times"
+msgstr "今天是生日：礼物效果为 %s 倍"
+
+msgid "It is their birthday"
+msgstr "今天是生日"
+
 msgid "%s's birthday"
 msgstr "%s的生日"
 

@@ -12,8 +12,6 @@ const KIND := &"npc"
 ## How they take an item as a gift, from the worst to the best
 ## (`taste_of()`).
 enum Taste { DISLIKED, NEUTRAL, LIKED, LOVED }
-## The friendship a gift of each taste gives, before a birthday doubles it.
-const TASTE_POINTS: Dictionary[Taste, int] = {Taste.DISLIKED: -20, Taste.NEUTRAL: 15, Taste.LIKED: 45, Taste.LOVED: 80}
 
 ## The name the player reads.
 @export var display_name: String
@@ -159,9 +157,10 @@ func taste_of(item: ItemData) -> Taste:
 			return Taste.LIKED
 	return Taste.NEUTRAL
 
-## The friendship a gift of `item` gives them (`TASTE_POINTS`), 0 for none.
+## The friendship a gift of `item` gives them, by how they take it
+## (`NpcSocialSettings.gift_points()`), 0 for none.
 func friendship_for_gift(item: ItemData) -> int:
-	return 0 if item == null else TASTE_POINTS[taste_of(item)]
+	return 0 if item == null else NpcSocialSettings.current().gift_points(taste_of(item))
 
 ## Where they are and what they do now, by their schedule, as the player reads
 ## it ("Riverside Town · Morning walk"; `NpcSchedule.find_entry()`): the
