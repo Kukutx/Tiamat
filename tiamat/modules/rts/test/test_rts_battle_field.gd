@@ -26,3 +26,16 @@ func test_a_blow_s_line_and_an_order_s_mark_show_as_long_as_the_game_sets() -> v
 	assert_false(field.is_settled(), "the blow's line is gone, the order's mark still shows")
 	field._process(0.3)
 	assert_true(field.is_settled(), "and gone after its 0.4 seconds")
+
+func test_a_blow_s_line_alone_shows_as_long_as_the_game_sets() -> void:
+	var battle := RtsFixture.battle()
+	var footman := RtsFixture.add(battle, &"fixture_footman", FactionData.PLAYER, Vector2(20.0, 20.0))
+	var raider := RtsFixture.add(battle, &"fixture_raider", FactionData.MONSTERS, Vector2(30.0, 20.0))
+	var field: RtsBattleField = autofree(RtsBattleField.new())
+	field.flash_seconds = 0.1
+	field.show_battle(battle)
+	battle.unit_attacked.emit(footman, raider, 5)
+	field._process(0.05)
+	assert_false(field.is_settled(), "still showing at 0.05 seconds")
+	field._process(0.07)
+	assert_true(field.is_settled(), "gone after its 0.1 seconds, before the 0.18 it showed for")
