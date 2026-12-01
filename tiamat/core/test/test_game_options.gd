@@ -66,13 +66,24 @@ func test_a_game_s_option_replaces_a_module_s_and_what_is_wrong_is_named() -> vo
 		assert_has(problems, expected)
 
 func test_a_choice_gives_the_number_a_system_scales_by() -> void:
-	var options := GameOptions.new([GameOption.new_choice(&"pace", "Pace", PackedStringArray(["Slow", "Fast"]), 0)] as Array[GameOption])
-	var scales := {"Slow": 0.5, "Fast": 2.0}
-	assert_eq(options.scale_of(&"pace", scales), 0.5)
+	var pace := GameOption.new_choice(&"pace", "Pace", PackedStringArray(["Slow", "Fast"]), 0, PackedFloat32Array([0.5, 2.0]))
+	var mood := GameOption.new_choice(&"mood", "Mood", PackedStringArray(["Calm", "Wild"]))
+	var options := GameOptions.new([pace, mood] as Array[GameOption])
+	assert_eq(options.scale_of(&"pace"), 0.5)
 	options.set_value(&"pace", "Fast")
-	assert_eq(options.scale_of(&"pace", scales), 2.0)
-	assert_eq(options.scale_of(&"pace", {"Slow": 0.5}), 1.0, "a choice it does not name")
-	assert_eq(options.scale_of(&"tempo", scales, 3.0), 3.0, "an option the game does not declare")
+	assert_eq(options.scale_of(&"pace"), 2.0)
+	assert_eq(options.scale_of(&"mood"), 1.0, "a choice with no number")
+	assert_eq(options.scale_of(&"tempo", 3.0), 3.0, "an option the game does not declare")
+	var tuned := GameOption.new_choice(&"pace", "Pace", PackedStringArray(["Slow", "Fast"]), 0, PackedFloat32Array([0.25, 4.0]))
+	assert_eq(GameOptions.new(GameOptions.resolve([tuned] as Array[GameOption], [pace] as Array[GameOption])).scale_of(&"pace"), 0.25, "a game that lists the option tunes its numbers")
+	assert_eq(pace.find_problems(), PackedStringArray())
+	pace.choice_scales = PackedFloat32Array([0.5])
+	assert_eq(pace.find_problems(), PackedStringArray(["option 'pace' scales 1 of its 2 choices; give each a number, or none"]))
+	pace.choice_scales = PackedFloat32Array([0.5, -1.0])
+	assert_eq(pace.find_problems(), PackedStringArray(["option 'pace' scales a choice by a negative number"]))
+	var loud := GameOption.new_switch(&"loud", "Loud")
+	loud.choice_scales = PackedFloat32Array([2.0])
+	assert_eq(loud.find_problems(), PackedStringArray(["option 'loud' scales choices it does not offer"]))
 
 func test_the_player_s_options_save_and_load_with_the_settings_and_a_reset_gives_the_defaults() -> void:
 	JsonFile.write(TEST_PATH, {"settings_version": GameSettingsService.SETTINGS_VERSION, "options": {"dropped_option": 3, "zoom": "far"}})

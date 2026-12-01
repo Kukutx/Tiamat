@@ -35,6 +35,11 @@ enum Kind {
 ## as the settings file and `get_option()` hold them.
 @export var choices: PackedStringArray = []
 @export var default_choice := 0
+## The number each of `choices` scales what reads the option by, in their
+## order (how hard hits land, how strong foes are, how fast a battle runs:
+## `GameOptions.scale_of()`), so a game tunes it as data; empty for a choice
+## that scales nothing.
+@export var choice_scales: PackedFloat32Array = []
 @export var min_value := 0.0
 @export var max_value := 1.0
 ## The smallest change of a range; 0 for any.
@@ -49,12 +54,13 @@ static func new_switch(option_id: StringName, label: String, on := false) -> Gam
 	return option
 
 ## A choice `option_id`, shown as `label`, among `names`, the one at
-## `default_index` at first.
-static func new_choice(option_id: StringName, label: String, names: PackedStringArray, default_index := 0) -> GameOption:
+## `default_index` at first, each scaling by its number of `scales`, if any.
+static func new_choice(option_id: StringName, label: String, names: PackedStringArray, default_index := 0, scales := PackedFloat32Array()) -> GameOption:
 	var option := _named(option_id, label)
 	option.kind = Kind.CHOICE
 	option.choices = names
 	option.default_choice = default_index
+	option.choice_scales = scales
 	return option
 
 ## A number `option_id`, shown as `label`, from `low` to `high` in steps of
@@ -77,6 +83,12 @@ func get_default() -> Variant:
 		Kind.CHOICE:
 			return choices[default_choice] if default_choice >= 0 and default_choice < choices.size() else ""
 	return accept(default_number, min_value)
+
+## The number the choice `name` scales by (`choice_scales`), or `fallback`
+## where it has none.
+func scale_of_choice(name: String, fallback := 1.0) -> float:
+	var index := choices.find(name)
+	return choice_scales[index] if index >= 0 and index < choice_scales.size() else fallback
 
 ## `value` as the option holds one (a range's number held to its range and
 ## steps), or `fallback` when it is none: a value of the settings file or of a
@@ -110,6 +122,12 @@ func find_problems() -> PackedStringArray:
 				if name.is_empty() or choices.count(name) > 1:
 					problems.append("%s has an empty or repeated choice" % label)
 					break
+			if not choice_scales.is_empty() and choice_scales.size() != choices.size():
+				problems.append("%s scales %d of its %d choices; give each a number, or none" % [label, choice_scales.size(), choices.size()])
+			for scale: float in choice_scales:
+				if scale < 0.0:
+					problems.append("%s scales a choice by a negative number" % label)
+					break
 		Kind.RANGE:
 			if not max_value > min_value:
 				problems.append("%s has an empty range" % label)
@@ -117,6 +135,8 @@ func find_problems() -> PackedStringArray:
 				problems.append("%s has a negative step" % label)
 			elif default_number < min_value or default_number > max_value:
 				problems.append("%s starts outside its range" % label)
+	if kind != Kind.CHOICE and not choice_scales.is_empty():
+		problems.append("%s scales choices it does not offer" % label)
 	return problems
 
 static func _named(option_id: StringName, label: String) -> GameOption:

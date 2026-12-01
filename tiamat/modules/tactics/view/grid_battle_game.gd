@@ -57,16 +57,14 @@ const CURSOR_ACTIONS := {
 	&"ui_left": Vector2i.LEFT, &"ui_right": Vector2i.RIGHT, &"ui_up": Vector2i.UP, &"ui_down": Vector2i.DOWN,
 }
 const CONFIRM_ACTIONS: Array[StringName] = [&"ui_accept", &"interact"]
-## The player's option of how fast a grid battle runs (`GameOption`), and how
-## much each of its choices speeds the game's speed; a choice not named here
-## keeps it.
+## The player's option of how fast a grid battle runs (`GameOption`): each
+## choice speeds the game's speed by its number (`GameOption.choice_scales`);
+## one with none keeps it.
 const SPEED_OPTION := &"grid_battle_speed"
-const SPEED_SCALES: Dictionary[String, float] = {"Slow": 0.5, "Standard": 1.0, "Fast": 1.5}
-## The player's option of how strong the foes of a grid battle are, and the
-## share of their kinds' health each of its choices starts them with; a choice
-## not named here starts them with all of it.
+## The player's option of how strong the foes of a grid battle are: each
+## choice starts them with its number's share of their kinds' health
+## (`GameOption.choice_scales`); one with none starts them with all of it.
 const FOE_STRENGTH_OPTION := &"grid_foe_strength"
-const FOE_STRENGTH_SCALES: Dictionary[String, float] = {"Weak": 0.75, "Standard": 1.0, "Strong": 1.5}
 
 var battle: AtbBattle
 var map: BattleMapData
@@ -98,7 +96,7 @@ func setup(settings: Dictionary) -> void:
 		return
 	var tactics := TacticsSettings.current()
 	_speed = tactics.battle_speed
-	battle = AtbBattle.from_map(map, tactics, GameSettings.options.scale_of(FOE_STRENGTH_OPTION, FOE_STRENGTH_SCALES))
+	battle = AtbBattle.from_map(map, tactics, GameSettings.options.scale_of(FOE_STRENGTH_OPTION))
 	battle.turn_started.connect(_on_turn_started)
 	battle.unit_moved.connect(_on_unit_moved)
 	battle.move_undone.connect(_on_move_undone)
@@ -175,7 +173,7 @@ func _process(delta: float) -> void:
 ## How many seconds of battle time pass in a second: the game's battle speed
 ## at the player's choice (`SPEED_OPTION`).
 func get_speed() -> float:
-	return _speed * GameSettings.options.scale_of(SPEED_OPTION, SPEED_SCALES)
+	return _speed * GameSettings.options.scale_of(SPEED_OPTION)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not has_input() or battle == null or battle.is_over():

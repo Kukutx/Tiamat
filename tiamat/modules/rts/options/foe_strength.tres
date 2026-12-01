@@ -9,3 +9,4 @@ display_name = "Command Foe Strength"
 kind = 1
 choices = PackedStringArray("Weak", "Standard", "Strong")
 default_choice = 1
+choice_scales = PackedFloat32Array(0.75, 1, 1.5)

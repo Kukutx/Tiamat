@@ -34,11 +34,10 @@ const SHOT_KEEP_AWAY := 0.4
 ## may be shorter than its body and theirs (a slime the player stands beside).
 const TOUCH_REACH := 1.0
 
-## The player's option of how strong the creatures are, and the share of
-## their kinds' health each of its choices gives them; a choice not named here
-## gives them all of it.
+## The player's option of how strong the creatures are: each choice gives
+## them its number's share of their kinds' health (`GameOption.choice_scales`);
+## one with none gives them all of it.
 const STRENGTH_OPTION := &"foe_strength"
-const STRENGTH_SCALES: Dictionary[String, float] = {"Weak": 0.75, "Standard": 1.0, "Strong": 1.5}
 const STATE_IDLE := &"idle"
 const STATE_CHASE := &"chase"
 const STATE_HURT := &"hurt"
@@ -279,7 +278,7 @@ func _elite_scale(field: StringName) -> float:
 
 ## The full health of kind `enemy` at the player's foe strength.
 static func max_health_of(enemy: EnemyData) -> int:
-	return maxi(1, roundi(enemy.max_health * GameSettings.options.scale_of(STRENGTH_OPTION, STRENGTH_SCALES)))
+	return maxi(1, roundi(enemy.max_health * GameSettings.options.scale_of(STRENGTH_OPTION)))
 
 func get_state_data() -> Dictionary:
 	return {

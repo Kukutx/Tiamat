@@ -67,16 +67,14 @@ const GROUP_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7,
 const CONFIRM_ACTIONS: Array[StringName] = [&"ui_accept", &"interact"]
 ## The actions that move the cursor: left, right, up, down.
 const DIRECTION_ACTIONS: Array[StringName] = [&"ui_left", &"ui_right", &"ui_up", &"ui_down"]
-## The player's option of how fast a command battle runs (`GameOption`), and
-## how much each of its choices speeds the game's speed; a choice not named
-## here keeps it.
+## The player's option of how fast a command battle runs (`GameOption`): each
+## choice speeds the game's speed by its number (`GameOption.choice_scales`);
+## one with none keeps it.
 const SPEED_OPTION := &"command_battle_speed"
-const SPEED_SCALES: Dictionary[String, float] = {"Slow": 0.5, "Standard": 1.0, "Fast": 1.5}
-## The player's option of how strong the foes of a command battle are, and the
-## share of their kinds' health each of its choices starts them with; a choice
-## not named here starts them with all of it.
+## The player's option of how strong the foes of a command battle are: each
+## choice starts them with its number's share of their kinds' health
+## (`GameOption.choice_scales`); one with none starts them with all of it.
 const FOE_STRENGTH_OPTION := &"command_foe_strength"
-const FOE_STRENGTH_SCALES: Dictionary[String, float] = {"Weak": 0.75, "Standard": 1.0, "Strong": 1.5}
 
 var battle: RtsBattle
 var map: RtsMapData
@@ -104,7 +102,7 @@ func setup(settings: Dictionary) -> void:
 	var rts := RtsSettings.current()
 	_speed = rts.battle_speed
 	_cursor_speed = rts.cursor_speed
-	battle = RtsBattle.from_map(map, GameSettings.options.scale_of(FOE_STRENGTH_OPTION, FOE_STRENGTH_SCALES))
+	battle = RtsBattle.from_map(map, GameSettings.options.scale_of(FOE_STRENGTH_OPTION))
 	battle.unit_defeated.connect(_on_unit_defeated)
 	battle.ended.connect(_on_ended)
 	battle.goal_changed.connect(_on_goal_changed)
@@ -142,7 +140,7 @@ func get_selection() -> Array[RtsUnit]:
 ## How many seconds of battle time pass in a second: the game's battle speed
 ## at the player's choice (`SPEED_OPTION`).
 func get_speed() -> float:
-	return _speed * GameSettings.options.scale_of(SPEED_OPTION, SPEED_SCALES)
+	return _speed * GameSettings.options.scale_of(SPEED_OPTION)
 
 ## The field the battle shows on.
 ## How far, in pixels of the field, a pick may miss a unit and still take it:
