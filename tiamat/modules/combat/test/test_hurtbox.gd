@@ -100,6 +100,31 @@ func test_the_player_s_hurtbox_takes_the_player_s_health() -> void:
 	assert_signal_emitted_with_parameters(CombatEvents, "player_hurt", [10])
 	assert_true(hurtbox.is_invincible(), "the player gets a moment after a hit")
 
+func test_a_game_sets_how_hard_a_hit_on_the_player_shakes_the_screen() -> void:
+	var followed := Node2D.new()
+	var camera := GameCamera.new()
+	followed.add_child(camera)
+	add_child_autofree(followed)
+	camera.make_current()
+	var player := Node2D.new()
+	var hurtbox := PlayerHurtbox.new()
+	hurtbox.shake_strength = 0.0
+	player.add_child(hurtbox)
+	add_child_autofree(player)
+	GameSettings.reduced_motion = false
+	assert_true(hurtbox.receive(Damage.new(10, FactionData.MONSTERS)))
+	assert_false(camera.is_shaking(), "a game that shakes nothing for a hit")
+	hurtbox.shake_strength = 5.0
+	GameSettings.reduced_motion = true
+	hurtbox.set("_invincible_left", 0.0)
+	assert_true(hurtbox.receive(Damage.new(10, FactionData.MONSTERS)))
+	assert_false(camera.is_shaking(), "never with reduced motion")
+	GameSettings.reduced_motion = false
+	hurtbox.set("_invincible_left", 0.0)
+	assert_true(hurtbox.receive(Damage.new(10, FactionData.MONSTERS)))
+	assert_true(camera.is_shaking())
+	assert_eq(Vitals.get_value(HP), 70)
+
 func test_the_player_chooses_how_hard_hits_land_on_them() -> void:
 	GameSettings.reduced_motion = true
 	assert_eq(GameSettings.get_option(PlayerHurtbox.DAMAGE_TAKEN_OPTION), "Standard", "the combat module offers the choice, standard at first")

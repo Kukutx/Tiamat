@@ -11,16 +11,15 @@ extends Area2D
 ## away by `knockback`, costs `cost` of the game's attack vital
 ## (`CombatSettings.attack_vital_id`) changed by the `attack_cost` stat and
 ## swings again only after `cooldown_seconds`. A swing draws its arc
-## (`SwingEffect`), is announced as `CombatEvents.attack_swung`, and a swing
-## that lands shakes the screen a little (`GameCamera.shake_view()`). A child of the
-## player, kept in front of it (`TopDownPlayer.reach_nodes`); its collision
-## mask picks the hurtboxes it can reach.
+## (`swing_scene`, a `SwingEffect`), is announced as
+## `CombatEvents.attack_swung`, and a swing that lands shakes the screen a
+## little (`shake_strength`, `GameCamera.shake_view()`). A child of the player,
+## kept in front of it (`TopDownPlayer.reach_nodes`); its collision mask picks
+## the hurtboxes it can reach.
 
 ## The tool action of weapons, which the combat module handles.
 const TOOL_ACTION := &"attack"
 const SWING_SCENE := preload("res://tiamat/modules/combat/combat/swing_effect.tscn")
-const SHAKE_STRENGTH := 1.5
-const SHAKE_SECONDS := 0.1
 
 ## The input action that swings the weapon.
 @export var action: StringName = &"attack"
@@ -33,10 +32,19 @@ const SHAKE_SECONDS := 0.1
 @export_range(0.0, 3.0, 0.05) var cooldown_seconds := 0.35
 ## How hard a swing pushes what it hits, in pixels a second.
 @export_range(0.0, 600.0, 1.0) var knockback := 140.0
+## The arc a swing draws where it reaches: a scene whose root is a
+## `SwingEffect` (the module's own by default); none draws no arc.
+@export var swing_scene: PackedScene = SWING_SCENE
+## How far a swing that lands shakes the screen, in pixels (0: not at all;
+## never with reduced motion, `GameCamera.shake()`).
+@export_range(0.0, 12.0, 0.1) var shake_strength := 1.5
+## How long a swing that lands shakes the screen.
+@export_range(0.0, 1.0, 0.01) var shake_seconds := 0.1
 
 var _attack_busy := false
 var _cooldown_left := 0.0
-var _swings := NodePool.new(SWING_SCENE, 2)
+# Made at the first swing, of the scene the game set by then.
+var _swings: NodePool
 
 func _ready() -> void:
 	set_physics_process(false)
@@ -96,7 +104,7 @@ func _attack(weapon: ItemData) -> bool:
 		if hurtbox.receive(hit):
 			hits += 1
 	if hits > 0:
-		GameCamera.shake_view(self, SHAKE_STRENGTH, SHAKE_SECONDS)
+		GameCamera.shake_view(self, shake_strength, shake_seconds)
 	return true
 
 # The knockback of a hit on `hurtbox`: away from the swing's actor.
@@ -111,7 +119,17 @@ func _swing_direction() -> Vector2:
 	return position.normalized() if not position.is_zero_approx() else Vector2.DOWN
 
 func _show_swing() -> void:
-	var swing := _swings.take(self) as SwingEffect
+	if swing_scene == null:
+		return
+	if _swings == null:
+		_swings = NodePool.new(swing_scene, 2)
+	var taken := _swings.take(self)
+	var swing := taken as SwingEffect
+	if swing == null:
+		push_error("%s: the root of its swing_scene is not a SwingEffect" % get_path())
+		taken.queue_free()
+		swing_scene = null
+		return
 	swing.rotation = _swing_direction().angle()
 	if not swing.finished.is_connected(_swings.give_back):
 		swing.finished.connect(_swings.give_back)
