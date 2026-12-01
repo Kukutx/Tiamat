@@ -1,7 +1,8 @@
 extends GutTest
 
-## Lists the player reads in their language, and lines of parts that wrap
-## between parts, after a dot (`GameText`).
+## Lists the player reads in their language, lines of parts that wrap
+## between parts, after a dot, and sentences that name a control written as
+## Chinese writes them (`GameText`).
 
 var _locale: String
 
@@ -51,6 +52,17 @@ func test_a_line_put_together_elsewhere_keeps_its_dots_off_the_start_of_a_line()
 	for share: float in [0.2, 0.3, 0.45, 0.6, 0.8]:
 		for line: String in _wrap(kept, font, one_line * share):
 			assert_false(line.strip_edges().begins_with("·"), "'%s' does not start with the dot" % line)
+
+func test_a_control_named_in_a_sentence_joins_chinese_words_without_spaces() -> void:
+	assert_eq(GameText.close_cjk_spaces("用 摇杆 移动，按 互动 使用身旁的东西。"), "用摇杆移动，按互动使用身旁的东西。", "a stick's and a touch button's names")
+	assert_eq(GameText.close_cjk_spaces("用 WASD 移动，按 E 使用身旁的东西。"), "用 WASD 移动，按 E 使用身旁的东西。", "a key's name stands apart")
+	assert_eq(GameText.close_cjk_spaces("钓鱼 · 上钩！按 互动"), "钓鱼 · 上钩！按互动", "the spaces of a dot stay")
+	assert_eq(GameText.close_cjk_spaces("在绿色区域内按 ○ · 剩余次数：3"), "在绿色区域内按 ○ · 剩余次数：3", "a pad's symbol stands apart")
+	assert_eq(GameText.close_cjk_spaces("第 3 天"), "第 3 天", "beside a digit")
+	assert_eq(GameText.close_cjk_spaces("按  （互动）  继续"), "按（互动）继续", "a run of spaces, beside full-width marks")
+	assert_eq(GameText.close_cjk_spaces("ボタン を 押す"), "ボタンを押す", "Japanese too")
+	assert_eq(GameText.close_cjk_spaces("Press A to continue"), "Press A to continue")
+	assert_eq(GameText.close_cjk_spaces(""), "")
 
 # The lines `text` takes in `font` at 16 when it wraps at `width`.
 func _wrap(text: String, font: Font, width: float) -> PackedStringArray:

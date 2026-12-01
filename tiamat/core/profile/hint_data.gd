@@ -13,7 +13,8 @@ extends ContentEntry
 ## The text names a control by its action in braces, `{interact}`, which reads
 ## as the key or button that performs it on the device in use, and `{move}` as
 ## the movement controls (`InputPrompts`), so a hint follows the player's
-## bindings and gamepad.
+## bindings and gamepad; a name that is a word of the language joins the
+## words beside it as the language writes them (`GameText.close_cjk_spaces()`).
 
 const KIND := &"hint"
 ## The placeholder that reads as the movement controls.
@@ -40,7 +41,7 @@ func get_message() -> String:
 	var prompts := {}
 	for name: String in get_controls(message):
 		prompts[name] = InputPrompts.get_move_prompt() if name == MOVE else InputPrompts.get_action_prompt(StringName(name))
-	return message.format(prompts)
+	return GameText.close_cjk_spaces(message.format(prompts))
 
 ## The controls `message` names in braces, in order, each once.
 static func get_controls(message: String) -> PackedStringArray:

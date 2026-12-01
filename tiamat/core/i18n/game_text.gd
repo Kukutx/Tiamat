@@ -7,7 +7,9 @@ extends RefCounted
 ## (`parts()`), which wraps after a dot, never before one, and a time as a
 ## clock reads it (`duration()`); a menu that shows
 ## lines put together elsewhere, in a translated text too ("%s · %d/%d
-## donated"), keeps their dots the same way (`keep_dots()`).
+## donated"), keeps their dots the same way (`keep_dots()`); and a sentence
+## that names a control, written without spaces between Chinese words once
+## the name is one (`close_cjk_spaces()`).
 
 ## The separator of a list, a translation key of the core's catalog.
 const LIST_SEPARATOR := ", "
@@ -24,6 +26,10 @@ static func list(parts: PackedStringArray) -> String:
 const PART_SEPARATOR := "\u00a0· "
 ## A space a line never breaks at.
 const NO_BREAK_SPACE := "\u00a0"
+# A run of spaces with a Chinese or Japanese character (an ideograph, kana,
+# their punctuation or a full-width form) on each side.
+static var _cjk_space := RegEx.create_from_string(
+		"(?<=[\\x{2E80}-\\x{9FFF}\\x{F900}-\\x{FAFF}\\x{FF00}-\\x{FFEF}]) +(?=[\\x{2E80}-\\x{9FFF}\\x{F900}-\\x{FAFF}\\x{FF00}-\\x{FFEF}])")
 
 ## `parts` as one line split by `PART_SEPARATOR`. With `whole`, a line that
 ## wraps breaks only between parts, so a short one ("Attack 6") stays together.
@@ -44,3 +50,12 @@ static func duration(seconds: int) -> String:
 ## so a label that wraps it never starts a line with the dot.
 static func keep_dots(text: String) -> String:
 	return text.replace(" · ", PART_SEPARATOR)
+
+## `text` with the spaces between two Chinese or Japanese characters taken
+## out. A sentence that names a control stands the name apart from its words
+## ("用 %s 移动", "按 %s 继续") for a key's name ("用 WASD 移动", "按 E 继续"),
+## and reads as the language writes it once the name filled in is a word of
+## the language: a stick's or a touch button's ("用摇杆移动", "按互动继续").
+## A space beside a letter, a digit or a dot (" · ") stays.
+static func close_cjk_spaces(text: String) -> String:
+	return _cjk_space.sub(text, "", true)
