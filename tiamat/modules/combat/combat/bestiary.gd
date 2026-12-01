@@ -6,7 +6,8 @@ extends RefCounted
 ## `CombatEvents.enemy_defeated` tells of it, and the pause menu's Bestiary
 ## lists the kinds met, weakest first, each with how often it fell, its health
 ## at the player's foe strength, how hard it hits, what it inflicts and is
-## immune to (`AfflictionData`) and what it drops, and under
+## immune to (`AfflictionData`), what it drops and what it breaks into where
+## it falls (`CreatureBrood`), and under
 ## it each elite form of it the player has defeated (`EliteData`, counted as
 ## `CombatEvents.elite_defeated` tells, flag `defeated:<elite id>:<enemy id>`).
 ## The profile also counts how many kinds the player has met (`KINDS_FLAG`),
@@ -84,6 +85,9 @@ static func describe() -> PackedStringArray:
 		var drop := ItemData.find(enemy.drop_item_id)
 		if drop != null:
 			parts.append(TranslationServer.translate("Drops %s") % TranslationServer.translate(drop.display_name))
+		var brood := EnemyData.find(enemy.split_into_id)
+		if brood != null:
+			parts.append(TranslationServer.translate("Breaks into %s ×%d") % [TranslationServer.translate(brood.display_name), enemy.split_count])
 		lines.append("  " + " · ".join(parts))
 		for elite: EliteData in EliteData.find_all():
 			if count_elite(elite.id, enemy.id) > 0:

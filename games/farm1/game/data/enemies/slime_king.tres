@@ -30,5 +30,7 @@ visual_offset = Vector2(0, -14)
 visual_scale = 2.2
 drop_item_id = &"gold_ore"
 drop_quantity = 4
+split_into_id = &"green_slime"
+split_count = 3
 respawn_days = 7
 combat_xp = 260

@@ -16,7 +16,8 @@ extends CharacterBody2D
 ## kind's affliction on the player (`EnemyData.affliction_id`) or its elite
 ## form's, and an affliction on it takes its health on its ticks, with no stun,
 ## unless its kind is immune to it (`EnemyData.immune_to`). At 0 health it is
-## defeated, drops its loot and comes back after `respawn_days`. A
+## defeated, drops its loot, breaks into its kind's brood (`CreatureBrood`)
+## and comes back after `respawn_days`. A
 ## `StateMachine` runs it (idle, chase, windup, hurt, defeated), and with a
 ## `persistent_id` its state saves with the world. Chasing the player, winding
 ## up or stunned, it hunts them, which makes a fight (`FightState`) and shows
@@ -62,6 +63,9 @@ const STATE_DEFEATED := &"defeated"
 var health := Health.new()
 var is_defeated := false
 var defeated_day := 0
+## One of another's brood (`CreatureBrood`): once defeated it does not come
+## back.
+var is_brood := false
 ## What it dropped that the player's bag could not hold, waiting where it
 ## fell.
 var drop := OverflowDrop.new()
@@ -367,6 +371,8 @@ func _die() -> void:
 	_set_animation(EnemyData.Pose.DEATH)
 	_death_time_left = float(data.death_to - data.death_from + 1) / float(maxi(data.animation_fps, 1))
 	_leave_defeat_ring()
+	# Like its drop, its brood enters the world once the frame's queries are done.
+	_hatch_brood.call_deferred()
 	_machine.change(STATE_DEFEATED)
 	_refresh_health_label()
 
@@ -395,12 +401,15 @@ func _drop_loot() -> void:
 	# world: the drop lands once the frame's queries are done.
 	_show_drop.call_deferred()
 
+func _hatch_brood() -> void:
+	CreatureBrood.hatch(self)
+
 func _show_drop() -> void:
 	if data != null and drop.quantity > 0:
 		drop.show(self, ItemData.find(data.drop_item_id))
 
 func _on_day_changed(day: int) -> void:
-	if not is_defeated or data == null:
+	if not is_defeated or data == null or is_brood:
 		return
 	if day - defeated_day < data.respawn_days:
 		return

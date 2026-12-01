@@ -40,7 +40,10 @@ func after_each() -> void:
 	GameSettings.options = _options
 	# The creatures the test left go after this hook; their fight goes now.
 	FightState.end_fight()
-	# So do the rings of those it felled, which no later test should meet.
+	# So do the broods and the rings of those it felled, which no later test
+	# should meet.
+	for young in _brood():
+		young.free()
 	for ring in _rings():
 		ring.free()
 
@@ -345,6 +348,50 @@ func test_an_elite_s_ring_is_larger_and_tinted_and_a_game_may_show_none() -> voi
 	assert_true(plain.is_defeated)
 	assert_eq(_rings().size(), 0, "none where the game shows none")
 
+func test_a_kind_that_breaks_up_leaves_its_brood_round_where_it_fell_for_good() -> void:
+	WorldClock.set_time(3, 8 * 60)
+	var player := CharacterBody2D.new()
+	player.add_to_group(&"player")
+	player.add_child(PlayerHurtbox.new())
+	player.global_position = Vector2(7000, -7000)
+	add_child_autofree(player)
+	var king := HOSTILE_CREATURE_SCENE.instantiate() as HostileCreature
+	king.data = EnemyData.find(&"fixture_king")
+	king.persistent_id = &""
+	king.position = player.global_position + Vector2(king.data.chase_radius + 60.0, 0)
+	add_child_autofree(king)
+	assert_true(king.take_damage(30))
+	assert_eq(_brood().size(), 0, "it breaks up once the frame's queries are done")
+	await get_tree().process_frame
+	var brood := _brood()
+	assert_eq(brood.size(), 3, "into as many as its kind says")
+	if brood.size() != 3:
+		return
+	for young: HostileCreature in brood:
+		assert_eq(young.data.id, &"fixture_slime")
+		assert_almost_eq(young.global_position.distance_to(king.global_position), Vector2(24, 18).length() * 0.5, 0.01, "round where it fell")
+		assert_eq(young.persistent_id, &"", "not saved")
+	var chasing := func() -> bool: return brood.all(func(young: HostileCreature) -> bool: return young.get_state() == HostileCreature.STATE_CHASE)
+	assert_true(await wait_until(chasing, 1.0), "they go after the player at once, far as they are")
+	assert_true(brood[0].take_damage(30))
+	await get_tree().process_frame
+	assert_eq(_brood().size(), 3, "a slime breaks into nothing")
+	WorldClock.set_time(5, 8 * 60)
+	assert_false(king.is_defeated, "its parent comes back")
+	assert_true(brood[0].is_defeated, "one of its brood does not")
+
+func test_a_kind_that_breaks_into_an_unknown_kind_or_into_itself_is_a_problem() -> void:
+	var king := EnemyData.find(&"fixture_king")
+	var slime := EnemyData.find(&"fixture_slime")
+	assert_eq(king.find_problems(ContentRegistry.active), PackedStringArray())
+	king.split_into_id = &"fixture_missing"
+	assert_eq(king.find_problems(ContentRegistry.active), PackedStringArray(["breaks into unknown enemy 'fixture_missing'"]))
+	king.split_into_id = slime.id
+	slime.split_into_id = king.id
+	assert_eq(king.find_problems(ContentRegistry.active), PackedStringArray(["breaks into 'fixture_slime', whose brood in the end is of its kind again, without end"]))
+	slime.split_into_id = slime.id
+	assert_eq(slime.find_problems(ContentRegistry.active), PackedStringArray(["breaks into 'fixture_slime', whose brood in the end is of its kind again, without end"]))
+
 func test_a_creature_that_came_back_while_away_loads_alive() -> void:
 	WorldClock.set_time(5, 8 * 60)
 	WorldState.set_value(&"enemy:fixture_back_slime", {"health": 0, "defeated": true, "defeated_day": 4})
@@ -475,6 +522,13 @@ func _elite(id: StringName, display_name: String) -> EliteData:
 	elite.display_name = display_name
 	return elite
 
+func _brood() -> Array[HostileCreature]:
+	var brood: Array[HostileCreature] = []
+	for child in get_children():
+		if child is HostileCreature and (child as HostileCreature).is_brood:
+			brood.append(child)
+	return brood
+
 func _rings() -> Array[BurstRing]:
 	var rings: Array[BurstRing] = []
 	for child in get_children():
@@ -490,7 +544,7 @@ func _add_slime(persistent_id: StringName) -> HostileCreature:
 	return enemy
 
 # A slime with 30 health that drops one gel and is worth 20 combat
-# experience, and the player's health.
+# experience, a king that breaks into three of them, and the player's health.
 func _fixture_content() -> Array:
 	var gel := ItemData.new()
 	gel.id = &"fixture_gel"
@@ -503,7 +557,15 @@ func _fixture_content() -> Array:
 	slime.drop_quantity = 1
 	slime.respawn_days = 1
 	slime.combat_xp = 20
-	return [gel, slime, ContentFixture.vital(&"fixture_hp")]
+	# A creature that breaks into three slimes where it falls.
+	var king := EnemyData.new()
+	king.id = &"fixture_king"
+	king.display_name = "King"
+	king.max_health = 30
+	king.collision_size = Vector2(24, 18)
+	king.split_into_id = slime.id
+	king.split_count = 3
+	return [gel, slime, king, ContentFixture.vital(&"fixture_hp")]
 
 class _Loot:
 	extends RefCounted
