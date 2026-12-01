@@ -40,6 +40,9 @@ func after_each() -> void:
 	GameSettings.options = _options
 	# The creatures the test left go after this hook; their fight goes now.
 	FightState.end_fight()
+	# So do the rings of those it felled, which no later test should meet.
+	for ring in _rings():
+		ring.free()
 
 func test_loaded_enemy_state_clamps_future_respawn_markers() -> void:
 	WorldClock.set_time(10, 8 * 60)
@@ -294,6 +297,54 @@ func test_a_defeated_creature_rests_until_it_comes_back() -> void:
 	assert_false(slime.is_defeated)
 	assert_true(slime.is_physics_processing())
 
+func test_a_creature_leaves_a_ring_where_it_falls_as_large_as_it_and_in_its_colour() -> void:
+	GameSettings.reduced_motion = false
+	var settings := CombatSettings.current()
+	settings.defeat_burst_seconds = 0.3
+	var fallen := _add_slime(&"")
+	fallen.load_state_data({"health": 0, "defeated": true, "defeated_day": WorldClock.day}, false)
+	var slime := _add_slime(&"")
+	slime.global_position = Vector2(10000, 10000)
+	assert_eq(_rings().size(), 0, "none for one standing or one that loads fallen")
+	slime.take_damage(30)
+	var rings := _rings()
+	assert_eq(rings.size(), 1, "one where it fell")
+	if rings.size() != 1:
+		return
+	var ring := rings[0]
+	assert_eq(ring.global_position, Vector2(10000, 10000))
+	assert_eq(ring.color, slime.data.fallback_color, "in its colour")
+	var size := slime.data.collision_size.length() * 0.5
+	assert_almost_eq(ring.radius, size, 0.01, "as large as it stands")
+	await get_tree().create_timer(0.15).timeout
+	assert_gt(ring.radius, size * 1.2, "growing")
+	assert_lt(ring.modulate.a, 1.0, "fading")
+	await get_tree().create_timer(0.25).timeout
+	assert_false(is_instance_valid(ring), "then gone")
+
+func test_an_elite_s_ring_is_larger_and_tinted_and_a_game_may_show_none() -> void:
+	var elite := _elite(&"fixture_hulking", "Hulking %s")
+	elite.size_scale = 1.25
+	elite.tint = Color(1, 0.5, 0.5)
+	var slime := HOSTILE_CREATURE_SCENE.instantiate() as HostileCreature
+	slime.data = EnemyData.find(&"fixture_slime")
+	slime.elite = elite
+	add_child_autofree(slime)
+	slime.take_damage(slime.health.current)
+	var rings := _rings()
+	assert_eq(rings.size(), 1)
+	if rings.size() != 1:
+		return
+	var ring := rings[0]
+	assert_almost_eq(ring.radius, slime.data.collision_size.length() * 0.5 * 1.25, 0.01)
+	assert_eq(ring.color, slime.data.fallback_color * Color(1, 0.5, 0.5))
+	ring.free()
+	CombatSettings.current().defeat_burst_seconds = 0.0
+	var plain := _add_slime(&"")
+	plain.take_damage(30)
+	assert_true(plain.is_defeated)
+	assert_eq(_rings().size(), 0, "none where the game shows none")
+
 func test_a_creature_that_came_back_while_away_loads_alive() -> void:
 	WorldClock.set_time(5, 8 * 60)
 	WorldState.set_value(&"enemy:fixture_back_slime", {"health": 0, "defeated": true, "defeated_day": 4})
@@ -423,6 +474,13 @@ func _elite(id: StringName, display_name: String) -> EliteData:
 	elite.id = id
 	elite.display_name = display_name
 	return elite
+
+func _rings() -> Array[BurstRing]:
+	var rings: Array[BurstRing] = []
+	for child in get_children():
+		if child is BurstRing:
+			rings.append(child)
+	return rings
 
 func _add_slime(persistent_id: StringName) -> HostileCreature:
 	var enemy := HOSTILE_CREATURE_SCENE.instantiate() as HostileCreature

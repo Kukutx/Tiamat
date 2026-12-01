@@ -34,7 +34,7 @@ func after_each() -> void:
 	# So do the shots still flying and their bursts, which no later test
 	# should meet.
 	for child in get_children():
-		if child is Projectile or child is ShotBurst:
+		if child is Projectile or child is BurstRing:
 			child.free()
 
 func test_a_shot_flies_to_the_player_hurts_them_and_is_gone() -> void:
@@ -66,12 +66,11 @@ func test_a_shot_leaves_a_ring_where_it_lands_that_grows_and_fades() -> void:
 
 func test_with_reduced_motion_a_shot_s_ring_only_fades_and_a_game_may_show_none() -> void:
 	GameSettings.reduced_motion = true
-	var burst := ShotBurst.leave(_add_spot(Vector2(6000, 6000)), 5.0, Color.ORANGE)
+	var burst := BurstRing.leave(_add_spot(Vector2(6000, 6000)), 5.0, Color.ORANGE, _settings.shot_burst_seconds, _settings.shot_burst_scale)
 	await get_tree().create_timer(_settings.shot_burst_seconds * 0.5).timeout
 	assert_eq(burst.radius, 5.0, "it does not grow")
 	assert_lt(burst.modulate.a, 1.0, "it fades")
-	_settings.shot_burst_seconds = 0.0
-	assert_null(ShotBurst.leave(_add_spot(Vector2(6000, 6000)), 5.0, Color.ORANGE), "none")
+	assert_null(BurstRing.leave(_add_spot(Vector2(6000, 6000)), 5.0, Color.ORANGE, 0.0, _settings.shot_burst_scale), "none")
 
 func test_a_shot_spares_its_own_side_and_fades_past_its_reach() -> void:
 	var ally := _add_actor(Vector2(6030, 6000), FactionData.MONSTERS)
@@ -285,10 +284,10 @@ func _shots() -> Array[Projectile]:
 			shots.append(child)
 	return shots
 
-func _bursts() -> Array[ShotBurst]:
-	var bursts: Array[ShotBurst] = []
+func _bursts() -> Array[BurstRing]:
+	var bursts: Array[BurstRing] = []
 	for child in get_children():
-		if child is ShotBurst:
+		if child is BurstRing:
 			bursts.append(child)
 	return bursts
 

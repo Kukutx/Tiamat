@@ -13,7 +13,7 @@ extends Area2D
 ## `radius` (a creature's kind and the player's bow say how large), with a
 ## streak behind it as long as its `trail`, so the player sees which way it
 ## flies, or as a game's own scene turned the way it flies (`show_look()`: an
-## arrow's sprite), and leaves a ring where it ends (`ShotBurst`). Its
+## arrow's sprite), and leaves a ring where it ends (`BurstRing`). Its
 ## collision mask names the hurtboxes it touches: the
 ## games' layers 2 and 3 (the player's and the creatures').
 
@@ -194,5 +194,6 @@ func _hit(hurtbox: Hurtbox) -> bool:
 func _end() -> void:
 	_spent = true
 	set_deferred(&"monitoring", false)
-	ShotBurst.leave(self, radius, color)
+	var settings := CombatSettings.current()
+	BurstRing.leave(self, radius, color, settings.shot_burst_seconds, settings.shot_burst_scale)
 	queue_free()

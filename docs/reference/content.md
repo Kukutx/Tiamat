@@ -207,7 +207,7 @@ The kinds of content the core and the modules define. An entry is a `.tres` reso
 | `display_name` | `String` | `"Enemy"` | The name the player reads (the bestiary, where an item comes from). |
 | `sprite_path` | `String` |  | Its sprite sheet, cells of `frame_size` in rows (`SheetAnimator`); empty or missing, it is drawn as a shape of its `fallback_color`. |
 | `sprite_tint` | `Color` | `Color.WHITE` | Multiplies the colours of the `sprite_path` art: one sheet in another palette serves another enemy (a cave slime from a green slime's sheet). |
-| `fallback_color` | `Color` | `Color(0.35, 0.75, 0.38)` | The colour of the shape an enemy is drawn as while it has no `sprite_path` art. |
+| `fallback_color` | `Color` | `Color(0.35, 0.75, 0.38)` | The colour of the shape an enemy is drawn as while it has no `sprite_path` art, and of the ring it leaves where it falls (`BurstRing`). |
 | `frame_size` | `Vector2i` | `Vector2i(32, 32)` | The size of a cell of its sheet, in pixels. |
 | `animation_fps` | `int`, 1 to 60 | `12` | How fast its frames play. |
 | `idle_from` | `int`, 0 to 999 | `0` | The first and last frames, counted from 0 along the rows of its sheet, it plays standing, moving and once when defeated (that long it lies there). |
