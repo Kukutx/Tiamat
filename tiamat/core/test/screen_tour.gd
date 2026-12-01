@@ -5,8 +5,10 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## a picture of play as `<--out>/<--name>-play.png`, pauses and saves the
 ## pause menu as `<--name>-pause.png` (where the game has one: a desktop
 ## pet's has none), each of the whole window. `--pages` also saves the
-## settings' main page as `<--name>-settings.png` and each page the pause
-## menu offers (`PauseMenu.add_page()`) as `<--name>-page-<id>.png`, and
+## settings' main page as `<--name>-settings.png`, each of their own pages
+## (accessibility, the controls) as `<--name>-settings-<page>.png`, and each
+## page the pause menu offers (`PauseMenu.add_page()`) as
+## `<--name>-page-<id>.png`, and
 ## `--title` the game's main scene (its title screen) as `<--name>-title.png`
 ## before the game starts (a main scene with no title screen starts the game
 ## itself: the picture shows where it starts). `--touch` plays on a
@@ -24,6 +26,9 @@ const PHONE_HEIGHT := "display/window/size/viewport_height.mobile"
 # pressed to open it.
 const PAUSE_MENU := &"pause_menu"
 const PAUSE_PRESSES := 3
+# The settings' own pages past their main page, each opened by the button of
+# its name on the main page (`<page>_button`).
+const SETTINGS_PAGES: Array[String] = ["accessibility", "controls"]
 
 var _options := {}
 
@@ -109,6 +114,12 @@ func _tour_pages(out: String, prefix: String) -> void:
 		if not _check_open(settings, "The settings closed before their picture was taken."):
 			return
 		_save(out.path_join("%s-settings.png" % prefix))
+		for page_name: String in SETTINGS_PAGES:
+			(settings.get("%s_button" % page_name) as Button).pressed.emit()
+			await create_timer(0.3).timeout
+			if not _check_open(settings, "The settings closed before their %s page was shown." % page_name):
+				return
+			_save(out.path_join("%s-settings-%s.png" % [prefix, page_name]))
 		settings.call("close")
 		await create_timer(0.3).timeout
 	for id: StringName in menu.call("get_page_ids"):

@@ -4,10 +4,11 @@
 // game in a window that size and saves a picture of play and one of the
 // pause menu (where the game has one) as <phone|desktop>-<W>x<H>-play.png and
 // -pause.png in --out (artifacts/<id>/screenshots/ by default); --pages adds
-// the settings (-settings.png) and each page of the pause menu
+// the settings (-settings.png) and their own pages (-settings-<page>.png:
+// accessibility, the controls), and each page of the pause menu
 // (-page-<id>.png: the bestiary, the bonuses, ...), and --title the game's
-// main scene, its title screen, before the game starts (-title.png). --phone plays
-// on a touchscreen, so the touch controls show, in the game's phone view
+// main scene, its title screen, before the game starts (-title.png). --phone
+// plays on a touchscreen, so the touch controls show, in the game's phone view
 // where it names one; --locale <locale> shows the game in that language;
 // --seconds <n> waits longer after the game arrives in its first place (3).
 // It imports the game first when it has not been imported, and on Linux
