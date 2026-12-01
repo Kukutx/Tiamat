@@ -106,4 +106,4 @@ func _refresh() -> void:
 	_zone_rect.size = Vector2(zone_width * BAR_WIDTH, BAR_HEIGHT)
 	_marker_rect.position = Vector2(marker * BAR_WIDTH - 1.0, -2.0)
 	_marker_rect.size = Vector2(3.0, BAR_HEIGHT + 4.0)
-	_status.text = tr("Press %s in the green zone · tries left: %d") % [InputPrompts.get_action_prompt(&"interact"), attempts_left]
+	_status.text = GameText.close_cjk_spaces(tr("Press %s in the green zone · tries left: %d") % [InputPrompts.get_action_prompt(&"interact"), attempts_left])

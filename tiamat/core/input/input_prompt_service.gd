@@ -55,10 +55,14 @@ const GAMEPAD_BUTTON_LABELS := {
 	JOY_BUTTON_RIGHT_STICK: "R3",
 	JOY_BUTTON_LEFT_SHOULDER: "LB",
 	JOY_BUTTON_RIGHT_SHOULDER: "RB",
-	JOY_BUTTON_DPAD_UP: "D-Pad ↑",
-	JOY_BUTTON_DPAD_DOWN: "D-Pad ↓",
-	JOY_BUTTON_DPAD_LEFT: "D-Pad ←",
-	JOY_BUTTON_DPAD_RIGHT: "D-Pad →",
+}
+## The arrow each way of the d-pad shows after its name, which every pad
+## shares and each language translates ("D-Pad ↑", "十字键 ↑").
+const DPAD_ARROWS := {
+	JOY_BUTTON_DPAD_UP: "↑",
+	JOY_BUTTON_DPAD_DOWN: "↓",
+	JOY_BUTTON_DPAD_LEFT: "←",
+	JOY_BUTTON_DPAD_RIGHT: "→",
 }
 ## The names another style gives in place of the Xbox pad's.
 const STYLE_BUTTON_LABELS := {
@@ -85,6 +89,8 @@ const STYLE_BUTTON_LABELS := {
 		JOY_BUTTON_RIGHT_SHOULDER: "R",
 	},
 }
+## Each axis's name on an Xbox pad; a stick's name each language translates
+## (`gamepad_axis_name()`).
 const GAMEPAD_AXIS_LABELS := {
 	JOY_AXIS_LEFT_X: "Left Stick",
 	JOY_AXIS_LEFT_Y: "Left Stick",
@@ -137,12 +143,20 @@ static func gamepad_button_name(button: JoyButton, style := GamepadStyle.XBOX) -
 		return String(labels[button])
 	if GAMEPAD_BUTTON_LABELS.has(button):
 		return String(GAMEPAD_BUTTON_LABELS[button])
+	if DPAD_ARROWS.has(button):
+		return "%s %s" % [TranslationServer.translate("D-Pad"), DPAD_ARROWS[button]]
 	return TranslationServer.translate("Button %d") % int(button)
 
 ## The name of a gamepad axis on a pad of `style`.
 static func gamepad_axis_name(axis: JoyAxis, style := GamepadStyle.XBOX) -> String:
 	var labels: Dictionary = STYLE_AXIS_LABELS.get(style, {})
-	return String(labels.get(axis, GAMEPAD_AXIS_LABELS.get(axis, "Pad")))
+	var label := String(labels.get(axis, GAMEPAD_AXIS_LABELS.get(axis, "Pad")))
+	match label:
+		"Left Stick":
+			return TranslationServer.translate("Left Stick")
+		"Right Stick":
+			return TranslationServer.translate("Right Stick")
+	return label
 
 ## Whether the device the game runs on is played by touch before anything is
 ## pressed: a phone or a tablet, or a browser on one.

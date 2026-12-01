@@ -52,6 +52,17 @@ func test_the_buttons_are_named_as_the_pad_in_use_prints_them() -> void:
 	assert_eq(InputPromptService.gamepad_axis_name(JOY_AXIS_TRIGGER_RIGHT, InputPromptService.GamepadStyle.NINTENDO), "ZR")
 	assert_eq(InputPromptService.gamepad_button_name(JOY_BUTTON_DPAD_UP, InputPromptService.GamepadStyle.NINTENDO), "D-Pad ↑", "a button every pad names alike")
 
+func test_the_d_pad_and_the_sticks_are_named_in_the_player_s_language() -> void:
+	var locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("zh_CN")
+	assert_eq(InputPromptService.gamepad_button_name(JOY_BUTTON_DPAD_LEFT), "十字键 ←")
+	assert_eq(InputPromptService.gamepad_axis_name(JOY_AXIS_LEFT_Y), "左摇杆")
+	assert_eq(InputPromptService.gamepad_axis_name(JOY_AXIS_RIGHT_X, InputPromptService.GamepadStyle.PLAYSTATION), "右摇杆")
+	assert_eq(InputPromptService.gamepad_button_name(JOY_BUTTON_A), "A", "a letter a pad prints stays")
+	TranslationServer.set_locale(locale)
+	assert_eq(InputPromptService.gamepad_button_name(JOY_BUTTON_DPAD_LEFT), "D-Pad ←")
+	assert_eq(InputPromptService.gamepad_axis_name(JOY_AXIS_LEFT_Y), "Left Stick")
+
 func test_the_engine_s_menu_actions_are_named_from_the_input_map() -> void:
 	assert_eq(InputPrompts.get_action_prompt(&"ui_cancel"), ControlBindings.key_text(KEY_ESCAPE), "the key on a keyboard")
 	InputPrompts.using_gamepad = true

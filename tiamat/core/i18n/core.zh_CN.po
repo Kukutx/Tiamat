@@ -382,6 +382,15 @@ msgstr "已创建支持诊断包：%s"
 msgid "Left Stick / D-Pad"
 msgstr "左摇杆 / 十字键"
 
+msgid "D-Pad"
+msgstr "十字键"
+
+msgid "Left Stick"
+msgstr "左摇杆"
+
+msgid "Right Stick"
+msgstr "右摇杆"
+
 msgid "Stick"
 msgstr "摇杆"
 

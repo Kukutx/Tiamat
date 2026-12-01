@@ -63,6 +63,7 @@ The gate proves that an entry exists, not that the text is shown translated. `ga
 - Text typed by the player is data and is not passed to `tr()`; that includes handing it to `toastf` as an argument.
 - Build a sentence from one template with placeholders rather than joining translated fragments, so the word order can differ between languages.
 - Join a list the player reads (names, changes, what something needs) with `GameText.list(parts)`, not `", ".join(parts)`: the core's catalog translates its separator, so Chinese reads `凝胶、矿石`.
+- A Chinese sentence that names a control keeps spaces around the name (`用 {move} 移动`, `按 %s 继续`), since a key's name is a Latin word (`用 WASD 移动`). Fill it, then pass it through `GameText.close_cjk_spaces()`, which a hint does itself: a stick's or a touch button's name is a Chinese word and joins the words beside it (`用摇杆移动`). The d-pad and the sticks are named in the player's language (`十字键 ↑`, `左摇杆`), a pad's printed letters and symbols as they are.
 
 ## Counts
 

@@ -378,7 +378,7 @@ func get_select_hint() -> String:
 	if InputPrompts.using_touch:
 		return tr("Tap or drag a box to select your units.")
 	if InputPrompts.using_gamepad:
-		return tr("Move the cursor onto your units and press %s to select them.") % InputPrompts.get_action_prompt(&"ui_accept")
+		return GameText.close_cjk_spaces(tr("Move the cursor onto your units and press %s to select them.") % InputPrompts.get_action_prompt(&"ui_accept"))
 	return tr("Click or drag a box to select your units.")
 
 func _on_unit_defeated(unit: RtsUnit) -> void:

@@ -3,7 +3,8 @@ extends GutTest
 ## The hints a player reads once (`HintData`): `SHOW_HINT` shows one unless it
 ## showed before in any save or the player turned hints off, and its text
 ## names each control as the device in use performs it, anew on a line that
-## shows it when the player picks up another device.
+## shows it when the player picks up another device, and in Chinese without
+## spaces around a name that is a Chinese word.
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 const TEST_PATH := "user://test_hints/profile.json"
@@ -40,6 +41,23 @@ func test_a_hint_names_each_control_as_the_device_in_use_performs_it() -> void:
 	var expected := "Walk with %s, talk with %s." % [InputPrompts.get_move_prompt(), InputPrompts.get_action_prompt(&"interact")]
 	assert_eq(HintData.find(&"fixture_walk").get_message(), expected)
 	assert_eq(HintData.get_controls("{interact} {move} {interact}"), PackedStringArray(["interact", "move"]))
+
+func test_a_chinese_hint_joins_a_control_s_chinese_name_to_its_words() -> void:
+	var locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("zh_CN")
+	var hint := HintData.new()
+	hint.text = "用 {move} 移动，按 {interact} 使用身旁的东西。"
+	var using_gamepad := InputPrompts.using_gamepad
+	var style := InputPrompts.gamepad_style
+	InputPrompts.using_gamepad = true
+	InputPrompts.gamepad_style = InputPromptService.GamepadStyle.XBOX
+	var button := InputPrompts.get_action_prompt(&"interact")
+	assert_eq(hint.get_message(), "用左摇杆 / 十字键移动，按 %s 使用身旁的东西。" % button, "the sticks' words join, the button's letter stands apart")
+	InputPrompts.using_gamepad = using_gamepad
+	InputPrompts.gamepad_style = style
+	InputPrompts.call("_set_using_touch", true)
+	assert_true(hint.get_message().begins_with("用摇杆移动，按"), "on touch, the stick's name joins its words: %s" % hint.get_message())
+	TranslationServer.set_locale(locale)
 
 func test_a_hint_on_a_line_names_its_controls_anew_on_another_device() -> void:
 	var line := StatusLine.new()
