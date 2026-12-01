@@ -72,6 +72,9 @@ func test_the_bestiary_lists_the_kinds_met_weakest_first() -> void:
 	]))
 	EnemyData.find(&"fixture_king").shot_speed = 120.0
 	assert_string_contains("\n".join(Bestiary.describe()), "Health 300 · Shoots for 20 ·", "a kind that shoots from afar says so")
+	EnemyData.find(&"fixture_king").shot_speed = 0.0
+	EnemyData.find(&"fixture_king").charge_speed = 160.0
+	assert_string_contains("\n".join(Bestiary.describe()), "Health 300 · Charges for 20 ·", "and so does one that charges")
 	GameSettings.options = GameOptions.new(CombatModule.new().get_options())
 	GameSettings.options.set_value(HostileCreature.STRENGTH_OPTION, "Strong")
 	assert_string_contains("\n".join(Bestiary.describe()), "Health 45 ·", "at the player's foe strength")

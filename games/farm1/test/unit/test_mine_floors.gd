@@ -383,7 +383,7 @@ func test_the_elevator_names_the_guardian_that_holds_a_stop() -> void:
 	assert_eq(menu.get_note(&"25"), "Guarded by Slime King")
 	assert_eq(menu.get_note(&"20"), "")
 	menu.close()
-	WorldState.set_value(HostileCreature.state_key_of(MineRunState.guardian_persistent_id(25, 0)), {"health": 0, "defeated": true, "defeated_day": WorldClock.day})
+	WorldState.set_value(CreatureSave.key_of(MineRunState.guardian_persistent_id(25, 0)), {"health": 0, "defeated": true, "defeated_day": WorldClock.day})
 	elevator.interactable.interacted.emit(null)
 	assert_eq(menu.get_note(&"25"), "", "felled this week, it holds the stop no more")
 	menu.close()

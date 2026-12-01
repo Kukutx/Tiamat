@@ -100,6 +100,9 @@ msgstr "伤害 %d"
 msgid "Shoots for %d"
 msgstr "远程伤害 %d"
 
+msgid "Charges for %d"
+msgstr "冲撞伤害 %d"
+
 msgid "Drops %s"
 msgstr "掉落 %s"
 

@@ -79,6 +79,16 @@ enum Pose {
 ## lands spares them.
 ## 0 strikes at once (a slime that hurts at a touch).
 @export_range(0.0, 2.0, 0.05) var windup_seconds := 0.0
+## With a speed, it strikes by charging (`CreatureCharge`): winding up, it
+## eyes where the player stands, then rushes there at this speed, in pixels a
+## second, and on past it, striking the player it runs into; whatever else it
+## runs into stops it, and a step or a roll aside dodges it (a warden's
+## charge). It winds up once the player is within its `attack_range`. 0
+## strikes where it stands.
+@export_range(0.0, 600.0, 1.0) var charge_speed := 0.0
+## How far a charge runs from where it set off, in its `attack_range`: past
+## where the player stood, so one who stays put is still struck.
+@export_range(1.0, 4.0, 0.05) var charge_reach := 1.5
 ## With a speed, it strikes from afar: it throws a shot (`Projectile`) that
 ## flies this fast, in pixels a second, at where the player stands, for its
 ## `contact_damage`, and fades past its `shot_reach`; a wall stops it and a
@@ -178,6 +188,8 @@ func find_problems(registry: ContentRegistry) -> PackedStringArray:
 			problems.append("references missing shot scene '%s'" % shot_scene_path)
 		elif not Projectile.can_look(load(shot_scene_path) as PackedScene):
 			problems.append("shot scene '%s' has no Node2D root" % shot_scene_path)
+	if charge_speed > 0.0 and shot_speed > 0.0:
+		problems.append("both charges and shoots")
 	if rest_from > rest_to:
 		problems.append("rests at least %s seconds but at most %s" % [rest_from, rest_to])
 	if drop_item_id != &"" and not registry.has_entry(ItemData.KIND, drop_item_id):

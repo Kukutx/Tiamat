@@ -73,7 +73,11 @@ static func describe() -> PackedStringArray:
 		lines.append(TranslationServer.translate("%s — defeated %d") % [TranslationServer.translate(enemy.display_name), count(enemy.id)])
 		var parts := PackedStringArray([TranslationServer.translate("Health %d") % HostileCreature.max_health_of(enemy)])
 		if enemy.contact_damage > 0:
-			var hits := TranslationServer.translate("Shoots for %d") if enemy.shot_speed > 0.0 else TranslationServer.translate("Hits for %d")
+			var hits := TranslationServer.translate("Hits for %d")
+			if enemy.shot_speed > 0.0:
+				hits = TranslationServer.translate("Shoots for %d")
+			elif enemy.charge_speed > 0.0:
+				hits = TranslationServer.translate("Charges for %d")
 			parts.append(String(hits) % enemy.contact_damage)
 		var affliction := AfflictionData.find(enemy.affliction_id)
 		if affliction != null:

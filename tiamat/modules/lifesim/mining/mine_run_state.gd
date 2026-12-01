@@ -89,7 +89,7 @@ func get_deepest_checkpoint() -> int:
 
 ## The names, in the player's language, of the guardians that stand on
 ## `floor` now: those its table names (`MineFloorTable.get_guardian_ids()`)
-## that do not lie defeated (`HostileCreature.is_down()`).
+## that do not lie defeated (`CreatureSave.is_down()`).
 func get_standing_guardian_names(floor: int) -> PackedStringArray:
 	var names := PackedStringArray()
 	if floor_table == null or floor < 2:
@@ -98,7 +98,7 @@ func get_standing_guardian_names(floor: int) -> PackedStringArray:
 	var ids := floor_table.get_guardian_ids(resolved)
 	for index: int in ids.size():
 		var data := EnemyData.find(ids[index])
-		if data != null and not HostileCreature.is_down(guardian_persistent_id(resolved, index), data):
+		if data != null and not CreatureSave.is_down(guardian_persistent_id(resolved, index), data):
 			names.append(tr(data.display_name))
 	return names
 
