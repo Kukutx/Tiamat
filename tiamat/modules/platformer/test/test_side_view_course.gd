@@ -160,6 +160,11 @@ func test_a_game_sets_how_a_crumbling_platform_looks_and_reduced_motion_tints_it
 	await _frames(2)
 	assert_eq(look.position, Vector2.ZERO, "with reduced motion it stands still")
 	assert_true(look.modulate.is_equal_approx(Color(0.8, 0.4, 0.5)), "tinted instead, over the look's own colours")
+	GameSettings.reduced_motion = false
+	await _frames(1)
+	assert_eq(look.modulate, Color(0.8, 0.8, 1.0), "turned off again, the shake takes over from the tint")
+	GameSettings.reduced_motion = true
+	await _frames(1)
 	assert_true(await _frames_until(func() -> bool: return platform.is_gone(), 20))
 	assert_true(await _frames_until(func() -> bool: return look.position.y > 24.0, 20), "it drops as far as the game says")
 	assert_true(await _frames_until(func() -> bool: return not platform.is_gone(), 60))

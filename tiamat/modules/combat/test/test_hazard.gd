@@ -1,7 +1,15 @@
 extends GutTest
 
-## Ground that flares (`Hazard`): its cycle and warning, whom a flare hurts,
-## how often, and which way it pushes.
+## Ground that flares (`Hazard`): its cycle and warning, how it glows as it
+## warns, whom a flare hurts, how often, and which way it pushes.
+
+var _reduced_motion := false
+
+func before_each() -> void:
+	_reduced_motion = GameSettings.reduced_motion
+
+func after_each() -> void:
+	GameSettings.reduced_motion = _reduced_motion
 
 ## A hurtbox that counts the damage it takes and keeps the last push.
 class Target extends Hurtbox:
@@ -34,6 +42,37 @@ func test_it_rests_glows_to_warn_then_flares_on_its_cycle() -> void:
 	assert_signal_emitted(hazard, "flared")
 	assert_false(hazard.is_warning(), "a flare is no warning")
 	assert_true(await wait_until(func() -> bool: return not hazard.is_active(), 1.0), "and rests again")
+
+func test_its_warning_pulses_or_with_reduced_motion_grows_steadily() -> void:
+	var hazard := _hazard(Vector2(7000, 6800))
+	hazard.rest_seconds = 1.0
+	hazard.warn_seconds = 0.5
+	hazard.active_seconds = 0.5
+	add_child_autofree(hazard)
+	hazard.set_physics_process(false)
+	var glows := func() -> Array[float]:
+		var seen: Array[float] = []
+		for step: int in 11:
+			hazard.set("_time", 0.5 + step * 0.045)
+			seen.append(hazard.get_glow())
+		return seen
+	hazard.set("_time", 0.2)
+	assert_eq(hazard.get_glow(), 0.0, "dark at rest")
+	GameSettings.reduced_motion = false
+	var pulsing: Array[float] = glows.call()
+	var dims := false
+	for index: int in range(1, pulsing.size()):
+		dims = dims or pulsing[index] < pulsing[index - 1] - 0.01
+	assert_true(dims, "it pulses as it warns: %s" % [pulsing])
+	GameSettings.reduced_motion = true
+	var steady: Array[float] = glows.call()
+	for index: int in range(1, steady.size()):
+		assert_gt(steady[index], steady[index - 1], "with reduced motion it only grows: %s" % [steady])
+	assert_between(steady[0], 0.15, 0.3, "faint as the warning starts")
+	assert_lt(steady[-1], 1.0, "short of the flare's own")
+	hazard.set("_time", 1.2)
+	hazard.set("_active", true)
+	assert_eq(hazard.get_glow(), 1.0, "bright as it flares")
 
 func test_it_starts_its_phase_into_its_cycle() -> void:
 	var hazard := _hazard(Vector2(7000, 7200))
