@@ -92,6 +92,25 @@ func test_a_creature_that_stands_its_ground_shoots_as_far_as_its_kind_says() -> 
 	assert_eq(wisp.global_position, Vector2(7020, 7000), "it stands its ground")
 	assert_eq(_shots()[0].reach, wisp.data.attack_range * 2.0, "its shot flies twice its reach")
 
+func test_a_creature_that_keeps_far_away_backs_off_to_the_edge_of_its_reach() -> void:
+	var player := _add_player(Vector2(7000, 7000))
+	var wisp := _add_wisp(player.global_position + Vector2(70, 0))
+	wisp.data.keep_away = 0.8
+	await wait_physics_frames(60)
+	var distance := wisp.global_position.distance_to(player.global_position)
+	var keep := wisp.data.attack_range * wisp.data.keep_away
+	assert_gte(distance, keep, "it backs off from a player nearer than it keeps them")
+	assert_lte(distance, keep + wisp.data.attack_range * HostileCreature.KEEP_AWAY_BAND, "to the band past that")
+	assert_eq(wisp.velocity, Vector2.ZERO, "and stands there")
+	assert_eq(wisp.get_state(), HostileCreature.STATE_CHASE, "still after the player")
+
+func test_a_creature_that_keeps_so_far_away_it_cannot_reach_is_a_problem() -> void:
+	var wisp := _wisp()
+	wisp.keep_away = 0.9
+	assert_eq(wisp.find_problems(ContentRegistry.active), PackedStringArray(["keeps so far away that it stands out of its reach (keep_away 0.9)"]))
+	wisp.keep_away = 0.85
+	assert_eq(wisp.find_problems(ContentRegistry.active), PackedStringArray(), "its edge is fine")
+
 # On the games' layers: the player's 2, the creatures' 3.
 func _add_player(at: Vector2) -> CharacterBody2D:
 	var player := _add_actor(at, FactionData.PLAYER, 2, PlayerHurtbox.new())

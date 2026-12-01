@@ -1,9 +1,10 @@
 extends GutTest
 
 ## Where an idle creature strolls (`CreatureRoam`, `EnemyData.wander_radius`):
-## rests, then walks to spots around where it was placed (even one that chased
-## the player from its first frame), gives up a spot it cannot reach, and walks
-## back from where a chase drew it.
+## rests as long as its kind says, then walks to spots around where it was
+## placed at its kind's pace (even one that chased the player from its first
+## frame), gives up a spot it cannot reach, and walks back from where a chase
+## drew it.
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 const HOSTILE_CREATURE_SCENE := preload("res://tiamat/modules/combat/combat/hostile_creature.tscn")
@@ -51,6 +52,31 @@ func test_every_stroll_sets_off_from_home() -> void:
 			still += 1
 	assert_eq(still, 0, "of a thousand creatures, each walks off once it has rested")
 
+func test_it_rests_as_long_as_it_is_told() -> void:
+	var roam := CreatureRoam.new(Vector2.ZERO, 30.0, GameRandom.stream("fixture told"), 2.0, 2.0)
+	var rested := 0.0
+	while roam.step(Vector2.ZERO, STEP, SPEED).is_zero_approx() and rested < 10.0:
+		rested += STEP
+	assert_almost_eq(rested, 2.0, STEP * 1.5, "it rests the two seconds it was told")
+	var restless := CreatureRoam.new(Vector2.ZERO, 30.0, GameRandom.stream("fixture restless"), 0.0, 0.0)
+	var at := Vector2.ZERO
+	var moving := 0
+	for frame in range(60 * 10):
+		var way := restless.step(at, STEP, SPEED)
+		at += _move(way)
+		if not way.is_zero_approx():
+			moving += 1
+	assert_gt(moving, 540, "one told not to rest strolls on and on, nine frames in ten at least")
+
+func test_a_kind_that_rests_longer_than_it_may_is_a_problem() -> void:
+	var kind := EnemyData.new()
+	kind.id = &"fixture_confused"
+	kind.rest_from = 5.0
+	kind.rest_to = 2.0
+	assert_eq(kind.find_problems(ContentRegistry.active), PackedStringArray(["rests at least 5.0 seconds but at most 2.0"]))
+	kind.rest_to = 5.0
+	assert_eq(kind.find_problems(ContentRegistry.active), PackedStringArray(), "resting just as long each time is fine")
+
 func test_it_gives_a_spot_it_cannot_reach_up_and_rests() -> void:
 	var home := Vector2(0, 0)
 	var roam := CreatureRoam.new(home, 40.0, GameRandom.stream("fixture blocked"))
@@ -92,8 +118,9 @@ func test_a_creature_strolls_near_where_it_was_placed_and_a_guardian_stands() ->
 	var roamer := _add_creature(&"fixture_roamer", Vector2(5000, 5000))
 	var guardian := _add_creature(&"fixture_guardian", Vector2(5200, 5000))
 	var farthest := 0.0
-	# Its first rest is at most `REST_TO` long; then it strolls a second.
-	for frame in range(roundi((CreatureRoam.REST_TO + 1.0) * Engine.physics_ticks_per_second)):
+	# Its first rest is at most its kind's `rest_to` long; then it strolls a
+	# second.
+	for frame in range(roundi((roamer.data.rest_to + 1.0) * Engine.physics_ticks_per_second)):
 		await get_tree().physics_frame
 		farthest = maxf(farthest, roamer.global_position.distance_to(Vector2(5000, 5000)))
 	assert_gt(farthest, 1.0, "a creature with a wander radius strolls")
@@ -113,6 +140,14 @@ func test_a_creature_that_chases_from_its_first_frame_strolls_around_where_it_wa
 	assert_gt(roamer.global_position.x, 5005.0, "and it went after them")
 	assert_eq(roamer.get_home(), Vector2(5000, 5000), "yet it strolls around where it was placed")
 
+func test_a_restless_quick_kind_strolls_at_its_full_speed_at_once() -> void:
+	var critter := _add_creature(&"fixture_critter", Vector2(5400, 5000))
+	var roamer := _add_creature(&"fixture_roamer", Vector2(5600, 5000))
+	for frame in range(3):
+		await get_tree().physics_frame
+	assert_almost_eq(critter.velocity.length(), critter.data.move_speed, 0.01, "it never rests and strolls at its full speed")
+	assert_eq(roamer.velocity, Vector2.ZERO, "one of the usual kind is still at its first rest")
+
 func _move(way: Vector2) -> Vector2:
 	return way.normalized() * SPEED * STEP if not way.is_zero_approx() else Vector2.ZERO
 
@@ -123,11 +158,18 @@ func _add_creature(kind: StringName, at: Vector2) -> HostileCreature:
 	add_child_autofree(creature)
 	return creature
 
-# A slime that strolls 24 pixels around and one that stands.
+# A slime that strolls 24 pixels around, one that stands, and a critter that
+# darts about at its full speed and never rests.
 func _fixture_content() -> Array:
 	var roamer := EnemyData.new()
 	roamer.id = &"fixture_roamer"
 	roamer.wander_radius = 24.0
 	var guardian := EnemyData.new()
 	guardian.id = &"fixture_guardian"
-	return [roamer, guardian]
+	var critter := EnemyData.new()
+	critter.id = &"fixture_critter"
+	critter.wander_radius = 24.0
+	critter.roam_pace = 1.0
+	critter.rest_from = 0.0
+	critter.rest_to = 0.0
+	return [roamer, guardian, critter]

@@ -49,6 +49,13 @@ enum Pose {
 ## in pixels (`CreatureRoam`); back from a chase, it strolls home. 0 stands
 ## where it is (a guardian at its post).
 @export_range(0.0, 400.0, 1.0) var wander_radius := 0.0
+## How fast it strolls, in its `move_speed`: a lumbering guard slow, a
+## skittish critter near its full speed.
+@export_range(0.05, 1.0, 0.05) var roam_pace := 0.4
+## The shortest and longest it rests between strolls, drawn anew each time:
+## 0 and 0 never stops moving (a restless wisp).
+@export_range(0.0, 30.0, 0.1, "suffix:s") var rest_from := 1.0
+@export_range(0.0, 30.0, 0.1, "suffix:s") var rest_to := 3.0
 ## How near the player must be for it to strike, or to shoot (`shot_speed`);
 ## pushing against the player, it strikes them however short this is.
 @export_range(4.0, 320.0, 1.0) var attack_range := 16.0
@@ -72,8 +79,10 @@ enum Pose {
 ## again its reach, a player who steps back as it shoots is still hit.
 @export_range(1.0, 4.0, 0.05) var shot_reach := 1.5
 ## How near one that shoots lets the player come before it backs away, in its
-## `attack_range`; 0 stands its ground (a turret).
-@export_range(0.0, 1.0, 0.05) var keep_away := 0.4
+## `attack_range`; 0 stands its ground (a turret), 0.85 keeps to the edge of
+## its reach. It walks closer only from past this and
+## `HostileCreature.KEEP_AWAY_BAND` more, which must lie within its reach.
+@export_range(0.0, 0.85, 0.05) var keep_away := 0.4
 ## The colour its shots glow in.
 @export var shot_color := Color(1.0, 0.62, 0.25)
 ## What its strikes and shots lay on the player they hurt besides
@@ -136,6 +145,10 @@ func find_problems(registry: ContentRegistry) -> PackedStringArray:
 	var problems := PackedStringArray()
 	if not has_valid_animation_ranges():
 		problems.append("has invalid animation ranges")
+	if keep_away + HostileCreature.KEEP_AWAY_BAND > 1.0:
+		problems.append("keeps so far away that it stands out of its reach (keep_away %s)" % keep_away)
+	if rest_from > rest_to:
+		problems.append("rests at least %s seconds but at most %s" % [rest_from, rest_to])
 	if drop_item_id != &"" and not registry.has_entry(ItemData.KIND, drop_item_id):
 		problems.append("references unknown drop '%s'" % drop_item_id)
 	if affliction_id != &"" and not registry.has_entry(AfflictionData.KIND, affliction_id):
