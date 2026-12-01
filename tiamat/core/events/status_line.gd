@@ -4,10 +4,11 @@ extends Label
 ## A line of short messages for the player: the toasts `GameEvents` sends, the
 ## hints it sends (`HintData`) on a line that shows them, what a save or a load
 ## says (`SaveManager`), and whatever the game shows with `show_message()`.
-## Each message stays `seconds_per_message`, a hint `seconds_per_hint`, as it
-## asks to be read; one that arrives while another is shown waits its turn, so
-## messages sent together, such as a harvest and the achievement it unlocked,
-## are each read. A hint names its controls anew when the player picks up
+## Each message stays `seconds_per_message`, a hint `seconds_per_hint`, or
+## as long as it takes to read when that is longer
+## (`GameText.reading_seconds()`, in Chinese as in English); one that arrives
+## while another is shown waits its turn, so messages sent together, such as
+## a harvest and the achievement it unlocked, are each read. A hint names its controls anew when the player picks up
 ## another device, rebinds them or picks another language, shown or waiting
 ## (`InputPrompts.prompts_changed`), so it never names the keyboard's keys to
 ## a player on a gamepad or a touchscreen.
@@ -90,6 +91,8 @@ func _add(message: String, seconds: float, hint_id: StringName) -> void:
 		return
 	if seconds <= 0.0:
 		seconds = seconds_per_message
+	# A long message stays until it is read, in Chinese as in English.
+	seconds = maxf(seconds, GameText.reading_seconds(message))
 	if _seconds_left <= 0.0 or (message == text and _waiting.is_empty()):
 		_show(message, maxf(seconds, _seconds_left) if message == text else seconds, hint_id)
 		return

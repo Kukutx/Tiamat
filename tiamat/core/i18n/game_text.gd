@@ -12,7 +12,8 @@ extends RefCounted
 ## donated"), keeps their dots the same way (`keep_dots()`); and a sentence
 ## that names a control, with a name that is a word of the language set off
 ## in its marks (`control()`) and written without spaces between Chinese
-## words (`close_cjk_spaces()`).
+## words (`close_cjk_spaces()`); and how long a text takes to read
+## (`reading_seconds()`), in whichever script it is written.
 
 ## The separator of a list, a translation key of the core's catalog.
 const LIST_SEPARATOR := ", "
@@ -104,3 +105,29 @@ static func keep_dots(text: String) -> String:
 ## (" · ") stays.
 static func close_cjk_spaces(text: String) -> String:
 	return _cjk_space.sub(text, "", true)
+
+## How many Latin letters a Chinese or Japanese letter (an ideograph or kana)
+## reads as: an average reader takes in some twenty letters of English a
+## second and some five characters of Chinese.
+const CJK_READING_WEIGHT := 4.0
+# A tag of BBCode, which a label draws as no character.
+static var _bbcode_tag := RegEx.create_from_string("\\[[^\\]]*\\]")
+
+## How long a reader takes over a Latin letter: about twenty a second.
+const READING_SECONDS_PER_LETTER := 0.05
+
+## How long `text` takes to read, as a count of Latin letters: each of its
+## characters one, a Chinese or Japanese letter `CJK_READING_WEIGHT`, a tag
+## of BBCode none.
+static func reading_length(text: String) -> float:
+	var shown := _bbcode_tag.sub(text, "", true)
+	var cjk := _cjk_letter.search_all(shown).size()
+	return float(shown.length() - cjk) + cjk * CJK_READING_WEIGHT
+
+## How long an unhurried reader takes over `text`: `pause` to turn to it,
+## then a while for each letter it reads as (`reading_length()`). A wait that
+## lets the player read a line grows with it (a dialogue's auto-advance, a
+## message on a `StatusLine`), so a line stays as long in Chinese as in
+## English.
+static func reading_seconds(text: String, pause := 1.0) -> float:
+	return pause + reading_length(text) * READING_SECONDS_PER_LETTER
