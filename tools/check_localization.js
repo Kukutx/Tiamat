@@ -434,16 +434,29 @@ function repeatProblem(first, second, text) {
   return first.text === second.text ? "" : `${second.res} translates "${text}" otherwise than ${first.res} does`;
 }
 
+// The names `text` fills by name, in braces ("{interact}" for a control,
+// `InputPrompts.name_controls()`; "{season}" in what an NPC says,
+// `String.format()`), each once, in alphabetical order.
+function namedPlaceholders(text) {
+  return [...new Set([...text.matchAll(/\{([a-z0-9_]+)\}/g)].map((match) => match[1]))].sort();
+}
+
 // What is wrong with `translation` of `text` as a format, or "": Godot's `%`
 // fills the placeholders in order and has no positions, so a translation
 // keeps the kinds and the order of the text's ("以 %dg 购买了%s" for "Bought %s
-// for %dg" puts the name where a number goes, and the toast fails).
+// for %dg" puts the name where a number goes, and the toast fails); a name in
+// braces is filled by its name, so a translation keeps each, in any order,
+// and adds none ("按 {跳跃}" shows the braces and no key).
 function placeholderProblem(text, translation) {
   if (!translation) return "";
   const wanted = placeholders(text);
   const found = placeholders(translation);
-  if (wanted === found) return "";
-  return `translates "${text}" with the placeholders "${found}", not "${wanted}" in that order: Godot's % fills them in order`;
+  if (wanted !== found) return `translates "${text}" with the placeholders "${found}", not "${wanted}" in that order: Godot's % fills them in order`;
+  const named = namedPlaceholders(text);
+  const kept = namedPlaceholders(translation);
+  if (named.join() === kept.join()) return "";
+  const braced = (names) => names.map((name) => `{${name}}`).join(" ") || "none";
+  return `translates "${text}" naming ${braced(kept)} in braces, not ${braced(named)}: the game fills each by its name`;
 }
 
 // A Chinese or Japanese character: an ideograph (rare ones past the first

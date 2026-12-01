@@ -300,9 +300,9 @@ func _show_hint() -> void:
 	var touch := InputPrompts.using_touch
 	match _mode:
 		Mode.PICK_MOVE:
-			_hint.text = tr("Tap where it moves, then tap it again. × goes back.") if touch else tr("Pick where it moves. Cancel goes back.")
+			_hint.text = InputPrompts.name_controls(tr("Tap where it moves, then tap it again. {ui_cancel} goes back.") if touch else tr("Pick where it moves. {ui_cancel} goes back."))
 		Mode.PICK_TARGET:
-			_hint.text = tr("Tap what it aims at, then tap it again. × goes back.") if touch else tr("Pick what it aims at. Cancel goes back.")
+			_hint.text = InputPrompts.name_controls(tr("Tap what it aims at, then tap it again. {ui_cancel} goes back.") if touch else tr("Pick what it aims at. {ui_cancel} goes back."))
 		Mode.COMMAND:
 			_hint.text = tr("Pick a command.")
 		_:

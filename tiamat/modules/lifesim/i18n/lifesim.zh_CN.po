@@ -10,17 +10,17 @@ msgstr ""
 msgid "Animal Ledger"
 msgstr "动物管理"
 
-msgid "BITE! Press %s to reel in"
-msgstr "上钩了！按 %s 收线"
+msgid "BITE! Press {interact} to reel in"
+msgstr "上钩了！按 {interact} 收线"
 
-msgid "BITE! Press %s"
-msgstr "上钩了！按 %s"
+msgid "BITE! Press {interact}"
+msgstr "上钩了！按 {interact}"
 
 msgid "Fishing · Waiting..."
 msgstr "钓鱼 · 等待鱼咬钩……"
 
-msgid "Fishing · BITE!  Press %s"
-msgstr "钓鱼 · 上钩！按 %s"
+msgid "Fishing · BITE!  Press {interact}"
+msgstr "钓鱼 · 上钩！按 {interact}"
 
 msgid "None"
 msgstr "无"
@@ -456,8 +456,8 @@ msgstr "农场扩建"
 msgid "Reel it in!"
 msgstr "收线！"
 
-msgid "Press %s in the green zone · tries left: %d"
-msgstr "在绿色区域内按 %s · 剩余次数：%d"
+msgid "Press {interact} in the green zone · tries left: %d"
+msgstr "在绿色区域内按 {interact} · 剩余次数：%d"
 
 msgid "product"
 msgstr "产物"
