@@ -43,8 +43,13 @@ enum Pose {
 @export_range(1, 999, 1) var max_health := 30
 ## How fast it moves, in pixels a second.
 @export_range(1.0, 300.0, 1.0) var move_speed := 36.0
-## How near the player must come for it to chase them; farther, it gives up.
+## How near the player must come for it to chase them; farther, it gives up,
+## unless they hurt it (`provoked_seconds`).
 @export_range(8.0, 400.0, 1.0) var chase_radius := 110.0
+## How long after the player's side hurts it that it goes after the player
+## however far they are, in seconds: shot from beyond its `chase_radius`, it
+## does not stand there and take it. 0 leaves them be past its `chase_radius`.
+@export_range(0.0, 30.0, 0.5, "suffix:s") var provoked_seconds := 5.0
 ## How far from where it was placed it strolls while the player is not near,
 ## in pixels (`CreatureRoam`); back from a chase, it strolls home. 0 stands
 ## where it is (a guardian at its post).
