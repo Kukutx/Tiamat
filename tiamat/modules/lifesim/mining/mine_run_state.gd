@@ -119,8 +119,8 @@ func generate_floor_layout(floor: int) -> Dictionary:
 	var rng := track.stream(resolved)
 	var rocks: Array[Dictionary] = []
 	var enemies: Array[Dictionary] = []
-	var rock_count := clampi(3 + int(resolved / 2), 4, 10)
-	var enemy_count := clampi(1 + int(resolved / 3), 1, 4)
+	var rock_count := floor_table.rock_count.at(resolved) if floor_table != null and floor_table.rock_count != null else 0
+	var enemy_count := floor_table.enemy_count.at(resolved) if floor_table != null and floor_table.enemy_count != null else 0
 	var tiers: Array[Dictionary] = []
 	if floor_table != null:
 		for tier: MineRockTier in floor_table.rock_tiers:
@@ -134,8 +134,6 @@ func generate_floor_layout(floor: int) -> Dictionary:
 		if bool(tier["unlocked"]):
 			guaranteed = tier["id"]
 			break
-	if floor_table == null:
-		rock_count = 0
 	var enemy_kind := floor_table.get_enemy_id(resolved) if floor_table != null else StringName()
 	if enemy_kind.is_empty():
 		enemy_count = 0

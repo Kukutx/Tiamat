@@ -10,6 +10,12 @@ extends Resource
 ## Every how many floors the elevator stops, besides floor 1; 0: at floor 1
 ## only.
 @export_range(0, 999, 1) var elevator_every := 5
+## How many rocks a floor holds (`DepthCount`): by default 3 and one more
+## every second floor, 4 to 10.
+@export var rock_count := DepthCount.make(3, 2, 4, 10)
+## How many creatures a floor holds besides its guardians, half as many on a
+## guarded floor: by default 1 and one more every third floor, 1 to 4.
+@export var enemy_count := DepthCount.make(1, 3, 1, 4)
 
 ## The rock placed when no ore tier is rolled.
 @export var default_rock_id: StringName
@@ -43,6 +49,12 @@ func find_problems(registry: ContentRegistry) -> PackedStringArray:
 		problems.append("mine floor table has no floors")
 	if elevator_every < 0:
 		problems.append("mine floor table elevator stops every %d floors" % elevator_every)
+	for counted: Array in [["rock count", rock_count], ["enemy count", enemy_count]]:
+		if counted[1] == null:
+			problems.append("mine floor table has no %s" % counted[0])
+			continue
+		for problem: String in (counted[1] as DepthCount).find_problems():
+			problems.append("mine floor table %s %s" % [counted[0], problem])
 	if not registry.has_entry(MiningNodeData.KIND, default_rock_id):
 		problems.append("mine floor table default rock '%s' is not a mining node" % default_rock_id)
 	for tier: MineRockTier in rock_tiers:

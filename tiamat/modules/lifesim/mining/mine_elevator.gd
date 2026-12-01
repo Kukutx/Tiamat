@@ -7,7 +7,9 @@ extends Node2D
 ## the floor the player is on, using it goes there; with more, it lists them
 ## (`ChoiceMenu`) for the player to pick, the focus on floor 1 below it and on
 ## the deepest stop at the top; a stop a guardian holds names it
-## (`MineRunState.get_standing_guardian_names()`).
+## (`MineRunState.get_standing_guardian_names()`). A mine gone very deep lists
+## floor 1 and its deepest stops (`DepthTrack.MAX_LISTED_CHECKPOINTS`), and the
+## elevator still rides to any stop the player reached (`can_ride_to()`).
 
 @onready var interactable: Interactable = $Interactable
 @onready var label: Label = $Label
@@ -32,9 +34,14 @@ func get_stops() -> PackedInt32Array:
 			stops.append(floor)
 	return stops
 
-## Takes the player to `floor`, one of the stops; true when the ride starts.
+## Whether the elevator rides to `floor` from the floor the player is on: a
+## floor it stops at that the player reached, even one its list leaves off.
+func can_ride_to(floor: int) -> bool:
+	return floor != MineState.get_current_floor() and MineState.can_use_elevator_floor(floor)
+
+## Takes the player to `floor` (`can_ride_to()`); true when the ride starts.
 func ride_to(floor: int) -> bool:
-	if not get_stops().has(floor):
+	if not can_ride_to(floor):
 		GameEvents.toast("No mine elevator checkpoint unlocked yet")
 		return false
 	if mine == null or not mine.travel_to_floor(floor):

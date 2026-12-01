@@ -32,6 +32,9 @@ const VENT_CLEARANCE := 48.0
 ## The enemies floors spawn, each from its minimum depth on; deeper tiers come
 ## up more often, and a guardian tier's enemy only at the depths it guards.
 @export var enemy_tiers: Array[EnemyTier] = []
+## How many creatures a floor holds besides its guardians, half as many where
+## a guardian stands (`DepthCount`): 2 and one more every second depth, 2 to 8.
+@export var enemy_count := DepthCount.make(2, 2, 2, 8)
 ## How often its ordinary creatures come as elites; none without.
 @export var elite_odds: EliteOdds
 ## Where enemies may stand, in the scene's coordinates.
@@ -81,10 +84,10 @@ func _ready() -> void:
 	_spawn_enemies()
 	_refresh()
 
-## How many creatures a floor at `depth` spawns besides its guardians: half
-## as many where a guardian stands (`guarded`).
-static func get_enemy_count(depth: int, guarded := false) -> int:
-	var count := clampi(2 + depth / 2, 2, 8)
+## How many creatures a floor at `depth` spawns besides its guardians
+## (`enemy_count`): half as many where a guardian stands (`guarded`).
+func get_enemy_count(depth: int, guarded := false) -> int:
+	var count := enemy_count.at(depth) if enemy_count != null else 0
 	return count / 2 if guarded else count
 
 ## The floor's ember vents.
