@@ -4,7 +4,8 @@ extends RefCounted
 ## Text the player reads, put together the way their language does: a list
 ## of names or changes (`list()`) and a list of whole phrases, such as the
 ## ways to get an item (`clauses()`), which every layer joins through here
-## rather than with a separator of its own, and a line of parts split by dots
+## rather than with a separator of its own, a note in brackets after a text
+## (`aside()`), and a line of parts split by dots
 ## (`parts()`), which wraps after a dot, never before one, and a time as a
 ## clock reads it (`duration()`); a menu that shows
 ## lines put together elsewhere, in a translated text too ("%s · %d/%d
@@ -31,6 +32,16 @@ const CLAUSE_SEPARATOR := "; "
 ## may hold a list of its own, which its separator keeps apart.
 static func clauses(parts: PackedStringArray) -> String:
 	return String(TranslationServer.translate(CLAUSE_SEPARATOR)).join(parts)
+
+## The brackets of a note after a text, a translation key of the core's
+## catalog.
+const ASIDE := " (%s)"
+
+## `note` in brackets, to follow a text: " (+20 Energy)" in English,
+## "（+20 体力）" in Chinese, whose full-width brackets take no space (the
+## core's catalog translates `ASIDE`). Empty for an empty note.
+static func aside(note: String) -> String:
+	return "" if note.is_empty() else String(TranslationServer.translate(ASIDE)) % note
 
 ## The separator between the parts of a line ("Spring · 06:00–20:00 · Rain"):
 ## the space before its dot does not break, so a line that wraps ends on the

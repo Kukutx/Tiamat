@@ -41,11 +41,25 @@ test("a list the player reads is joined in their language", () => {
     'var path := "/".join(parts)',
     'lines.append(tr("Where to get: %s") % "; ".join(ways))',
     'push_warning("Cannot wait: %s" % "; ".join(problems))',
+    "push_error(",
+    '\t"Cannot wait (%s): %s" % [name,',
+    '\t\t"; ".join(problems)])',
+    'var after := "; ".join(ways)',
   ].join("\n"));
-  assert.equal(problems.length, 3);
+  assert.equal(problems.length, 4, "a warning broken over lines is the developer's to its closing bracket");
   assert.match(problems[0], /a\.gd:1 joins a list with ", "; join what the player reads with GameText\.list/);
   assert.match(problems[1], /a\.gd:2 joins a list/);
   assert.match(problems[2], /a\.gd:5 joins a list with "; "; join what the player reads with GameText\.clauses/, "a list of phrases");
+  assert.match(problems[3], /a\.gd:10 joins a list with "; "/, "the line after the warning is the player's again");
+  const asides = checkScript("tiamat/modules/items/a.gd", [
+    'var gave := " (%s)" % GameText.list(effects)',
+    "line += ' (%d)' % count",
+    'line += GameText.aside(progress)',
+    'push_warning("could not write (%s)" % path)',
+  ].join("\n"));
+  assert.equal(asides.length, 2);
+  assert.match(asides[0], /a\.gd:1 puts a note in brackets of its own; follow the text with GameText\.aside/);
+  assert.match(asides[1], /a\.gd:2 puts a note in brackets/);
   assert.deepEqual(checkScript("tiamat/modules/npc_ai/ai/npc_ai_prompt.gd", 'lines.append("On today: %s." % ", ".join(events))\n'), [], "a prompt a model reads stays English");
   assert.deepEqual(checkScript("tiamat/core/test/test_a.gd", 'assert_eq(", ".join(parts), "a, b")\n'), [], "a test may join as it likes");
 });

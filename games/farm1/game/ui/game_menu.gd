@@ -271,7 +271,7 @@ func _achievement_lines() -> PackedStringArray:
 		else:
 			var line := "  %s %s — %s" % ["✓" if unlocked else "○", tr(achievement.display_name), tr(achievement.description)]
 			if not unlocked and achievement.counts_progress():
-				line += " (%s)" % AchievementsMenu.progress_text(achievement)
+				line += GameText.aside(AchievementsMenu.progress_text(achievement))
 			lines.append(line)
 	lines[0] = "[b]%s — %d/%d[/b]" % [tr("Achievements"), unlocked_count, achievements.size()]
 	var records := RecordData.find_all()

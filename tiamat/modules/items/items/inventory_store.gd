@@ -228,7 +228,7 @@ func _consume(item: ItemData) -> bool:
 			effects.append("+%d %s" % [restored, tr(vital.display_name)])
 	if item.food_buff_id != &"":
 		BuffState.apply_buff(item.food_buff_id)
-	var gave := " (%s)" % GameText.list(effects) if not effects.is_empty() else ""
+	var gave := GameText.aside(GameText.list(effects))
 	if item.kind == ItemData.Kind.POTION:
 		GameEvents.toastf("Drank %s%s", [item.display_name, gave])
 	else:
