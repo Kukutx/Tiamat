@@ -45,6 +45,7 @@ test("a gamepad's pictures are named for it, and the tour plays on it", () => {
   assert.equal(padStyle("XBOX", false), "xbox", "any case");
   assert.equal(padStyle(undefined, true), "", "none asked");
   assert.throws(() => padStyle("sega", false), /--pad 'sega' is not one of xbox, playstation, nintendo/);
+  assert.throws(() => padStyle("", true), /--pad '' is not one of/, "--pad= names no gamepad, and is no touchscreen either");
   assert.throws(() => padStyle("xbox", true), /take one/);
   const service = fs.readFileSync(rootPath("tiamat", "core", "input", "input_prompt_service.gd"), "utf8");
   for (const style of PAD_STYLES) assert.match(service, new RegExp(`enum GamepadStyle \\{[^}]*\\b${style.toUpperCase()}\\b`), `the service knows ${style}`);

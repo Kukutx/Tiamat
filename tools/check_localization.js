@@ -364,33 +364,34 @@ function collectPoEntries(po) {
   entries.plurals = new Map();
   entries.pluralForms = 0;
   for (const block of fs.readFileSync(po, "utf8").split(/\r?\n\r?\n/)) {
-    let context = "";
-    let msgid;
-    let msgstr;
-    let plural;
+    // Each field of the entry, with the quoted lines that continue it joined
+    // on as Godot joins them: msgctxt, msgid, msgid_plural, msgstr, and the
+    // plural forms msgstr[N] in `forms`.
+    const fields = {};
     const forms = [];
-    let header = "";
-    let last = "";
+    let more;
     for (const rawLine of block.split(/\r?\n/)) {
       const line = rawLine.trim();
-      const form = /^msgstr\[(\d+)\] /.exec(line);
-      if (line.startsWith("msgctxt ")) {
-        context = poString(line, "msgctxt ") ?? context;
-      } else if (line.startsWith("msgid_plural ")) {
-        plural = poString(line, "msgid_plural ");
-      } else if (line.startsWith("msgid ")) {
-        msgid = poString(line, "msgid ");
-      } else if (form) {
-        forms[Number(form[1])] = poString(line, form[0]);
-      } else if (line.startsWith("msgstr ")) {
-        msgstr = poString(line, "msgstr ");
-        last = "msgstr";
-      } else if (line.startsWith('"') && last === "msgstr") {
-        header += poString(line, "") ?? "";
+      const field = /^(msgctxt|msgid_plural|msgid|msgstr)(?:\[(\d+)\])? (.*)$/.exec(line);
+      if (field) {
+        const text = poString(field[3], "");
+        if (field[2] !== undefined) {
+          const index = Number(field[2]);
+          forms[index] = text;
+          more = (next) => { if (forms[index] !== undefined) forms[index] += next; };
+        } else {
+          const name = field[1];
+          fields[name] = text;
+          more = (next) => { if (fields[name] !== undefined) fields[name] += next; };
+        }
+      } else if (line.startsWith('"') && more) {
+        more(poString(line, "") ?? "");
       }
     }
+    const context = fields.msgctxt ?? "";
+    const { msgid, msgstr, msgid_plural: plural } = fields;
     if (msgid === "" && msgstr !== undefined) {
-      const count = /Plural-Forms:\s*nplurals\s*=\s*(\d+)/.exec(header);
+      const count = /Plural-Forms:\s*nplurals\s*=\s*(\d+)/.exec(msgstr);
       entries.pluralForms = count ? Number(count[1]) : 0;
     }
     if (msgid !== undefined && plural !== undefined) {
@@ -445,11 +446,11 @@ function placeholderProblem(text, translation) {
   return `translates "${text}" with the placeholders "${found}", not "${wanted}" in that order: Godot's % fills them in order`;
 }
 
-// A Chinese or Japanese character: an ideograph, kana, their punctuation or a
-// full-width form.
-const CJK = "[\\u2e80-\\u9fff\\uf900-\\ufaff\\uff00-\\uffef]";
+// A Chinese or Japanese character: an ideograph (rare ones past the first
+// plane too), kana, their punctuation or a full-width form.
+const CJK = "[\\u2e80-\\u9fff\\uf900-\\ufaff\\uff00-\\uffef\\u{20000}-\\u{3134f}]";
 // A mark of Latin punctuation written beside one.
-const LATIN_MARK_RE = new RegExp(`${CJK} ?([,;:!?()])|([,;:!?()]) ?${CJK}`);
+const LATIN_MARK_RE = new RegExp(`${CJK} ?([,;:!?()])|([,;:!?()]) ?${CJK}`, "u");
 // What is wrong with `translation` as text of `locale`, or "": Chinese and
 // Japanese write their own punctuation, full-width ("，；：！？（）") and an
 // ellipsis of their own, which a Latin mark beside their words breaks.

@@ -55,10 +55,11 @@ function shotName(size, phone, pad = "") {
   return `${kind}-${size.width}x${size.height}`;
 }
 
-// The gamepad `pad` names for --pad, or "" for none; fails on one the tour
-// does not know or with --phone, a touchscreen.
+// The gamepad `pad` names for --pad, or "" when --pad is not given
+// (`undefined`); fails on one the tour does not know, an empty one among
+// them, or with --phone, a touchscreen.
 function padStyle(pad, phone) {
-  if (!pad) return "";
+  if (pad === undefined) return "";
   const style = String(pad).toLowerCase();
   if (!PAD_STYLES.includes(style)) fail(`--pad '${pad}' is not one of ${PAD_STYLES.join(", ")}.`);
   if (phone) fail("--pad plays on a gamepad and --phone on a touchscreen: take one.");
@@ -105,7 +106,7 @@ function windowCommand(godotBin, args, size) {
   return { command: "xvfb-run", args: ["-a", "-s", `-screen 0 ${size.width + 64}x${size.height + 64}x24`, godotBin, ...args] };
 }
 
-async function takeScreenshots({ game, sizes, phone = false, pad = "", pages = false, title = false, locale = "", seconds, out, godotBin }) {
+async function takeScreenshots({ game, sizes, phone = false, pad, pages = false, title = false, locale = "", seconds, out, godotBin }) {
   const style = padStyle(pad, phone);
   const godot = resolveGodotBin(godotBin);
   const project = gamePath(game);

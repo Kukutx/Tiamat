@@ -83,7 +83,7 @@ func describe_calendar() -> PackedStringArray:
 		while not occasions.is_empty() and int(occasions[0]["day"]) <= int(entry["day"]):
 			lines.append(_occasion_line(occasions.pop_front()))
 		var event: CalendarEventData = entry["event"]
-		var line := "%s — %s, %02d:%02d" % [tr(event.display_name), calendar.get_date_text(int(entry["day"])),
+		var line := tr("%s — %s, %02d:%02d") % [tr(event.display_name), calendar.get_date_text(int(entry["day"])),
 			event.start_minute / 60, event.start_minute % 60]
 		var location := WorldLocationData.find(event.location_id)
 		if location != null:
