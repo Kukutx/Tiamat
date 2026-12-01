@@ -64,6 +64,21 @@ func test_full_crop_growth_cycle() -> void:
 	assert_eq(InventoryState.get_quantity(&"fixture_radish"), 1)
 	assert_eq(plot.crop_id, &"")
 
+func test_a_game_colors_the_soil_of_its_plots() -> void:
+	var plot := FARM_PLOT_SCENE.instantiate() as FarmPlot
+	plot.persistent_id = &""
+	plot.untilled_color = Color.SADDLE_BROWN
+	plot.tilled_color = Color.SANDY_BROWN
+	plot.watered_color = Color.DARK_SLATE_GRAY
+	add_child_autofree(plot)
+	assert_eq(plot.soil_visual.color, Color.SADDLE_BROWN)
+	assert_true(plot.use_item(&"fixture_hoe"))
+	# Rain waters a plot as it is tilled.
+	assert_eq(plot.soil_visual.color, Color.DARK_SLATE_GRAY if plot.watered else Color.SANDY_BROWN)
+	if not plot.watered:
+		assert_true(plot.use_item(&"fixture_can"))
+	assert_eq(plot.soil_visual.color, Color.DARK_SLATE_GRAY)
+
 func test_loaded_farm_state_clamps_future_day_and_excess_growth() -> void:
 	WorldClock.set_time(10, 8 * 60)
 	var crop := CropData.find(&"fixture_radish")

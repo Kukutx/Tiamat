@@ -8,6 +8,9 @@ signal output_collected(station_id: StringName, item_id: StringName, quantity: i
 @export var station_id: StringName
 @export var display_name := "Processing Station"
 @export var recipe_ids: Array[StringName] = []
+## How its body is tinted while it works and once its output is ready.
+@export var working_tint := Color(1.0, 0.58, 0.32)
+@export var ready_tint := Color(1.0, 0.82, 0.48)
 
 @onready var interactable: Interactable = $Interactable
 @onready var state_label: Label = $StateLabel
@@ -238,12 +241,12 @@ func _refresh() -> void:
 		interactable.set_prompt("Collect output")
 		state_label.text = tr("%s · Ready") % tr(display_name)
 		if body_visual != null:
-			body_visual.modulate = Color(1.0, 0.82, 0.48, 1.0)
+			body_visual.modulate = ready_tint
 	elif active_recipe_id != &"":
 		interactable.set_prompt("Check %s", [display_name])
 		state_label.text = tr("%s · %d min") % [tr(display_name), get_minutes_remaining()]
 		if body_visual != null:
-			body_visual.modulate = Color(1.0, 0.58, 0.32, 1.0)
+			body_visual.modulate = working_tint
 	else:
 		var next := pick_recipe(Hotbar.get_selected_item_id())
 		if next != null:

@@ -26,6 +26,11 @@ const CURVE := {
 ## The widest a zone grows, a buff's too: the bar keeps room at its ends.
 const WIDEST_ZONE := 0.9
 
+## The bar's, the catch zone's and the marker's colors.
+@export var bar_color := Color(0.12, 0.2, 0.3)
+@export var zone_color := Color(0.35, 0.75, 0.4)
+@export var marker_color := Color(0.95, 0.9, 0.6)
+
 ## Zone and marker positions are fractions of the bar width.
 var zone_start := 0.4
 var zone_width := 0.3
@@ -128,13 +133,13 @@ func _build() -> void:
 	box.add_child(title)
 	var bar := ColorRect.new()
 	bar.custom_minimum_size = Vector2(BAR_WIDTH, BAR_HEIGHT)
-	bar.color = Color(0.12, 0.2, 0.3)
+	bar.color = bar_color
 	box.add_child(bar)
 	_zone_rect = ColorRect.new()
-	_zone_rect.color = Color(0.35, 0.75, 0.4)
+	_zone_rect.color = zone_color
 	bar.add_child(_zone_rect)
 	_marker_rect = ColorRect.new()
-	_marker_rect.color = Color(0.95, 0.9, 0.6)
+	_marker_rect.color = marker_color
 	bar.add_child(_marker_rect)
 	_status = Label.new()
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

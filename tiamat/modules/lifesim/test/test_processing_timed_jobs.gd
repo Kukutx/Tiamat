@@ -70,6 +70,23 @@ func test_a_station_consumes_inputs_finishes_by_game_time_and_collects_output() 
 	assert_eq(InventoryState.get_quantity(&"fixture_bar"), 1)
 	assert_eq(furnace.active_recipe_id, &"")
 
+func test_a_game_tints_its_station_while_it_works_and_once_it_is_ready() -> void:
+	InventoryState.add_item_by_id(&"fixture_ore", 2)
+	InventoryState.add_item_by_id(&"fixture_fuel", 1)
+	var furnace := _station(&"fixture_furnace")
+	furnace.working_tint = Color.ORANGE_RED
+	furnace.ready_tint = Color.GOLD
+	add_child_autofree(furnace)
+	await get_tree().process_frame
+	assert_eq(furnace.body_visual.modulate, Color.WHITE)
+	assert_true(furnace.start_recipe(&"fixture_smelt_bar"))
+	assert_eq(furnace.body_visual.modulate, Color.ORANGE_RED)
+	WorldClock.set_time(1, 9 * 60)
+	await get_tree().process_frame
+	assert_eq(furnace.body_visual.modulate, Color.GOLD)
+	assert_true(furnace.collect_output())
+	assert_eq(furnace.body_visual.modulate, Color.WHITE)
+
 func test_processing_finishes_while_station_scene_is_unloaded() -> void:
 	InventoryState.add_item_by_id(&"fixture_ore", 2)
 	InventoryState.add_item_by_id(&"fixture_fuel", 1)
