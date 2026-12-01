@@ -5,10 +5,12 @@ extends Hurtbox
 ## player's health (`CombatSettings.health_vital_id`), staggers the player
 ## while its knockback carries them (`TopDownPlayer.stagger()`), plays `hurt`
 ## on the player's `TopDownPlayer.actor_visual` (`death` when it took the last
-## of it), shakes the screen (`shake_strength`, `GameCamera.shake_view()`) and is announced as
-## `CombatEvents.player_hurt`. An affliction's tick (`Hurtbox.ailed`, a burn,
-## a poison) takes health and is announced the same way, but neither staggers
-## the player nor shakes the screen; one taking hold is told in a toast, and
+## of it), shakes the screen (`shake_strength`, `GameCamera.shake_view()`),
+## holds the game a moment (`hit_stop_seconds`, `HitStop.hold()`) and is
+## announced as `CombatEvents.player_hurt`. An affliction's tick
+## (`Hurtbox.ailed`, a burn, a poison) takes health and is announced the same
+## way, but neither staggers the player, shakes the screen nor holds the game;
+## one taking hold is told in a toast, and
 ## any change to them is announced as `CombatEvents.player_afflictions_changed`
 ## (which `AfflictionLine` shows). One that slows (`AfflictionData.speed_scale`)
 ## slows the player's steps while it lasts, through the
@@ -49,6 +51,9 @@ const AFFLICTION_SECONDS_STAT := &"affliction_seconds"
 @export_range(0.0, 12.0, 0.1) var shake_strength := 3.0
 ## How long a hit on the player shakes the screen.
 @export_range(0.0, 1.0, 0.01) var shake_seconds := 0.2
+## How long a hit on the player holds the game nearly still, in seconds of
+## real time, so the player feels it land (`HitStop.hold()`); 0 never.
+@export_range(0.0, 0.3, 0.01, "suffix:s") var hit_stop_seconds := 0.08
 
 func _init() -> void:
 	faction = FactionData.PLAYER
@@ -148,6 +153,7 @@ func _on_hurt(damage: Damage) -> void:
 		player.stagger(get_knockback_left())
 	if _take(damage) > 0:
 		GameCamera.shake_view(self, shake_strength, shake_seconds)
+		HitStop.hold(self, hit_stop_seconds)
 
 func _on_item_consumed(item_id: StringName) -> void:
 	for affliction: AfflictionData in find_cured_by(ItemData.find(item_id)):
