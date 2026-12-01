@@ -1,7 +1,8 @@
 extends GutTest
 
 ## The player's melee attack (`MeleeAttack`): which item swings, what a swing
-## costs, what it hits, how soon it swings again and the arc it draws.
+## costs, what it hits, how soon it swings again, the arc it draws and how
+## hard a swing that lands shakes the screen.
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 ## The vital a swing spends.
@@ -95,6 +96,50 @@ func test_a_swing_at_nothing_still_costs_and_draws_its_arc() -> void:
 	assert_false(attack.get_children().any(func(child: Node) -> bool: return child is SwingEffect), "the arc is gone once it faded")
 	assert_eq((attack.get("_swings") as NodePool).get_kept_count(), 1, "kept for the next swing")
 
+func test_a_game_sets_the_arc_a_swing_draws_and_how_hard_a_landed_one_shakes() -> void:
+	GameSettings.reduced_motion = false
+	var followed := Node2D.new()
+	var camera := GameCamera.new()
+	followed.add_child(camera)
+	add_child_autofree(followed)
+	camera.make_current()
+	var red := SwingEffect.new()
+	red.color = Color.RED
+	red.radius = 20.0
+	red.arc_degrees = 90.0
+	red.seconds = 0.05
+	var scene := PackedScene.new()
+	assert_eq(scene.pack(red), OK)
+	red.free()
+	var attack := _attack()
+	attack.swing_scene = scene
+	attack.shake_strength = 0.0
+	attack.cooldown_seconds = 0.0
+	var target := _target(FactionData.MONSTERS, Vector2(10, 0))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	Vitals.set_value(STAMINA, 50)
+	assert_true(attack.attack_selected_weapon())
+	assert_eq(target.taken, 7)
+	var swings := _swings_of(attack)
+	assert_eq(swings.size(), 1)
+	assert_eq(swings[0].color, Color.RED, "the game's own arc")
+	assert_eq(swings[0].radius, 20.0)
+	assert_eq(swings[0].arc_degrees, 90.0)
+	assert_false(camera.is_shaking(), "a game that shakes nothing for a swing")
+	await wait_seconds(0.15)
+	assert_eq(_swings_of(attack).size(), 0, "faded in its own seconds")
+
+	attack.shake_strength = 2.0
+	await wait_until(func() -> bool: return not target.is_invincible(), 1.0)
+	assert_true(attack.attack_selected_weapon())
+	assert_eq(target.taken, 14)
+	assert_true(camera.is_shaking(), "a swing that lands shakes the screen")
+
+	attack.swing_scene = null
+	assert_true(attack.attack_selected_weapon())
+	assert_eq(_swings_of(attack).size(), 1, "no new arc without a scene; the last one still fades")
+
 func test_the_next_swing_waits_for_the_cooldown() -> void:
 	var attack := _attack()
 	attack.cooldown_seconds = 0.05
@@ -132,6 +177,13 @@ func test_a_swing_does_not_start_another_while_it_runs() -> void:
 	assert_true(bool(observed["entered"]))
 	assert_false(bool(observed["inner_result"]))
 	assert_eq(Vitals.get_value(STAMINA), 50 - attack.get_cost())
+
+func _swings_of(attack: MeleeAttack) -> Array[SwingEffect]:
+	var swings: Array[SwingEffect] = []
+	for child: Node in attack.get_children():
+		if child is SwingEffect:
+			swings.append(child)
+	return swings
 
 func _target(faction: StringName, at: Vector2) -> Target:
 	var target := Target.new()
