@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
-const { checkLocalization, collectNonDialogueKeys, layerLiterals, placeholderProblem, punctuationProblem, repeatProblem } = require("./check_localization");
+const { checkLocalization, collectNonDialogueKeys, collectPoEntries, layerLiterals, placeholderProblem, punctuationProblem, repeatProblem } = require("./check_localization");
 const { androidIconPaths, expectedRecord, staleAndroidIcon } = require("./lib/android_icon");
 const { ENGINE_VERSION_RE, removeRecursive, rootPath, tempFile } = require("./lib/common");
 const { assertAutoloadScripts, checkFoundation, checkGameAutoloads, gamePath, gameVersion, listGameIds, loadGame, parseReleaseTag, projectString, readFoundation, releaseTag, resolveGames, templateGame } = require("./lib/games");
@@ -400,6 +400,25 @@ test("a Chinese or Japanese translation writes its own punctuation", () => {
   assert.equal(punctuationProblem("zh_CN", "HP: %d/%d (max)"), "", "Latin text keeps its marks");
   assert.equal(punctuationProblem("zh_CN", "%s: %d"), "", "between placeholders, a mark is the text's own");
   assert.equal(punctuationProblem("de", "Einstellungen..."), "", "a Latin language writes its own");
+  assert.match(punctuationProblem("ja", "𠮷, 𠮷"), /writes "," beside a ja word/, "a rare ideograph past the first plane");
+});
+
+test("a catalog's entry is read whole, with the lines that continue it", () => {
+  const catalog = tempFile("tiamat-po-test");
+  try {
+    fs.writeFileSync(catalog, [
+      'msgid ""', 'msgstr ""', '"Content-Type: text/plain; charset=UTF-8\\n"', '"Plural-Forms: nplurals=1; plural=0;\\n"', "",
+      'msgctxt "dialogue"', 'msgid ""', '"Hello, "', '"world"', 'msgstr "你好"', '",世界"', "",
+      'msgid "%d apple"', 'msgid_plural "%d apples"', 'msgstr[0] "%d 个"', '"苹果"', "",
+    ].join("\n"), "utf8");
+    const entries = collectPoEntries(catalog);
+    assert.equal(entries.pluralForms, 1, "the header's Plural-Forms, on a line of its own");
+    assert.equal(entries.get("dialogue\u0000Hello, world"), "你好,世界", "a msgid and a msgstr over several lines");
+    assert.deepEqual(entries.plurals.get("\u0000%d apple").forms, ["%d 个苹果"], "a plural form over several lines");
+    assert.match(punctuationProblem("zh_CN", entries.get("dialogue\u0000Hello, world")), /writes ","/, "the check reads a mark on a later line");
+  } finally {
+    fs.rmSync(catalog, { force: true });
+  }
 });
 
 test("a count's text needs a plural entry with every form its language has", () => {

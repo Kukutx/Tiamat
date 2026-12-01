@@ -752,3 +752,6 @@ msgstr "明天：%s"
 
 msgid " · joined this year"
 msgstr " · 今年已参加"
+
+msgid "%s — %s, %02d:%02d"
+msgstr "%s — %s，%02d:%02d"
