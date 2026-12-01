@@ -384,6 +384,34 @@ test("an instance that names a control in braces runs the script of its scene's 
   }
 });
 
+test("a link in the repository to a scene outside it is outside, and one to a scene in it is read", { skip: process.platform === "win32" }, () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "check-code-"));
+  const root = path.join(base, "repo");
+  try {
+    const ui = path.join(root, "games/probe/game/ui");
+    fs.mkdirSync(ui, { recursive: true });
+    fs.writeFileSync(path.join(base, "outside.tscn"), '[gd_scene format=3]\n[node name="Outside" type="Label"]\n', "utf8");
+    fs.writeFileSync(path.join(ui, "plain.tscn"), '[gd_scene format=3]\n[node name="Plain" type="Label"]\n', "utf8");
+    fs.symlinkSync(path.join(base, "outside.tscn"), path.join(ui, "link_out.tscn"));
+    fs.symlinkSync("plain.tscn", path.join(ui, "link_in.tscn"));
+    fs.writeFileSync(path.join(root, "games/probe/game/world.tscn"), [
+      '[gd_scene format=3]',
+      '[ext_resource type="PackedScene" path="res://game/ui/link_out.tscn" id="1_out"]',
+      '[ext_resource type="PackedScene" path="res://game/ui/link_in.tscn" id="2_in"]',
+      '[node name="World" type="Node2D"]',
+      '[node name="LinkedOut" parent="." instance=ExtResource("1_out")]',
+      'text = "A scene out of the repository is never read: {jump}"',
+      '[node name="LinkedIn" parent="." instance=ExtResource("2_in")]',
+      'text = "A scene in it is: {jump}"',
+    ].join("\n"), "utf8");
+    assert.deepEqual(checkCode(root).map((problem) => problem.split(" which ")[0]), [
+      "games/probe/game/world.tscn:7 names {jump} in braces in the text of node LinkedIn,",
+    ], "a link is read as the scene it leads to, only where that lies in the repository");
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
 test("every script keeps its .uid file, and no .uid file outlives its script", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "check-code-"));
   try {

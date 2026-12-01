@@ -264,7 +264,9 @@ function sceneRoot(text) {
 // under `root`: a res:// path in tiamat/ is the foundation's, any other the
 // project's (a game's folder, or a template's, above its game/ folder). An
 // instance of an instance runs the innermost script set. Only a .tscn file
-// inside `root` is read; any other, or one that cannot be read, is unknown.
+// inside `root`, its links followed, is read (a link in the repository to a
+// scene outside it is outside); any other, or one that cannot be read, is
+// unknown.
 function rootScriptsFor(root, file) {
   const project = file.includes("/game/") ? file.slice(0, file.indexOf("/game/")) : null;
   const local = (resPath) => {
@@ -272,10 +274,10 @@ function rootScriptsFor(root, file) {
     const rest = resPath.slice("res://".length);
     return rest.startsWith("tiamat/") ? rest : project === null ? null : `${project}/${rest}`;
   };
-  const top = path.resolve(root);
+  const top = realPath(root);
   return function rootScriptOf(resPath, depth = 0) {
     const scene = local(resPath);
-    const full = scene === null ? null : path.resolve(top, scene);
+    const full = scene === null || top === null ? null : realPath(path.resolve(top, scene));
     if (full === null || depth > 8 || !full.startsWith(top + path.sep) || path.extname(full) !== ".tscn") return undefined;
     let text;
     try {
@@ -288,6 +290,15 @@ function rootScriptsFor(root, file) {
     if (found.script !== undefined) return found.script;
     return found.instance === null ? null : rootScriptOf(found.instance, depth + 1);
   };
+}
+
+// The path `file` names, its links followed, or null where none is.
+function realPath(file) {
+  try {
+    return fs.realpathSync(file);
+  } catch {
+    return null;
+  }
 }
 
 // Whether a line of a scene's string, after its opening quote, ends the
