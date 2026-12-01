@@ -100,7 +100,7 @@ static func can_look(scene: PackedScene) -> bool:
 
 ## Draws it as `scene` (a game's own: an arrow's sprite) instead of its ball
 ## and streak, turned the way it flies; a scene whose root is not a `Node2D`
-## leaves it the ball, and says so.
+## takes off any look it had and leaves it the ball, and says so.
 func show_look(scene: PackedScene) -> void:
 	var made := scene.instantiate() if scene != null and scene.can_instantiate() else null
 	if made is Node2D:
@@ -109,6 +109,7 @@ func show_look(scene: PackedScene) -> void:
 	push_warning("Projectile: the root of shot scene '%s' is not a Node2D; the shot flies as a ball" % (scene.resource_path if scene != null else ""))
 	if made != null:
 		made.free()
+	look = null
 
 func _physics_process(delta: float) -> void:
 	if _spent:

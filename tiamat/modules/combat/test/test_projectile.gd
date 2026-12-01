@@ -203,6 +203,10 @@ func test_a_game_s_own_scene_draws_a_shot_turned_the_way_it_flies() -> void:
 	ball.show_look(_scene(Control.new()))
 	assert_push_warning("is not a Node2D")
 	assert_null(ball.look, "it flies as a ball")
+	var was := shot.look
+	shot.show_look(_scene(Control.new()))
+	assert_null(shot.look, "a scene it cannot draw with takes its last look off: a ball again")
+	assert_true(was.is_queued_for_deletion(), "its last look is gone")
 
 func test_a_creature_s_kind_draws_its_shots_with_its_scene() -> void:
 	var path := "user://test_projectile/shot_look.tscn"
