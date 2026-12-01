@@ -64,10 +64,16 @@ enum Pose {
 @export_range(0.0, 2.0, 0.05) var windup_seconds := 0.0
 ## With a speed, it strikes from afar: it throws a shot (`Projectile`) that
 ## flies this fast, in pixels a second, at where the player stands, for its
-## `contact_damage`, and fades past half again its `attack_range`; a wall
-## stops it and a step aside dodges it. It backs away from a player who comes
-## near (`HostileCreature.SHOT_KEEP_AWAY`). 0 strikes in reach.
+## `contact_damage`, and fades past its `shot_reach`; a wall stops it and a
+## step aside dodges it. It backs away from a player who comes nearer than
+## its `keep_away`. 0 strikes in reach.
 @export_range(0.0, 600.0, 1.0) var shot_speed := 0.0
+## How far its shots fly before they fade, in its `attack_range`: past half
+## again its reach, a player who steps back as it shoots is still hit.
+@export_range(1.0, 4.0, 0.05) var shot_reach := 1.5
+## How near one that shoots lets the player come before it backs away, in its
+## `attack_range`; 0 stands its ground (a turret).
+@export_range(0.0, 1.0, 0.05) var keep_away := 0.4
 ## The colour its shots glow in.
 @export var shot_color := Color(1.0, 0.62, 0.25)
 ## What its strikes and shots lay on the player they hurt besides

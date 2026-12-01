@@ -83,6 +83,15 @@ func test_a_creature_that_shoots_backs_away_from_a_player_who_comes_near() -> vo
 	assert_gt(wisp.global_position.x, 7025.0, "it backs away")
 	assert_eq(wisp.get_state(), HostileCreature.STATE_CHASE, "still after the player")
 
+func test_a_creature_that_stands_its_ground_shoots_as_far_as_its_kind_says() -> void:
+	var player := _add_player(Vector2(7000, 7000))
+	var wisp := _add_wisp(player.global_position + Vector2(20, 0))
+	wisp.data.keep_away = 0.0
+	wisp.data.shot_reach = 2.0
+	assert_true(await wait_until(func() -> bool: return not _shots().is_empty(), 1.0), "it shoots the player beside it")
+	assert_eq(wisp.global_position, Vector2(7020, 7000), "it stands its ground")
+	assert_eq(_shots()[0].reach, wisp.data.attack_range * 2.0, "its shot flies twice its reach")
+
 # On the games' layers: the player's 2, the creatures' 3.
 func _add_player(at: Vector2) -> CharacterBody2D:
 	var player := _add_actor(at, FactionData.PLAYER, 2, PlayerHurtbox.new())

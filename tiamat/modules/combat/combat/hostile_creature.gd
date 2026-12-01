@@ -7,7 +7,7 @@ extends CharacterBody2D
 ## its `attack_range`, or once its body touches theirs (`TOUCH_REACH`), every
 ## `attack_cooldown`, for its `contact_damage`, pushing them back, or with a
 ## `shot_speed` shoots at them from there (`Projectile`) and backs away from
-## them nearer than `SHOT_KEEP_AWAY`. One with a `windup_seconds` first stands
+## them nearer than its `keep_away`. One with a `windup_seconds` first stands
 ## and glows that long, and strikes only if the player is still in reach. Its
 ## own hurtbox takes the player's hits: each flashes it, pushes it back and
 ## stuns it for its kind's `EnemyData.stun_seconds` from that hit. Its strikes and shots lay its
@@ -22,11 +22,6 @@ extends CharacterBody2D
 ## player's foe strength (`STRENGTH_OPTION`, which `CombatModule` declares). An
 ## `elite` form makes it stronger, larger and tinted, and worth more.
 
-## How far its shots fly (`EnemyData.shot_speed`), in its `attack_range`.
-const SHOT_REACH := 1.5
-## How near one that shoots lets the player come before it backs away, in its
-## `attack_range`.
-const SHOT_KEEP_AWAY := 0.4
 ## How far beyond its body it feels for the player's, in pixels: a creature
 ## pushing against the player is in reach, whatever its `attack_range`, which
 ## may be shorter than its body and theirs (a slime the player stands beside).
@@ -150,7 +145,7 @@ func _chase(_delta: float) -> void:
 	var distance := offset.length()
 	if distance > data.attack_range * 0.65:
 		_walk(offset, offset)
-	elif data.shot_speed > 0.0 and distance < data.attack_range * SHOT_KEEP_AWAY:
+	elif data.shot_speed > 0.0 and distance < data.attack_range * data.keep_away:
 		_walk(-offset, offset)
 	else:
 		velocity = Vector2.ZERO
@@ -217,7 +212,7 @@ func _strike(player: Node2D, offset: Vector2) -> void:
 	var hit := Damage.new(roundi(data.contact_damage * _elite_scale(&"damage_scale")), data.faction_id, self, push)
 	hit.affliction_id = elite.affliction_id if elite != null and elite.affliction_id != &"" else data.affliction_id
 	if data.shot_speed > 0.0:
-		Projectile.fire(self, player.global_position, data.shot_speed, data.attack_range * SHOT_REACH, hit, data.shot_color)
+		Projectile.fire(self, player.global_position, data.shot_speed, data.attack_range * data.shot_reach, hit, data.shot_color)
 		_attack_time_left = data.attack_cooldown
 		return
 	var target := Hurtbox.of(player)
