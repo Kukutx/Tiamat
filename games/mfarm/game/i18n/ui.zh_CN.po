@@ -16,8 +16,8 @@ msgstr "%d年%02d月%02d日"
 msgid "{pause} to skip"
 msgstr "按 {pause} 跳过"
 
-msgid "%s use the item | %s %s switch it | %s bag"
-msgstr "%s 使用物品 | %s %s 切换物品 | %s 背包"
+msgid "{use_item} use the item | {slot_prev} {slot_next} switch it | {open_bag} bag"
+msgstr "{use_item} 使用物品 | {slot_prev} {slot_next} 切换物品 | {open_bag} 背包"
 
 msgid "A bunch of sweet grapes."
 msgstr "一串甜甜的葡萄。"
@@ -184,8 +184,6 @@ msgstr "Koyo"
 msgid "Large Rock"
 msgstr "大石头"
 
-msgid "Left Stick to walk"
-msgstr "左摇杆控制人物移动"
 
 msgid "MFarm"
 msgstr "麦田物语"
@@ -283,8 +281,6 @@ msgstr "镰刀"
 msgid "Small Rock"
 msgstr "小石头"
 
-msgid "Stick to walk"
-msgstr "摇杆控制人物移动"
 
 msgid "Stone"
 msgstr "石头"
@@ -337,8 +333,11 @@ msgstr "使用物品"
 msgid "Walk Slowly"
 msgstr "慢走"
 
-msgid "WASD to walk\nCheats: T speeds up time | G next day"
-msgstr "WSAD 控制人物移动\n作弊按钮 T    时间加速 | G 天速更新"
+msgid "{move} to walk"
+msgstr "{move} 控制人物移动"
+
+msgid "Cheats: T speeds up time | G next day"
+msgstr "作弊按钮 T    时间加速 | G 天速更新"
 
 msgid "Water dug soil so the crops grow."
 msgstr "给翻好的土浇水，作物才会生长。"

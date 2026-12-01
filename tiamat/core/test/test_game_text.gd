@@ -90,8 +90,11 @@ func test_a_control_named_by_a_word_of_the_language_stands_in_its_marks() -> voi
 	assert_eq(GameText.control("十字键 ←"), "【十字键 ←】")
 	assert_eq(GameText.control("ボタン"), "【ボタン】", "kana too")
 	assert_eq(GameText.control(""), "")
+	assert_eq(GameText.control("E", true), "【E】", "a prompt marks a key's name too")
+	assert_eq(GameText.control("", true), "", "and no name at all")
 	TranslationServer.set_locale("en")
 	assert_eq(GameText.control("Jump"), "Jump", "an English name as it is")
+	assert_eq(GameText.control("E", true), "[E]")
 
 # The lines `text` takes in `font` at 16 when it wraps at `width`.
 func _wrap(text: String, font: Font, width: float) -> PackedStringArray:

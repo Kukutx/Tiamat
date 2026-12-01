@@ -136,6 +136,14 @@ func test_the_controls_line_names_each_control_the_game_has_on_the_device_in_use
 	await get_tree().process_frame
 	assert_eq(line.text, "%s use · %s move" % [InputPrompts.get_prompt(&"interact"), InputPrompts.get_prompt(&"move")])
 	assert_ne(line.text, keyboard, "a gamepad names its buttons")
+	var locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("zh_CN")
+	GameSettings.locale_changed.emit("zh_CN")
+	await get_tree().process_frame
+	assert_eq(line.text, "%s 使用 · 【左摇杆 / 十字键】移动" % InputPrompts.get_prompt(&"interact"), "a stick named in words stands in its marks, a button's letter as it is")
+	TranslationServer.set_locale(locale)
+	GameSettings.locale_changed.emit(locale)
+	InputPrompts.using_gamepad = false
 
 func test_the_controls_line_names_a_module_s_control_while_the_module_names_it() -> void:
 	InputPrompts.using_gamepad = false

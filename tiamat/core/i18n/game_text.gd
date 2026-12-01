@@ -56,7 +56,8 @@ static var _cjk_space := RegEx.create_from_string(
 		"(?<=[\\x{2E80}-\\x{9FFF}\\x{F900}-\\x{FAFF}\\x{FF00}-\\x{FFEF}]) +(?=[\\x{2E80}-\\x{9FFF}\\x{F900}-\\x{FAFF}\\x{FF00}-\\x{FFEF}])")
 
 ## The marks a sentence sets a control's name in when the name is a word of
-## the language (`control()`), a translation key of the core's catalog.
+## the language, and a prompt any name (`control()`), a translation key of
+## the core's catalog.
 const CONTROL_NAME := "[%s]"
 # A Chinese or Japanese letter: an ideograph or kana.
 static var _cjk_letter := RegEx.create_from_string("[\\x{3040}-\\x{30FF}\\x{3400}-\\x{9FFF}\\x{F900}-\\x{FAFF}]")
@@ -66,9 +67,11 @@ static var _cjk_letter := RegEx.create_from_string("[\\x{3040}-\\x{30FF}\\x{3400
 ## or a stick's Chinese name, stands in the marks the core's catalog gives
 ## `CONTROL_NAME`, so it never runs into the words beside it, a verb that
 ## reads the same least of all ("按【跳跃】跳跃", not "按跳跃跳跃"); a key's or a
-## pad button's name ("E", "○") and an English one stay as they are.
-static func control(name: String) -> String:
-	if _cjk_letter.search(name) == null:
+## pad button's name ("E", "○") and an English one stay as they are. With
+## `marked`, any name stands in the marks, as a prompt that names its control
+## before what it does sets it apart ("[E] Open", "【E】打开", "【互动】打开").
+static func control(name: String, marked := false) -> String:
+	if name.is_empty() or (not marked and _cjk_letter.search(name) == null):
 		return name
 	return String(TranslationServer.translate(CONTROL_NAME)) % name
 
