@@ -5,7 +5,7 @@ extends CharacterBody2D
 ## its `wander_radius` of where it was placed (`CreatureRoam`), chases the
 ## player within its `chase_radius`, or however far for its `provoked_seconds`
 ## after the player's side hurt it, and strikes their hurtbox (`Hurtbox`) within
-## its `attack_range`, or once its body touches theirs (`TOUCH_REACH`), every
+## its `attack_range`, or once its body touches theirs (`CreatureStrike`), every
 ## `attack_cooldown`, for its `contact_damage`, pushing them back, or with a
 ## `shot_speed` shoots at them from there (`Projectile`) and backs away from
 ## them nearer than its `keep_away`. One with a `windup_seconds` first stands
@@ -23,10 +23,6 @@ extends CharacterBody2D
 ## player's foe strength (`STRENGTH_OPTION`, which `CombatModule` declares). An
 ## `elite` form makes it stronger, larger and tinted, and worth more.
 
-## How far beyond its body it feels for the player's, in pixels: a creature
-## pushing against the player is in reach, whatever its `attack_range`, which
-## may be shorter than its body and theirs (a slime the player stands beside).
-const TOUCH_REACH := 1.0
 ## How near it walks up to the player, in its `attack_range`. One that shoots
 ## stops `KEEP_AWAY_BAND` past its `EnemyData.keep_away` if that is farther,
 ## so it stands in a band and does not dither on the line it backs off from.
@@ -67,7 +63,6 @@ var defeated_day := 0
 ## fell.
 var drop := OverflowDrop.new()
 
-var _attack_time_left := 0.0
 var _hurt_left := 0.0
 var _windup_left := 0.0
 var _death_time_left := 0.0
@@ -75,6 +70,8 @@ var _death_time_left := 0.0
 var _provoked_left := 0.0
 var _player: Node2D
 var _machine := StateMachine.new()
+# Its blows and shots, and the cooldown between them.
+var _strikes := CreatureStrike.new(self)
 # Where it strolls while idle; made on its first physics frame, so around where
 # it was placed, chase or not.
 var _roam: CreatureRoam
@@ -113,7 +110,7 @@ func _physics_process(delta: float) -> void:
 	_advance_animation(delta)
 	if data == null:
 		return
-	_attack_time_left = maxf(_attack_time_left - delta, 0.0)
+	_strikes.advance(delta)
 	_provoked_left = maxf(_provoked_left - delta, 0.0)
 	if _roam == null and data.wander_radius > 0.0:
 		_roam = CreatureRoam.new(global_position, data.wander_radius, GameRandom.stream("roam:%s" % get_path()), data.rest_from, data.rest_to)
@@ -160,10 +157,10 @@ func _chase(_delta: float) -> void:
 	else:
 		velocity = Vector2.ZERO
 		_set_animation(EnemyData.Pose.IDLE)
-	if _in_reach(player, offset):
+	if _strikes.reaches(player, offset):
 		if data.windup_seconds <= 0.0:
-			_strike(player, offset)
-		elif _attack_time_left <= 0.0 and PlayerHurtbox.is_standing():
+			_strikes.strike(player, offset)
+		elif _strikes.is_ready():
 			_machine.change(STATE_WINDUP)
 
 # Whether it goes after `player`: within its `chase_radius`, or however far
@@ -195,9 +192,9 @@ func _windup(delta: float) -> void:
 	if _windup_left > 0.0:
 		return
 	var player := _find_player()
-	if player != null and _in_reach(player, player.global_position - global_position):
-		_strike(player, player.global_position - global_position)
-	_attack_time_left = maxf(_attack_time_left, data.attack_cooldown)
+	if player != null and _strikes.reaches(player, player.global_position - global_position):
+		_strikes.strike(player, player.global_position - global_position)
+	_strikes.cooldown_left = maxf(_strikes.cooldown_left, data.attack_cooldown)
 	_machine.change(STATE_CHASE)
 
 func _end_windup() -> void:
@@ -216,41 +213,6 @@ func _rest(delta: float) -> void:
 
 func _stop() -> void:
 	velocity = Vector2.ZERO
-
-# Strikes the player's hurtbox, or shoots at them; the cooldown starts only
-# with a strike that hurt (the player may still be invincible from the last)
-# and with each shot.
-func _strike(player: Node2D, offset: Vector2) -> void:
-	if _attack_time_left > 0.0 or not PlayerHurtbox.is_standing():
-		return
-	var push := offset.normalized() * data.knockback
-	var hit := Damage.new(roundi(data.contact_damage * _elite_scale(&"damage_scale")), data.faction_id, self, push)
-	hit.affliction_id = elite.affliction_id if elite != null and elite.affliction_id != &"" else data.affliction_id
-	if data.shot_speed > 0.0:
-		var shot := Projectile.fire(self, player.global_position, data.shot_speed, data.attack_range * data.shot_reach, hit, data.shot_color, data.shot_radius)
-		shot.trail = data.shot_trail
-		if not data.shot_scene_path.is_empty():
-			shot.show_look(load(data.shot_scene_path) as PackedScene)
-		_attack_time_left = data.attack_cooldown
-		return
-	var target := Hurtbox.of(player)
-	if target != null and target.receive(hit):
-		_attack_time_left = data.attack_cooldown
-
-# Whether `player`, `offset` from it, is within its `attack_range` or touches
-# its body, however large theirs: stopped (winding up, or walking into them),
-# one step of `TOUCH_REACH` toward them meets them; moving, this frame's step
-# slid along them.
-func _in_reach(player: Node2D, offset: Vector2) -> bool:
-	if offset.length() <= data.attack_range:
-		return true
-	if velocity.is_zero_approx():
-		var contact := KinematicCollision2D.new()
-		return test_move(global_transform, offset.normalized() * TOUCH_REACH, contact) and contact.get_collider() == player
-	for index: int in get_slide_collision_count():
-		if get_slide_collision(index).get_collider() == player:
-			return true
-	return false
 
 # The location's player, looked up again only when it left the tree.
 func _find_player() -> Node2D:
