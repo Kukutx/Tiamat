@@ -10,6 +10,15 @@ extends GutTest
 const FLOOR_Y := -9000.0
 const HALF_HEIGHT := 8.0
 
+var _reduced_motion := false
+
+func before_each() -> void:
+	_reduced_motion = GameSettings.reduced_motion
+	GameSettings.reduced_motion = false
+
+func after_each() -> void:
+	GameSettings.reduced_motion = _reduced_motion
+
 func test_the_player_comes_back_where_they_came_in() -> void:
 	var player := await _standing(-9000.0)
 	var start := player.respawn_point
@@ -134,6 +143,28 @@ func test_a_crumbling_platform_gives_way_under_who_stands_on_it_and_comes_back()
 	assert_eq(platform.collision_layer, 1, "to stand on again")
 	assert_false(platform.is_crumbling(), "whole")
 
+func test_a_game_sets_how_a_crumbling_platform_looks_and_reduced_motion_tints_it_still() -> void:
+	var platform := _crumbling(Vector2(-3000, FLOOR_Y), 0.5, Color(0.8, 0.8, 1.0))
+	platform.shake_pixels = 3.0
+	platform.drop_pixels = 60.0
+	platform.crumbling_tint = Color(1.0, 0.5, 0.5)
+	var look := platform.look
+	_floor(Vector2(-3000, FLOOR_Y + 200.0))
+	var player := _player(Vector2(-3000, FLOOR_Y - HALF_HEIGHT - 2.0))
+	player.collision_layer = platform.touch_mask
+	assert_true(await _frames_until(func() -> bool: return platform.is_crumbling(), 60))
+	await _frames(2)
+	assert_eq(absf(look.position.x), 3.0, "it shakes as far as the game says")
+	assert_eq(look.modulate, Color(0.8, 0.8, 1.0), "in the look's own colours")
+	GameSettings.reduced_motion = true
+	await _frames(2)
+	assert_eq(look.position, Vector2.ZERO, "with reduced motion it stands still")
+	assert_true(look.modulate.is_equal_approx(Color(0.8, 0.4, 0.5)), "tinted instead, over the look's own colours")
+	assert_true(await _frames_until(func() -> bool: return platform.is_gone(), 20))
+	assert_true(await _frames_until(func() -> bool: return look.position.y > 24.0, 20), "it drops as far as the game says")
+	assert_true(await _frames_until(func() -> bool: return not platform.is_gone(), 60))
+	assert_eq(look.modulate, Color(0.8, 0.8, 1.0), "and comes back in its own colours")
+
 func test_a_crumbling_platform_comes_back_only_once_no_one_is_where_it_stood() -> void:
 	var platform := _crumbling(Vector2(-1000, FLOOR_Y), 0.2)
 	var player := _player(Vector2(-1000, FLOOR_Y - HALF_HEIGHT - 2.0))
@@ -190,13 +221,15 @@ func _platform(at: Vector2, points: Array[Vector2], wait: float, round_trip: boo
 	return platform
 
 # A crumbling platform 40 wide whose top middle is `at`, which shakes for
-# 0.25 seconds and comes back `return_seconds` after it falls away.
-func _crumbling(at: Vector2, return_seconds: float) -> CrumblingPlatform:
+# 0.25 seconds and comes back `return_seconds` after it falls away; its look
+# is drawn in `tint`.
+func _crumbling(at: Vector2, return_seconds: float, tint := Color.WHITE) -> CrumblingPlatform:
 	var platform := CrumblingPlatform.new()
 	platform.crumble_seconds = 0.25
 	platform.return_seconds = return_seconds
 	platform.add_child(_box(Vector2(40, 8)))
 	platform.look = Node2D.new()
+	platform.look.modulate = tint
 	platform.add_child(platform.look)
 	platform.global_position = at + Vector2(0, 4)
 	add_child_autofree(platform)

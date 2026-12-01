@@ -9,8 +9,11 @@ extends StaticBody2D
 ## it stays gone until the level loads again.
 ##
 ## Its shapes and its look are the game's: the `CollisionShape2D`s it is made
-## of, one-way or not, and the drawing (`look`) that shakes while it crumbles,
-## drops out of sight as it falls away and stays hidden while it is gone.
+## of, one-way or not, and the drawing (`look`) that shakes while it crumbles
+## (`shake_pixels`), drops out of sight as it falls away (`drop_pixels`) and
+## stays hidden while it is gone. With reduced motion its look does not shake
+## but takes `crumbling_tint` while it crumbles, so the player still sees it is
+## about to fall.
 
 ## Emitted as it falls away.
 signal crumbled
@@ -26,14 +29,18 @@ signal restored
 @export var look: Node2D
 ## The physics layers of who sets it crumbling by standing on it.
 @export_flags_2d_physics var touch_mask := 2
+## How far its look shakes to either side while it crumbles, in pixels.
+@export_range(0.0, 8.0, 0.5) var shake_pixels := 1.0
+## The tint its look takes while it crumbles with reduced motion on, in place
+## of the shake.
+@export var crumbling_tint := Color(1.0, 0.7, 0.55)
+## How far its look drops as it falls away, in pixels, and how long it takes
+## to drop out of sight.
+@export_range(0.0, 128.0, 1.0) var drop_pixels := 24.0
+@export_range(0.05, 2.0, 0.05) var drop_seconds := 0.3
 
-## How far its look shakes to either side, in pixels.
-const SHAKE_PIXELS := 1.0
 ## How far above its shapes it finds who stands on them, in pixels.
 const FEET_REACH := 2.0
-## How long its look takes to drop out of sight, and how far it drops.
-const DROP_SECONDS := 0.3
-const DROP_PIXELS := 24.0
 
 enum State { WHOLE, CRUMBLING, GONE }
 
@@ -42,12 +49,14 @@ var _left := 0.0
 var _gone_for := 0.0
 var _layer := 0
 var _look_at := Vector2.ZERO
+var _look_tint := Color.WHITE
 var _touch: Area2D
 
 func _ready() -> void:
 	_layer = collision_layer
 	if look != null:
 		_look_at = look.position
+		_look_tint = look.modulate
 	_touch = Area2D.new()
 	_touch.name = "Touch"
 	_touch.collision_layer = 0
@@ -85,7 +94,7 @@ func _physics_process(delta: float) -> void:
 			if _left <= 0.0:
 				_fall_away()
 			elif look != null:
-				look.position = _look_at + Vector2(SHAKE_PIXELS * signf(sin(_left * 60.0)), 0.0)
+				_shake_look()
 		State.GONE:
 			_gone_for += delta
 			_drop_look()
@@ -108,6 +117,14 @@ func _is_stood_on() -> bool:
 				return true
 	return false
 
+# Shakes its look where it stands, or with reduced motion tints it instead.
+func _shake_look() -> void:
+	if GameSettings.reduced_motion:
+		look.position = _look_at
+		look.modulate = _look_tint * crumbling_tint
+	else:
+		look.position = _look_at + Vector2(shake_pixels * signf(sin(_left * 60.0)), 0.0)
+
 func _fall_away() -> void:
 	_state = State.GONE
 	_left = return_seconds
@@ -120,18 +137,18 @@ func _fall_away() -> void:
 func _drop_look() -> void:
 	if look == null or not look.visible:
 		return
-	var t := _gone_for / DROP_SECONDS
+	var t := _gone_for / drop_seconds
 	if t >= 1.0:
 		look.visible = false
 		return
-	look.position = _look_at + Vector2(0.0, DROP_PIXELS * t * t)
-	look.modulate.a = 1.0 - t
+	look.position = _look_at + Vector2(0.0, drop_pixels * t * t)
+	look.modulate.a = _look_tint.a * (1.0 - t)
 
 func _come_back() -> void:
 	_state = State.WHOLE
 	collision_layer = _layer
 	if look != null:
 		look.position = _look_at
-		look.modulate.a = 1.0
+		look.modulate = _look_tint
 		look.visible = true
 	restored.emit()
