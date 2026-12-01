@@ -16,6 +16,7 @@ attack_cooldown = 1.8
 windup_seconds = 0.35
 shot_speed = 170.0
 shot_color = Color(0.94, 0.92, 0.82, 1)
+shot_trail = 14.0
 drop_item_id = &"bone_shard"
 drop_quantity = 1
 combat_xp = 24

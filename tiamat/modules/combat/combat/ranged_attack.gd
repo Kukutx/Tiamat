@@ -42,6 +42,9 @@ const MAX_AIMED := 32
 @export var shot_color := Color(0.96, 0.9, 0.72)
 ## How large a shot is, in pixels of radius, drawn and touching.
 @export_range(1.0, 24.0, 0.5) var shot_radius := 3.5
+## How long a streak a shot draws behind it, in pixels (`Projectile.trail`):
+## an arrow's shaft; 0 a ball alone.
+@export_range(0.0, 64.0, 1.0) var shot_trail := 0.0
 ## The layers of the hurtboxes aimed at (the games' layer 3, the creatures').
 @export_flags_2d_physics var aim_mask := 4
 ## The layers of the walls a foe behind is not aimed at, which also stop a
@@ -91,6 +94,7 @@ func shoot_selected_weapon() -> bool:
 	hit.affliction_id = affliction.id if affliction != null else &""
 	var shot := Projectile.fire(actor, actor.global_position + way, shot_speed, distance, hit, shot_color, shot_radius)
 	shot.wall_mask = wall_mask
+	shot.trail = shot_trail
 	CombatEvents.attack_swung.emit(bow.id)
 	return true
 

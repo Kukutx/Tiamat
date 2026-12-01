@@ -6,9 +6,12 @@ extends Area2D
 ## and is gone on the first hurtbox of a side hostile to its own it touches
 ## (`Hurtbox`), which it hurts unless that is still invincible, on a wall
 ## (`wall_mask`) or once it has flown its `reach`; it passes the hurtboxes of
-## its own side. Aimed where its target stood, it is dodged by moving aside.
+## its own side, and those a wall stands between it and (a large shot's edge
+## reaching past a thin wall it flies beside). Aimed where its target stood, it is dodged by moving aside.
 ## It draws itself as a glowing ball in its `color`, as large as its `radius`
-## (a creature's kind and the player's bow say how large). Its collision mask
+## (a creature's kind and the player's bow say how large), with a streak
+## behind it as long as its `trail`, so the player sees which way it flies.
+## Its collision mask
 ## names the hurtboxes it touches: the games' layers 2 and 3 (the player's and
 ## the creatures').
 
@@ -20,6 +23,14 @@ var radius := RADIUS:
 	set(value):
 		radius = maxf(value, 0.5)
 		_circle.radius = radius
+		queue_redraw()
+
+## How long a streak it draws behind it, along its flight, in pixels: an
+## arrow's shaft, a fireball's tail; 0 a ball alone. It grows out of where
+## the shot was thrown, never drawn behind the one who threw it.
+var trail := 0.0:
+	set(value):
+		trail = maxf(value, 0.0)
 		queue_redraw()
 
 ## The hit it lands.
@@ -68,6 +79,8 @@ func _physics_process(delta: float) -> void:
 		_end()
 		return
 	position += step
+	if _flown < trail:
+		queue_redraw()
 	_flown += step.length()
 	if _flown >= reach or velocity.is_zero_approx():
 		_end()
@@ -89,7 +102,18 @@ static func wall_between(space: PhysicsDirectSpaceState2D, from: Vector2, to: Ve
 		query.exclude = passed
 	return false
 
+## How long the streak behind it is drawn now: its `trail`, or as far as it
+## has flown while that is less.
+func get_trail_shown() -> float:
+	return minf(trail, _flown) if not velocity.is_zero_approx() else 0.0
+
 func _draw() -> void:
+	var streak := get_trail_shown()
+	if streak > 0.0:
+		var back := -velocity.normalized()
+		var side := back.orthogonal() * radius
+		draw_polygon(PackedVector2Array([back * (radius + streak), side, -side]),
+				PackedColorArray([Color(color, 0.0), Color(color, 0.8), Color(color, 0.8)]))
 	draw_circle(Vector2.ZERO, radius + 1.5, Color(color, 0.35))
 	draw_circle(Vector2.ZERO, radius, color)
 	draw_circle(Vector2.ZERO, radius * 0.45, Color(1.0, 0.96, 0.85))
@@ -102,6 +126,8 @@ func is_spent() -> bool:
 func _on_area_entered(area: Area2D) -> void:
 	var hurtbox := area as Hurtbox
 	if _spent or hurtbox == null or not hurtbox.enabled or not FactionData.are_hostile(damage.faction, hurtbox.faction):
+		return
+	if wall_between(get_world_2d().direct_space_state, global_position, hurtbox.global_position, wall_mask):
 		return
 	_end()
 	# What a hit sets off (a knockout, a scene change) waits until the physics
