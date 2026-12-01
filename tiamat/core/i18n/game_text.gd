@@ -117,10 +117,11 @@ static var _bbcode_tag := RegEx.create_from_string("\\[[^\\]]*\\]")
 const READING_SECONDS_PER_LETTER := 0.05
 
 ## How long `text` takes to read, as a count of Latin letters: each of its
-## characters one, a Chinese or Japanese letter `CJK_READING_WEIGHT`, a tag
-## of BBCode none.
-static func reading_length(text: String) -> float:
-	var shown := _bbcode_tag.sub(text, "", true)
+## characters one, a Chinese or Japanese letter `CJK_READING_WEIGHT`. A text
+## in BBCode (`bbcode`, as a RichTextLabel draws it) reads each tag as
+## nothing; a plain label draws brackets as they are (`[E] Open`).
+static func reading_length(text: String, bbcode := false) -> float:
+	var shown := _bbcode_tag.sub(text, "", true) if bbcode else text
 	var cjk := _cjk_letter.search_all(shown).size()
 	return float(shown.length() - cjk) + cjk * CJK_READING_WEIGHT
 
@@ -129,5 +130,5 @@ static func reading_length(text: String) -> float:
 ## lets the player read a line grows with it (a dialogue's auto-advance, a
 ## message on a `StatusLine`), so a line stays as long in Chinese as in
 ## English.
-static func reading_seconds(text: String, pause := 1.0) -> float:
-	return pause + reading_length(text) * READING_SECONDS_PER_LETTER
+static func reading_seconds(text: String, pause := 1.0, bbcode := false) -> float:
+	return pause + reading_length(text, bbcode) * READING_SECONDS_PER_LETTER

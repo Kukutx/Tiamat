@@ -101,7 +101,8 @@ func test_a_chinese_character_takes_as_long_to_read_as_several_latin_letters() -
 	assert_eq(GameText.reading_length("你好"), 2 * GameText.CJK_READING_WEIGHT)
 	assert_eq(GameText.reading_length("按 E 继续"), 3 * GameText.CJK_READING_WEIGHT + 3.0, "a key's name and the spaces as letters")
 	assert_eq(GameText.reading_length("今天，好。"), 3 * GameText.CJK_READING_WEIGHT + 2.0, "a mark of punctuation as one")
-	assert_eq(GameText.reading_length("[b]Hi[/b] [wave]there[/wave]"), 8.0, "a tag of BBCode reads as nothing")
+	assert_eq(GameText.reading_length("[b]Hi[/b] [wave]there[/wave]", true), 8.0, "a tag of BBCode reads as nothing")
+	assert_eq(GameText.reading_length("[E] Open"), 8.0, "a plain label's brackets read as they are drawn")
 	assert_eq(GameText.reading_length("あいう"), 3 * GameText.CJK_READING_WEIGHT, "kana too")
 	assert_gte(GameText.reading_length("今天天气不错，我们去钓鱼吧。"), GameText.reading_length("The weather is fine today, let's go fishing."), "a line takes about as long in Chinese as in English")
 

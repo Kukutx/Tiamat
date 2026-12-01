@@ -91,8 +91,6 @@ func _add(message: String, seconds: float, hint_id: StringName) -> void:
 		return
 	if seconds <= 0.0:
 		seconds = seconds_per_message
-	# A long message stays until it is read, in Chinese as in English.
-	seconds = maxf(seconds, GameText.reading_seconds(message))
 	if _seconds_left <= 0.0 or (message == text and _waiting.is_empty()):
 		_show(message, maxf(seconds, _seconds_left) if message == text else seconds, hint_id)
 		return
@@ -111,7 +109,9 @@ func _remove_waiting(index: int) -> void:
 
 func _show(message: String, seconds: float, hint_id := &"") -> void:
 	text = message
-	_seconds_left = seconds
+	# A long message stays until it is read, in Chinese as in English, as it
+	# reads when it shows: a waiting hint names its controls anew then.
+	_seconds_left = maxf(seconds, GameText.reading_seconds(message))
 	_hint_id = hint_id
 
 # The hint on show names its controls as the device in use performs them; a
