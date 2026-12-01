@@ -183,11 +183,12 @@ func test_after_the_first_run_the_way_down_offers_pacts() -> void:
 	InputLock.clear()
 
 func test_a_deeper_floor_spawns_more_enemies() -> void:
-	assert_eq(DepthFloor.get_enemy_count(1), 2)
-	assert_eq(DepthFloor.get_enemy_count(2), 3)
-	assert_eq(DepthFloor.get_enemy_count(4), 4)
-	assert_eq(DepthFloor.get_enemy_count(40), 8, "a floor holds at most eight")
-	assert_eq(DepthFloor.get_enemy_count(10, true), 3, "half as many where a guardian stands")
+	var depths: DepthFloor = autofree(DEPTHS_SCENE.instantiate())
+	assert_eq(depths.get_enemy_count(1), 2)
+	assert_eq(depths.get_enemy_count(2), 3)
+	assert_eq(depths.get_enemy_count(4), 4)
+	assert_eq(depths.get_enemy_count(40), 8, "a floor holds at most eight")
+	assert_eq(depths.get_enemy_count(10, true), 3, "half as many where a guardian stands")
 
 func test_every_fifth_depth_an_ember_warden_guards_the_way_on() -> void:
 	DepthRun.start_run()

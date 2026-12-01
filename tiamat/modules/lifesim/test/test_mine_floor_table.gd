@@ -320,6 +320,18 @@ func test_a_floor_table_sets_how_deep_the_mine_goes_and_where_the_elevator_stops
 	assert_eq(MineState.get_bottom_floor(), MineRunState.DEFAULT_FLOORS, "a mine without a table has the default floors")
 	assert_true(MineState.can_use_elevator_floor(5), "and stops")
 
+func test_the_elevator_of_a_very_deep_mine_rides_to_a_stop_its_list_leaves_off() -> void:
+	var table := _table(&"fixture_stone", [], [_enemy_tier(&"fixture_slime", 1)])
+	table.floors = 2000
+	MineState.floor_table = table
+	MineState.set_floor(2000)
+	var elevator: MineElevator = autofree(MineElevator.new())
+	assert_false(elevator.get_stops().has(500), "the list keeps the deepest stops")
+	assert_true(elevator.can_ride_to(500), "but floor 500 was reached")
+	assert_true(elevator.can_ride_to(1))
+	assert_false(elevator.can_ride_to(2000), "not to the floor the player is on")
+	assert_false(elevator.can_ride_to(502), "nor to a floor it does not stop at")
+
 func test_a_floor_table_tells_of_what_lies_below_its_last_floor() -> void:
 	var table := _table(&"fixture_stone", [_rock_tier(&"fixture_gold", 0.1, 0.25)], [_enemy_tier(&"fixture_slime", 1), _enemy_tier(&"fixture_deep_slime", 15)])
 	assert_eq(table.find_problems(_registry), PackedStringArray())
@@ -330,10 +342,27 @@ func test_a_floor_table_tells_of_what_lies_below_its_last_floor() -> void:
 	]))
 	table.floors = 0
 	table.elevator_every = -1
+	table.rock_count.least = 12
+	table.enemy_count = null
 	assert_eq(table.find_problems(_registry), PackedStringArray([
 		"mine floor table has no floors",
 		"mine floor table elevator stops every -1 floors",
+		"mine floor table rock count holds at least 12 but at most 10",
+		"mine floor table has no enemy count",
 	]))
+
+func test_a_floor_table_sets_how_many_rocks_and_creatures_a_floor_holds() -> void:
+	var table := _table(&"fixture_stone", [], [_enemy_tier(&"fixture_slime", 1)])
+	MineState.floor_table = table
+	var floor9 := MineState.generate_floor_layout(9)
+	assert_eq(floor9["rocks"].size(), 7, "3 and one every second floor")
+	assert_eq(floor9["enemies"].size(), 4, "1 and one every third floor")
+	table.rock_count = DepthCount.make(2, 0, 0, 2)
+	table.enemy_count = DepthCount.make(0, 4, 0, 6)
+	floor9 = MineState.generate_floor_layout(9)
+	assert_eq(floor9["rocks"].size(), 2, "the table's rocks")
+	assert_eq(floor9["enemies"].size(), 2, "and its creatures")
+	assert_eq(MineState.generate_floor_layout(3)["enemies"].size(), 0, "none on a floor too shallow for one")
 
 func _rock(id: StringName, minimum_floor: int) -> MiningNodeData:
 	var rock := MiningNodeData.new()
