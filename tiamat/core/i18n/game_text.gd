@@ -2,8 +2,9 @@ class_name GameText
 extends RefCounted
 
 ## Text the player reads, put together the way their language does: a list
-## of names or changes (`list()`), which every layer joins through here rather
-## than with a separator of its own, and a line of parts split by dots
+## of names or changes (`list()`) and a list of whole phrases, such as the
+## ways to get an item (`clauses()`), which every layer joins through here
+## rather than with a separator of its own, and a line of parts split by dots
 ## (`parts()`), which wraps after a dot, never before one, and a time as a
 ## clock reads it (`duration()`); a menu that shows
 ## lines put together elsewhere, in a translated text too ("%s · %d/%d
@@ -19,6 +20,17 @@ const LIST_SEPARATOR := ", "
 ## `LIST_SEPARATOR`).
 static func list(parts: PackedStringArray) -> String:
 	return String(TranslationServer.translate(LIST_SEPARATOR)).join(parts)
+
+## The separator of a list of phrases, a translation key of the core's
+## catalog.
+const CLAUSE_SEPARATOR := "; "
+
+## `parts`, each a phrase of its own, as one list the player reads in their
+## language: "Sold at Smithy; Found in chests" in English, "铁匠铺有售；宝箱中找到"
+## in Chinese (the core's catalog translates `CLAUSE_SEPARATOR`). A phrase
+## may hold a list of its own, which its separator keeps apart.
+static func clauses(parts: PackedStringArray) -> String:
+	return String(TranslationServer.translate(CLAUSE_SEPARATOR)).join(parts)
 
 ## The separator between the parts of a line ("Spring · 06:00–20:00 · Rain"):
 ## the space before its dot does not break, so a line that wraps ends on the

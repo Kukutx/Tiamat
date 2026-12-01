@@ -81,7 +81,7 @@ func project_text(project: TownProjectData, sources: ItemSources) -> String:
 		lines.append(tr("• %s  %d/%d  (carrying %d)") % [tr(item.display_name) if item != null else String(item_id), progress, required, carried])
 		var ways := sources.get_ways(item_id)
 		if progress + carried < required and not ways.is_empty():
-			lines.append("   [i]%s[/i]" % (tr("Where to get: %s") % "; ".join(ways)))
+			lines.append("   [i]%s[/i]" % (tr("Where to get: %s") % GameText.clauses(ways)))
 	lines.append("")
 	lines.append("[b]%s[/b]" % tr("Reward"))
 	if project.reward_money > 0:

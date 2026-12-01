@@ -20,6 +20,14 @@ func test_a_list_reads_in_the_player_s_language() -> void:
 	TranslationServer.set_locale("zh_CN")
 	assert_eq(GameText.list(PackedStringArray(["凝胶", "矿石"])), "凝胶、矿石")
 
+func test_a_list_of_phrases_reads_in_the_player_s_language() -> void:
+	TranslationServer.set_locale("en")
+	assert_eq(GameText.clauses(PackedStringArray(["Sold at Smithy", "Found in chests"])), "Sold at Smithy; Found in chests")
+	assert_eq(GameText.clauses(PackedStringArray(["Sold at Smithy"])), "Sold at Smithy", "one phrase alone")
+	assert_eq(GameText.clauses(PackedStringArray()), "", "none")
+	TranslationServer.set_locale("zh_CN")
+	assert_eq(GameText.clauses(PackedStringArray(["铁匠铺有售", "宝箱中找到"])), "铁匠铺有售；宝箱中找到")
+
 func test_a_line_of_parts_wraps_after_a_dot_never_before_one() -> void:
 	var parts := PackedStringArray(["Attack 6", "Defense 2", "Move 3"])
 	assert_eq(GameText.parts(parts), "Attack 6\u00a0· Defense 2\u00a0· Move 3")

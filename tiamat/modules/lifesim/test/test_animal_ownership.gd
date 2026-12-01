@@ -357,7 +357,7 @@ func test_a_trough_without_feed_tells_where_to_get_it() -> void:
 	shop.display_name = "Feed Store"
 	shop.stock = {"fixture_hay": 10}
 	ContentFixture.use(self, _content() + [shop])
-	assert_eq(AnimalFeedTrough.describe_missing_feed(needs), "No Fixture Hay available · Sold at Feed Store")
+	assert_eq(AnimalFeedTrough.describe_missing_feed(needs), "No Fixture Hay available" + GameText.PART_SEPARATOR + "Sold at Feed Store")
 
 func test_feed_housing_blocks_item_removed_reentrancy() -> void:
 	WorldState.set_value(&"animal:fixture_hen_01", {

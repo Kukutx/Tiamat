@@ -45,7 +45,10 @@ const MAX_TEST_LINES = 1000;
 const PAUSE_OWNER = "tiamat/core/input/input_lock.gd";
 // Scripts whose text only a language model reads, never the player.
 const MODEL_TEXT = ["tiamat/modules/npc_ai/ai/npc_ai_prompt.gd"];
-const LIST_JOIN = /(["']),\s?\1\.join\s*\(/;
+// A list joined with a comma or a semicolon of its own ('", ".join(parts)'),
+// and the line of a warning only the developer reads.
+const LIST_JOIN = /(["'])([,;])\s?\1\.join\s*\(/;
+const DEVELOPER_TEXT = /\bpush_(?:warning|error)\s*\(/;
 // A lock taken, and a handler of input a node reads whatever has the focus.
 const LOCK_CALL = /\bInputLock\.lock\s*\(/g;
 const READS_INPUT = /^func\s+_(?:input|unhandled_input|unhandled_key_input|shortcut_input)\s*\(/m;
@@ -140,7 +143,11 @@ function checkScript(file, source) {
     if (!isTest && RESOURCE_SAVE.test(line)) problems.push(`${at} saves a resource at runtime; write player data as JSON`);
     if (!isTest && OBJECT_PARSER.test(line)) problems.push(`${at} parses text that can name resources and objects; read player data as JSON`);
     if (pauseWrites.some((pattern) => pattern.test(line)) && file !== PAUSE_OWNER) problems.push(`${at} sets SceneTree.paused; take a lock with InputLock.lock(reason, true) instead`);
-    if (!isTest && !MODEL_TEXT.includes(file) && LIST_JOIN.test(line)) problems.push(`${at} joins a list with ", "; join what the player reads with GameText.list(parts), whose separator each language translates`);
+    const join = !isTest && !MODEL_TEXT.includes(file) && !DEVELOPER_TEXT.test(line) ? LIST_JOIN.exec(line) : null;
+    if (join) {
+      const [separator, helper] = join[2] === "," ? [", ", "list"] : ["; ", "clauses"];
+      problems.push(`${at} joins a list with "${separator}"; join what the player reads with GameText.${helper}(parts), whose separator each language translates`);
+    }
   });
   return problems;
 }

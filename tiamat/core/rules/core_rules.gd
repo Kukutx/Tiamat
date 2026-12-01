@@ -160,18 +160,19 @@ static func _describe_playthrough_at_least(args: PackedStringArray) -> String:
 	return TranslationServer.translate("Playthrough %d") % int(args[0])
 
 static func _describe_weather(args: PackedStringArray) -> String:
-	return TranslationServer.translate("When it is %s") % _names(WeatherData.KIND, args, " / ")
+	return TranslationServer.translate("When it is %s") % _names(WeatherData.KIND, args, true)
 
 static func _describe_location(args: PackedStringArray) -> String:
-	return TranslationServer.translate("At %s") % _names(WorldLocationData.KIND, args, " / ")
+	return TranslationServer.translate("At %s") % _names(WorldLocationData.KIND, args, true)
 
-# The names of the entries of `kind` the arguments name, between `separator`:
-# "A, B" for each of them, "A / B" for one of them.
-static func _names(kind: StringName, args: PackedStringArray, separator := ", ") -> String:
+# The names of the entries of `kind` the arguments name: a list in the
+# player's language for each of them ("A, B", "A、B"), "A / B" for `any` of
+# them.
+static func _names(kind: StringName, args: PackedStringArray, any := false) -> String:
 	var names := PackedStringArray()
 	for entry_id: String in args:
 		names.append(GameRulesService.entry_name(kind, entry_id))
-	return separator.join(names)
+	return " / ".join(names) if any else GameText.list(names)
 
 ## OPTION <option> <value>...: the player's option (`GameOption`) is one of
 ## the values: true or false for a switch, a choice's name (in quotes with a
