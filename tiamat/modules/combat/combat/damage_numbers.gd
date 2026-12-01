@@ -8,7 +8,9 @@ extends RefCounted
 ## (`CombatSettings`), and a phone reads them however far out the camera
 ## draws the world (`ReadableText`). Each rises its `number_rise` and fades
 ## over its `number_seconds` (`CombatSettings`); with reduced motion it stays
-## where it rose from and only fades.
+## where it rose from and only fades. A number that would show over another
+## still showing shows above it instead, so a hit and an affliction's tick at
+## once, or two creatures hurt side by side, both read.
 ## The player turns them off with the combat module's Damage Numbers option
 ## (`OPTION`, on unless a game's definition says otherwise). `CombatModule`
 ## connects them.
@@ -17,6 +19,8 @@ extends RefCounted
 const OPTION := &"damage_numbers"
 ## Drawn over the world's actors and effects.
 const Z_INDEX := 60
+## The group of the numbers showing now.
+const GROUP := &"hit_numbers"
 const SIZE := Vector2(48.0, 14.0)
 
 ## Pops up the health a creature lost at `position`.
@@ -47,8 +51,27 @@ static func are_shown() -> bool:
 	var shown: Variant = GameSettings.get_option(OPTION)
 	return not (shown is bool) or bool(shown)
 
-## Pops `amount` up among the world (`host()`), centred on `at` in `color`; the
-## label, or null when the player turned them off or nothing was lost.
+## Where the top left of a number that would cover `spot` shows clear of the
+## numbers showing now (`GROUP`): above the highest of them it would cover.
+static func clear_spot(spot: Rect2) -> Vector2:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return spot.position
+	var shown := tree.get_nodes_in_group(GROUP)
+	for attempt in shown.size():
+		var moved := false
+		for node: Node in shown:
+			var other := (node as Control).get_global_rect()
+			if spot.grow(-1.0).intersects(other):
+				spot.position.y = other.position.y - spot.size.y
+				moved = true
+		if not moved:
+			break
+	return spot.position
+
+## Pops `amount` up among the world (`host()`), centred on `at` in `color`, or
+## above the numbers showing there (`clear_spot()`); the label, or null when
+## the player turned them off or nothing was lost.
 static func pop(amount: int, at: Vector2, color: Color) -> Label:
 	var parent := host()
 	if amount <= 0 or not are_shown() or parent == null:
@@ -62,13 +85,14 @@ static func pop(amount: int, at: Vector2, color: Color) -> Label:
 	label.add_theme_font_size_override("font_size", settings.number_font_size)
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_outline_color", settings.number_outline_color)
-	label.add_theme_constant_override("outline_size", 3)
+	label.add_theme_constant_override("outline_size", settings.number_outline_size)
 	label.z_index = Z_INDEX
 	parent.add_child(label)
 	ReadableText.raise(label)
 	# As wide as `SIZE`, as tall as its font asks.
 	label.size = SIZE
-	label.global_position = at - label.size / 2.0
+	label.global_position = clear_spot(Rect2(at - label.size / 2.0, label.size))
+	label.add_to_group(GROUP)
 	var seconds := maxf(settings.number_seconds, 0.01)
 	var tween := label.create_tween()
 	if not GameSettings.reduced_motion:

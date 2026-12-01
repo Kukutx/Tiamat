@@ -2,8 +2,9 @@ extends GutTest
 
 ## The numbers that pop up where a hit lands (`DamageNumbers`): a creature's
 ## loss over it, the player's over them in red, rising and fading (only fading
-## with reduced motion), as the game's settings draw and time them, and none
-## once the player turns them off.
+## with reduced motion), above those still showing where they land, as the
+## game's settings draw and time them, and none once the player turns them
+## off.
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 
@@ -88,6 +89,7 @@ func test_a_game_sets_how_high_over_the_player_and_how_the_numbers_look() -> voi
 	settings.player_number_color = Color.ORANGE
 	settings.enemy_number_color = Color.LIGHT_BLUE
 	settings.number_outline_color = Color.NAVY_BLUE
+	settings.number_outline_size = 6
 	settings.number_font_size = 30
 	ContentFixture.use_settings(self, [settings])
 	var player := Node2D.new()
@@ -103,6 +105,7 @@ func test_a_game_sets_how_high_over_the_player_and_how_the_numbers_look() -> voi
 	assert_eq(mine.get_theme_color("font_color"), Color.ORANGE)
 	assert_almost_eq(_middle(mine), Vector2(100, 60), Vector2.ONE * 0.5, "over a taller player's head")
 	assert_eq(mine.get_theme_color("font_outline_color"), Color.NAVY_BLUE)
+	assert_eq(mine.get_theme_constant("outline_size"), 6)
 	assert_eq(mine.get_theme_font_size("font_size"), 30)
 	var theirs := shown[1] as Label
 	assert_eq(theirs.get_theme_color("font_color"), Color.LIGHT_BLUE)
@@ -119,6 +122,25 @@ func test_a_number_too_small_to_read_on_a_phone_draws_larger() -> void:
 	assert_eq(number.get_theme_font_size("font_size"), maxi(4, ReadableText.min_font_size(view)))
 	assert_gt(number.get_theme_font_size("font_size"), 4)
 	number.free()
+
+func test_numbers_landing_at_once_stack_and_a_number_elsewhere_stays_put() -> void:
+	for reduced: bool in [false, true]:
+		GameSettings.reduced_motion = reduced
+		var first := DamageNumbers.pop(5, Vector2(300, 200), Color.WHITE)
+		var second := DamageNumbers.pop(2, Vector2(300, 200), Color.WHITE)
+		var third := DamageNumbers.pop(9, Vector2(310, 204), Color.WHITE)
+		assert_almost_eq(_middle(first), Vector2(300, 200), Vector2.ONE * 0.5, "the first where it lands")
+		assert_lt(_middle(second).y, _middle(first).y, "the next above it")
+		assert_almost_eq(_middle(second).x, 300.0, 0.5, "straight above")
+		for pair: Array in [[first, second], [first, third], [second, third]]:
+			assert_false((pair[0] as Label).get_global_rect().grow(-1.0).intersects((pair[1] as Label).get_global_rect()), "none over another")
+		var apart := DamageNumbers.pop(4, Vector2(600, 200), Color.WHITE)
+		assert_almost_eq(_middle(apart), Vector2(600, 200), Vector2.ONE * 0.5, "one elsewhere where it lands")
+		for label: Label in [first, second, third, apart]:
+			label.free()
+	var later := DamageNumbers.pop(5, Vector2(300, 200), Color.WHITE)
+	assert_almost_eq(_middle(later), Vector2(300, 200), Vector2.ONE * 0.5, "where it lands once the others are gone")
+	later.free()
 
 func test_nothing_lost_shows_nothing() -> void:
 	assert_null(DamageNumbers.pop(0, Vector2.ZERO, Color.WHITE))
