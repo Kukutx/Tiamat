@@ -180,13 +180,29 @@ func test_a_hit_stuns_the_creature_for_a_moment() -> void:
 	assert_signal_emitted_with_parameters(CombatEvents, "enemy_hurt", [&"fixture_slime", 12, Vector2(-5000, -5000)])
 	await wait_until(func() -> bool: return not slime.hurtbox.is_invincible(), 1.0)
 	assert_true(slime.hurtbox.receive(Damage.new(1, FactionData.PLAYER)), "the next hit after its invincibility")
-	await wait_seconds(HostileCreature.HURT_SECONDS * 0.75)
+	await wait_seconds(slime.data.stun_seconds * 0.75)
 	assert_eq(slime.get_state(), HostileCreature.STATE_HURT, "each hit stuns it from that hit")
-	await wait_seconds(HostileCreature.HURT_SECONDS * 0.5)
+	await wait_seconds(slime.data.stun_seconds * 0.5)
 	assert_ne(slime.get_state(), HostileCreature.STATE_HURT)
 	assert_true(slime.take_damage(17))
 	assert_eq(slime.get_state(), HostileCreature.STATE_DEFEATED)
 	assert_false(slime.hurtbox.enabled, "nothing hits a defeated creature")
+
+func test_a_kind_that_shrugs_hits_off_presses_on_mid_strike() -> void:
+	var player := CharacterBody2D.new()
+	player.add_to_group(&"player")
+	player.add_child(PlayerHurtbox.new())
+	player.global_position = Vector2(-7000, 7000)
+	add_child_autofree(player)
+	var slime := _add_slime(&"")
+	slime.data.stun_seconds = 0.0
+	slime.data.windup_seconds = 0.3
+	slime.global_position = player.global_position + Vector2(10, 0)
+	assert_true(await wait_until(func() -> bool: return slime.get_state() == HostileCreature.STATE_WINDUP, 1.0))
+	assert_true(slime.hurtbox.receive(Damage.new(5, FactionData.PLAYER)))
+	assert_eq(slime.health.current, 25, "the hit lands")
+	assert_eq(slime.get_state(), HostileCreature.STATE_WINDUP, "yet it winds up on")
+	assert_true(await wait_until(func() -> bool: return not Vitals.is_full(&"fixture_hp"), 1.0), "and strikes")
 
 func test_a_defeated_creature_rests_until_it_comes_back() -> void:
 	WorldClock.set_time(3, 8 * 60)

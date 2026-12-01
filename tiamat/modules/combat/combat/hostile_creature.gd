@@ -10,7 +10,7 @@ extends CharacterBody2D
 ## them nearer than `SHOT_KEEP_AWAY`. One with a `windup_seconds` first stands
 ## and glows that long, and strikes only if the player is still in reach. Its
 ## own hurtbox takes the player's hits: each flashes it, pushes it back and
-## stuns it for `HURT_SECONDS` from that hit. Its strikes and shots lay its
+## stuns it for its kind's `EnemyData.stun_seconds` from that hit. Its strikes and shots lay its
 ## kind's affliction on the player (`EnemyData.affliction_id`) or its elite
 ## form's, and an affliction on it takes its health on its ticks, with no stun,
 ## unless its kind is immune to it (`EnemyData.immune_to`). At 0 health it is
@@ -22,8 +22,6 @@ extends CharacterBody2D
 ## player's foe strength (`STRENGTH_OPTION`, which `CombatModule` declares). An
 ## `elite` form makes it stronger, larger and tinted, and worth more.
 
-## How long a hit stops it.
-const HURT_SECONDS := 0.2
 ## How far its shots fly (`EnemyData.shot_speed`), in its `attack_range`.
 const SHOT_REACH := 1.5
 ## How near one that shoots lets the player come before it backs away, in its
@@ -343,9 +341,9 @@ func _on_hurt(damage: Damage) -> void:
 		return
 	CombatEvents.enemy_hurt.emit(data.id, mini(damage.amount, health.current), global_position)
 	take_damage(damage.amount)
-	if not is_defeated:
+	if not is_defeated and data.stun_seconds > 0.0:
 		# A hit while it is still stunned stuns it again from now.
-		_hurt_left = HURT_SECONDS
+		_hurt_left = data.stun_seconds
 		_machine.change(STATE_HURT)
 
 # An affliction's tick takes its health, without the stun of a hit.

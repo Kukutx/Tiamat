@@ -58,7 +58,8 @@ enum Pose {
 @export_range(0.1, 10.0, 0.1, "suffix:s") var attack_cooldown := 1.2
 ## How long it winds up a strike once the player is in reach, standing still
 ## and glowing (`HostileCreature.windup_color`), so the player sees it coming:
-## a step out of reach or a hit that stuns it before it lands spares them.
+## a step out of reach or a hit that stuns it (`stun_seconds`) before it
+## lands spares them.
 ## 0 strikes at once (a slime that hurts at a touch).
 @export_range(0.0, 2.0, 0.05) var windup_seconds := 0.0
 ## With a speed, it strikes from afar: it throws a shot (`Projectile`) that
@@ -81,6 +82,10 @@ enum Pose {
 @export_range(0.0, 600.0, 1.0) var knockback := 90.0
 ## How far a hit pushes it: 0 for not at all, 1 for the hit's full push.
 @export_range(0.0, 4.0, 0.05) var knockback_scale := 1.0
+## How long a hit stops it, from that hit: it stands, and a strike it winds
+## up is undone (`windup_seconds`). 0 shrugs hits off and presses on, mid
+## strike too (a guardian a sword does not stagger).
+@export_range(0.0, 2.0, 0.05, "suffix:s") var stun_seconds := 0.2
 ## The box it stands in and is hit in, in pixels.
 @export var collision_size := Vector2(16, 12)
 ## Where its sprite is drawn from where it stands, in pixels.
