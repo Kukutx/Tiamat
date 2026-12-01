@@ -7,6 +7,9 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
+msgid "Beacon Climb"
+msgstr "烽火攀崖"
+
 msgid "Climb the cliff and light the beacons."
 msgstr "攀上悬崖，点亮烽火。"
 

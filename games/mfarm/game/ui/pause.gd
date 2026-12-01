@@ -181,7 +181,7 @@ func _volume(content: Control, node_name: String, text: String, middle_y: float,
 
 # The frame the old buttons show while the keys or a gamepad are on them,
 # round `slider`, which draws no focus style of its own: shown while it has
-# the focus and shows it (not after a click).
+# the focus and shows it (not after a click, even on the slider in focus).
 static func _focus_frame(slider: HSlider) -> Panel:
 	var focus := StyleBoxFlat.new()
 	focus.draw_center = false
@@ -197,6 +197,9 @@ static func _focus_frame(slider: HSlider) -> Panel:
 	frame.hide()
 	slider.focus_entered.connect(func() -> void: frame.visible = slider.has_focus(true))
 	slider.focus_exited.connect(frame.hide)
+	# A click on the slider in focus hides its focus without moving it, and
+	# the slider redraws: the frame follows after the drawing.
+	slider.draw.connect(func() -> void: frame.set_deferred(&"visible", slider.has_focus(true)))
 	return frame
 
 # The old track: a rounded bar half the slider's height.

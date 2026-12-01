@@ -19,6 +19,9 @@ boot_splash/image="res://android_icon/foreground.png"
 boot_splash/stretch_mode=0
 config/name="Beacon Climb"
 config/description="Climb the cliff and light the beacons."
+config/name_localized={
+"zh_CN": "烽火攀崖"
+}
 config/quit_on_go_back=false
 config/version="0.1.0"
 run/main_scene="res://tiamat/core/ui/title_screen.tscn"
