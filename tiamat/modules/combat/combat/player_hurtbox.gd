@@ -29,11 +29,10 @@ extends Hurtbox
 
 const SHAKE_STRENGTH := 3.0
 const SHAKE_SECONDS := 0.2
-## The player's option of how hard hits land (`GameOption`): one of the
-## choices of `DAMAGE_TAKEN_SCALES`. A game that replaces the option with
-## choices of its own takes a hit whole on a choice not named here.
+## The player's option of how hard hits land (`GameOption`): each choice
+## scales a hit by its number (`GameOption.choice_scales`); one with none
+## takes it whole.
 const DAMAGE_TAKEN_OPTION := &"damage_taken"
-const DAMAGE_TAKEN_SCALES: Dictionary[String, float] = {"Light": 0.5, "Standard": 1.0, "Heavy": 1.5}
 ## The stat a hit on the player is changed by (`GameStats`): 0.8 takes a fifth
 ## less.
 const INCOMING_DAMAGE_STAT := &"incoming_damage"
@@ -136,7 +135,7 @@ static func is_standing() -> bool:
 static func damage_taken(amount: int) -> int:
 	if amount <= 0:
 		return amount
-	var scaled := amount * GameSettings.options.scale_of(DAMAGE_TAKEN_OPTION, DAMAGE_TAKEN_SCALES)
+	var scaled := amount * GameSettings.options.scale_of(DAMAGE_TAKEN_OPTION)
 	return maxi(1, roundi(GameStats.apply(INCOMING_DAMAGE_STAT, scaled)))
 
 func _on_hurt(damage: Damage) -> void:

@@ -9,3 +9,4 @@ display_name = "Command Battle Speed"
 kind = 1
 choices = PackedStringArray("Slow", "Standard", "Fast")
 default_choice = 1
+choice_scales = PackedFloat32Array(0.5, 1, 1.5)
