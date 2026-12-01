@@ -11,7 +11,7 @@ extends RefCounted
 ## its commands, time stands still, unless it flows while the player chooses
 ## (`time_flows_while_choosing`): then the gauges go on filling and the foes go
 ## on acting. A unit that skips its move or its action comes back sooner
-## (`SKIP_BONUS`). Until one of the player's units acts, the player may take
+## (`skip_bonus`). Until one of the player's units acts, the player may take
 ## its move back (`undo_move()`), unless a foe took a turn since or someone
 ## stands where it came from. The cells the foes could strike on their next
 ## turns (`get_danger()`) tell the player where a unit stands safe, and a unit
@@ -66,7 +66,7 @@ signal ended(won: bool)
 ## Where a gauge is full.
 const GAUGE_FULL := 100.0
 ## How far a unit's gauge starts toward its next turn for each of its move and
-## its action it skipped.
+## its action it skipped, unless the game says (`TacticsSettings.skip_bonus`).
 const SKIP_BONUS := 25.0
 # Seconds a gauge may be short of full when time stops and still count as
 # full, so rounding never leaves it a hair short.
@@ -76,6 +76,10 @@ var grid: BattleGrid
 var units: Array[GridUnit] = []
 var player_faction: StringName
 var time_flows_while_choosing := false
+## How far a unit's gauge starts toward its next turn for each of its move and
+## its action it skipped; kept below half a gauge, so one that skips both
+## still waits for its next turn.
+var skip_bonus := SKIP_BONUS
 var ai := GridBattleAi.new()
 ## The health the units hostile to the player's side start with, as a share of
 ## their kind's (`BattleUnitData.max_health`): the player's foe strength.
@@ -115,6 +119,8 @@ static func from_map(map: BattleMapData, settings: TacticsSettings = null, foe_h
 	grid.set_rough(map.rough_cells, map.rough_cost)
 	var battle := AtbBattle.new(grid, map.player_faction_id)
 	battle.time_flows_while_choosing = settings != null and settings.time_flows_while_choosing
+	if settings != null:
+		battle.skip_bonus = settings.skip_bonus
 	battle.foe_health_scale = foe_health
 	for cell: Vector2i in map.goal_cells:
 		battle.goal_cells[cell] = true
@@ -430,7 +436,8 @@ func _end_when_done(unit: GridUnit) -> void:
 		end_turn(unit)
 
 func _finish_turn(unit: GridUnit) -> void:
-	unit.gauge = (0.0 if unit.has_moved else SKIP_BONUS) + (0.0 if unit.has_acted else SKIP_BONUS)
+	var bonus := clampf(skip_bonus, 0.0, GAUGE_FULL * 0.49)
+	unit.gauge = (0.0 if unit.has_moved else bonus) + (0.0 if unit.has_acted else bonus)
 	turn_ended.emit(unit)
 	if goal_cells.has(unit.cell) and takes_goals(unit) and unit.is_alive():
 		goal_taken.emit(unit)

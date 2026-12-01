@@ -80,16 +80,15 @@ func _process(delta: float) -> void:
 	if not is_finished():
 		advance(delta)
 
-## Moves the marker; it bounces between the ends of the bar.
+## Moves the marker; it bounces between the ends of the bar, as often as a
+## fast one reaches them in `delta`.
 func advance(delta: float) -> void:
-	marker += _direction * marker_speed * delta
-	if marker >= 1.0:
-		marker = 2.0 - marker
-		_direction = -1.0
-	elif marker <= 0.0:
-		marker = -marker
-		_direction = 1.0
-	marker = clampf(marker, 0.0, 1.0)
+	# Its way there and back is one stretch of 2 bar widths: out on the first
+	# half, back on the second.
+	var way := marker if _direction > 0.0 else 2.0 - marker
+	way = fposmod(way + marker_speed * delta, 2.0)
+	marker = clampf(way if way <= 1.0 else 2.0 - way, 0.0, 1.0)
+	_direction = 1.0 if way < 1.0 else -1.0
 	_refresh()
 
 ## The player stops the marker. Returns whether it was inside the zone.

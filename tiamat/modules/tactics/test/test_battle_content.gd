@@ -115,6 +115,27 @@ func test_a_map_sets_up_its_battle_with_the_player_commanding_their_side() -> vo
 		"fixture_raider (3, 2) false",
 	])
 	assert_true(battle.time_flows_while_choosing)
+	assert_eq(battle.skip_bonus, AtbBattle.SKIP_BONUS)
+
+func test_a_game_sets_how_much_sooner_a_unit_that_skips_comes_back() -> void:
+	var settings := TacticsSettings.new()
+	settings.skip_bonus = 40.0
+	assert_eq(settings.find_problems(_registry), PackedStringArray())
+	var battle := AtbBattle.from_map(_map(), settings)
+	var knight := battle.get_unit_at(Vector2i(0, 0))
+	battle.advance(10.0)
+	assert_eq(battle.get_turn_unit(), knight)
+	assert_true(battle.end_turn(knight))
+	assert_eq(knight.gauge, 80.0, "both its move and its action skipped")
+	settings.skip_bonus = 50.0
+	assert_eq(settings.find_problems(_registry), PackedStringArray([
+		"a skipped move or action starts the gauge 50.0 of 100.0 toward the next turn, but both must stay below a full one",
+	]), "one that skips both would take its next turn at once")
+	battle.skip_bonus = 50.0
+	battle.advance(10.0)
+	assert_eq(battle.get_turn_unit(), knight, "the knight fills its last 20 before the raider its 40")
+	assert_true(battle.end_turn(knight))
+	assert_lt(knight.gauge, AtbBattle.GAUGE_FULL, "a battle never hands a unit that skipped all its next turn at once")
 
 func test_a_map_s_leader_leads_its_side_one_to_a_side() -> void:
 	var map := _map()
