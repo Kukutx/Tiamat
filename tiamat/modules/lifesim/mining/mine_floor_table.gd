@@ -33,6 +33,21 @@ extends Resource
 ## none without.
 @export var chests: ChestSpread
 
+@export_group("Layout")
+## Where a floor's rocks, creatures, hazards and chest may stand, in the mine
+## scene's coordinates.
+@export var area := Rect2(-205, -132, 450, 264)
+## How far apart they stand.
+@export_range(8.0, 400.0, 1.0) var spacing := 42.0
+## Where the player comes into the mine scene, and how far all of it keeps
+## from there.
+@export var way_in := Vector2(-305, 0)
+@export_range(0.0, 400.0, 1.0) var way_in_clearance := 95.0
+## Where the mine scene's ladder down stands, and how far all of it keeps from
+## there.
+@export var way_down := Vector2(300, 0)
+@export_range(0.0, 400.0, 1.0) var way_down_clearance := 70.0
+
 ## The enemy id for `floor`: the tier with the deepest minimum floor reached.
 func get_enemy_id(floor: int) -> StringName:
 	return EnemyTier.deepest(enemy_tiers, floor)
@@ -42,9 +57,18 @@ func get_enemy_id(floor: int) -> StringName:
 func get_guardian_ids(floor: int) -> Array[StringName]:
 	return EnemyTier.guardians(enemy_tiers, floor)
 
-## Every id that `registry` does not know, as readable problems.
+## Whether `point` keeps clear of the floor's way in and its way down.
+func is_clear_of_ways(point: Vector2) -> bool:
+	return point.distance_to(way_in) >= way_in_clearance and point.distance_to(way_down) >= way_down_clearance
+
+## Every id that `registry` does not know, and a floor laid out on no area or
+## one its ways leave no room on, as readable problems.
 func find_problems(registry: ContentRegistry) -> PackedStringArray:
 	var problems := PackedStringArray()
+	if not area.has_area():
+		problems.append("mine floor table lays its floors out on no area")
+	elif not _has_room():
+		problems.append("mine floor table leaves no room on its floors clear of the ways in and down")
 	if floors < 1:
 		problems.append("mine floor table has no floors")
 	if elevator_every < 0:
@@ -76,3 +100,17 @@ func find_problems(registry: ContentRegistry) -> PackedStringArray:
 		for problem: String in chests.find_problems(registry):
 			problems.append("mine floor table %s" % problem)
 	return problems
+
+# Whether some point of the area, on a grid of the spacing, keeps clear of the
+# ways.
+func _has_room() -> bool:
+	var step := maxf(spacing, 8.0)
+	var y := area.position.y
+	while y <= area.end.y:
+		var x := area.position.x
+		while x <= area.end.x:
+			if is_clear_of_ways(Vector2(x, y)):
+				return true
+			x += step
+		y += step
+	return false

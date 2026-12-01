@@ -108,6 +108,9 @@ func test_mine_scene_routes_its_ladder_and_elevator_through_its_own_location() -
 	assert_eq(WorldLocationData.find_for_scene(mine.scene_file_path).id, &"old_mine")
 	assert_eq((mine.get_node("DeepLadder") as MineLadder).mine, mine)
 	assert_eq((mine.get_node("MineElevator") as MineElevator).mine, mine)
+	# The floor table lays the floors out around the scene's own ways.
+	assert_eq((mine.get_node("FromRiversideSpawn") as Node2D).position, MineState.floor_table.way_in)
+	assert_eq((mine.get_node("DeepLadder") as Node2D).position, MineState.floor_table.way_down)
 
 func test_failed_mine_travel_does_not_commit_floor_change() -> void:
 	MineState.set_floor(5)

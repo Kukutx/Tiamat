@@ -148,9 +148,9 @@ func test_a_guarded_floor_holds_its_guardian_furthest_from_the_way_in() -> void:
 	assert_true(bool(guardian["guardian"]))
 	assert_eq(String(guardian["persistent_id"]), "mine_f020_guardian_01")
 	var layout := MineState.generate_floor_layout(20)
-	var distance := (guardian["position"] as Vector2).distance_to(MineRunState.ENTRANCE)
+	var distance := (guardian["position"] as Vector2).distance_to(MineState.floor_table.way_in)
 	for entry: Dictionary in layout["rocks"] + guarded.slice(1):
-		assert_lte((entry["position"] as Vector2).distance_to(MineRunState.ENTRANCE), distance, "it stands furthest in")
+		assert_lte((entry["position"] as Vector2).distance_to(MineState.floor_table.way_in), distance, "it stands furthest in")
 	assert_eq(MineState.generate_floor_layout(20), layout, "the same on every visit")
 
 func test_elite_odds_make_ordinary_enemies_elites_and_leave_the_layout_as_it_was() -> void:
@@ -198,9 +198,9 @@ func test_hazards_lie_clear_of_the_rocks_enemies_and_ways_and_leave_them_as_they
 	for hazard: Dictionary in hazards:
 		var place: Vector2 = hazard["position"]
 		assert_between(float(hazard["phase"]), 0.0, 1.0)
-		assert_true(MineRunState.FLOOR_AREA.has_point(place))
-		assert_gte(place.distance_to(MineRunState.ENTRANCE), MineRunState.ENTRANCE_CLEARANCE, "clear of the way in")
-		assert_gte(place.distance_to(MineRunState.EXIT), MineRunState.EXIT_CLEARANCE, "and the way down")
+		assert_true(MineState.floor_table.area.has_point(place))
+		assert_gte(place.distance_to(MineState.floor_table.way_in), MineState.floor_table.way_in_clearance, "clear of the way in")
+		assert_gte(place.distance_to(MineState.floor_table.way_down), MineState.floor_table.way_down_clearance, "and the way down")
 		for entry: Dictionary in layout["rocks"] + layout["enemies"]:
 			assert_gte(place.distance_to(entry["position"]), 40.0, "and what stands on the floor")
 	assert_eq(MineState.generate_floor_layout(30)["hazards"], hazards, "the same floor of the same world, the same hazards")
@@ -228,11 +228,11 @@ func test_a_chest_stands_clear_of_what_stands_on_the_floor_and_a_guarded_floor_h
 	var chests: Array = layout["chests"]
 	assert_eq(chests.size(), 1)
 	var place: Vector2 = chests[0]["position"]
-	assert_true(MineRunState.FLOOR_AREA.has_point(place))
-	assert_gte(place.distance_to(MineRunState.ENTRANCE), MineRunState.ENTRANCE_CLEARANCE, "clear of the way in")
-	assert_gte(place.distance_to(MineRunState.EXIT), MineRunState.EXIT_CLEARANCE, "and the way down")
+	assert_true(MineState.floor_table.area.has_point(place))
+	assert_gte(place.distance_to(MineState.floor_table.way_in), MineState.floor_table.way_in_clearance, "clear of the way in")
+	assert_gte(place.distance_to(MineState.floor_table.way_down), MineState.floor_table.way_down_clearance, "and the way down")
 	for entry: Dictionary in layout["rocks"] + layout["enemies"]:
-		assert_gte(place.distance_to(entry["position"]), MineRunState.SPACING, "and what stands on the floor")
+		assert_gte(place.distance_to(entry["position"]), MineState.floor_table.spacing, "and what stands on the floor")
 	assert_eq(String(chests[0]["persistent_id"]), "mine_f012_chest", "found once in a world")
 	assert_false(chests[0]["hoard"])
 	assert_eq(MineState.generate_floor_layout(12)["chests"], chests, "the same floor of the same world, the same chest")
@@ -331,6 +331,32 @@ func test_the_elevator_of_a_very_deep_mine_rides_to_a_stop_its_list_leaves_off()
 	assert_true(elevator.can_ride_to(1))
 	assert_false(elevator.can_ride_to(2000), "not to the floor the player is on")
 	assert_false(elevator.can_ride_to(502), "nor to a floor it does not stop at")
+
+func test_a_floor_table_lays_a_floor_out_on_its_own_area_clear_of_its_own_ways() -> void:
+	var table := _table(&"fixture_stone", [], [_enemy_tier(&"fixture_slime", 1)])
+	table.area = Rect2(0, 0, 400, 240)
+	table.spacing = 30.0
+	table.way_in = Vector2(0, 120)
+	table.way_down = Vector2(400, 120)
+	table.way_in_clearance = 60.0
+	table.way_down_clearance = 50.0
+	MineState.floor_table = table
+	var layout := MineState.generate_floor_layout(9)
+	assert_eq(layout["rocks"].size() + layout["enemies"].size(), 11)
+	var places: Array[Vector2] = []
+	for entry: Dictionary in layout["rocks"] + layout["enemies"]:
+		var place: Vector2 = entry["position"]
+		assert_true(table.area.has_point(place), "on the table's area")
+		assert_gte(place.distance_to(table.way_in), 60.0, "clear of its way in")
+		assert_gte(place.distance_to(table.way_down), 50.0, "and its way down")
+		for other: Vector2 in places:
+			assert_gte(place.distance_to(other), 30.0, "its spacing apart")
+		places.append(place)
+	assert_eq(table.find_problems(_registry), PackedStringArray())
+	table.way_in_clearance = 600.0
+	assert_eq(table.find_problems(_registry), PackedStringArray(["mine floor table leaves no room on its floors clear of the ways in and down"]))
+	table.area = Rect2()
+	assert_eq(table.find_problems(_registry), PackedStringArray(["mine floor table lays its floors out on no area"]))
 
 func test_a_floor_table_tells_of_what_lies_below_its_last_floor() -> void:
 	var table := _table(&"fixture_stone", [_rock_tier(&"fixture_gold", 0.1, 0.25)], [_enemy_tier(&"fixture_slime", 1), _enemy_tier(&"fixture_deep_slime", 15)])
