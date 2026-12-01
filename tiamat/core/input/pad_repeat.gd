@@ -22,6 +22,11 @@ extends Node
 ## a stick that walks the player sends nothing. A pad that goes away, or the
 ## game losing the focus of the system, lets go of what it held.
 ##
+## It follows the pads as the window takes their events (`Window.window_input`),
+## before any node does, so a menu that takes a press for itself (a long
+## choice scrolling) still has it repeat, and a release taken never leaves a
+## direction repeating.
+##
 ## `InputPrompts` keeps one (`InputPromptService.pad_repeat`).
 
 ## The directions a held pad repeats.
@@ -51,6 +56,7 @@ static func is_repeat(event: InputEvent) -> bool:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
+	get_tree().root.window_input.connect(_follow)
 	_last_usec = Time.get_ticks_usec()
 
 ## The direction that repeats while held, or empty.
@@ -67,7 +73,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		release_all()
 
-func _input(event: InputEvent) -> void:
+# Follows `event` of a pad, as the window takes it.
+func _follow(event: InputEvent) -> void:
 	var source := ""
 	if event is InputEventJoypadButton:
 		source = "b%d:%d" % [event.button_index, event.device]
@@ -109,8 +116,20 @@ func _hold(direction: StringName, source: String, pressed: bool, device: int) ->
 		_repeating = direction
 		_device = device
 		_wait = DELAY
-	elif held.is_empty() and _repeating == direction:
+		# The delay runs from the press, not from the frame before it.
+		_last_usec = Time.get_ticks_usec()
+	elif _repeating == direction and held.is_empty():
 		_repeating = &""
+	elif _repeating == direction and _source_of(held, _device).is_empty():
+		# Another pad still holds it: its repeats are that pad's.
+		_device = int(String(held.keys()[0]).get_slice(":", 1))
+
+# The source in `held` of `device`, or empty.
+static func _source_of(held: Dictionary, device: int) -> String:
+	for source: String in held:
+		if source.ends_with(":%d" % device):
+			return source
+	return ""
 
 func _reads_steps() -> bool:
 	var view := get_viewport()

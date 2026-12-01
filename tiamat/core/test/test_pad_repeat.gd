@@ -4,8 +4,10 @@ extends GutTest
 ## (`PadRepeat`): after its delay, then at its interval, through the viewport,
 ## so a menu's focus runs on down its buttons; a handler that asks for no
 ## repeats sees none (`ControlAction.is_press()`), and the state of the input
-## follows the pad alone; letting go or the pad going away stops it, and
-## nothing repeats while nothing reads directions as steps.
+## follows the pad alone; a menu that takes the press for itself still has it
+## repeat; the delay runs from the press, whatever the frame before; letting
+## go or the pad going away stops it, another pad holding it on takes the
+## repeats, and nothing repeats while nothing reads directions as steps.
 
 var _repeat: PadRepeat
 
@@ -24,7 +26,8 @@ func before_each() -> void:
 
 func after_each() -> void:
 	for button: JoyButton in [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_RIGHT]:
-		_send(_button(button, false))
+		for device: int in [0, 1]:
+			_send(_button(button, false, device))
 	_send(_tilt(JOY_AXIS_LEFT_X, 0.0))
 	_repeat.release_all()
 	InputLock.clear()
@@ -94,6 +97,48 @@ func test_nothing_repeats_while_nothing_reads_steps_and_a_pad_gone_lets_go() -> 
 	_repeat._advance(1.0)
 	assert_eq(listener.seen.size(), 1)
 
+func test_a_menu_that_takes_the_press_for_itself_still_has_it_repeat() -> void:
+	var lines := PackedStringArray()
+	for index: int in 60:
+		lines.append("Line %d" % index)
+	var host := Node.new()
+	add_child_autofree(host)
+	var menu := ChoiceMenu.tell(host, "Report", lines)
+	var scroll := menu.get_node("%Choices") as ScrollContainer
+	for _frame: int in 4:
+		await get_tree().process_frame
+	_send(_button(JOY_BUTTON_DPAD_DOWN, true))
+	assert_eq(scroll.scroll_vertical, ChoiceMenu.SCROLL_STEP, "the menu scrolls, and keeps the press")
+	_repeat._advance(PadRepeat.DELAY)
+	assert_eq(scroll.scroll_vertical, ChoiceMenu.SCROLL_STEP * 2, "held, it scrolls on")
+	_send(_button(JOY_BUTTON_DPAD_DOWN, false))
+	_repeat._advance(1.0)
+	assert_eq(scroll.scroll_vertical, ChoiceMenu.SCROLL_STEP * 2, "the release the menu sees stops it too")
+	menu.close()
+
+func test_the_delay_runs_from_the_press_after_a_long_frame() -> void:
+	InputLock.lock(&"test_pad_repeat")
+	var listener := _Listener.new()
+	add_child_autofree(listener)
+	_repeat.set("_last_usec", Time.get_ticks_usec() - 1000000)
+	_send(_button(JOY_BUTTON_DPAD_DOWN, true))
+	_repeat._process(0.0)
+	assert_eq(listener.seen.size(), 0, "a press after a frame a second long waits its delay all the same")
+
+func test_another_pad_holding_the_direction_takes_its_repeats() -> void:
+	InputLock.lock(&"test_pad_repeat")
+	var listener := _Listener.new()
+	add_child_autofree(listener)
+	_send(_button(JOY_BUTTON_DPAD_RIGHT, true))
+	_send(_button(JOY_BUTTON_DPAD_RIGHT, true, 1))
+	_send(_button(JOY_BUTTON_DPAD_RIGHT, false))
+	assert_eq(_repeat.get_repeating(), &"ui_right", "the second pad holds it still")
+	_repeat._advance(PadRepeat.DELAY)
+	assert_eq(listener.seen.size(), 1)
+	assert_eq(listener.seen[0].device, 1, "the repeat is the pad's that holds it")
+	_send(_button(JOY_BUTTON_DPAD_RIGHT, false, 1))
+	assert_eq(_repeat.get_repeating(), &"")
+
 func test_the_direction_pressed_last_repeats() -> void:
 	InputLock.lock(&"test_pad_repeat")
 	_send(_button(JOY_BUTTON_DPAD_DOWN, true))
@@ -109,10 +154,11 @@ func _send(event: InputEvent) -> void:
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
 
-func _button(button: JoyButton, pressed: bool) -> InputEventJoypadButton:
+func _button(button: JoyButton, pressed: bool, device := 0) -> InputEventJoypadButton:
 	var event := InputEventJoypadButton.new()
 	event.button_index = button
 	event.pressed = pressed
+	event.device = device
 	return event
 
 func _tilt(axis: JoyAxis, value: float) -> InputEventJoypadMotion:
