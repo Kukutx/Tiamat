@@ -153,9 +153,11 @@ func test_the_calendar_page_tells_today_tomorrow_and_the_events_of_the_season_ah
 	var locale := TranslationServer.get_locale()
 	TranslationServer.set_locale("zh_CN")
 	var line := EventState.describe_calendar()[2]
+	# A game's catalog may translate the fixture's names.
+	var fair := tr("Spring Fair")
 	var town := tr("Town")
 	TranslationServer.set_locale(locale)
-	assert_eq(line, "Spring Fair — 春季9日（第2年），09:00 · " + town, "in Chinese, with its own comma")
+	assert_eq(line, fair + " — 春季9日（第2年），09:00 · " + town, "in Chinese, with its own comma")
 
 func test_the_calendar_page_tells_the_occasions_other_modules_tell_before_the_events_of_their_day() -> void:
 	ContentFixture.use_calendar(self, GameCalendar.new())
