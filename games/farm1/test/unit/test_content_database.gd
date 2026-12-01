@@ -35,17 +35,14 @@ func test_locations_have_packed_scenes_and_unique_default_spawn_points() -> void
 		if packed == null:
 			continue
 		var root := packed.instantiate()
-		assert_eq(int(ContentDB.call("_count_group_nodes", root, &"player")), 1, "%s must contain exactly one player" % location.id)
-		var counts: Dictionary = {}
-		ContentDB.call("_collect_spawn_counts", root, counts)
+		assert_eq(LocationChecks.count_in_group(root, &"player"), 1, "%s must contain exactly one player" % location.id)
+		var counts := LocationChecks.spawn_counts_in(root)
 		assert_true(counts.has(String(location.default_spawn_id)), "%s is missing default spawn %s" % [location.id, location.default_spawn_id])
 		for raw_spawn_id: Variant in counts.keys():
 			var spawn_id := String(raw_spawn_id)
 			assert_false(spawn_id.is_empty(), "%s has an empty spawn id" % location.id)
 			assert_eq(int(counts[raw_spawn_id]), 1, "%s has duplicate spawn id %s" % [location.id, spawn_id])
-		var portals: Array[ScenePortal] = []
-		ContentDB.call("_collect_portals", root, portals)
-		for portal: ScenePortal in portals:
+		for portal: ScenePortal in LocationChecks.portals_in(root):
 			assert_ne(portal.target_location_id, &"", "%s has a portal without stable Location ID" % location.id)
 		root.free()
 

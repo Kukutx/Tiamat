@@ -2,8 +2,9 @@ extends GutTest
 
 ## The content registry's own mechanics, on content the test builds: the kinds
 ## the core registers, which entries `index()` takes, how content is found,
-## the checks of the locations' scenes (one player, the tallies a HUD counts
-## out of a total) and the cycle detector the modules' content checks share.
+## the checks of the locations' scenes (`LocationChecks`: one player, the
+## tallies a HUD counts out of a total) and the cycle detector the modules'
+## content checks share.
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 
@@ -207,10 +208,8 @@ static func _player_problems(registry: ContentRegistry) -> PackedStringArray:
 	return _problems_with(registry, "player")
 
 static func _problems_with(registry: ContentRegistry, text: String) -> PackedStringArray:
-	var problems := PackedStringArray()
-	registry.call("_check_locations", problems)
 	var found := PackedStringArray()
-	for problem: String in problems:
+	for problem: String in LocationChecks.find_problems(registry):
 		if problem.contains(text):
 			found.append(problem)
 	return found
