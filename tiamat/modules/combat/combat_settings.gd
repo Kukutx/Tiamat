@@ -3,8 +3,8 @@ extends ModuleSettings
 
 ## What a game sets for the combat module (`GameDefinition.module_settings`):
 ## which vitals a fight takes and spends, what a defeat costs, the music of a
-## fight, how the numbers a hit pops up look (`DamageNumbers`) and the ring a
-## shot leaves where it ends (`ShotBurst`).
+## fight, how the numbers a hit pops up look (`DamageNumbers`) and the rings a
+## shot leaves where it ends and a creature where it falls (`BurstRing`).
 
 ## The vital hits take (`PlayerHurtbox`); the player is defeated when it runs
 ## out (`PlayerDefeat`). Empty: hits hurt nothing.
@@ -46,6 +46,14 @@ extends ModuleSettings
 ## reduced motion).
 @export_range(0.0, 1.0, 0.01) var shot_burst_seconds := 0.18
 @export_range(1.0, 4.0, 0.05) var shot_burst_scale := 2.2
+
+@export_group("Defeat bursts")
+## How long the ring a creature leaves where it falls shows, fading, in
+## seconds (0: none), and how much larger than the creature it grows (not at
+## all with reduced motion): it marks the fall of one drawn as a shape too,
+## which is gone at once.
+@export_range(0.0, 2.0, 0.01) var defeat_burst_seconds := 0.35
+@export_range(1.0, 4.0, 0.05) var defeat_burst_scale := 1.8
 
 ## The running game's combat settings.
 static func current() -> CombatSettings:

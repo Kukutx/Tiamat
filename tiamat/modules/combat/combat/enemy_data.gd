@@ -25,7 +25,8 @@ enum Pose {
 ## Multiplies the colours of the `sprite_path` art: one sheet in another
 ## palette serves another enemy (a cave slime from a green slime's sheet).
 @export var sprite_tint := Color.WHITE
-## The colour of the shape an enemy is drawn as while it has no `sprite_path` art.
+## The colour of the shape an enemy is drawn as while it has no `sprite_path`
+## art, and of the ring it leaves where it falls (`BurstRing`).
 @export var fallback_color := Color(0.35, 0.75, 0.38)
 ## The size of a cell of its sheet, in pixels.
 @export var frame_size := Vector2i(32, 32)

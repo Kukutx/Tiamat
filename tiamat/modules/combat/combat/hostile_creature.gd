@@ -366,8 +366,17 @@ func _die() -> void:
 		CombatEvents.elite_defeated.emit(elite.id, data.id, global_position)
 	_set_animation(EnemyData.Pose.DEATH)
 	_death_time_left = float(data.death_to - data.death_from + 1) / float(maxi(data.animation_fps, 1))
+	_leave_defeat_ring()
 	_machine.change(STATE_DEFEATED)
 	_refresh_health_label()
+
+## A ring where it fell, as large as it stands and in its colour (its
+## `EnemyData.fallback_color`, an elite's tint too), so its fall shows even
+## where it is drawn as a shape that is gone at once.
+func _leave_defeat_ring() -> void:
+	var settings := CombatSettings.current()
+	var size := data.collision_size.length() * 0.5 * _elite_scale(&"size_scale")
+	BurstRing.leave(self, size, fallback.color, settings.defeat_burst_seconds, settings.defeat_burst_scale)
 
 ## How many of its drop it leaves now: `EnemyData.drop_quantity` (and an
 ## elite form's `extra_drops`) changed by the loot stat
