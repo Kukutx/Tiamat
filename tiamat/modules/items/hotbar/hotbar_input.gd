@@ -86,5 +86,6 @@ func _step_for(event: InputEvent) -> int:
 			return 1
 	return 0
 
+# A trigger squeezed steps once, not at each sample it sends while held.
 func _pressed(event: InputEvent, action: StringName) -> bool:
-	return action != &"" and InputMap.has_action(action) and event.is_action_pressed(action)
+	return ControlAction.is_press(event, action)

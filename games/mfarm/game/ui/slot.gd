@@ -4,7 +4,9 @@ extends Control
 ## One slot of a bag on screen: its item's icon and amount, and the highlight
 ## of the item in the player's hands. Clicking a slot of the player's bag puts
 ## its item in their hands; dragging moves a stack between slots and bags, to
-## a shop as a sale, from one as a purchase, and out onto the ground.
+## a shop as a sale, from one as a purchase, and out onto the ground. On a
+## gamepad the slot in focus shows a frame and its tooltip, and the accept
+## button lifts its stack and puts it down on another slot (`MFarmBagMenu`).
 
 signal hovered(slot: MFarmSlot, inside: bool)
 
@@ -17,6 +19,8 @@ var menu: Node
 var _icon: TextureRect
 var _amount: Label
 var _highlight: TextureRect
+var _frame: ReferenceRect
+var _lifted := false
 var _dragging := false
 
 func _init(slot_bag: StringName, slot_index: int, slot_size := SIZE) -> void:
@@ -47,8 +51,21 @@ func _init(slot_bag: StringName, slot_index: int, slot_size := SIZE) -> void:
 	_highlight.stretch_mode = TextureRect.STRETCH_SCALE
 	_highlight.visible = false
 	add_child(_highlight)
+	# The light of the old text, which stands out from the slot's dark wood
+	# and its brown edges alike.
+	_frame = ReferenceRect.new()
+	_frame.editor_only = false
+	_frame.border_color = MFarmUiArt.LIGHT_TEXT_COLOR
+	_frame.border_width = 1.0
+	_frame.size = slot_size
+	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_frame.visible = false
+	add_child(_frame)
+	focus_mode = Control.FOCUS_NONE
 	mouse_entered.connect(func() -> void: hovered.emit(self, true))
 	mouse_exited.connect(func() -> void: hovered.emit(self, false))
+	focus_entered.connect(_on_focus_changed.bind(true))
+	focus_exited.connect(_on_focus_changed.bind(false))
 
 func refresh() -> void:
 	var slot := Bags.get_slot(bag_key, index)
@@ -60,7 +77,23 @@ func refresh() -> void:
 func get_item() -> MFarmItemData:
 	return MFarmItemData.find(Bags.get_slot(bag_key, index).item)
 
+## Shows the stack lifted to be put down elsewhere: its icon fades.
+func set_lifted(lifted: bool) -> void:
+	_lifted = lifted
+	_icon.modulate.a = 0.4 if lifted else 1.0
+
+func is_lifted() -> bool:
+	return _lifted
+
+func _on_focus_changed(focused: bool) -> void:
+	_frame.visible = focused
+	hovered.emit(self, focused)
+
 func _gui_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"ui_accept") and menu != null:
+		menu.call(&"press_slot", self)
+		accept_event()
+		return
 	var click := event as InputEventMouseButton
 	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT and bag_key == Bags.PLAYER and get_item() != null:
 		Bags.select(index)

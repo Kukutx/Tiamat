@@ -8,3 +8,4 @@ action = &"walk"
 display_name = "Walk Slowly"
 group = "Farm"
 key = 4194325
+gamepad_button = 9

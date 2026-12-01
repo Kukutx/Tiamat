@@ -9,6 +9,16 @@ extends Control
 ## box's or a shop's bag, which names the device's own way to close (ESC,
 ## the pad's back button, × on touch). While a box or a shop is open the
 ## player stands still.
+##
+## On a gamepad the d-pad walks the slots of the bags open (the player stands
+## still while their own bag is open too), the accept button lifts the stack
+## in focus and puts it down on the slot in focus next, as a drag would (on
+## the same slot, it is put in the player's hands as a click would), and the
+## back button puts a lifted stack back, then closes the trade, then the bags.
+## The trade's amount steps with left and right there.
+##
+## A menu opened over the bags (the pause menu) has their input and the focus
+## while it is on top (`InputLock.is_top()`); they take both back as it closes.
 
 const LOCK := &"mfarm_bag"
 const BAG_COLUMNS := 4
@@ -26,6 +36,8 @@ var _slots: Array[MFarmSlot] = []
 var _tooltip: MFarmItemTooltip
 var _trade: MFarmTradePanel
 var _escape_label: Label
+var _lifted: MFarmSlot
+var _traded_from: MFarmSlot
 
 func _ready() -> void:
 	add_to_group(&"mfarm_bag_menu")
@@ -41,10 +53,12 @@ func _ready() -> void:
 	_trade = MFarmTradePanel.new()
 	MFarmUiArt.pin(_trade, _trade.size, MIDDLE, Vector2(-_trade.size.x * 0.5, 75))
 	add_child(_trade)
+	_trade.visibility_changed.connect(_on_trade_shown)
 	Bags.bag_changed.connect(_on_bag_changed)
 	Bags.selected_changed.connect(func(_index: int) -> void: _refresh_slots(Bags.PLAYER))
 	Bags.money_changed.connect(_on_money_changed)
-	InputPrompts.input_method_changed.connect(_name_escape.unbind(1))
+	InputPrompts.input_method_changed.connect(_on_input_method_changed.unbind(1))
+	InputLock.changed.connect(_follow_device)
 	_refresh_slots(Bags.PLAYER)
 	_on_money_changed(Bags.money)
 
@@ -62,6 +76,9 @@ func toggle_bag() -> void:
 		_player_bag.visible = not _player_bag.visible
 		MFarmUiArt.centre(_player_bag, _player_bag.size)
 		_tooltip.hide_item()
+		if not _player_bag.visible:
+			_lift(null)
+		_follow_device()
 
 ## Opens a box's bag beside the player's.
 func open_box(box_key: StringName) -> void:
@@ -77,8 +94,32 @@ func close() -> void:
 	_base_bag.visible = false
 	_base_key = &""
 	_tooltip.hide_item()
+	_lift(null)
+	_traded_from = null
 	_trade.close()
-	InputLock.unlock(LOCK)
+	_follow_device()
+
+## The accept button on a slot, on a gamepad: lifts its stack, or puts the
+## stack lifted down on it (`move_stack()`); on the slot it was lifted from,
+## puts it back in the player's hands, or out of them, as a click does.
+func press_slot(slot: MFarmSlot) -> void:
+	if _lifted == null:
+		if slot.get_item() != null:
+			_lift(slot)
+		return
+	var from := _lifted
+	_lift(null)
+	if from == slot:
+		if slot.bag_key == Bags.PLAYER:
+			Bags.select(slot.index)
+		return
+	move_stack(from.bag_key, from.index, slot.bag_key, slot.index)
+	if _trade.visible:
+		_traded_from = from
+
+## The slot whose stack is lifted, or null.
+func get_lifted() -> MFarmSlot:
+	return _lifted
 
 ## A stack dropped on another slot: moved, or traded with a shop.
 func move_stack(from_key: StringName, from_index: int, to_key: StringName, to_index: int) -> void:
@@ -105,12 +146,20 @@ func drop_on_ground(bag_key: StringName, index: int) -> void:
 		grid.drop_item(item.id, target, player.global_position)
 
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"ui_cancel") and (is_open() or _trade.visible):
+	if not event.is_action_pressed(&"ui_cancel") or not _owns_input():
+		return
+	if _lifted != null:
+		_lift(null)
+	elif _trade.visible and is_open():
+		_trade.close()
+	elif is_open() or _trade.visible:
 		close()
-		get_viewport().set_input_as_handled()
+	else:
+		return
+	get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"open_bag") and (not InputLock.is_locked() or InputLock.is_held(LOCK)):
+	if event.is_action_pressed(&"open_bag") and _owns_input():
 		toggle_bag()
 		get_viewport().set_input_as_handled()
 
@@ -139,6 +188,8 @@ func _open_base(bag_key: StringName) -> void:
 	escape.ignore_texture_size = true
 	escape.stretch_mode = TextureButton.STRETCH_SCALE
 	escape.size = Vector2(22, 14)
+	# A gamepad closes with its back button; the d-pad keeps to the slots.
+	escape.focus_mode = Control.FOCUS_NONE
 	escape.pressed.connect(close)
 	MFarmUiArt.place(frame, escape, Vector2(-3, -9))
 	_escape_label = MFarmUiArt.label("", 8, MFarmUiArt.LIGHT_TEXT_COLOR)
@@ -155,7 +206,8 @@ func _open_base(bag_key: StringName) -> void:
 	_player_bag.visible = true
 	MFarmUiArt.pin(_player_bag, _player_bag.size, MIDDLE, Vector2(8, -_player_bag.size.y * 0.5))
 	_refresh_slots(bag_key)
-	InputLock.lock(LOCK, false, self)
+	_lift(null)
+	_follow_device()
 
 func _build_action_bar() -> void:
 	_action_bar = MFarmUiArt.panel("ui_slot_frame", Vector2(222, 24))
@@ -167,6 +219,7 @@ func _build_action_bar() -> void:
 	bag_button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	bag_button.size = Vector2(20, 20)
 	bag_button.tooltip_text = "Bag"
+	bag_button.focus_mode = Control.FOCUS_NONE
 	bag_button.pressed.connect(toggle_bag)
 	MFarmUiArt.place(_action_bar, bag_button, Vector2(-22, 2))
 	for index: int in Bags.ACTION_BAR_SIZE:
@@ -212,6 +265,59 @@ func _refresh_slots(bag_key: StringName) -> void:
 
 func _on_bag_changed(bag_key: StringName) -> void:
 	_refresh_slots(bag_key)
+
+# Lifts `slot`'s stack, putting down the one lifted before; null, none.
+func _lift(slot: MFarmSlot) -> void:
+	if is_instance_valid(_lifted):
+		_lifted.set_lifted(false)
+	_lifted = slot
+	if slot != null:
+		slot.set_lifted(true)
+
+# Fits the bags to the device in use. A box or a shop holds the player
+# still, and on a gamepad their own bag does too; there the slots of the bags
+# open take the focus, so the d-pad walks them, the one in hand first, or the
+# box's or shop's first, and give it to the trade while it asks how many.
+# A menu over them keeps the input and the focus: the bags leave both alone
+# until it closes (`InputLock.changed` calls this again then).
+func _follow_device() -> void:
+	var pad := InputPrompts.using_gamepad and is_open()
+	if not (_base_bag.visible or (pad and _player_bag.visible)):
+		InputLock.unlock(LOCK)
+	elif not _owns_input():
+		return
+	elif not InputLock.is_held(LOCK):
+		InputLock.lock(LOCK, false, self)
+	for slot: MFarmSlot in _slots:
+		if is_instance_valid(slot):
+			slot.focus_mode = Control.FOCUS_ALL if pad and not _trade.visible and slot.is_visible_in_tree() else Control.FOCUS_NONE
+	if not pad or _trade.visible:
+		return
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus is MFarmSlot and focus.is_visible_in_tree():
+		return
+	var key := _base_key if _base_bag.visible else Bags.PLAYER
+	var index := 0 if _base_bag.visible else (Bags.selected if Bags.selected >= 0 else Bags.ACTION_BAR_SIZE)
+	if is_instance_valid(_traded_from) and _traded_from.is_visible_in_tree():
+		key = _traded_from.bag_key
+		index = _traded_from.index
+	_traded_from = null
+	for slot: MFarmSlot in _slots:
+		if is_instance_valid(slot) and slot.bag_key == key and slot.index == index:
+			slot.grab_focus()
+			return
+
+# Whether the bags read the input: nothing holds the controls, or their own
+# lock is on top, not a menu opened over them.
+func _owns_input() -> bool:
+	return not InputLock.is_locked() or InputLock.is_top(self)
+
+func _on_input_method_changed() -> void:
+	_name_escape()
+	_follow_device()
+
+func _on_trade_shown() -> void:
+	_follow_device()
 
 func _on_money_changed(money: int) -> void:
 	_money.text = str(money)

@@ -4,7 +4,8 @@ extends TopDownPlayer
 ## MFarm's farmer: four layers (body, hair, arm, tool), each animated with the
 ## clips of the item in their hands (carrying, a hoe, a watering can...), the
 ## item held over their head when they carry it, and the use of that item where
-## the cursor points (`use_item`): a tool swings toward it first.
+## the cursor points (`use_item`), or on a gamepad the cell they face: a tool
+## swings toward it first. A gamepad's triggers step through the action bar.
 
 const RUN_SPEED := 100.0
 const WALK_SPEED := 50.0
@@ -66,9 +67,41 @@ func _unhandled_input(event: InputEvent) -> void:
 			Bags.select(index)
 			get_viewport().set_input_as_handled()
 			return
+	# A trigger squeezed steps once, not at each sample it sends while held.
+	var step := 1 if ControlAction.is_press(event, &"slot_next") else (-1 if ControlAction.is_press(event, &"slot_prev") else 0)
+	if step != 0:
+		step_selection(step)
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed(&"use_item"):
-		if use_item(get_global_mouse_position()):
+		var pad := event is InputEventJoypadButton or event is InputEventJoypadMotion
+		if use_item(get_pad_target(Bags.get_selected_item()) if pad else get_global_mouse_position()):
 			get_viewport().set_input_as_handled()
+
+## Puts the next item of the action bar in the player's hands, `step` 1, or
+## the one before, -1, past its empty slots and round from the end.
+func step_selection(step: int) -> void:
+	var size := Bags.ACTION_BAR_SIZE
+	var at := Bags.selected if Bags.selected >= 0 and Bags.selected < size else (-1 if step > 0 else size)
+	for _count: int in size:
+		at = posmod(at + step, size)
+		if Bags.get_slot(Bags.PLAYER, at).item != &"":
+			if at != Bags.selected:
+				Bags.select(at)
+			return
+
+## Where a gamepad, which has no pointer, uses `item`: the middle of the cell
+## the farmer faces, or of the one they stand on where `item` is used there
+## and not ahead (a crop dropped at their feet).
+func get_pad_target(item: MFarmItemData) -> Vector2:
+	var cell := MFarmMapData.cell_of(global_position)
+	var step := Vector2i(int(signf(facing.x)), 0) if absf(facing.x) > absf(facing.y) else Vector2i(0, int(signf(facing.y)))
+	var ahead := MFarmMapData.cell_center(cell + step)
+	var here := MFarmMapData.cell_center(cell)
+	var grid := get_tree().get_first_node_in_group(&"mfarm_farm_grid") as MFarmFarmGrid
+	if grid != null and not grid.can_use_item(item, ahead, global_position) and grid.can_use_item(item, here, global_position):
+		return here
+	return ahead
 
 ## Holds a harvested item over their head for `HARVEST_SHOW_SECONDS`, as the
 ## old game showed a crop picked with the basket; not while they carry an

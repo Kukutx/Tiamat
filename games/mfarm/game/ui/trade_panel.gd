@@ -3,7 +3,9 @@ extends NinePatchRect
 
 ## Asks how many of a shop's item the player buys, or of their own they sell,
 ## and makes the trade: a purchase the player cannot pay for, or has no room
-## for, does not happen.
+## for, does not happen. A gamepad, with no keys to type with, starts at one,
+## steps the amount with left and right (`step_amount()`) and trades with its
+## accept button.
 
 var _shop_key := &""
 var _index := 0
@@ -47,9 +49,16 @@ func _init() -> void:
 	_amount.size = Vector2(69, 15)
 	_amount.position = Vector2(2, 0)
 	_amount.text_submitted.connect(func(_text: String) -> void: _submit())
+	_amount.gui_input.connect(_on_amount_input)
 	field_bg.add_child(_amount)
 	MFarmUiArt.place(self, _button("ui_check", _submit), Vector2(140, 4))
 	MFarmUiArt.place(self, _button("ui_uncheck", close), Vector2(140, 26))
+
+# Built out of the tree, the field took the height of the engine's own
+# larger text and drew the amount below its frame; in the tree it fits the
+# frame, the amount in its middle.
+func _ready() -> void:
+	_amount.size = Vector2(69, 15)
 
 ## Asks how many of the item in slot `index` to trade: of the shop's to buy,
 ## or, `selling`, of the player's bag to sell to the shop.
@@ -66,12 +75,44 @@ func open_trade(shop_key: StringName, index: int, selling: bool) -> void:
 	_icon.texture = item.icon
 	_name.text = tr(item.display_name)
 	_question.text = tr("How many will you sell?") if selling else tr("How many will you buy?")
-	_amount.text = ""
+	var pad := InputPrompts.using_gamepad
+	_amount.text = "1" if pad else ""
+	_amount.virtual_keyboard_enabled = not pad
 	visible = true
 	_amount.grab_focus()
 
 func close() -> void:
 	visible = false
+
+## The amount asked, by `step` more or fewer, from one to the most the trade
+## can take: all the player carries of it to sell, or as many as the shop has
+## and the player can pay for to buy.
+func step_amount(step: int) -> void:
+	_amount.text = str(clampi(_amount.text.to_int() + step, 1, maxi(get_most(), 1)))
+	_amount.caret_column = _amount.text.length()
+
+func get_amount() -> int:
+	return _amount.text.to_int()
+
+## The most of the item the trade asked about can take.
+func get_most() -> int:
+	if _selling:
+		return int(Bags.get_slot(Bags.PLAYER, _index).amount)
+	var slot := Bags.get_slot(_shop_key, _index)
+	var item := MFarmItemData.find(slot.item)
+	if item == null:
+		return 0
+	return mini(int(slot.amount), Bags.money / item.price if item.price > 0 else int(slot.amount))
+
+func _on_amount_input(event: InputEvent) -> void:
+	if not (event is InputEventJoypadButton or event is InputEventJoypadMotion):
+		return
+	if event.is_action_pressed(&"ui_left", true) or event.is_action_pressed(&"ui_right", true):
+		step_amount(1 if event.is_action_pressed(&"ui_right", true) else -1)
+		_amount.accept_event()
+	elif event.is_action_pressed(&"ui_accept"):
+		_amount.accept_event()
+		_submit()
 
 func _submit() -> void:
 	var amount := _amount.text.to_int()
@@ -99,4 +140,7 @@ func _button(art: String, action: Callable) -> TextureButton:
 	button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	button.size = Vector2(20, 20)
 	button.pressed.connect(action)
+	# A gamepad trades with its accept button and backs out with its back
+	# button, so the d-pad stays on the amount.
+	button.focus_mode = Control.FOCUS_NONE
 	return button

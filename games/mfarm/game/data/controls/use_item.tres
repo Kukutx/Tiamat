@@ -8,3 +8,4 @@ action = &"use_item"
 display_name = "Use Item"
 group = "Farm"
 mouse_button = 1
+gamepad_button = 2

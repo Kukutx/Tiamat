@@ -81,6 +81,11 @@ func test_a_control_out_of_the_arrows_reach_or_beyond_the_menu_is_named() -> voi
 	assert_eq(problems[1], "Second cannot be reached with the arrows")
 	second.disabled = true
 	assert_eq(MenuFit.find_unreachable(menu).size(), 1, "a disabled button is passed over")
+	# Down from behind leads into the menu and up back out: walked from
+	# behind, that way out would be passed over as reached already.
+	behind.focus_neighbor_bottom = behind.get_path_to(first)
+	behind.grab_focus()
+	assert_eq(MenuFit.find_unreachable(menu), PackedStringArray(["%s has its focus outside it, on %s" % [menu.name, behind.get_path()]]))
 
 func test_an_entry_scrolled_out_of_sight_is_reached_once_its_list_is_chained() -> void:
 	var menu := VBoxContainer.new()

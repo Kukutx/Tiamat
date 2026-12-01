@@ -76,13 +76,16 @@ static func find_focus_problem(menu: Node) -> String:
 ## nothing: each control of the menu the player can use (shown, taking the
 ## focus, a button not disabled) is reached by the arrows, one press after
 ## another, from the control in focus, and no arrow leads the focus out of
-## the menu to the screen behind it. A control that takes an arrow for its
-## own (a slider's value, a text box's caret) is left only by the others; a
-## list lets an arrow go on past its first or last entry.
+## the menu to the screen behind it; a focus outside the menu to start with
+## is named alone. A control that takes an arrow for its own (a slider's
+## value, a text box's caret) is left only by the others; a list lets an
+## arrow go on past its first or last entry.
 static func find_unreachable(menu: Node) -> PackedStringArray:
 	var start := menu.get_viewport().gui_get_focus_owner()
 	if start == null:
 		return PackedStringArray(["%s has nothing in focus" % menu.name])
+	if start != menu and not menu.is_ancestor_of(start):
+		return PackedStringArray(["%s has its focus outside it, on %s" % [menu.name, start.get_path()]])
 	var problems := PackedStringArray()
 	var reached: Dictionary[Control, bool] = {start: true}
 	var queue: Array[Control] = [start]

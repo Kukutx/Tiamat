@@ -45,6 +45,24 @@ func test_the_next_and_previous_actions_step_through_the_slots() -> void:
 	input._unhandled_input(_key(KEY_COMMA))
 	assert_eq(Hotbar.selected_slot, 1)
 
+func test_a_trigger_squeezed_steps_once_whatever_it_sends_while_held() -> void:
+	var trigger := InputEventJoypadMotion.new()
+	trigger.device = ControlAction.ALL_DEVICES
+	trigger.axis = JOY_AXIS_TRIGGER_RIGHT
+	trigger.axis_value = 1.0
+	_add_action_event(&"fixture_hotbar_next", trigger)
+	var input := _hotbar_input()
+	input.next_action = &"fixture_hotbar_next"
+	var using_gamepad := InputPrompts.using_gamepad
+	for value: float in [0.6, 0.9, 0.7, 0.0, 0.8, 0.0]:
+		var motion := InputEventJoypadMotion.new()
+		motion.axis = JOY_AXIS_TRIGGER_RIGHT
+		motion.axis_value = value
+		Input.parse_input_event(motion)
+		Input.flush_buffered_events()
+	InputPrompts.using_gamepad = using_gamepad
+	assert_eq(Hotbar.selected_slot, 2, "two squeezes, two steps, however far each goes")
+
 func test_a_number_key_bound_to_a_control_stays_with_it() -> void:
 	_add_action(&"fixture_drink", KEY_2)
 	_add_action(&"fixture_hotbar_next", KEY_3)
@@ -114,9 +132,13 @@ func _hotbar_input() -> HotbarInput:
 
 # An action of the game with `key`, until the test ends.
 func _add_action(action: StringName, key: Key) -> void:
-	InputMap.add_action(action)
 	var event := InputEventKey.new()
 	event.physical_keycode = key
+	_add_action_event(action, event)
+
+# An action of the game with `event`, until the test ends.
+func _add_action_event(action: StringName, event: InputEvent) -> void:
+	InputMap.add_action(action)
 	InputMap.action_add_event(action, event)
 	var holder := Node.new()
 	add_child_autofree(holder)
