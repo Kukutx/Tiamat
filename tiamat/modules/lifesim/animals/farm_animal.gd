@@ -139,21 +139,23 @@ func get_display_name() -> String:
 		return custom_name
 	return data.display_name if data != null else "Animal"
 
+# What it does next, by its kind's chances (`FarmAnimalData.walk_chance`).
 func _choose_next_behavior() -> void:
 	var roll := _rng.randf()
-	if roll < 0.34:
+	if roll < data.walk_chance:
 		var angle := _rng.randf_range(0.0, TAU)
 		var distance := _rng.randf_range(data.wander_radius * 0.25, data.wander_radius)
 		_walk_target = _home_position + Vector2.from_angle(angle) * distance
 		_set_behavior(Behavior.WALK)
-	elif roll < 0.64:
+	elif roll < data.walk_chance + data.eat_chance:
 		_set_behavior(Behavior.EAT)
 	else:
 		_set_behavior(Behavior.IDLE)
 
 func _set_behavior(next: Behavior) -> void:
 	_behavior = next
-	_behavior_time_left = _rng.randf_range(1.5, 4.2)
+	if data != null:
+		_behavior_time_left = _rng.randf_range(data.busy_from, data.busy_to)
 	_look.play(_get_frame_range(), true, true)
 
 func _get_frame_range() -> Vector2i:
