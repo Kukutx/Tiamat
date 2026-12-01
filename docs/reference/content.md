@@ -493,7 +493,7 @@ The kinds of content the core and the modules define. An entry is a `.tres` reso
 | --- | --- | --- | --- |
 | `display_name` | `String` | `"Rock"` | The name the player reads. |
 | `durability` | `int`, 1 to 999 | `3` | How much it takes to break: each hit wears off the pick's power. |
-| `minimum_mine_floor` | `int`, 1 to 120 | `1` | The first floor of a mine it appears on (`MineRockTier`). |
+| `minimum_mine_floor` | `int`, 1 to 9999 | `1` | The first floor of a mine it appears on (`MineRockTier`). |
 | `required_tool_power` | `int`, 1 to 20 | `1` | The power a pick needs (`ItemData.tool_power`) to hit it at all. |
 | `energy_cost` | `int`, 0 to 100 | `3` | The energy each hit spends, before the energy stats. |
 | `drop_item_id` | `StringName` |  | The item (`ItemData`) it gives once broken, and how many. |

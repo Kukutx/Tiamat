@@ -96,7 +96,7 @@ func test_each_floor_spawns_the_enemy_of_the_deepest_tier_it_reached() -> void:
 	assert_eq(table.get_enemy_id(1), &"fixture_slime")
 	assert_eq(table.get_enemy_id(19), &"fixture_slime")
 	assert_eq(table.get_enemy_id(20), &"fixture_deep_slime")
-	assert_eq(table.get_enemy_id(MineRunState.MAX_FLOOR), &"fixture_deep_slime")
+	assert_eq(table.get_enemy_id(table.floors), &"fixture_deep_slime")
 	for entry: Dictionary in MineState.generate_floor_layout(19)["enemies"]:
 		assert_eq(String(entry["kind"]), "fixture_slime")
 	var floor20: Array = MineState.generate_floor_layout(20)["enemies"]
@@ -295,9 +295,45 @@ func test_floor_state_and_elevator_checkpoints_are_world_persistent() -> void:
 	assert_eq(MineState.get_deepest_floor(), 12)
 
 func test_max_floor_never_leads_deeper() -> void:
-	MineState.set_floor(MineRunState.MAX_FLOOR)
-	assert_eq(MineState.descend(), MineRunState.MAX_FLOOR)
-	assert_eq(MineState.get_current_floor(), MineRunState.MAX_FLOOR)
+	MineState.set_floor(MineRunState.DEFAULT_FLOORS)
+	assert_eq(MineState.descend(), MineRunState.DEFAULT_FLOORS)
+	assert_eq(MineState.get_current_floor(), MineRunState.DEFAULT_FLOORS)
+	assert_true(MineState.is_on_bottom_floor())
+
+func test_a_floor_table_sets_how_deep_the_mine_goes_and_where_the_elevator_stops() -> void:
+	var table := _table(&"fixture_stone", [], [_enemy_tier(&"fixture_slime", 1)])
+	table.floors = 12
+	table.elevator_every = 4
+	MineState.floor_table = table
+	assert_eq(MineState.get_bottom_floor(), 12)
+	MineState.set_floor(30)
+	assert_eq(MineState.get_current_floor(), 12, "no floor below the table's last")
+	assert_true(MineState.is_on_bottom_floor())
+	assert_eq(MineState.descend(), 12)
+	assert_eq(Array(MineState.get_elevator_floors()), [1, 4, 8, 12])
+	assert_false(MineState.can_use_elevator_floor(5), "the default stops are gone")
+	assert_eq(MineState.generate_floor_layout(40), MineState.generate_floor_layout(12), "a floor past the last lays out as the last")
+	table.elevator_every = 0
+	MineState.floor_table = table
+	assert_eq(Array(MineState.get_elevator_floors()), [1], "an elevator that stops at floor 1 only")
+	MineState.floor_table = null
+	assert_eq(MineState.get_bottom_floor(), MineRunState.DEFAULT_FLOORS, "a mine without a table has the default floors")
+	assert_true(MineState.can_use_elevator_floor(5), "and stops")
+
+func test_a_floor_table_tells_of_what_lies_below_its_last_floor() -> void:
+	var table := _table(&"fixture_stone", [_rock_tier(&"fixture_gold", 0.1, 0.25)], [_enemy_tier(&"fixture_slime", 1), _enemy_tier(&"fixture_deep_slime", 15)])
+	assert_eq(table.find_problems(_registry), PackedStringArray())
+	table.floors = 10
+	assert_eq(table.find_problems(_registry), PackedStringArray([
+		"mine floor table rock tier 'fixture_gold' is found from floor 20, below the mine's last floor 10",
+		"mine floor table enemy tier 'fixture_deep_slime' comes from floor 15, below the mine's last floor 10",
+	]))
+	table.floors = 0
+	table.elevator_every = -1
+	assert_eq(table.find_problems(_registry), PackedStringArray([
+		"mine floor table has no floors",
+		"mine floor table elevator stops every -1 floors",
+	]))
 
 func _rock(id: StringName, minimum_floor: int) -> MiningNodeData:
 	var rock := MiningNodeData.new()

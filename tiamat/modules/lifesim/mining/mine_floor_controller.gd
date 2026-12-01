@@ -219,7 +219,7 @@ func _on_day_changed(_day: int) -> void:
 
 func _refresh_ladder() -> void:
 	if ladder != null:
-		ladder.set_unlocked(is_floor_cleared() and current_floor < MineRunState.MAX_FLOOR)
+		ladder.set_unlocked(is_floor_cleared() and current_floor < MineState.get_bottom_floor())
 	if elevator != null:
 		elevator.refresh()
 	var guarded := get_standing_guardian() != null

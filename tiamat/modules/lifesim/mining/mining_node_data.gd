@@ -14,7 +14,7 @@ const KIND := &"mining_node"
 ## How much it takes to break: each hit wears off the pick's power.
 @export_range(1, 999, 1) var durability := 3
 ## The first floor of a mine it appears on (`MineRockTier`).
-@export_range(1, 120, 1) var minimum_mine_floor := 1
+@export_range(1, 9999, 1) var minimum_mine_floor := 1
 ## The power a pick needs (`ItemData.tool_power`) to hit it at all.
 @export_range(1, 20, 1) var required_tool_power := 1
 ## The energy each hit spends, before the energy stats.

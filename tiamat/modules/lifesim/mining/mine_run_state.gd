@@ -2,12 +2,14 @@ class_name MineRunState
 extends Node
 
 ## The mine: the floor the player is on and the deepest floor they reached, from
-## 1 to `MAX_FLOOR`, kept by a `DepthTrack` (`mine:depth`, `mine:deepest` in
-## `WorldState`), so they are saved with the world and a new game starts on
-## floor 1. The first floor counts as reached from the start. It also lays out
-## each generated floor's rocks and enemies from the game's `floor_table`
-## (`MineFloorTable`), and gives the elevator its stops: floor 1 and every
-## `CHECKPOINT_STEP`th floor down to the deepest.
+## 1 to the last (`get_bottom_floor()`), kept by a `DepthTrack` (`mine:depth`,
+## `mine:deepest` in `WorldState`), so they are saved with the world and a new
+## game starts on floor 1. The first floor counts as reached from the start. It
+## also lays out each generated floor's rocks and enemies from the game's
+## `floor_table` (`MineFloorTable`), which also sets how many floors the mine
+## has (`floors`) and where the elevator stops: floor 1 and every
+## `elevator_every`th floor down to the deepest (`DEFAULT_FLOORS` and
+## `DEFAULT_ELEVATOR_EVERY` without a table).
 ##
 ## A floor's layout comes from the world's seed (`DepthTrack.stream()`), so the
 ## same floor of the same world always has the same rocks and enemies. A floor
@@ -31,8 +33,10 @@ signal floor_changed(floor: int)
 signal deepest_floor_changed(floor: int)
 
 const TRACK_KEY := &"mine"
-const CHECKPOINT_STEP := 5
-const MAX_FLOOR := 120
+## How many floors a mine without a floor table has, and every how many floors
+## its elevator stops.
+const DEFAULT_FLOORS := 120
+const DEFAULT_ELEVATOR_EVERY := 5
 # Where a floor's rocks and enemies stand, how far apart, and how far from its
 # way in and its way down.
 const FLOOR_AREA := Rect2(-205, -132, 450, 264)
@@ -42,10 +46,15 @@ const ENTRANCE_CLEARANCE := 95.0
 const EXIT := Vector2(300, 0)
 const EXIT_CLEARANCE := 70.0
 
-## The rocks and enemies of generated floors; the game assigns it.
-var floor_table: MineFloorTable
+## The rocks and enemies of generated floors, how many floors there are and
+## where the elevator stops; the game assigns it.
+var floor_table: MineFloorTable:
+	set(value):
+		floor_table = value
+		track.max_depth = maxi(value.floors, 1) if value != null else DEFAULT_FLOORS
+		track.checkpoint_step = maxi(value.elevator_every, 0) if value != null else DEFAULT_ELEVATOR_EVERY
 ## The mine's floors.
-var track := DepthTrack.new(TRACK_KEY, MAX_FLOOR, CHECKPOINT_STEP)
+var track := DepthTrack.new(TRACK_KEY, DEFAULT_FLOORS, DEFAULT_ELEVATOR_EVERY)
 
 func _ready() -> void:
 	track.depth_changed.connect(floor_changed.emit)
@@ -56,6 +65,14 @@ func get_current_floor() -> int:
 
 func get_deepest_floor() -> int:
 	return maxi(track.get_deepest(), 1)
+
+## The mine's last floor, whose ladder leads no deeper.
+func get_bottom_floor() -> int:
+	return track.max_depth
+
+## Whether the player is on the mine's last floor.
+func is_on_bottom_floor() -> bool:
+	return track.is_at_bottom()
 
 func enter_from_surface() -> void:
 	set_floor(1)
@@ -85,7 +102,7 @@ func get_standing_guardian_names(floor: int) -> PackedStringArray:
 	var names := PackedStringArray()
 	if floor_table == null or floor < 2:
 		return names
-	var resolved := mini(floor, MAX_FLOOR)
+	var resolved := mini(floor, get_bottom_floor())
 	var ids := floor_table.get_guardian_ids(resolved)
 	for index: int in ids.size():
 		var data := EnemyData.find(ids[index])
@@ -98,7 +115,7 @@ static func guardian_persistent_id(floor: int, index: int) -> StringName:
 	return StringName("mine_f%03d_guardian_%02d" % [floor, index + 1])
 
 func generate_floor_layout(floor: int) -> Dictionary:
-	var resolved := clampi(floor, 2, MAX_FLOOR)
+	var resolved := clampi(floor, 2, maxi(get_bottom_floor(), 2))
 	var rng := track.stream(resolved)
 	var rocks: Array[Dictionary] = []
 	var enemies: Array[Dictionary] = []
