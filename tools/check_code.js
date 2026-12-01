@@ -13,6 +13,10 @@
 //     loads and runs. Tests, which are not exported, may write fixture scenes;
 //   - only InputLockService sets SceneTree.paused: a pause is a lock with a
 //     reason, so one menu that closes never unpauses what another holds;
+//   - a mode that takes a lock for itself (`InputLock.lock(reason, pause,
+//     self)`) and reads input of its own asks InputLock.is_top(): it reads
+//     its keys only while its lock is on top, so a menu opened over it (the
+//     pause menu, as a gamepad goes away) keeps them;
 //   - every script has its .uid file beside it, and no .uid file outlives its
 //     script: scenes and resources find a script by its uid, and the editor
 //     writes a new one, which nobody commits, when it is missing;
@@ -37,6 +41,10 @@ const PAUSE_OWNER = "tiamat/core/input/input_lock.gd";
 // Scripts whose text only a language model reads, never the player.
 const MODEL_TEXT = ["tiamat/modules/npc_ai/ai/npc_ai_prompt.gd"];
 const LIST_JOIN = /(["']),\s?\1\.join\s*\(/;
+// A lock taken, and a handler of input a node reads whatever has the focus.
+const LOCK_CALL = /\bInputLock\.lock\s*\(/g;
+const READS_INPUT = /^func\s+_(?:input|unhandled_input|unhandled_key_input|shortcut_input)\s*\(/m;
+const ASKS_TOP = /\bis_top\s*\(/;
 
 // A call that loads a resource from the path it is given.
 const RESOURCE_LOAD = /(?:(?<![\w.])(?:preload|load)|\bResourceLoader\.(?:load|load_threaded_request|load_threaded_get))\s*\(/g;
@@ -108,6 +116,10 @@ function checkScript(file, source) {
   const pauseWrites = treeNames.length > 0 ? [...PAUSE_WRITE, new RegExp(`\\b(?:${treeNames.join("|")})\\.paused\\s*=(?!=)`)] : PAUSE_WRITE;
   if (!isTest) {
     for (const line of userResourceLoads(code)) problems.push(`${file}:${line} loads a resource from user://; read player data as JSON`);
+    const lockLine = ownLockLine(code);
+    if (lockLine > 0 && READS_INPUT.test(code) && !ASKS_TOP.test(code)) {
+      problems.push(`${file}:${lockLine} takes a lock for itself and reads input, but never asks InputLock.is_top(self); read the keys only while the lock is on top, so a menu opened over it keeps them`);
+    }
   }
   code.split("\n").forEach((line, index) => {
     const at = `${file}:${index + 1}`;
@@ -132,6 +144,17 @@ function userResourceLoads(code) {
     }
   }
   return lines;
+}
+
+// The line of the first lock the script takes with itself as the owner
+// (`InputLock.lock(reason, pause, self)`), or 0.
+function ownLockLine(code) {
+  for (const match of code.matchAll(LOCK_CALL)) {
+    if (/,\s*self\s*$/.test(balancedArgument(code, match.index + match[0].length))) {
+      return code.slice(0, match.index).split("\n").length;
+    }
+  }
+  return 0;
 }
 
 // The text between the parenthesis just before `start` and the one that

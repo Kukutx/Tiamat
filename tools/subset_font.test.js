@@ -1,6 +1,8 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
-const { fontCharacters } = require("./subset_font");
+const fs = require("node:fs");
+const { rootPath } = require("./lib/common");
+const { fontCharacters, subsetFont } = require("./subset_font");
 
 const code = (character) => character.codePointAt(0);
 
@@ -17,5 +19,13 @@ test("the core's font keeps GB 2312 and every game's words; a game's own keeps t
   assert.ok(core.has(code("鑫")));
   assert.ok(!mfarm.has(code("鑫")));
   assert.ok(mfarm.size < core.size / 5, `${mfarm.size} characters for MFarm, ${core.size} for the core`);
-  assert.throws(() => fontCharacters("no-such-game"), /No game 'no-such-game'/);
+  assert.throws(() => fontCharacters("no-such-game"), /Unknown game 'no-such-game'/, "only a registered game");
+});
+
+test("a font already cut is written over only when asked, and a dry run writes nothing", async () => {
+  const font = rootPath("games", "mfarm", "game", "fonts", "gongfan.woff2");
+  const before = fs.statSync(font).mtimeMs;
+  await assert.rejects(subsetFont(font, font, { game: "mfarm" }), /gongfan\.woff2 exists: pass --replace/);
+  await subsetFont(font, font, { game: "mfarm", dryRun: true });
+  assert.equal(fs.statSync(font).mtimeMs, before, "the font is left as it was");
 });
