@@ -14,7 +14,8 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## itself: the picture shows where it starts). `--touch` plays on a
 ## touchscreen, so the touch controls show, and lays the screens
 ## out in the game's view for a phone where it names one
-## (`window/size/viewport_width.mobile`); `--locale=<locale>` shows the game
+## (`window/size/viewport_width.mobile`); `--pad=<xbox|playstation|nintendo>`
+## plays on that gamepad, so the prompts name its buttons; `--locale=<locale>` shows the game
 ## in that language. The arguments follow `--` on Godot's command line. Like
 ## a smoke, it keeps its saves apart and deletes them, and the player's
 ## settings stay as they were. `--size=<W>x<H>` keeps the window that size
@@ -62,6 +63,17 @@ func _run() -> void:
 		if ProjectSettings.has_setting(PHONE_WIDTH) and ProjectSettings.has_setting(PHONE_HEIGHT):
 			root.content_scale_size = Vector2i(int(ProjectSettings.get_setting(PHONE_WIDTH)), int(ProjectSettings.get_setting(PHONE_HEIGHT)))
 		root.get_node("InputPrompts").call("_set_using_touch", true)
+	if _options.has("pad"):
+		var prompts := root.get_node("InputPrompts")
+		# The styles as the service names them, read from it: a tour names no
+		# class of the game.
+		var styles: Dictionary = prompts.get_script().get_script_constant_map().get("GamepadStyle", {})
+		var style := String(_options["pad"]).to_upper()
+		if not styles.has(style):
+			_fail("No gamepad style '%s'." % _options["pad"])
+			return
+		prompts.call("_set_gamepad_style", styles[style])
+		prompts.call("_set_using_gamepad", true)
 	var main_scene := String(ProjectSettings.get_setting("application/run/main_scene", ""))
 	if _options.has("title") and not await _show_title(main_scene, out.path_join("%s-title.png" % prefix)):
 		return

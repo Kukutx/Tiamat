@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const { rootPath } = require("./lib/common");
-const { DESKTOP_SIZES, PHONE_SIZES, keepPictures, parseSizes, shotName, tourArgs } = require("./screenshot");
+const { DESKTOP_SIZES, PAD_STYLES, PHONE_SIZES, keepPictures, padStyle, parseSizes, shotName, tourArgs } = require("./screenshot");
 
 test("a window size list reads as widths and heights, and a wrong one is named", () => {
   assert.deepEqual(parseSizes(" 1200x540, 960X720 ,"), [
@@ -32,9 +32,23 @@ test("the pictures of a size are named for it, and the tour is told where to sav
   const script = args[args.indexOf("-s") + 1];
   assert.ok(fs.existsSync(rootPath(script.replace("res://", ""))), `${script} is the foundation's`);
   const tour = fs.readFileSync(rootPath(script.replace("res://", "")), "utf8");
-  for (const option of ["out", "name", "size", "touch", "pages", "title", "locale", "seconds"]) {
+  for (const option of ["out", "name", "size", "touch", "pad", "pages", "title", "locale", "seconds"]) {
     assert.match(tour, new RegExp(`--${option}\\b`), `the tour reads --${option}`);
   }
+});
+
+test("a gamepad's pictures are named for it, and the tour plays on it", () => {
+  const size = { width: 1280, height: 800 };
+  assert.equal(shotName(size, false, "playstation"), "pad-playstation-1280x800");
+  const args = tourArgs({ project: "/p", size, out: "/o", phone: false, pad: "nintendo" });
+  assert.deepEqual(args.slice(args.indexOf("--")), ["--", "--out=/o", "--name=pad-nintendo-1280x800", "--size=1280x800", "--pad=nintendo"]);
+  assert.equal(padStyle("XBOX", false), "xbox", "any case");
+  assert.equal(padStyle(undefined, true), "", "none asked");
+  assert.throws(() => padStyle("sega", false), /--pad 'sega' is not one of xbox, playstation, nintendo/);
+  assert.throws(() => padStyle("xbox", true), /take one/);
+  const service = fs.readFileSync(rootPath("tiamat", "core", "input", "input_prompt_service.gd"), "utf8");
+  for (const style of PAD_STYLES) assert.match(service, new RegExp(`enum GamepadStyle \\{[^}]*\\b${style.toUpperCase()}\\b`), `the service knows ${style}`);
+  assert.match(fs.readFileSync(rootPath("tiamat", "core", "test", "screen_tour.gd"), "utf8"), /_set_using_gamepad/, "the tour plays on the gamepad");
 });
 
 test("only the pictures a run saved are its own, and an earlier one it did not take stays", () => {
