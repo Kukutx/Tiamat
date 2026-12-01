@@ -130,6 +130,21 @@ func test_a_large_shot_beside_a_thin_wall_spares_the_player_behind_it() -> void:
 	await wait_physics_frames(2)
 	assert_true(Vitals.is_full(&"fixture_hp"), "the player behind the wall is spared")
 
+func test_a_large_shot_hits_a_player_it_meets_behind_a_wall_once_past_the_wall_s_end() -> void:
+	# A wall from 5990 to 6049 along, 6008 to 6012 across: the shot's edge
+	# meets the player's box, 6054 to 6066 and 6014 to 6026, while the wall
+	# still stands between, and touches it still once past the wall's end.
+	var wall := StaticBody2D.new()
+	wall.add_child(_box(Vector2(59, 4)))
+	wall.global_position = Vector2(6019.5, 6010)
+	add_child_autofree(wall)
+	_add_player(Vector2(6060, 6020))
+	await get_tree().physics_frame
+	var shot := Projectile.fire(_add_spot(Vector2(6000, 6000)), Vector2(6200, 6000), 300.0, 160.0, Damage.new(7, FactionData.MONSTERS), Color.ORANGE, 24.0)
+	assert_true(await wait_until(func() -> bool: return not Vitals.is_full(&"fixture_hp"), 1.0), "it hits them")
+	assert_eq(Vitals.get_value(&"fixture_hp"), 93, "once")
+	assert_false(is_instance_valid(shot), "and is gone")
+
 func test_a_creature_s_kind_sizes_its_shots_and_their_streak() -> void:
 	var player := _add_player(Vector2(7000, 7000))
 	var wisp := _add_wisp(player.global_position + Vector2(80, 0))
@@ -146,11 +161,12 @@ func test_a_streak_grows_out_of_where_the_shot_was_thrown() -> void:
 	assert_eq(shot.trail, 0.0, "never a streak ahead of it")
 	shot.trail = 12.0
 	assert_eq(shot.get_trail_shown(), 0.0, "none behind the one who threw it")
-	await wait_physics_frames(4)
-	assert_between(shot.get_trail_shown(), 1.0, 11.0)
-	assert_almost_eq(shot.get_trail_shown(), shot.global_position.x - 6000.0, 0.01, "as far as it flew")
-	await wait_physics_frames(16)
+	await wait_physics_frames(9)
+	assert_between(shot.get_trail_shown(), 0.5, 11.0, "growing")
+	assert_almost_eq(shot.get_trail_tip(), Vector2(6000.0 - shot.global_position.x, 0.0), Vector2.ONE * 0.01, "its tip where it was thrown")
+	await wait_physics_frames(20)
 	assert_eq(shot.get_trail_shown(), 12.0, "then its whole length")
+	assert_almost_eq(shot.get_trail_tip(), Vector2(-Projectile.RADIUS - 12.0, 0.0), Vector2.ONE * 0.01, "behind its ball")
 
 func test_a_creature_that_keeps_so_far_away_it_cannot_reach_is_a_problem() -> void:
 	var wisp := _wisp()

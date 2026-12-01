@@ -7,7 +7,8 @@ extends Area2D
 ## (`Hurtbox`), which it hurts unless that is still invincible, on a wall
 ## (`wall_mask`) or once it has flown its `reach`; it passes the hurtboxes of
 ## its own side, and those a wall stands between it and (a large shot's edge
-## reaching past a thin wall it flies beside). Aimed where its target stood, it is dodged by moving aside.
+## reaching past a thin wall it flies beside) until it clears the wall while
+## it still touches them. Aimed where its target stood, it is dodged by moving aside.
 ## It draws itself as a glowing ball in its `color`, as large as its `radius`
 ## (a creature's kind and the player's bow say how large), with a streak
 ## behind it as long as its `trail`, so the player sees which way it flies.
@@ -44,6 +45,9 @@ var color := Color(1.0, 0.62, 0.25)
 var wall_mask := 1
 var _flown := 0.0
 var _spent := false
+# The hurtboxes it touches that a wall stood between it and, tried again each
+# frame while it still touches them.
+var _blocked: Array[Hurtbox] = []
 var _circle := CircleShape2D.new()
 
 func _init() -> void:
@@ -74,12 +78,17 @@ static func fire(from: Node2D, toward: Vector2, speed: float, distance: float, h
 func _physics_process(delta: float) -> void:
 	if _spent:
 		return
+	for hurtbox: Hurtbox in _blocked.duplicate():
+		if not is_instance_valid(hurtbox) or not overlaps_area(hurtbox):
+			_blocked.erase(hurtbox)
+		elif _hit(hurtbox):
+			return
 	var step := velocity * delta
 	if wall_between(get_world_2d().direct_space_state, global_position, global_position + step, wall_mask):
 		_end()
 		return
 	position += step
-	if _flown < trail:
+	if _flown < radius + trail:
 		queue_redraw()
 	_flown += step.length()
 	if _flown >= reach or velocity.is_zero_approx():
@@ -102,17 +111,19 @@ static func wall_between(space: PhysicsDirectSpaceState2D, from: Vector2, to: Ve
 		query.exclude = passed
 	return false
 
-## How long the streak behind it is drawn now: its `trail`, or as far as it
-## has flown while that is less.
+## How long the streak behind it is drawn now, past its ball: its `trail`, or
+## less while its tip would reach behind where it was thrown.
 func get_trail_shown() -> float:
-	return minf(trail, _flown) if not velocity.is_zero_approx() else 0.0
+	return clampf(_flown - radius, 0.0, trail) if not velocity.is_zero_approx() else 0.0
+
+## Where the tip of its streak is drawn, from its middle.
+func get_trail_tip() -> Vector2:
+	return -velocity.normalized() * (radius + get_trail_shown())
 
 func _draw() -> void:
-	var streak := get_trail_shown()
-	if streak > 0.0:
-		var back := -velocity.normalized()
-		var side := back.orthogonal() * radius
-		draw_polygon(PackedVector2Array([back * (radius + streak), side, -side]),
+	if get_trail_shown() > 0.0:
+		var side := velocity.normalized().orthogonal() * radius
+		draw_polygon(PackedVector2Array([get_trail_tip(), side, -side]),
 				PackedColorArray([Color(color, 0.0), Color(color, 0.8), Color(color, 0.8)]))
 	draw_circle(Vector2.ZERO, radius + 1.5, Color(color, 0.35))
 	draw_circle(Vector2.ZERO, radius, color)
@@ -122,17 +133,25 @@ func _draw() -> void:
 func is_spent() -> bool:
 	return _spent
 
-# A foe's hurtbox ends it, hurt or not (still invincible from the last hit).
 func _on_area_entered(area: Area2D) -> void:
 	var hurtbox := area as Hurtbox
-	if _spent or hurtbox == null or not hurtbox.enabled or not FactionData.are_hostile(damage.faction, hurtbox.faction):
-		return
+	if hurtbox != null:
+		_hit(hurtbox)
+
+# A foe's hurtbox with no wall between ends it, hurt or not (still invincible
+# from the last hit); one behind a wall waits in `_blocked`. Whether it hit.
+func _hit(hurtbox: Hurtbox) -> bool:
+	if _spent or not hurtbox.enabled or not FactionData.are_hostile(damage.faction, hurtbox.faction):
+		return false
 	if wall_between(get_world_2d().direct_space_state, global_position, hurtbox.global_position, wall_mask):
-		return
+		if not _blocked.has(hurtbox):
+			_blocked.append(hurtbox)
+		return false
 	_end()
 	# What a hit sets off (a knockout, a scene change) waits until the physics
 	# queries it came from are done.
 	hurtbox.receive.call_deferred(damage)
+	return true
 
 func _end() -> void:
 	_spent = true
