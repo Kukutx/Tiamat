@@ -5,7 +5,8 @@ extends GutTest
 ## moves a player makes (a run, a jump at the edge, a ride, a climb, a stomp,
 ## a spring, a run over loose stones), finding the two feathers of each on
 ## the way, so a change to the player's jump or to a level that leaves a gap
-## too wide, a ledge too high or a feather out of reach fails here.
+## too wide, a ledge too high or a feather out of reach fails here; and the
+## signs that tell how to play name controls the game has.
 
 const LEVELS: Array[StringName] = [&"cliff_foot", &"windy_ledges", &"beacon_summit"]
 const MOVES: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
@@ -63,6 +64,20 @@ func test_every_way_leads_to_a_spawn_of_a_level() -> void:
 			if target != null:
 				assert_has(_spawns(target), portal.target_spawn_id, "%s's %s leads to a spawn there" % [id, portal.name])
 		level.free()
+
+func test_every_sign_that_tells_how_to_play_names_controls_the_game_has() -> void:
+	var named := 0
+	for id: StringName in LEVELS:
+		var level := (load(WorldLocationData.find(id).scene_path) as PackedScene).instantiate()
+		for board: Node in level.find_children("*", "Label", true, false):
+			var source := (board as Label).text
+			for control: String in InputPromptService.controls_in(source):
+				named += 1
+				assert_true(control == InputPromptService.MOVE or GameSettings.bindings.get_control(StringName(control)) != null, "%s's %s names %s, a control of the game" % [id, board.name, control])
+			if not InputPromptService.controls_in(source).is_empty():
+				assert_true(board is ControlsLabel, "%s's %s names its controls as the device in use performs them" % [id, board.name])
+		level.free()
+	assert_gt(named, 0, "the signs name their controls")
 
 func test_the_cliff_foot_is_climbed_with_jumps_a_plank_and_the_ladder() -> void:
 	var player := await _play(&"cliff_foot")

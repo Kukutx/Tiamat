@@ -23,8 +23,9 @@ extends Node
 ## A finger on a touchscreen picks touch (`using_touch`), until a key, a mouse
 ## button or a gamepad is used again; the mouse clicks the engine makes of a
 ## finger keep touch. On touch a control is named as its button on the screen
-## names it (its name in the settings) and moving as the stick, since the
-## `TouchControls` show; `input_method_changed` fires on that switch too. A
+## names it (its name in the settings), moving as the stick and a direction
+## with no button of its own as the stick pushed that way ("Stick ↓"), since
+## the `TouchControls` show; `input_method_changed` fires on that switch too. A
 ## phone or a tablet, or a browser on one, starts on touch (`starts_on_touch()`),
 ## so the first hint names the stick, not keys it has none of.
 
@@ -109,6 +110,10 @@ const MOVE_ACTIONS: Array[StringName] = [&"move_up", &"move_left", &"move_down",
 ## The arrow keys in the order of `MOVE_ACTIONS`, which a move prompt names
 ## as one ("Arrows").
 const ARROW_KEYS: Array[Key] = [KEY_UP, KEY_LEFT, KEY_DOWN, KEY_RIGHT]
+## The arrows that point the way of each of `MOVE_ACTIONS`.
+const MOVE_ARROWS: Array[String] = ["↑", "←", "↓", "→"]
+## The name a text gives the movement in braces (`name_controls()`).
+const MOVE := "move"
 
 var using_gamepad := false
 ## Whether the player plays by touch, which `TouchControls` show for.
@@ -121,6 +126,8 @@ var pad_repeat: PadRepeat
 
 # The device of the gamepad last used, or -1.
 var _gamepad_device := -1
+# A control named in braces (`name_controls()`).
+static var _placeholder := RegEx.create_from_string("\\{([a-z0-9_]+)\\}")
 # name -> how a module prompts it (`register_prompt()`).
 var _prompts: Dictionary[StringName, Callable] = {}
 
@@ -214,7 +221,9 @@ func _input(event: InputEvent) -> void:
 
 ## The key, mouse button, gamepad button or axis that performs `action` on
 ## the device in use, on touch its button as the button reads
-## (`ControlBindings.get_button_label()`). An action of the engine's that the game declares no
+## (`ControlBindings.get_button_label()`), or for a direction of
+## `MOVE_ACTIONS` with no button the stick pushed its way ("Stick ↓"). An
+## action of the engine's that the game declares no
 ## control for (`ui_cancel`, `ui_accept`) is named from the input map: its
 ## first gamepad button while a pad plays, else its first key, and on touch ×
 ## for `ui_cancel` (the close button over a menu) or empty, the rest being
@@ -225,6 +234,9 @@ func get_action_prompt(action: StringName) -> String:
 	if control == null and InputMap.has_action(action):
 		return _input_map_prompt(action)
 	if using_touch and control != null:
+		var direction := MOVE_ACTIONS.find(action)
+		if direction >= 0 and not control.touch_button:
+			return tr("Stick") + " " + MOVE_ARROWS[direction]
 		return bindings.get_button_label(action)
 	if using_gamepad and control != null:
 		if control.gamepad_button != JOY_BUTTON_INVALID:
@@ -263,6 +275,28 @@ func get_prompt(control: StringName) -> String:
 		if GameSettings.bindings.get_control(StringName(action)) != null:
 			actions.append(StringName(action))
 	return get_actions_prompt(actions)
+
+## `message`, a text in the player's language that names controls by their
+## actions in braces (`{interact}`, `{move}` for the movement), with each
+## named as the device in use performs it: a key's or a button's name as it
+## is, a word of the language in its marks (`GameText.control()`), joined to
+## the words beside it as the language writes them
+## (`GameText.close_cjk_spaces()`). A hint's text reads so (`HintData`), and
+## a label's that names controls (`ControlsLabel`).
+func name_controls(message: String) -> String:
+	var prompts := {}
+	for name: String in controls_in(message):
+		prompts[name] = GameText.control(get_move_prompt() if name == MOVE else get_action_prompt(StringName(name)))
+	return GameText.close_cjk_spaces(message.format(prompts))
+
+## The controls `message` names in braces (`name_controls()`), in order, each
+## once.
+static func controls_in(message: String) -> PackedStringArray:
+	var names := PackedStringArray()
+	for found: RegExMatch in _placeholder.search_all(message):
+		if not names.has(found.get_string(1)):
+			names.append(found.get_string(1))
+	return names
 
 ## Names the prompt of a control that is no single action, such as the slots
 ## of a hotbar: `prompt` returns its text on the device in use, empty while

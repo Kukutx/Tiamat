@@ -4,8 +4,8 @@ extends GutTest
 ## maker prints them, told from the pad's name, in characters the game's font
 ## draws; the engine's menu actions named from the input map; the gamepad in
 ## use leaving takes the prompts back to the keyboard; on touch a control is
-## named as its button reads; and a control's prompt is a module's, the
-## movement or its actions'.
+## named as its button reads, a direction as the stick pushed its way; and a
+## control's prompt is a module's, the movement or its actions'.
 
 var _using_gamepad := false
 var _style := InputPromptService.GamepadStyle.XBOX
@@ -78,7 +78,8 @@ func test_the_engine_s_menu_actions_are_named_from_the_input_map() -> void:
 	InputPrompts.call("_set_using_touch", false)
 
 func test_on_touch_a_control_is_named_as_its_button_reads() -> void:
-	var control := GameSettings.bindings.get_controls()[0]
+	var others := GameSettings.bindings.get_controls().filter(func(each: ControlAction) -> bool: return not InputPromptService.MOVE_ACTIONS.has(each.action))
+	var control: ControlAction = others[0]
 	var short_name := control.short_name
 	control.short_name = "Probe"
 	InputPrompts.call("_set_using_touch", true)
@@ -86,6 +87,7 @@ func test_on_touch_a_control_is_named_as_its_button_reads() -> void:
 	control.short_name = ""
 	assert_eq(InputPrompts.get_action_prompt(control.action), GameSettings.bindings.get_label(control.action), "its name, without one")
 	control.short_name = short_name
+	assert_eq(InputPrompts.get_action_prompt(&"move_up"), tr("Stick") + " ↑", "a direction with no button of its own, as the stick pushed its way")
 
 func test_the_games_font_draws_every_buttons_name() -> void:
 	var label := Label.new()

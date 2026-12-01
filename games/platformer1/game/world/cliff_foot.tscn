@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="PackedScene" path="res://game/player/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://tiamat/core/world/world_spawn_point.gd" id="2_spawn"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://tiamat/modules/platformer/side_view/respawn_zone.gd" id="7_respawn"]
 [ext_resource type="Script" path="res://tiamat/modules/platformer/side_view/side_view_spring.gd" id="10_spring"]
 [ext_resource type="Script" path="res://tiamat/core/world/collectible.gd" id="12_collectible"]
+[ext_resource type="Script" path="res://tiamat/core/ui/controls_label.gd" id="13_controls_label"]
 
 [sub_resource type="RectangleShape2D" id="Rect_12x86"]
 size = Vector2(12, 86)
@@ -270,6 +271,7 @@ script = ExtResource("2_spawn")
 spawn_id = &"from_ledges"
 
 [node name="Sign1" type="Label" parent="."]
+script = ExtResource("13_controls_label")
 offset_left = 200
 offset_top = -84
 offset_right = 400
@@ -277,11 +279,12 @@ offset_bottom = -60
 theme_override_colors/font_outline_color = Color(0.05, 0.05, 0.08, 1.0)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 9
-text = "Jump the gap. Hold jump to leap higher."
+text = "Jump the gap. Hold {jump} to leap higher."
 horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="Sign2" type="Label" parent="."]
+script = ExtResource("13_controls_label")
 offset_left = 332
 offset_top = -120
 offset_right = 532
@@ -289,11 +292,12 @@ offset_bottom = -96
 theme_override_colors/font_outline_color = Color(0.05, 0.05, 0.08, 1.0)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 9
-text = "Down and jump drop through a plank."
+text = "Hold {move_down} and press {jump} to drop through a plank."
 horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="Sign3" type="Label" parent="."]
+script = ExtResource("13_controls_label")
 offset_left = 448
 offset_top = -150
 offset_right = 688
@@ -301,7 +305,7 @@ offset_bottom = -126
 theme_override_colors/font_outline_color = Color(0.05, 0.05, 0.08, 1.0)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 9
-text = "Hold up on a ladder to climb, or take the spring."
+text = "Hold {move_up} on a ladder to climb, or take the spring."
 horizontal_alignment = 1
 autowrap_mode = 3
 

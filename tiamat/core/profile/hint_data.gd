@@ -12,20 +12,19 @@ extends ContentEntry
 ##
 ## The text names a control by its action in braces, `{interact}`, which reads
 ## as the key or button that performs it on the device in use, and `{move}` as
-## the movement controls (`InputPrompts`), so a hint follows the player's
-## bindings and gamepad; a name that is a word of the language stands in its
-## marks (`GameText.control()`) and joins the words beside it as the language
-## writes them (`GameText.close_cjk_spaces()`).
+## the movement controls (`InputPromptService.name_controls()`), so a hint
+## follows the player's bindings and gamepad; a name that is a word of the
+## language stands in its marks and joins the words beside it as the language
+## writes them.
 
 const KIND := &"hint"
 ## The placeholder that reads as the movement controls.
-const MOVE := "move"
+const MOVE := InputPromptService.MOVE
 
 ## What the player reads, each control named by its action in braces
 ## (`{interact}`, `{move}`).
 @export_multiline var text := ""
 
-static var _placeholder := RegEx.create_from_string("\\{([a-z0-9_]+)\\}")
 
 ## The hint with `entry_id` in the running game's content, or null.
 static func find(entry_id: StringName) -> HintData:
@@ -38,19 +37,11 @@ static func get_shown_flag(hint_id: StringName) -> StringName:
 ## The text as the player reads it now: translated, each control named as the
 ## device in use performs it.
 func get_message() -> String:
-	var message := tr(text)
-	var prompts := {}
-	for name: String in get_controls(message):
-		prompts[name] = GameText.control(InputPrompts.get_move_prompt() if name == MOVE else InputPrompts.get_action_prompt(StringName(name)))
-	return GameText.close_cjk_spaces(message.format(prompts))
+	return InputPrompts.name_controls(tr(text))
 
 ## The controls `message` names in braces, in order, each once.
 static func get_controls(message: String) -> PackedStringArray:
-	var names := PackedStringArray()
-	for found: RegExMatch in _placeholder.search_all(message):
-		if not names.has(found.get_string(1)):
-			names.append(found.get_string(1))
-	return names
+	return InputPromptService.controls_in(message)
 
 func find_problems(_registry: ContentRegistry) -> PackedStringArray:
 	var problems := PackedStringArray()

@@ -85,7 +85,7 @@ Any node that assigns visible text from code connects `GameSettings.locale_chang
 
 ## Dialogue
 
-Dialogue Manager remains the authored-dialogue layer. A game's dialogue source files under `games/<id>/game/dialogue/` are registered as translation sources in its `project.godot`. Their lines and player responses are translated in the game's `game/i18n/ui.zh_CN.po` under the `dialogue` PO context, and so are the character names, which the dialogue module's `DialogueBalloon` translates with that context. A hint's text (`HintData.text`) is translated as written, its controls in braces (`{interact}`) kept as they are in the translation, since they are filled in after it.
+Dialogue Manager remains the authored-dialogue layer. A game's dialogue source files under `games/<id>/game/dialogue/` are registered as translation sources in its `project.godot`. Their lines and player responses are translated in the game's `game/i18n/ui.zh_CN.po` under the `dialogue` PO context, and so are the character names, which the dialogue module's `DialogueBalloon` translates with that context. A hint's text (`HintData.text`) is translated as written, its controls in braces (`{interact}`) kept as they are in the translation, since they are filled in after it; so is the text of a `ControlsLabel`, a label in a scene that tells how to play (a sign: `Hold {jump} to leap higher.`), which names its controls anew as the player picks up another device.
 
 Keep dialogue translation data separate from gameplay state. Translation changes must not alter dialogue title IDs used by heart events or NPC progression.
 
