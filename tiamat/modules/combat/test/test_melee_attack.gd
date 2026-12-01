@@ -2,7 +2,7 @@ extends GutTest
 
 ## The player's melee attack (`MeleeAttack`): which item swings, what a swing
 ## costs, what it hits, how soon it swings again, the arc it draws and how
-## hard a swing that lands shakes the screen.
+## hard a swing that lands shakes the screen and how long it holds the game.
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 ## The vital a swing spends.
@@ -54,6 +54,7 @@ func after_each() -> void:
 	Hotbar.load_save_data(_hotbar_snapshot)
 	BuffState.load_save_data(_buff_snapshot)
 	GameSettings.reduced_motion = _reduced_motion
+	HitStop.release()
 
 func test_a_swing_hits_the_hostile_hurtboxes_in_reach_for_the_weapon_s_power() -> void:
 	var attack := _attack()
@@ -139,6 +140,31 @@ func test_a_game_sets_the_arc_a_swing_draws_and_how_hard_a_landed_one_shakes() -
 	attack.swing_scene = null
 	assert_true(attack.attack_selected_weapon())
 	assert_eq(_swings_of(attack).size(), 1, "no new arc without a scene; the last one still fades")
+
+func test_a_swing_that_lands_holds_the_game_a_moment() -> void:
+	var attack := _attack()
+	attack.cooldown_seconds = 0.0
+	attack.hit_stop_seconds = 0.0
+	var target := _target(FactionData.MONSTERS, Vector2(10, 0))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	Vitals.set_value(STAMINA, 50)
+	assert_true(attack.attack_selected_weapon())
+	assert_eq(target.taken, 7)
+	assert_false(HitStop.is_holding(), "a game that holds nothing for a swing")
+	attack.hit_stop_seconds = 0.05
+	await wait_until(func() -> bool: return not target.is_invincible(), 1.0)
+	assert_true(attack.attack_selected_weapon())
+	assert_eq(target.taken, 14)
+	assert_true(HitStop.is_holding(), "a swing that lands holds the game")
+	assert_almost_eq(Engine.time_scale, HitStop.SCALE, 0.0001)
+	HitStop.release()
+	target.position = Vector2(500, 0)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_true(attack.attack_selected_weapon())
+	assert_eq(target.taken, 14, "out of reach")
+	assert_false(HitStop.is_holding(), "a swing at nothing holds nothing")
 
 func test_the_next_swing_waits_for_the_cooldown() -> void:
 	var attack := _attack()
