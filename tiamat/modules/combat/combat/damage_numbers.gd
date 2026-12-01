@@ -53,21 +53,24 @@ static func are_shown() -> bool:
 
 ## Where the top left of a number that would cover `spot` shows clear of the
 ## numbers showing now (`GROUP`): above the highest of them it would cover.
-static func clear_spot(spot: Rect2) -> Vector2:
+## Each is taken with its outline, `margin` pixels round its text, so no
+## number's outline runs over another's digits.
+static func clear_spot(spot: Rect2, margin := 0.0) -> Vector2:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null:
 		return spot.position
+	var drawn := spot.grow(margin)
 	var shown := tree.get_nodes_in_group(GROUP)
 	for attempt in shown.size():
 		var moved := false
 		for node: Node in shown:
-			var other := (node as Control).get_global_rect()
-			if spot.grow(-1.0).intersects(other):
-				spot.position.y = other.position.y - spot.size.y
+			var other := (node as Control).get_global_rect().grow(margin)
+			if drawn.grow(-1.0).intersects(other):
+				drawn.position.y = other.position.y - drawn.size.y
 				moved = true
 		if not moved:
 			break
-	return spot.position
+	return drawn.position + Vector2(margin, margin)
 
 ## Pops `amount` up among the world (`host()`), centred on `at` in `color`, or
 ## above the numbers showing there (`clear_spot()`); the label, or null when
@@ -91,7 +94,7 @@ static func pop(amount: int, at: Vector2, color: Color) -> Label:
 	ReadableText.raise(label)
 	# As wide as `SIZE`, as tall as its font asks.
 	label.size = SIZE
-	label.global_position = clear_spot(Rect2(at - label.size / 2.0, label.size))
+	label.global_position = clear_spot(Rect2(at - label.size / 2.0, label.size), settings.number_outline_size)
 	label.add_to_group(GROUP)
 	var seconds := maxf(settings.number_seconds, 0.01)
 	var tween := label.create_tween()

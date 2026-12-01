@@ -142,6 +142,20 @@ func test_numbers_landing_at_once_stack_and_a_number_elsewhere_stays_put() -> vo
 	assert_almost_eq(_middle(later), Vector2(300, 200), Vector2.ONE * 0.5, "where it lands once the others are gone")
 	later.free()
 
+func test_numbers_with_a_thick_outline_stack_clear_of_each_other_s_outline() -> void:
+	GameSettings.reduced_motion = true
+	var settings := CombatSettings.new()
+	settings.number_outline_size = 16
+	ContentFixture.use_settings(self, [settings])
+	var first := DamageNumbers.pop(5, Vector2(300, 200), Color.WHITE)
+	var second := DamageNumbers.pop(2, Vector2(300, 200), Color.WHITE)
+	assert_almost_eq(_middle(first), Vector2(300, 200), Vector2.ONE * 0.5, "the first where it lands")
+	assert_false(first.get_global_rect().grow(16.0).grow(-1.0).intersects(second.get_global_rect().grow(16.0)), "the next clear of its outline")
+	var beside := DamageNumbers.pop(4, Vector2(300 + DamageNumbers.SIZE.x + 34.0, 200), Color.WHITE)
+	assert_almost_eq(_middle(beside), Vector2(300 + DamageNumbers.SIZE.x + 34.0, 200), Vector2.ONE * 0.5, "one whose outline does not meet theirs where it lands")
+	for label: Label in [first, second, beside]:
+		label.free()
+
 func test_nothing_lost_shows_nothing() -> void:
 	assert_null(DamageNumbers.pop(0, Vector2.ZERO, Color.WHITE))
 
