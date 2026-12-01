@@ -17,6 +17,7 @@ attack_cooldown = 1.6
 windup_seconds = 0.3
 shot_speed = 140.0
 shot_color = Color(1, 0.78, 0.32, 1)
+shot_trail = 10.0
 affliction_id = &"burning"
 immune_to = Array[StringName]([&"burning"])
 drop_item_id = &"ember_core"

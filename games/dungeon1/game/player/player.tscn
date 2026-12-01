@@ -66,6 +66,7 @@ shape = SubResource("Circle_attack")
 
 [node name="RangedAttack" type="Node" parent="."]
 script = ExtResource("8_ranged")
+shot_trail = 14.0
 
 [node name="DodgeRoll" type="Node" parent="."]
 script = ExtResource("7_dodge")

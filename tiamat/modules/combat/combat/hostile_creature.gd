@@ -219,7 +219,8 @@ func _strike(player: Node2D, offset: Vector2) -> void:
 	var hit := Damage.new(roundi(data.contact_damage * _elite_scale(&"damage_scale")), data.faction_id, self, push)
 	hit.affliction_id = elite.affliction_id if elite != null and elite.affliction_id != &"" else data.affliction_id
 	if data.shot_speed > 0.0:
-		Projectile.fire(self, player.global_position, data.shot_speed, data.attack_range * data.shot_reach, hit, data.shot_color, data.shot_radius)
+		var shot := Projectile.fire(self, player.global_position, data.shot_speed, data.attack_range * data.shot_reach, hit, data.shot_color, data.shot_radius)
+		shot.trail = data.shot_trail
 		_attack_time_left = data.attack_cooldown
 		return
 	var target := Hurtbox.of(player)
