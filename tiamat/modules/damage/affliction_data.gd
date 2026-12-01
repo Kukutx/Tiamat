@@ -59,13 +59,15 @@ func slows() -> bool:
 func get_ticks(seconds_scale := 1.0) -> int:
 	return floori(seconds * seconds_scale / tick_seconds + 0.000001)
 
-## Whether a hit of the player's lays it by chance now: a roll under its
-## `chance_stat`, every hit from 100 on and none at 0.
-func rolls_chance() -> bool:
+## Whether a hit of the player's lays it by chance now: a roll of `rolls`
+## under its `chance_stat`, every hit from 100 on and none at 0. The roll is
+## the world's (`GameRandom.stream()`), as every gameplay roll is, so a world
+## lays it on the same blows from the same seed.
+func rolls_chance(rolls: GameRandomStream) -> bool:
 	if chance_stat == &"":
 		return false
 	var chance := GameStats.apply(chance_stat, 0.0)
-	return chance >= 100.0 or (chance > 0.0 and randf() * 100.0 < chance)
+	return chance >= 100.0 or (chance > 0.0 and rolls.randf() * 100.0 < chance)
 
 func find_problems(_registry: ContentRegistry) -> PackedStringArray:
 	var problems := PackedStringArray()

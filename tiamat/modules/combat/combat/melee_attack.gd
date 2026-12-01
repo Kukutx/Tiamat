@@ -45,6 +45,9 @@ var _attack_busy := false
 var _cooldown_left := 0.0
 # Made at the first swing, of the scene the game set by then.
 var _swings: NodePool
+# The world's rolls of this attack's chances (`WeaponUse.rolls_of()`), made at
+# the first swing.
+var _rolls: GameRandomStream
 
 func _ready() -> void:
 	set_physics_process(false)
@@ -94,7 +97,9 @@ func _attack(weapon: ItemData) -> bool:
 	_show_swing()
 	CombatEvents.attack_swung.emit(weapon.id)
 	var hits := 0
-	var affliction := WeaponUse.affliction_of(weapon)
+	if _rolls == null:
+		_rolls = WeaponUse.rolls_of(self)
+	var affliction := WeaponUse.affliction_of(weapon, _rolls)
 	for area: Area2D in get_overlapping_areas():
 		var hurtbox := area as Hurtbox
 		if hurtbox == null:

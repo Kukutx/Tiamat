@@ -47,6 +47,9 @@ const MAX_AIMED := 32
 
 var _busy := false
 var _cooldown_left := 0.0
+# The world's rolls of this attack's chances (`WeaponUse.rolls_of()`), made at
+# the first shot.
+var _rolls: GameRandomStream
 
 func _ready() -> void:
 	set_physics_process(false)
@@ -79,7 +82,9 @@ func shoot_selected_weapon() -> bool:
 	var way := aim()
 	WeaponUse.play_attack(actor)
 	var hit := Damage.new(WeaponUse.damage_of(bow), faction, actor, way * knockback)
-	var affliction := WeaponUse.affliction_of(bow)
+	if _rolls == null:
+		_rolls = WeaponUse.rolls_of(self)
+	var affliction := WeaponUse.affliction_of(bow, _rolls)
 	hit.affliction_id = affliction.id if affliction != null else &""
 	var shot := Projectile.fire(actor, actor.global_position + way, shot_speed, distance, hit, shot_color)
 	shot.wall_mask = wall_mask
