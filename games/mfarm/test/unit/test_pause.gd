@@ -121,6 +121,40 @@ func test_the_slider_the_keys_or_a_gamepad_are_on_shows_the_old_frame() -> void:
 	assert_false(sounds.visible, "a click's focus shows no frame, as a button's shows none")
 	menu.close()
 
+func test_a_click_on_the_slider_in_focus_takes_its_frame_away() -> void:
+	var menu := _pause()
+	menu.open()
+	var frame := menu.music_slider.get_node("Focus") as Control
+	assert_true(frame.visible)
+	var hidden := _hide_layers_over(menu)
+	var middle := menu.music_slider.get_global_transform_with_canvas() * (menu.music_slider.size / 2)
+	for pressed: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+		click.pressed = pressed
+		click.position = get_tree().root.get_final_transform() * middle
+		click.global_position = click.position
+		get_viewport().push_input(click)
+	await wait_process_frames(2)
+	for layer: CanvasLayer in hidden:
+		layer.visible = true
+	assert_eq(_focus(), menu.music_slider, "the click leaves the focus where it was")
+	assert_false(menu.music_slider.has_focus(true), "and hides it, as a click does")
+	assert_false(frame.visible, "so the frame goes")
+	menu.close()
+
+# The layers drawn over `menu` (the test runner's), hidden so a click reaches
+# it; the caller shows them again.
+func _hide_layers_over(menu: CanvasLayer) -> Array[CanvasLayer]:
+	var hidden: Array[CanvasLayer] = []
+	for node: Node in get_tree().root.find_children("*", "CanvasLayer", true, false):
+		var layer := node as CanvasLayer
+		if layer != menu and layer.layer >= menu.layer and layer.visible:
+			layer.visible = false
+			hidden.append(layer)
+	return hidden
+
 func test_the_old_words_in_chinese() -> void:
 	TranslationServer.set_locale("zh_CN")
 	var menu := _pause()
