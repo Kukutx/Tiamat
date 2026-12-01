@@ -13,6 +13,10 @@ const WATER_ACTION := &"water"
 @export_range(1, 100, 1) var hoe_energy_cost := 4
 @export_range(1, 100, 1) var water_energy_cost := 2
 @export_range(0, 100, 1) var plant_energy_cost := 1
+## The soil's color untilled, tilled and dry, and watered.
+@export var untilled_color := Color(0.27, 0.22, 0.16)
+@export var tilled_color := Color(0.42, 0.30, 0.19)
+@export var watered_color := Color(0.20, 0.19, 0.16)
 
 @onready var soil_visual: Polygon2D = $Soil
 @onready var crop_visual: Polygon2D = $Crop
@@ -298,11 +302,11 @@ func _refresh_visual() -> void:
 	if soil_visual == null or crop_visual == null or state_label == null:
 		return
 	if not tilled:
-		soil_visual.color = Color(0.27, 0.22, 0.16, 1)
+		soil_visual.color = untilled_color
 	elif watered:
-		soil_visual.color = Color(0.20, 0.19, 0.16, 1)
+		soil_visual.color = watered_color
 	else:
-		soil_visual.color = Color(0.42, 0.30, 0.19, 1)
+		soil_visual.color = tilled_color
 	var crop := CropData.find(crop_id)
 	crop_visual.visible = crop != null
 	if crop != null:

@@ -129,6 +129,17 @@ func test_a_fast_marker_bounces_off_every_end_it_reaches_in_a_frame() -> void:
 	assert_almost_eq(reel.marker, 0.5, 0.0001, "it does not stick to the ends, where no zone lies")
 	reel.free()
 
+func test_a_game_colors_its_reel() -> void:
+	var reel := FishingReelMiniGame.new()
+	reel.bar_color = Color.NAVY_BLUE
+	reel.zone_color = Color.GOLD
+	reel.marker_color = Color.WHITE
+	reel.setup({})
+	assert_eq((reel.get("_zone_rect") as ColorRect).color, Color.GOLD)
+	assert_eq((reel.get("_marker_rect") as ColorRect).color, Color.WHITE)
+	assert_eq(((reel.get("_zone_rect") as ColorRect).get_parent() as ColorRect).color, Color.NAVY_BLUE)
+	reel.free()
+
 func test_a_touchscreen_reels_with_an_interact_button() -> void:
 	var reel := FishingReelMiniGame.new()
 	assert_eq(reel.get_touch_actions(), [&"interact"] as Array[StringName], "the reel reads interact, which a phone has no key for")
