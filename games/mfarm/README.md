@@ -16,17 +16,19 @@ The main scene is MFarm's title screen (`game/ui/title.tscn`), the old game's me
 
 A new game starts on the beach at 07:00 on the first day of spring with an empty bag and 100 coins. It opens, as the old game did, with the comic of the storm that took the farmer's boat, over Calm 4 and timed as the old timeline was, then the farmer wakes, looks about and meets Mike (Escape skips it before the talk). The signposts lead to the field, where the tool box by the two signposts holds the tools and the house is home; the signposts in the field lead back to the beach and on to the market, where Koyo sells seeds.
 
-| Control | Default |
-| --- | --- |
-| Move | WASD or arrow keys |
-| Walk slowly | Shift |
-| Use the item in hand on the cell under the cursor | Left mouse button |
-| Pick an action bar slot | 1 to 0 |
-| Bag | B or I |
-| Talk, open a box | Space or E |
-| Open the box next to you | Right mouse button |
-| Run the clock fast, move on a day | Hold T, press G (the old game's time keys, which its menu told of) |
-| Pause, close a bag | Escape, or the gear by the clock |
+| Control | Default | Gamepad |
+| --- | --- | --- |
+| Move | WASD or arrow keys | Left stick or d-pad |
+| Walk slowly | Shift | Left shoulder |
+| Use the item in hand on the cell under the cursor | Left mouse button | X, on the cell ahead |
+| Pick an action bar slot | 1 to 0 | Left and right triggers step through it |
+| Bag | B or I | Y |
+| Talk, open a box | Space or E | A |
+| Open the box next to you | Right mouse button | A |
+| Run the clock fast, move on a day | Hold T, press G (the old game's time keys, which its menu told of) | |
+| Pause, close a bag | Escape, or the gear by the clock | Start, B |
+
+The old game played with the mouse; on a gamepad (buttons named as its maker prints them) the farmer uses the item in hand on the cell they face, or the one they stand on where it is used there and not ahead (a crop dropped at their feet), and the pointer of the item shows on that cell. While the bag is open the farmer stands still and the d-pad walks the slots of the bags open; A lifts a stack and puts it down on the slot in focus next, as a drag does (to or from Koyo's stall, it asks how many), or, on the slot it came from, puts it in the farmer's hands; B puts a lifted stack back, then closes the trade, then the bag. The trade's amount starts at one and steps with left and right, up to what the player carries or can pay for, and A trades.
 
 Dig with the hoe, water with the can (the soil stays dark for the day; as in the old game, crops grow by the days, watered or not), plant seeds in dug soil in their season, pick ripe crops with the basket, held up for a moment as they go into the bag, and sell them at Koyo's stall. Trees fall to the axe and leave stumps, rocks break to the pickaxe, weeds rustle and sway as the farmer walks through them and give hay to the sickle (four at a swing). Blueprints build a chair or a storage box on the cells that allow furniture. The clock runs as in the old game, one game minute every six seconds; thirty days make a month, three months a season. Night falls at 19:00, and the lamps light up. Each place plays its ambient sound and its music over and over: arriving, the music before fades out and the place is heard alone for five to fifteen seconds before its own music fades in over eight, while the place's sound goes 10 dB down under it, as the old game's mixer did; the tools and footsteps keep the old mixer's balance too, 12.5 dB under the music. The pause menu is the old one too: the title's paper over the dimmed world, its tabs leaning out of the right edge. 设置, on top as in the old menu, turns the music and the sounds and opens the rest of the settings; 休息 goes back to the game, to the title or quits; 存档, which the old menu had not, saves and loads. Every tool sounds as it is used (the hoe, the can, the axe, the pickaxe, the basket, the sickle), and a crop with a sound of its own sounds that instead, as the old project's notes asked. Going through a door or along a road fades to black and back over a second and a half each way, as in the old game (at once with reduced motion), and the time panel writes the date as the old one did (2023年02月01日 in Chinese).
 

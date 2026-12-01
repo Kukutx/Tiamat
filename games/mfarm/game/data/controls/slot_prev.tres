@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ControlAction" format=3]
+
+[ext_resource type="Script" path="res://tiamat/core/input/control_action.gd" id="1_control"]
+
+[resource]
+script = ExtResource("1_control")
+action = &"slot_prev"
+display_name = "Previous Item"
+group = "Action Bar"
+rebindable = false
+gamepad_axis = 4

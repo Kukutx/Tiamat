@@ -7,7 +7,10 @@ extends Node2D
 ## pointer turns red. A blueprint in hand shows the piece of furniture on
 ## the cell under the pointer, red where it cannot be built. A finger points
 ## for itself, so on a touchscreen (`InputPrompts.using_touch`) the pointer
-## does not show where the last one lifted.
+## does not show where the last one lifted. A gamepad has no pointer: the
+## pointer of the item in hand shows on the cell the farmer would use it on
+## (`MFarmPlayer.get_pad_target()`), and none while their hands are empty or a
+## menu has the focus.
 
 const NORMAL: Texture2D = preload("res://game/unity/art/cursors/cursor(11).tres")
 const TOOL: Texture2D = preload("res://game/unity/art/cursors/cursor(8).tres")
@@ -29,17 +32,18 @@ func _exit_tree() -> void:
 
 func _process(_delta: float) -> void:
 	var viewport := get_viewport()
-	_pointer.visible = not InputPrompts.using_touch
-	_pointer.position = viewport.get_mouse_position()
 	var item := Bags.get_selected_item()
-	var over_ui := viewport.gui_get_hovered_control() != null or get_tree().paused
+	var holder := get_parent() as MFarmPlayer
+	var pad := InputPrompts.using_gamepad and holder != null
+	var target := holder.get_pad_target(item) if pad else get_global_mouse_position()
+	_pointer.position = viewport.get_canvas_transform() * target if pad else viewport.get_mouse_position()
+	var over_ui := get_tree().paused or (viewport.gui_get_focus_owner() != null if pad else viewport.gui_get_hovered_control() != null)
+	_pointer.visible = not InputPrompts.using_touch and not (pad and (item == null or over_ui or InputLock.is_locked()))
 	_preview.visible = false
 	if item == null or over_ui or InputLock.is_locked():
 		_show(NORMAL, true)
 		return
 	var grid := get_tree().get_first_node_in_group(&"mfarm_farm_grid") as MFarmFarmGrid
-	var target := get_global_mouse_position()
-	var holder := get_parent() as Node2D
 	var valid := holder != null and grid != null and grid.can_use_item(item, target, holder.global_position)
 	if item.item_type == MFarmItemData.ItemType.FURNITURE:
 		_preview.visible = true

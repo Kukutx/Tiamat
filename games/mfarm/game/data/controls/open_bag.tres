@@ -9,4 +9,5 @@ display_name = "Bag"
 group = "Farm"
 key = 66
 secondary_key = 73
+gamepad_button = 3
 touch_button = true

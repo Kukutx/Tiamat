@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="GameDefinition" load_steps=19 format=3]
+[gd_resource type="Resource" script_class="GameDefinition" load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://tiamat/core/session/game_definition.gd" id="1_definition"]
 [ext_resource type="Resource" path="res://game/data/content.tres" id="2_content"]
@@ -17,6 +17,8 @@
 [ext_resource type="Resource" path="res://game/data/controls/slot_8.tres" id="c11"]
 [ext_resource type="Resource" path="res://game/data/controls/slot_9.tres" id="c12"]
 [ext_resource type="Resource" path="res://game/data/controls/slot_10.tres" id="c13"]
+[ext_resource type="Resource" path="res://game/data/controls/slot_prev.tres" id="c14"]
+[ext_resource type="Resource" path="res://game/data/controls/slot_next.tres" id="c15"]
 
 [sub_resource type="Resource" id="Calendar"]
 script = ExtResource("3_calendar")
@@ -40,4 +42,4 @@ start_minute_of_day = 420
 save_slots = 3
 world_seed = 1
 location_music_delay = Vector2(5, 15)
-controls = Array[Resource]([ExtResource("c0"), ExtResource("c1"), ExtResource("c2"), ExtResource("c3"), ExtResource("c4"), ExtResource("c5"), ExtResource("c6"), ExtResource("c7"), ExtResource("c8"), ExtResource("c9"), ExtResource("c10"), ExtResource("c11"), ExtResource("c12"), ExtResource("c13")])
+controls = Array[Resource]([ExtResource("c0"), ExtResource("c1"), ExtResource("c2"), ExtResource("c3"), ExtResource("c4"), ExtResource("c5"), ExtResource("c6"), ExtResource("c7"), ExtResource("c8"), ExtResource("c9"), ExtResource("c10"), ExtResource("c11"), ExtResource("c12"), ExtResource("c13"), ExtResource("c14"), ExtResource("c15")])

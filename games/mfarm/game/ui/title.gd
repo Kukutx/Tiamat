@@ -238,12 +238,15 @@ func _build_keys(content: Control) -> void:
 
 ## The help page as the device in use plays: the old game's keys and its two
 ## time keys on a keyboard, the stick on a gamepad or a touchscreen, which
-## have no time keys.
+## have no time keys, and on a gamepad the buttons that stand in for the
+## mouse and the number keys.
 func keys_text() -> String:
 	if InputPrompts.using_touch:
 		return tr("Stick to walk")
 	if InputPrompts.using_gamepad:
-		return tr("Left Stick to walk")
+		var buttons := [&"use_item", &"slot_prev", &"slot_next", &"open_bag"].map(
+			func(action: StringName) -> String: return InputPrompts.get_action_prompt(action))
+		return tr("Left Stick to walk") + "\n" + tr("%s use the item | %s %s switch it | %s bag") % buttons
 	return tr("WASD to walk\nCheats: T speeds up time | G next day")
 
 func _name_keys() -> void:

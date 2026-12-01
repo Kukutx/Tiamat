@@ -82,6 +82,11 @@ func test_the_help_names_the_stick_on_a_touchscreen() -> void:
 	assert_eq(keys.text, tr("Stick to walk"), "no keys and no time keys")
 	InputPrompts.call("_set_using_touch", false)
 	assert_string_contains(keys.text, "WASD")
+	InputPrompts.call("_set_using_gamepad", true)
+	assert_string_contains(keys.text, tr("Left Stick to walk"))
+	assert_string_contains(keys.text, InputPrompts.get_action_prompt(&"use_item"), "and the button that uses the item")
+	InputPrompts.call("_set_using_gamepad", false)
+	assert_string_contains(keys.text, "WASD")
 
 func test_an_empty_card_says_the_world_has_not_begun_as_the_old_one_did() -> void:
 	TranslationServer.set_locale("zh_CN")

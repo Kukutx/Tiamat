@@ -16,6 +16,9 @@ msgstr "%d年%02d月%02d日"
 msgid "%s to skip"
 msgstr "按 %s 跳过"
 
+msgid "%s use the item | %s %s switch it | %s bag"
+msgstr "%s 使用物品 | %s %s 切换物品 | %s 背包"
+
 msgid "A bunch of sweet grapes."
 msgstr "一串甜甜的葡萄。"
 
@@ -208,6 +211,9 @@ msgstr "Mike"
 msgid "More Settings"
 msgstr "更多设置"
 
+msgid "Next Item"
+msgstr "下一件物品"
+
 msgid "Open the box"
 msgstr "打开箱子"
 
@@ -252,6 +258,9 @@ msgstr "土豆种子"
 
 msgid "Press %s to continue"
 msgstr "按 %s 继续"
+
+msgid "Previous Item"
+msgstr "上一件物品"
 
 msgid "Rest"
 msgstr "休息"
