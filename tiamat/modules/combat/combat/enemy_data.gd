@@ -85,6 +85,9 @@ enum Pose {
 @export_range(0.0, 0.85, 0.05) var keep_away := 0.4
 ## The colour its shots glow in.
 @export var shot_color := Color(1.0, 0.62, 0.25)
+## How large its shots are, in pixels of radius, drawn and touching: a boss's
+## orb is larger and harder to step aside from.
+@export_range(1.0, 24.0, 0.5) var shot_radius := 3.5
 ## What its strikes and shots lay on the player they hurt besides
 ## (`AfflictionData`): an ember wisp's embers burn; empty, nothing.
 @export var affliction_id: StringName
