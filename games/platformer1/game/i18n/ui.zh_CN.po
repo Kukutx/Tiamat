@@ -22,14 +22,14 @@ msgstr "风之岩架"
 msgid "Beacon Summit"
 msgstr "烽火峰顶"
 
-msgid "Jump the gap. Hold jump to leap higher."
-msgstr "跳过缺口。按住跳跃能跳得更高。"
+msgid "Jump the gap. Hold {jump} to leap higher."
+msgstr "跳过缺口。按住 {jump} 能跳得更高。"
 
-msgid "Down and jump drop through a plank."
-msgstr "按住下再跳，就能穿过木板落下。"
+msgid "Hold {move_down} and press {jump} to drop through a plank."
+msgstr "按住 {move_down} 再按 {jump}，就能穿过木板落下。"
 
-msgid "Hold up on a ladder to climb, or take the spring."
-msgstr "在梯子旁按住上就能攀爬，也可以踩弹簧。"
+msgid "Hold {move_up} on a ladder to climb, or take the spring."
+msgstr "在梯子旁按住 {move_up} 就能攀爬，也可以踩弹簧。"
 
 msgid "To the Windy Ledges"
 msgstr "前往风之岩架"
