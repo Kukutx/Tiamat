@@ -102,5 +102,13 @@ func _update_prompt() -> void:
 	if prompt_label == null:
 		return
 	prompt_label.visible = _focused != null and not InputLock.is_locked()
-	prompt_label.text = "[%s] %s" % [InputPrompts.get_action_prompt(action), _focused.get_prompt_text()] if _focused != null else ""
+	prompt_label.text = get_prompt_text()
+
+## What the prompt says: the key or button on the device in use in its marks,
+## then what pressing it does ("[E] Open", "【互动】打开"); empty with nothing
+## in focus.
+func get_prompt_text() -> String:
+	if _focused == null:
+		return ""
+	return GameText.close_cjk_spaces("%s %s" % [GameText.control(InputPrompts.get_action_prompt(action), true), _focused.get_prompt_text()])
 

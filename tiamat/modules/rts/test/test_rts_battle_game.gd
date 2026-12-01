@@ -222,6 +222,12 @@ func test_the_player_rebinds_a_command_and_its_button_names_the_new_key() -> voi
 	assert_eq(first.order, RtsUnit.Order.IDLE, "a command bound to a mouse button")
 	InputPrompts.call("_set_using_gamepad", true)
 	assert_string_contains(_command_button(game, RtsBattleGame.Command.HOLD).text, "[Y]", "the buttons name the gamepad's in use")
+	var locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("zh_CN")
+	GameSettings.locale_changed.emit("zh_CN")
+	assert_eq(_command_button(game, RtsBattleGame.Command.HOLD).text, GameSettings.bindings.get_label(&"rts_hold") + "【Y】", "in Chinese marks, joined to the command")
+	TranslationServer.set_locale(locale)
+	GameSettings.locale_changed.emit(locale)
 	InputPrompts.call("_set_using_gamepad", false)
 
 func test_the_cursor_selects_and_orders_with_accept_and_interact() -> void:

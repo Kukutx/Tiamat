@@ -473,4 +473,4 @@ func _show_command_names() -> void:
 		var label := GameSettings.bindings.get_label(action)
 		var prompt := InputPrompts.get_action_prompt(action)
 		# On a touchscreen the button is the control, named by its label alone.
-		_buttons[which].text = label if prompt == label or prompt.is_empty() else "%s [%s]" % [label, prompt]
+		_buttons[which].text = label if prompt == label or prompt.is_empty() else GameText.close_cjk_spaces("%s %s" % [label, GameText.control(prompt, true)])

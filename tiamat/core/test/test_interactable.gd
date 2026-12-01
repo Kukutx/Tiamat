@@ -83,6 +83,28 @@ func test_the_prompt_follows_what_the_focused_interactable_says() -> void:
 	interactable.prompt_text = "Rock"
 	assert_string_contains(label.text, "Rock")
 
+func test_the_prompt_names_its_control_in_marks_before_what_it_does() -> void:
+	var controller := InteractionController.new()
+	var label := Label.new()
+	controller.prompt_label = label
+	add_child_autofree(controller)
+	add_child_autofree(label)
+	var interactable := Interactable.new()
+	interactable.prompt_text = "Bed"
+	add_child_autofree(interactable)
+	controller.call("_on_area_entered", interactable)
+	var key := InputPrompts.get_action_prompt(&"interact")
+	assert_eq(label.text, "[%s] Bed" % key)
+	var locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("zh_CN")
+	GameSettings.locale_changed.emit("zh_CN")
+	assert_eq(label.text, "【%s】床" % key, "in Chinese marks, joined to the words")
+	InputPrompts.call("_set_using_touch", true)
+	assert_eq(label.text, "【互动】床", "a touch button's name")
+	InputPrompts.call("_set_using_touch", false)
+	TranslationServer.set_locale(locale)
+	GameSettings.locale_changed.emit(locale)
+
 func test_the_prompt_hides_when_the_focus_is_disabled_or_freed() -> void:
 	var controller := InteractionController.new()
 	var label := Label.new()
