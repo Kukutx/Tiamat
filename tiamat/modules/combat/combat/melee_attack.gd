@@ -13,7 +13,8 @@ extends Area2D
 ## swings again only after `cooldown_seconds`. A swing draws its arc
 ## (`swing_scene`, a `SwingEffect`), is announced as
 ## `CombatEvents.attack_swung`, and a swing that lands shakes the screen a
-## little (`shake_strength`, `GameCamera.shake_view()`). A child of the player,
+## little (`shake_strength`, `GameCamera.shake_view()`) and holds the game a
+## moment (`hit_stop_seconds`, `HitStop.hold()`). A child of the player,
 ## kept in front of it (`TopDownPlayer.reach_nodes`); its collision mask picks
 ## the hurtboxes it can reach.
 
@@ -40,6 +41,9 @@ const SWING_SCENE := preload("res://tiamat/modules/combat/combat/swing_effect.ts
 @export_range(0.0, 12.0, 0.1) var shake_strength := 1.5
 ## How long a swing that lands shakes the screen.
 @export_range(0.0, 1.0, 0.01) var shake_seconds := 0.1
+## How long a swing that lands holds the game nearly still, in seconds of real
+## time, so the blow has weight (`HitStop.hold()`); 0 never.
+@export_range(0.0, 0.2, 0.01, "suffix:s") var hit_stop_seconds := 0.05
 
 var _attack_busy := false
 var _cooldown_left := 0.0
@@ -110,6 +114,7 @@ func _attack(weapon: ItemData) -> bool:
 			hits += 1
 	if hits > 0:
 		GameCamera.shake_view(self, shake_strength, shake_seconds)
+		HitStop.hold(self, hit_stop_seconds)
 	return true
 
 # The knockback of a hit on `hurtbox`: away from the swing's actor.

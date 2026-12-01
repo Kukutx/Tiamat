@@ -245,12 +245,17 @@ func test_a_creature_the_player_hurts_calls_those_of_its_side_nearby() -> void:
 	near.global_position = hurt.global_position + Vector2(0, 30)
 	far.global_position = hurt.global_position + Vector2(0, -90)
 	hurt.data.call_radius = 60.0
-	hurt.data.provoked_seconds = 0.5
+	hurt.data.provoked_seconds = 0.3
+	# Another kind of its side, provoked longer.
+	near.data = hurt.data.duplicate()
+	near.data.provoked_seconds = 0.8
 	assert_true(hurt.hurtbox.receive(Damage.new(1, FactionData.PLAYER)))
 	await wait_physics_frames(3)
 	assert_eq(near.get_state(), HostileCreature.STATE_CHASE, "one of its side within its cry goes after the player")
 	assert_eq(far.get_state(), HostileCreature.STATE_IDLE, "one beyond it does not hear")
-	assert_true(await wait_until(func() -> bool: return near.get_state() == HostileCreature.STATE_IDLE, 2.0), "the player still far, it gives up in time")
+	assert_true(await wait_until(func() -> bool: return hurt.get_state() == HostileCreature.STATE_IDLE, 1.0), "the one hurt gives up after its own time")
+	assert_eq(near.get_state(), HostileCreature.STATE_CHASE, "the one it called goes on for its own kind's time")
+	assert_true(await wait_until(func() -> bool: return near.get_state() == HostileCreature.STATE_IDLE, 1.5), "the player still far, it gives up in time")
 	hurt.data.call_radius = 0.0
 	await wait_until(func() -> bool: return not hurt.hurtbox.is_invincible(), 1.0)
 	assert_true(hurt.hurtbox.receive(Damage.new(1, FactionData.PLAYER)))
