@@ -66,7 +66,7 @@ node tools/sync_licensed_assets.js [--game <id>]
 node tools/update_engine_baseline.js --version <x.y.z>
 node tools/update_game_version.js [--game <id>] --version <semver>
 node tools/check_addon_updates.js
-node tools/subset_font.js --source <NotoSansSC-Regular.ttf>
-node tools/subset_font.js --source <font> --output games/<id>/game/fonts/<name>.woff2 [--game <id>]
+node tools/subset_font.js --source <NotoSansSC-Regular.ttf> --replace [--dry-run]
+node tools/subset_font.js --source <font> --output games/<id>/game/fonts/<name>.woff2 [--game <id>] [--replace] [--dry-run]
 npm run --prefix tools/web_smoke smoke:web -- [--game <id>]
 ```
