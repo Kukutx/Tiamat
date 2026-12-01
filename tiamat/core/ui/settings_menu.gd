@@ -301,6 +301,7 @@ func _control_row(action: StringName) -> HBoxContainer:
 	label.text = GameSettings.bindings.get_label(action)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.clip_text = true
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	row.add_child(label)
 	row.add_child(_binding_button(action, false))
 	if GameSettings.bindings.has_gamepad_binding(action):
@@ -328,6 +329,7 @@ func _binding_button(action: StringName, gamepad: bool) -> Button:
 	button.text = _binding_text(action, gamepad)
 	button.custom_minimum_size = Vector2(BINDING_WIDTH, 0)
 	button.clip_text = true
+	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	button.pressed.connect(_begin_rebind.bind(action, gamepad, button))
 	return button
 

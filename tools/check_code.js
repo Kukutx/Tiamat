@@ -32,7 +32,11 @@
 //     placeholders take (`"%s x%d" % [name, count]`, `tr("Day %d") % day`,
 //     `GameEvents.toastf("Sold %s", [name])`, `set_prompt()` alike;
 //     lib/format_text.js): Godot's % fails on another count, and only at
-//     runtime, on the path that fills it.
+//     runtime, on the path that fills it;
+//   - a label or a button that cuts its text at its edge (clip_text) ends
+//     it with an ellipsis there (text_overrun_behavior), in a script as in a
+//     scene (checkScene()), so the player sees the text goes on rather than
+//     read half a word as the whole.
 
 const fs = require("node:fs");
 const path = require("node:path");
@@ -73,6 +77,8 @@ const OBJECT_PARSER = /\b(?:ConfigFile|str_to_var|bytes_to_var_with_objects)\b|\
 const TREE_NAME = /\b(?:const|var)\s+(\w+)\b[^=\n]*:?=\s*(?:\w+\.)*(?:get_tree|get_main_loop)\(\)(?:\s+as\s+SceneTree)?\s*$/gm;
 // SceneTree.paused set on any tree: get_tree(), a variable naming one, the
 // main loop, set_pause() or set("paused", ...). A clock's own `paused` is not.
+// A label or button set to cut its text: `label.clip_text = true`, or its own.
+const CLIP_TEXT = /(?<![\w.])(?:([A-Za-z_]\w*(?:\.\w+)*)\.)?clip_text\s*=\s*true\b/g;
 const PAUSE_WRITE = [
   /(?:\b\w*tree\w*(?:\(\))?|get_main_loop\(\)|SceneTree\))\.paused\s*=(?!=)/i,
   /\.set_pause\s*\(/,
@@ -153,6 +159,13 @@ function checkScript(file, source) {
     for (const { line } of playerMatches(ASIDE)) {
       problems.push(`${file}:${line} puts a note in brackets of its own; follow the text with GameText.aside(note), whose brackets each language translates`);
     }
+    for (const match of code.matchAll(CLIP_TEXT)) {
+      const owner = match[1] ? `${escapeRegExp(match[1])}\\.` : "";
+      if (new RegExp(`(?<![\\w.])${owner}text_overrun_behavior\\s*=`).test(code)) continue;
+      const line = code.slice(0, match.index).split("\n").length;
+      const target = match[1] ? `${match[1]}.` : "";
+      problems.push(`${file}:${line} cuts ${match[1] ? `the text of ${match[1]}` : "its own text"} at the edge with no ellipsis; set ${target}text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS too, so the player sees it goes on`);
+    }
   }
   code.split("\n").forEach((line, index) => {
     const at = `${file}:${index + 1}`;
@@ -161,6 +174,34 @@ function checkScript(file, source) {
     if (pauseWrites.some((pattern) => pattern.test(line)) && file !== PAUSE_OWNER) problems.push(`${at} sets SceneTree.paused; take a lock with InputLock.lock(reason, true) instead`);
   });
   return problems;
+}
+
+// The nodes of the scene `text` (the file `file`) that cut their text
+// (clip_text) with no ellipsis at the cut (text_overrun_behavior).
+function checkScene(file, text) {
+  const problems = [];
+  let node = null;
+  const close = () => {
+    if (node && node.clips && !node.trims) {
+      problems.push(`${file}:${node.line} cuts the text of node ${node.name} (clip_text) with no ellipsis; set its Text Overrun Behavior to Trim Ellipsis too, so the player sees it goes on`);
+    }
+  };
+  text.replace(/\r\n/g, "\n").split("\n").forEach((line, index) => {
+    if (line.startsWith("[")) {
+      close();
+      const name = /^\[node name="([^"]*)"/.exec(line);
+      node = name ? { name: name[1], line: index + 1, clips: false, trims: false } : null;
+    } else if (node) {
+      if (line === "clip_text = true") node.clips = true;
+      if (line.startsWith("text_overrun_behavior = ")) node.trims = true;
+    }
+  });
+  close();
+  return problems;
+}
+
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 // The lines (from 1) of `code` that a warning only the developer reads takes
@@ -258,6 +299,9 @@ function checkCode(root = ROOT) {
     problems.push(...checkScript(file, fs.readFileSync(path.join(root, file), "utf8")));
   }
   problems.push(...uidProblems(root, scripts));
+  for (const file of filesOf(root, ".tscn")) {
+    problems.push(...checkScene(file, fs.readFileSync(path.join(root, file), "utf8")));
+  }
   return problems;
 }
 
@@ -272,7 +316,7 @@ function runCli() {
   return 0;
 }
 
-module.exports = { checkCode, checkScript, MAX_LINES, MAX_TEST_LINES, runCli };
+module.exports = { checkCode, checkScene, checkScript, MAX_LINES, MAX_TEST_LINES, runCli };
 
 if (require.main === module) {
   process.exitCode = runCli();

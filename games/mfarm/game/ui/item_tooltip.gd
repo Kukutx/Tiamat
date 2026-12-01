@@ -75,6 +75,7 @@ func _line(at: Vector2, font_size: int) -> Label:
 	var line := MFarmUiArt.label("", font_size)
 	line.size = Vector2(WIDTH - 6, 9)
 	line.clip_text = true
+	line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	MFarmUiArt.place(self, line, at)
 	return line
 

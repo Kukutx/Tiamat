@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
-const { checkCode, checkScript, MAX_LINES, MAX_TEST_LINES } = require("./check_code");
+const { checkCode, checkScene, checkScript, MAX_LINES, MAX_TEST_LINES } = require("./check_code");
 
 test("the repository's scripts pass the guardrails", () => {
   assert.deepEqual(checkCode(), []);
@@ -213,6 +213,52 @@ test("a press a stick can make is read once a flick", () => {
   ];
   assert.deepEqual(checkScript("tiamat/modules/tactics/view/board.gd", fine.join("\n")), [], "a button, a held state, a comment");
   assert.deepEqual(checkScript("tiamat/modules/tactics/test/test_board.gd", reads.join("\n")), [], "a test reads as it likes");
+});
+
+test("a text cut at its edge ends with an ellipsis there", () => {
+  const cut = [
+    "func _line() -> Label:",
+    "\tvar line := Label.new()",
+    "\tline.clip_text = true",
+    "\tvar button := Button.new()",
+    "\tbutton.clip_text = true",
+    "\tbutton.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS",
+    "\tself.clip_text  =  true",
+    "\tclip_text = true",
+    "\t_rows.title.clip_text = true",
+    "\tline.clip_text = false",
+    "\t# line.clip_text = true",
+    "\treturn line",
+  ];
+  const problems = checkScript("tiamat/core/ui/a.gd", cut.join("\n"));
+  assert.deepEqual(problems.map((problem) => problem.split(" ")[0]), ["tiamat/core/ui/a.gd:3", "tiamat/core/ui/a.gd:7", "tiamat/core/ui/a.gd:8", "tiamat/core/ui/a.gd:9"]);
+  assert.match(problems[0], /cuts the text of line at the edge with no ellipsis; set line\.text_overrun_behavior = TextServer\.OVERRUN_TRIM_ELLIPSIS too/);
+  assert.match(problems[2], /cuts its own text .* set text_overrun_behavior = /);
+  assert.deepEqual(checkScript("tiamat/core/ui/a.gd", "func _ready() -> void:\n\tclip_text = true\n\ttext_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS\n"), [], "its own, with its own ellipsis");
+  assert.deepEqual(checkScript("tiamat/core/test/test_a.gd", cut.join("\n")), [], "a test's fixture cuts as it likes");
+  const scene = [
+    '[gd_scene format=3]',
+    '',
+    '[node name="Hud" type="Control"]',
+    '',
+    '[node name="Hotbar" type="Label" parent="."]',
+    'text = ""',
+    'clip_text = true',
+    '',
+    '[node name="Money" type="Label" parent="."]',
+    'clip_text = true',
+    'text_overrun_behavior = 3',
+    '',
+    '[node name="Clock" type="Label" parent="."]',
+    'clip_text = false',
+    '',
+    '[node name="Stats" type="Label" parent="."]',
+    'clip_text = true',
+  ];
+  assert.deepEqual(checkScene("games/probe/game/hud.tscn", scene.join("\r\n")), [
+    "games/probe/game/hud.tscn:5 cuts the text of node Hotbar (clip_text) with no ellipsis; set its Text Overrun Behavior to Trim Ellipsis too, so the player sees it goes on",
+    "games/probe/game/hud.tscn:16 cuts the text of node Stats (clip_text) with no ellipsis; set its Text Overrun Behavior to Trim Ellipsis too, so the player sees it goes on",
+  ]);
 });
 
 test("every script keeps its .uid file, and no .uid file outlives its script", () => {

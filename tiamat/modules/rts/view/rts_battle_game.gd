@@ -463,6 +463,7 @@ func _build() -> void:
 	rows.add_child(_info)
 	_message = Label.new()
 	_message.clip_text = true
+	_message.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	rows.add_child(_message)
 	# What to do follows the device in use and the language.
 	InputPrompts.input_method_changed.connect(_show_selection.unbind(1))

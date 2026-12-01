@@ -7,7 +7,8 @@ extends Node
 ## edge, the left side from the stick, the right side from the buttons, so the
 ## HUD's text never sits under a thumb. The parent goes back to where it was
 ## when they hide. A line that clips its text (`Label.clip_text`) then shows
-## what fits between them; a line that does not, whose text needs more room
+## what fits between them, with an ellipsis where it is cut
+## (`text_overrun_behavior`); a line that does not, whose text needs more room
 ## than they leave (buttons on both sides of it, as the attack, dodge and
 ## interact buttons close in on a corner's "Autosaved"), rises above the
 ## controls it would sit under instead, keeping its width: above those its

@@ -1,12 +1,13 @@
 extends GutTest
 
 ## The hotbar's slots (`HotbarService`): saved and loaded, and picked by a
-## press on the HUD's line (`HotbarLine`), which underlines the slot in hand.
+## press on the HUD's line (`HotbarLine`), which underlines the slot in hand
+## and, too narrow for every slot, keeps that one in view.
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 
 func before_each() -> void:
-	ContentFixture.use(self, [_item(&"fixture_pick"), _item(&"fixture_hoe")])
+	ContentFixture.use(self, [_item(&"fixture_pick"), _item(&"fixture_hoe"), _item(&"fixture_rod"), _item(&"fixture_net")])
 
 func after_each() -> void:
 	# GUT frees the fixture content only after this hook.
@@ -72,6 +73,43 @@ func test_a_press_on_a_slot_of_the_hud_line_picks_it() -> void:
 	line._gui_input(press)
 	InputLock.unlock(&"fixture_menu")
 	assert_eq(Hotbar.selected_slot, 2, "not while the player cannot act")
+	Hotbar.load_save_data(saved)
+
+func test_a_line_too_narrow_for_every_slot_keeps_the_slot_in_hand_in_view() -> void:
+	var saved := Hotbar.to_save_data()
+	Hotbar.load_save_data({"selected_slot": 3, "slots": ["fixture_pick", "fixture_hoe", "fixture_rod", "fixture_net", "", "", "", "", ""]})
+	var line := HotbarLine.new()
+	line.clip_text = true
+	add_child_autofree(line)
+	var font := line.get_theme_font(&"font")
+	var font_size := line.get_theme_font_size(&"font_size")
+	var gap := HotbarService.PART_SEPARATOR
+	var kept := gap.join([HotbarLine.LEFT_OUT, " 3:Fixture Rod x0", ">4:Fixture Net x0"])
+	line.size = Vector2(font.get_string_size(kept, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 2.0, 20)
+	line.refresh()
+	assert_eq(line.text, kept, "the slots before the one in hand that leave it no room are left out")
+	var left_out := font.get_string_size(HotbarLine.LEFT_OUT, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	assert_eq(line.get_slot_at(left_out / 2.0), 1, "a press on what stands for them picks the last one left out")
+	var span := line.get_selected_span()
+	assert_lt(span.x, span.y)
+	assert_lte(span.y, line.size.x, "the slot in hand is underlined in view")
+	Hotbar.select_slot(1)
+	line.refresh()
+	assert_true(line.text.contains(">2:Fixture Hoe x0"), "the slot picked comes into view: %s" % line.text)
+	assert_lte(line.get_selected_span().y, line.size.x)
+	Hotbar.select_slot(0)
+	line.refresh()
+	assert_true(line.text.begins_with(">1:Fixture Pick x0"), "the first slot in hand: the line begins at it, and the end is cut")
+	var every := gap.join([">1:Fixture Pick x0", " 2:Fixture Hoe x0", " 3:Fixture Rod x0", " 4:Fixture Net x0"])
+	assert_eq(line.text, every)
+	Hotbar.select_slot(3)
+	line.size.x = font.get_string_size(every, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 2.0
+	await get_tree().process_frame
+	assert_eq(line.text, gap.join([" 1:Fixture Pick x0", " 2:Fixture Hoe x0", " 3:Fixture Rod x0", ">4:Fixture Net x0"]), "a line grown wide enough shows every slot again")
+	line.clip_text = false
+	line.size.x = 40.0
+	line.refresh()
+	assert_true(line.text.begins_with(" 1:Fixture Pick x0"), "a line that does not cut its text shows every slot")
 	Hotbar.load_save_data(saved)
 
 static func _item(id: StringName) -> ItemData:
