@@ -59,6 +59,8 @@ const STATE_DEFEATED := &"defeated"
 @onready var body_shape: CollisionShape2D = $CollisionShape2D
 @onready var health_label: Label = $HealthLabel
 @onready var hurtbox: Hurtbox = $Hurtbox
+# Its sheet's frames on `visual`, or `fallback` while its kind has no art.
+@onready var _look := SheetLook.new(visual, fallback)
 
 var health := Health.new()
 var is_defeated := false
@@ -72,8 +74,6 @@ var _hurt_left := 0.0
 var _windup_left := 0.0
 var _death_time_left := 0.0
 # Plays its sheet's frames while it has art.
-var _animator: SheetAnimator
-var _has_art := false
 var _player: Node2D
 var _machine := StateMachine.new()
 # Where it strolls while idle; made on its first physics frame, so around where
@@ -169,8 +169,7 @@ func _walk(direction: Vector2, facing: Vector2, pace := 1.0) -> void:
 	velocity = direction.normalized() * _speed() * pace
 	move_and_slide()
 	_set_animation(EnemyData.Pose.MOVE)
-	if absf(facing.x) > 0.1 and _has_art:
-		visual.flip_h = facing.x < 0.0
+	_look.face(facing)
 
 # Its speed: its kind's, an elite form's share of it, slowed by what ails it.
 func _speed() -> float:
@@ -180,8 +179,7 @@ func _start_windup() -> void:
 	velocity = Vector2.ZERO
 	_windup_left = data.windup_seconds
 	_set_animation(EnemyData.Pose.IDLE)
-	visual.modulate = windup_color
-	fallback.modulate = windup_color
+	_look.set_glow(windup_color)
 
 # Once wound up it strikes where the player is then, if still in reach; hit or
 # missed, the next waits for its cooldown.
@@ -196,8 +194,7 @@ func _windup(delta: float) -> void:
 	_machine.change(STATE_CHASE)
 
 func _end_windup() -> void:
-	visual.modulate = Color.WHITE
-	fallback.modulate = Color.WHITE
+	_look.set_glow(Color.WHITE)
 
 func _hurt(delta: float) -> void:
 	_hurt_left -= delta
@@ -207,8 +204,7 @@ func _hurt(delta: float) -> void:
 func _rest(delta: float) -> void:
 	_death_time_left -= delta
 	if _death_time_left <= 0.0:
-		visual.visible = false
-		fallback.visible = false
+		_look.set_shown(false)
 		set_physics_process(false)
 
 func _stop() -> void:
@@ -338,23 +334,10 @@ func _apply_data() -> void:
 	hurtbox.immune_to = data.immune_to.duplicate()
 	visual.position = data.visual_offset * size
 	visual.scale = Vector2.ONE * data.visual_scale * size
-	_has_art = false
-	if not data.sprite_path.is_empty() and ResourceLoader.exists(data.sprite_path):
-		var texture := load(data.sprite_path) as Texture2D
-		if texture != null:
-			visual.texture = texture
-			# Its own colours, so the hit flash (`Hurtbox`) still tints it all.
-			visual.self_modulate = data.sprite_tint * tint
-			visual.region_enabled = true
-			visual.region_filter_clip_enabled = true
-			visual.visible = true
-			fallback.visible = false
-			_has_art = true
-	_animator = SheetAnimator.new(visual, data.frame_size, data.animation_fps) if _has_art else null
-	if not _has_art:
-		visual.visible = false
-		fallback.visible = true
-		fallback.color = data.fallback_color * tint
+	# Its own colours, so the hit flash (`Hurtbox`) still tints it all.
+	visual.self_modulate = data.sprite_tint * tint
+	fallback.color = data.fallback_color * tint
+	_look.load_sheet(data.sprite_path, data.frame_size, data.animation_fps)
 
 func _on_hurt(damage: Damage) -> void:
 	if is_defeated or data == null:
@@ -428,25 +411,23 @@ func _set_defeated_visual() -> void:
 	collision_layer = 0
 	collision_mask = 0
 	hurtbox.enabled = false
-	visual.visible = false
-	fallback.visible = false
+	_look.set_shown(false)
 
 func _set_alive_visual() -> void:
 	collision_layer = 4
 	collision_mask = 3
 	hurtbox.enabled = true
-	visual.visible = _has_art
-	fallback.visible = not _has_art
+	_look.set_shown(true)
 	_set_animation(EnemyData.Pose.IDLE)
 
 func _set_animation(next: EnemyData.Pose) -> void:
-	if _animator != null and data != null:
-		_animator.play(data.frames_of(next), next != EnemyData.Pose.DEATH)
+	if data != null:
+		_look.play(data.frames_of(next), next != EnemyData.Pose.DEATH)
 
 func _advance_animation(delta: float) -> void:
 	# A fallen creature's last frame stays until it is hidden.
-	if _animator != null and not (is_defeated and _death_time_left <= 0.0):
-		_animator.advance(delta)
+	if not (is_defeated and _death_time_left <= 0.0):
+		_look.advance(delta)
 
 func _refresh_health_label() -> void:
 	if health_label == null:

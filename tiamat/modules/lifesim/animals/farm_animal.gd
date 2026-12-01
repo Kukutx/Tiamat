@@ -19,6 +19,8 @@ enum Behavior {
 @onready var body_shape: CollisionShape2D = $CollisionShape2D
 @onready var interactable: Interactable = $Interactable
 @onready var name_label: Label = $NameLabel
+# Its sheet's frames on `visual`, or `fallback` while its kind has no art.
+@onready var _look := SheetLook.new(visual, fallback)
 
 var happiness := 50
 var last_product_day := 0
@@ -28,12 +30,9 @@ var last_processed_day := 0
 
 var _behavior := Behavior.IDLE
 var _behavior_time_left := 0.0
-# Plays its sheet's frames while it has art.
-var _animator: SheetAnimator
 var _home_position := Vector2.ZERO
 var _walk_target := Vector2.ZERO
 var _rng: GameRandomStream
-var _has_art := false
 var _interaction_busy := false
 
 func _ready() -> void:
@@ -67,8 +66,7 @@ func _physics_process(delta: float) -> void:
 			else:
 				velocity = offset.normalized() * data.move_speed
 				move_and_slide()
-				if absf(velocity.x) > 0.1 and _has_art:
-					visual.flip_h = velocity.x < 0.0
+				_look.face(velocity)
 		Behavior.IDLE, Behavior.EAT:
 			velocity = Vector2.ZERO
 
@@ -121,20 +119,7 @@ func _apply_data() -> void:
 	($Interactable/CollisionShape2D as CollisionShape2D).shape = interaction_shape
 	visual.position = data.visual_offset
 	visual.scale = Vector2.ONE * data.visual_scale
-	_has_art = false
-	if not data.sprite_path.is_empty() and ResourceLoader.exists(data.sprite_path):
-		var texture := load(data.sprite_path) as Texture2D
-		if texture != null:
-			visual.texture = texture
-			visual.region_enabled = true
-			visual.region_filter_clip_enabled = true
-			visual.visible = true
-			fallback.visible = false
-			_has_art = true
-	_animator = SheetAnimator.new(visual, data.frame_size, data.animation_fps) if _has_art else null
-	if not _has_art:
-		visual.visible = false
-		fallback.visible = true
+	if not _look.load_sheet(data.sprite_path, data.frame_size, data.animation_fps):
 		var half := data.collision_size * 0.7
 		fallback.polygon = PackedVector2Array([
 			Vector2(-half.x, -half.y),
@@ -169,8 +154,7 @@ func _choose_next_behavior() -> void:
 func _set_behavior(next: Behavior) -> void:
 	_behavior = next
 	_behavior_time_left = _rng.randf_range(1.5, 4.2)
-	if _animator != null:
-		_animator.play(_get_frame_range(), true, true)
+	_look.play(_get_frame_range(), true, true)
 
 func _get_frame_range() -> Vector2i:
 	if data == null:
@@ -184,8 +168,7 @@ func _get_frame_range() -> Vector2i:
 			return Vector2i(data.idle_from, data.idle_to)
 
 func _advance_animation(delta: float) -> void:
-	if _animator != null:
-		_animator.advance(delta)
+	_look.advance(delta)
 
 func _on_interacted(actor: Node) -> void:
 	if _interaction_busy:
