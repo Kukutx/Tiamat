@@ -28,8 +28,10 @@ func before_each() -> void:
 	ContentFixture.use_settings(self, [NpcSocialSettings.new()])
 
 func after_each() -> void:
-	# The game's content is active again before the inventory loads its items.
+	# The game's content is active again before the inventory loads its items,
+	# and its settings before the friendships load, held to its hearts.
 	ContentRegistry.active = ContentDB
+	ContentFixture.restore_definition()
 	WorldClock.load_save_data(_clock_snapshot)
 	RelationshipState.load_save_data(_relationships_snapshot)
 	NpcMemory.load_save_data(_memory_snapshot)
@@ -80,6 +82,27 @@ func test_birthdays_are_calendar_based_and_double_gift_friendship() -> void:
 	add_child_autofree(state)
 	assert_eq(state.give_gift(_profile, &"fixture_berry"), 160)
 	assert_eq(state.get_points(&"fixture_npc"), 160)
+
+func test_a_game_sets_what_each_gift_and_a_birthday_give() -> void:
+	var settings := NpcSocialSettings.new()
+	settings.loved_gift_points = 100
+	settings.disliked_gift_points = -5
+	settings.birthday_gift_scale = 3.0
+	ContentFixture.use_settings(self, [settings])
+	assert_eq(_profile.friendship_for_gift(ItemData.find(&"fixture_berry")), 100, "a loved gift gives the game's points")
+	assert_eq(_profile.friendship_for_gift(ItemData.find(&"fixture_twig")), -5, "and a disliked one")
+	WorldClock.set_time(14, 10 * 60)
+	InventoryState.add_item_by_id(&"fixture_berry", 1)
+	var state := RelationshipManager.new()
+	add_child_autofree(state)
+	assert_eq(state.give_gift(_profile, &"fixture_berry"), 300, "a birthday counts it three times")
+	assert_eq(state.describe_birthday(_profile), "Their birthday: a gift counts 3 times")
+	settings.birthday_gift_scale = 1.5
+	assert_eq(state.describe_birthday(_profile), "Their birthday: a gift counts 1.5 times")
+	settings.birthday_gift_scale = 1.0
+	assert_eq(state.describe_birthday(_profile), "It is their birthday", "one that counts as any other day says only whose it is")
+	settings.birthday_gift_scale = 0.5
+	assert_eq(settings.find_problems(ContentRegistry.active), PackedStringArray(["a birthday makes a gift count for less"]))
 
 func test_the_birthdays_ahead_come_soonest_first() -> void:
 	var early := NpcProfileData.new()

@@ -2,14 +2,20 @@ extends GutTest
 
 ## Picking the hotbar's slot from the player's input (`HotbarInput`).
 
-var _selected := 0
+const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
+
+var _hotbar_snapshot: Dictionary
 
 func before_each() -> void:
-	_selected = Hotbar.selected_slot
+	_hotbar_snapshot = Hotbar.to_save_data()
+	# The default hotbar of nine slots, whatever the game running the tests sets.
+	ContentFixture.use_settings(self, [ItemsSettings.new()])
+	Hotbar.load_save_data({})
 	Hotbar.select_slot(0)
 
 func after_each() -> void:
-	Hotbar.select_slot(_selected)
+	ContentFixture.restore_definition()
+	Hotbar.load_save_data(_hotbar_snapshot)
 
 func test_number_keys_and_the_wheel_pick_slots() -> void:
 	var input := _hotbar_input()

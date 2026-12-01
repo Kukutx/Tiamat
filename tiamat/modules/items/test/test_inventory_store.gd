@@ -17,8 +17,10 @@ func before_each() -> void:
 	ContentFixture.use(self, [_stone, _chest, _item(&"fixture_plank", "Plank", 99), _item(&"fixture_ore", "Ore", 99)])
 
 func after_each() -> void:
-	# GUT frees the fixture content only after this hook.
+	# GUT frees the fixture content only after this hook; the game's settings
+	# come back before its hotbar loads, held to its slots.
 	ContentRegistry.active = ContentDB
+	ContentFixture.restore_definition()
 	WorldTravel.set("_traveling", false)
 	InventoryState.load_save_data(_inventory_snapshot)
 	Hotbar.load_save_data(_hotbar_snapshot)
@@ -176,9 +178,11 @@ func test_the_module_tells_what_the_player_carries() -> void:
 	}})
 
 func test_an_item_newly_carried_of_a_kind_the_game_names_takes_a_hotbar_slot() -> void:
-	var settings := ItemsSettings.current()
-	var kinds := settings.hotbar_kinds.duplicate()
+	# A hotbar of the default nine slots, whatever the game running the tests
+	# sets, that takes food by itself.
+	var settings := ItemsSettings.new()
 	settings.hotbar_kinds.assign([ItemData.Kind.FOOD])
+	ContentFixture.use_settings(self, [settings])
 	_stone.kind = ItemData.Kind.FOOD
 	var plank := ItemData.find(&"fixture_plank")
 	var ore := ItemData.find(&"fixture_ore")
@@ -198,7 +202,6 @@ func test_an_item_newly_carried_of_a_kind_the_game_names_takes_a_hotbar_slot() -
 	Hotbar.set_slot_item(1, &"fixture_ore")
 	InventoryState.add_item(_stone, 1)
 	assert_eq(Hotbar.slots.find(&"fixture_stone"), -1, "more of an item already carried binds nothing again")
-	settings.hotbar_kinds.assign(kinds)
 
 static func _item(id: StringName, display_name: String, max_stack: int) -> ItemData:
 	var item := ItemData.new()

@@ -6,8 +6,9 @@ extends Node
 ## and the daily limits on raising it: the first talk of the day with an NPC
 ## gives its `talk_points`, and each NPC takes one gift a day.
 ##
-## A gift's points come from the NPC's `NpcProfileData`, doubled on its
-## birthday, and the `gift_friendship` stat (`GameStats`) scales a gift it
+## A gift's points come from how the NPC takes it (`NpcProfileData`,
+## `NpcSocialSettings.gift_points()`), scaled on its birthday
+## (`birthday_gift_scale`), and the `gift_friendship` stat (`GameStats`) scales a gift it
 ## likes; tools, seeds and quest items are not gifts (`is_gift()`). Points
 ## stay between 0 and the maximum.
 ## They are saved with the game, with the day of each NPC's last talk and gift,
@@ -141,7 +142,7 @@ func describe_day(profile: NpcProfileData) -> PackedStringArray:
 ## 3 days: Spring 14"); "" for an NPC without one.
 func describe_birthday(profile: NpcProfileData) -> String:
 	if profile.is_birthday():
-		return tr("Their birthday: a gift counts twice")
+		return NpcSocialSettings.current().describe_birthday_gift()
 	var calendar := GameCalendar.current()
 	var day := profile.next_birthday(WorldClock.day + 1, calendar.get_days_per_year())
 	if day < 0:
@@ -195,7 +196,7 @@ func give_gift(profile: NpcProfileData, item_id: StringName) -> int:
 	var delta := profile.friendship_for_gift(item)
 	var birthday := profile.is_birthday()
 	if birthday:
-		delta *= 2
+		delta = NpcSocialSettings.current().birthday_points(delta)
 	if delta > 0:
 		delta = roundi(GameStats.apply(&"gift_friendship", delta))
 	add_friendship(profile.id, delta)

@@ -45,7 +45,7 @@ func open(profile: NpcProfileData, picked: StringName = &"") -> bool:
 		return false
 	_profile = profile
 	title_label.text = tr("A gift for %s") % tr(profile.display_name)
-	note_label.text = tr("Their birthday: a gift counts twice") if profile.is_birthday() else ""
+	note_label.text = NpcSocialSettings.current().describe_birthday_gift() if profile.is_birthday() else ""
 	note_label.visible = not note_label.text.is_empty()
 	item_list.clear()
 	MenuLayer.refill_list(item_list, rows)

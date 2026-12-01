@@ -91,7 +91,7 @@ func choose_gift() -> int:
 	var choices: Array[ChoiceMenu.Choice] = []
 	for row: Dictionary in GiftMenu.list_gifts(profile):
 		choices.append(ChoiceMenu.Choice.new(StringName(String(row["key"])), String(row["text"])))
-	var body := String(TranslationServer.translate("Their birthday: a gift counts twice")) if profile.is_birthday() else ""
+	var body := NpcSocialSettings.current().describe_birthday_gift() if profile.is_birthday() else ""
 	var title := String(TranslationServer.translate("A gift for %s")) % TranslationServer.translate(profile.display_name)
 	var picked: StringName = await ChoiceMenu.ask(self, choices, title, &"", body)
 	if picked == &"":

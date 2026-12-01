@@ -90,7 +90,7 @@ static func use_weather(test: GutTest, chances: Dictionary) -> void:
 	var holder := Node.new()
 	test.add_child_autofree(holder)
 	holder.tree_exiting.connect(func() -> void:
-		_restore_definition()
+		restore_definition()
 		WeatherState.roll_again())
 
 ## Weather of fixture content (`WeatherData`), named after its ids:
@@ -122,7 +122,7 @@ static func _stand_in(test: GutTest) -> GameDefinition:
 	GameDefinition._current = definition
 	var holder := Node.new()
 	test.add_child_autofree(holder)
-	holder.tree_exiting.connect(_restore_definition)
+	holder.tree_exiting.connect(restore_definition)
 	return definition
 
 ## Makes `settings` (`ModuleSettings`) the running game's module settings
@@ -154,7 +154,11 @@ static func with_definition(definition: GameDefinition, create: Callable) -> Var
 	GameDefinition._current = running
 	return result
 
-static func _restore_definition() -> void:
+## Makes the running game's definition current again before the test ends
+## (`use_settings()`, `use_calendar()`): for an `after_each()` that loads a
+## service's snapshot the game's settings bound, which the stand-in's would
+## cut or pad.
+static func restore_definition() -> void:
 	if _running_definition != null:
 		GameDefinition._current = _running_definition
 		_running_definition = null
