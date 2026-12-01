@@ -2,7 +2,8 @@ extends GutTest
 
 ## Lists the player reads in their language, lines of parts that wrap
 ## between parts, after a dot, and sentences that name a control written as
-## Chinese writes them (`GameText`).
+## Chinese writes them, a name that is a Chinese word in its marks
+## (`GameText`).
 
 var _locale: String
 
@@ -78,6 +79,19 @@ func test_a_control_named_in_a_sentence_joins_chinese_words_without_spaces() -> 
 	assert_eq(GameText.close_cjk_spaces("ボタン を 押す"), "ボタンを押す", "Japanese too")
 	assert_eq(GameText.close_cjk_spaces("Press A to continue"), "Press A to continue")
 	assert_eq(GameText.close_cjk_spaces(""), "")
+
+func test_a_control_named_by_a_word_of_the_language_stands_in_its_marks() -> void:
+	TranslationServer.set_locale("zh_CN")
+	assert_eq(GameText.control("跳跃"), "【跳跃】", "a touch button's name")
+	assert_eq(GameText.close_cjk_spaces("按 %s 跳跃" % GameText.control("跳跃")), "按【跳跃】跳跃", "never run into the verb it names")
+	assert_eq(GameText.close_cjk_spaces("用 %s 移动" % GameText.control("左摇杆 / 十字键")), "用【左摇杆 / 十字键】移动", "a pad's sticks, named in words")
+	assert_eq(GameText.close_cjk_spaces("按 %s 使用身旁的东西" % GameText.control("E")), "按 E 使用身旁的东西", "a key's name stands apart as it is")
+	assert_eq(GameText.control("○"), "○", "a pad's symbol")
+	assert_eq(GameText.control("十字键 ←"), "【十字键 ←】")
+	assert_eq(GameText.control("ボタン"), "【ボタン】", "kana too")
+	assert_eq(GameText.control(""), "")
+	TranslationServer.set_locale("en")
+	assert_eq(GameText.control("Jump"), "Jump", "an English name as it is")
 
 # The lines `text` takes in `font` at 16 when it wraps at `width`.
 func _wrap(text: String, font: Font, width: float) -> PackedStringArray:

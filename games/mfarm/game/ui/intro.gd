@@ -195,7 +195,7 @@ func _animate_comic() -> Tween:
 static func skip_text() -> String:
 	if InputPrompts.using_touch:
 		return TranslationServer.translate("Tap × to skip")
-	return GameText.close_cjk_spaces(TranslationServer.translate("%s to skip") % InputPrompts.get_action_prompt(&"pause"))
+	return GameText.close_cjk_spaces(TranslationServer.translate("%s to skip") % GameText.control(InputPrompts.get_action_prompt(&"pause")))
 
 func _name_skip() -> void:
 	if _comic != null and _comic.has_node(^"SkipHint"):
