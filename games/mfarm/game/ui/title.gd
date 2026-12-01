@@ -22,7 +22,7 @@ const PAPER_SIZE := Vector2(243, 161)
 const TEXT_COLOR := Color(0.196, 0.196, 0.196)
 const TITLE_COLOR := Color(0.667, 0.392, 0.176)
 const STATUS_COLOR := Color(0.95, 0.88, 0.72)
-const TITLE_FONT: Font = preload("res://game/unity/fonts/Gongfan.ttf")
+const TITLE_FONT: Font = preload("res://game/fonts/gongfan.woff2")
 ## Each sheet's tab: its art, its word and where its top left sits on the
 ## paper (the old tabs stood 115 pixels right of the middle and 60 above or
 ## below it).

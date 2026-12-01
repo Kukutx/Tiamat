@@ -15,6 +15,15 @@ const { fail, main, parseToolArgs, removeRecursive, rootPath, run, tempFile } = 
 // Fonts (fonts.google.com/noto/specimen/Noto+Sans+SC):
 //
 //   node tools/subset_font.js --source <NotoSansSC-Regular.ttf>
+//
+// A game cuts its own fonts the same way, to the same characters or, with
+// --game, to Latin, the punctuation and the characters of that game's own
+// text alone (a title's brush font, which shows only the game's words):
+//
+//   node tools/subset_font.js --source <font> --output games/<id>/game/fonts/<name>.woff2 [--game <id>]
+//
+// MFarm's two are cut from the old project's fonts its importer copied
+// (games/mfarm/README.md), which its exports leave out.
 
 const OUTPUT = rootPath("tiamat", "core", "ui", "fonts", "noto_sans_sc.woff2");
 // Files whose text a game shows: translations, dialogue, and the scripts and
@@ -65,11 +74,19 @@ function repositoryCharacters(found, directory) {
   }
 }
 
-function fontCharacters() {
+// The characters to keep: GB 2312's and the whole repository's, or, for
+// `game`, that game's own text's alone; Latin and the punctuation either way.
+function fontCharacters(game = "") {
   const found = new Set();
-  gb2312Characters(found);
-  repositoryCharacters(found, rootPath("tiamat"));
-  repositoryCharacters(found, rootPath("games"));
+  if (game) {
+    const directory = rootPath("games", game, "game");
+    if (!fs.existsSync(directory)) fail(`No game '${game}': ${path.relative(rootPath(), directory)} does not exist.`);
+    repositoryCharacters(found, directory);
+  } else {
+    gb2312Characters(found);
+    repositoryCharacters(found, rootPath("tiamat"));
+    repositoryCharacters(found, rootPath("games"));
+  }
   for (const [low, high] of RANGES) {
     for (let code = low; code <= high; code++) found.add(code);
   }
@@ -77,9 +94,11 @@ function fontCharacters() {
   return [...found].sort((a, b) => a - b);
 }
 
-async function subsetFont(source) {
+async function subsetFont(source, output = OUTPUT, game = "") {
   if (!fs.existsSync(source)) fail(`Source font not found: ${source}`);
-  const characters = fontCharacters();
+  if (path.extname(output) !== ".woff2") fail(`The output is written as WOFF2: ${output} should end in .woff2.`);
+  fs.mkdirSync(path.dirname(output), { recursive: true });
+  const characters = fontCharacters(game);
   const list = tempFile("tiamat-font-characters");
   fs.writeFileSync(list, characters.map((code) => `U+${code.toString(16).toUpperCase().padStart(4, "0")}`).join("\n"), "utf8");
   try {
@@ -93,19 +112,21 @@ async function subsetFont(source) {
       "--name-IDs=*",
       "--notdef-outline",
       "--drop-tables+=vhea,vmtx,STAT",
-      `--output-file=${OUTPUT}`,
+      `--output-file=${output}`,
     ]);
     if (result.code !== 0) fail(`pyftsubset failed with exit code ${result.code}.`);
   } finally {
     removeRecursive(list);
   }
-  console.log(`Wrote ${path.relative(rootPath(), OUTPUT)}: ${characters.length} characters asked for, ${fs.statSync(OUTPUT).size} bytes`);
+  console.log(`Wrote ${path.relative(rootPath(), output)}: ${characters.length} characters asked for, ${fs.statSync(output).size} bytes`);
 }
 
 if (require.main === module) {
   main(async () => {
-    const { values } = parseToolArgs({ options: { source: { type: "string" } } });
-    if (!values.source) fail("Usage: node tools/subset_font.js --source <NotoSansSC-Regular.ttf>");
-    await subsetFont(values.source);
+    const { values } = parseToolArgs({ options: { source: { type: "string" }, output: { type: "string" }, game: { type: "string" } } });
+    if (!values.source) fail("Usage: node tools/subset_font.js --source <font> [--output <file.woff2>] [--game <id>]");
+    await subsetFont(values.source, values.output ? path.resolve(values.output) : OUTPUT, values.game || "");
   });
 }
+
+module.exports = { fontCharacters };
