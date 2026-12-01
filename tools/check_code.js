@@ -160,7 +160,8 @@ function checkScript(file, source) {
       problems.push(`${file}:${line} puts a note in brackets of its own; follow the text with GameText.aside(note), whose brackets each language translates`);
     }
     for (const match of code.matchAll(CLIP_TEXT)) {
-      const owner = match[1] ? `${escapeRegExp(match[1])}\\.` : "";
+      // `self.` names the script's own object, as no receiver does.
+      const owner = match[1] && match[1] !== "self" ? `${escapeRegExp(match[1])}\\.` : "(?:self\\.)?";
       if (new RegExp(`(?<![\\w.])${owner}text_overrun_behavior\\s*=`).test(code)) continue;
       const line = code.slice(0, match.index).split("\n").length;
       const target = match[1] ? `${match[1]}.` : "";
@@ -177,9 +178,11 @@ function checkScript(file, source) {
 }
 
 // The nodes of the scene `text` (the file `file`) that cut their text
-// (clip_text) with no ellipsis at the cut (text_overrun_behavior).
+// (clip_text) with no ellipsis at the cut (text_overrun_behavior); a test's
+// fixture scene cuts as it likes.
 function checkScene(file, text) {
   const problems = [];
+  if (file.includes("/test/")) return problems;
   let node = null;
   const close = () => {
     if (node && node.clips && !node.trims) {

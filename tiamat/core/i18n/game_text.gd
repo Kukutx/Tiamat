@@ -10,8 +10,9 @@ extends RefCounted
 ## clock reads it (`duration()`); a menu that shows
 ## lines put together elsewhere, in a translated text too ("%s · %d/%d
 ## donated"), keeps their dots the same way (`keep_dots()`); and a sentence
-## that names a control, written without spaces between Chinese words once
-## the name is one (`close_cjk_spaces()`).
+## that names a control, with a name that is a word of the language set off
+## in its marks (`control()`) and written without spaces between Chinese
+## words (`close_cjk_spaces()`).
 
 ## The separator of a list, a translation key of the core's catalog.
 const LIST_SEPARATOR := ", "
@@ -54,6 +55,23 @@ const NO_BREAK_SPACE := "\u00a0"
 static var _cjk_space := RegEx.create_from_string(
 		"(?<=[\\x{2E80}-\\x{9FFF}\\x{F900}-\\x{FAFF}\\x{FF00}-\\x{FFEF}]) +(?=[\\x{2E80}-\\x{9FFF}\\x{F900}-\\x{FAFF}\\x{FF00}-\\x{FFEF}])")
 
+## The marks a sentence sets a control's name in when the name is a word of
+## the language (`control()`), a translation key of the core's catalog.
+const CONTROL_NAME := "[%s]"
+# A Chinese or Japanese letter: an ideograph or kana.
+static var _cjk_letter := RegEx.create_from_string("[\\x{3040}-\\x{30FF}\\x{3400}-\\x{9FFF}\\x{F900}-\\x{FAFF}]")
+
+## `name`, a control's name as the device in use reads it (`InputPrompts`),
+## as a sentence names it. A word of the language, such as a touch button's
+## or a stick's Chinese name, stands in the marks the core's catalog gives
+## `CONTROL_NAME`, so it never runs into the words beside it, a verb that
+## reads the same least of all ("按【跳跃】跳跃", not "按跳跃跳跃"); a key's or a
+## pad button's name ("E", "○") and an English one stay as they are.
+static func control(name: String) -> String:
+	if _cjk_letter.search(name) == null:
+		return name
+	return String(TranslationServer.translate(CONTROL_NAME)) % name
+
 ## `parts` as one line split by `PART_SEPARATOR`. With `whole`, a line that
 ## wraps breaks only between parts, so a short one ("Attack 6") stays together.
 static func parts(parts: PackedStringArray, whole := false) -> String:
@@ -78,7 +96,8 @@ static func keep_dots(text: String) -> String:
 ## out. A sentence that names a control stands the name apart from its words
 ## ("用 %s 移动", "按 %s 继续") for a key's name ("用 WASD 移动", "按 E 继续"),
 ## and reads as the language writes it once the name filled in is a word of
-## the language: a stick's or a touch button's ("用摇杆移动", "按互动继续").
-## A space beside a letter, a digit or a dot (" · ") stays.
+## the language in its marks (`control()`): a stick's or a touch button's
+## ("用【摇杆】移动", "按【互动】继续"). A space beside a letter, a digit or a dot
+## (" · ") stays.
 static func close_cjk_spaces(text: String) -> String:
 	return _cjk_space.sub(text, "", true)

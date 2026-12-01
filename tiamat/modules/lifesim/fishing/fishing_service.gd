@@ -48,7 +48,7 @@ func _process(delta: float) -> void:
 	if cast_state == CastState.WAITING:
 		cast_state = CastState.BITE
 		_time_remaining = get_effective_bite_window()
-		var prompt := InputPrompts.get_action_prompt(&"interact")
+		var prompt := GameText.control(InputPrompts.get_action_prompt(&"interact"))
 		cast_state_changed.emit(cast_state, GameText.close_cjk_spaces(tr("BITE! Press %s to reel in") % prompt))
 		GameEvents.toast(GameText.close_cjk_spaces(tr("BITE! Press %s") % prompt))
 		return
@@ -214,7 +214,7 @@ func get_status_text() -> String:
 		CastState.WAITING:
 			return tr("Fishing · Waiting...")
 		CastState.BITE:
-			return GameText.close_cjk_spaces(tr("Fishing · BITE!  Press %s") % InputPrompts.get_action_prompt(&"interact"))
+			return GameText.close_cjk_spaces(tr("Fishing · BITE!  Press %s") % GameText.control(InputPrompts.get_action_prompt(&"interact")))
 		_:
 			return ""
 

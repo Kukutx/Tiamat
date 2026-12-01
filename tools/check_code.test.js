@@ -235,6 +235,9 @@ test("a text cut at its edge ends with an ellipsis there", () => {
   assert.match(problems[0], /cuts the text of line at the edge with no ellipsis; set line\.text_overrun_behavior = TextServer\.OVERRUN_TRIM_ELLIPSIS too/);
   assert.match(problems[2], /cuts its own text .* set text_overrun_behavior = /);
   assert.deepEqual(checkScript("tiamat/core/ui/a.gd", "func _ready() -> void:\n\tclip_text = true\n\ttext_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS\n"), [], "its own, with its own ellipsis");
+  assert.deepEqual(checkScript("tiamat/core/ui/a.gd", "func _ready() -> void:\n\tself.clip_text = true\n\ttext_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS\n"), [], "self. and no receiver name the same object");
+  assert.deepEqual(checkScript("tiamat/core/ui/a.gd", "func _ready() -> void:\n\tclip_text = true\n\tself.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS\n"), [], "the other way round too");
+  assert.equal(checkScript("tiamat/core/ui/a.gd", "func _ready() -> void:\n\tclip_text = true\n\tlabel.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS\n").length, 1, "another object's ellipsis is not its own");
   assert.deepEqual(checkScript("tiamat/core/test/test_a.gd", cut.join("\n")), [], "a test's fixture cuts as it likes");
   const scene = [
     '[gd_scene format=3]',
@@ -255,6 +258,7 @@ test("a text cut at its edge ends with an ellipsis there", () => {
     '[node name="Stats" type="Label" parent="."]',
     'clip_text = true',
   ];
+  assert.deepEqual(checkScene("games/probe/test/unit/fixture_hud.tscn", scene.join("\n")), [], "a test's fixture scene cuts as it likes");
   assert.deepEqual(checkScene("games/probe/game/hud.tscn", scene.join("\r\n")), [
     "games/probe/game/hud.tscn:5 cuts the text of node Hotbar (clip_text) with no ellipsis; set its Text Overrun Behavior to Trim Ellipsis too, so the player sees it goes on",
     "games/probe/game/hud.tscn:16 cuts the text of node Stats (clip_text) with no ellipsis; set its Text Overrun Behavior to Trim Ellipsis too, so the player sees it goes on",

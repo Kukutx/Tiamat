@@ -112,6 +112,45 @@ func test_a_line_too_narrow_for_every_slot_keeps_the_slot_in_hand_in_view() -> v
 	assert_true(line.text.begins_with(" 1:Fixture Pick x0"), "a line that does not cut its text shows every slot")
 	Hotbar.load_save_data(saved)
 
+func test_a_line_cut_after_the_slot_in_hand_leaves_room_for_its_ellipsis() -> void:
+	var saved := Hotbar.to_save_data()
+	Hotbar.load_save_data({"selected_slot": 1, "slots": ["fixture_pick", "fixture_hoe", "fixture_rod", "fixture_net", "", "", "", "", ""]})
+	var line := HotbarLine.new()
+	line.clip_text = true
+	line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	add_child_autofree(line)
+	var font := line.get_theme_font(&"font")
+	var font_size := line.get_theme_font_size(&"font_size")
+	var width := func(text: String) -> float: return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var gap := HotbarService.PART_SEPARATOR
+	# The slot in hand ends at the edge, and the slots after it are cut.
+	line.size = Vector2(width.call(gap.join([" 1:Fixture Pick x0", ">2:Fixture Hoe x0"])) + 1.0, 20)
+	line.refresh()
+	assert_true(line.text.begins_with(HotbarLine.LEFT_OUT), "the slot before it is left out: %s" % line.text)
+	var through := line.text.left(line.text.find(">2:Fixture Hoe x0") + ">2:Fixture Hoe x0".length())
+	assert_lte(width.call(through) + width.call(HotbarLine.LEFT_OUT), line.size.x, "the slot in hand and the ellipsis after it both fit")
+	line.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	line.refresh()
+	assert_true(line.text.begins_with(" 1:Fixture Pick x0"), "with no ellipsis to make room for, the slot in hand fits as it is")
+	Hotbar.load_save_data(saved)
+
+func test_a_press_finds_the_slot_the_line_shows_until_it_tells_again() -> void:
+	var saved := Hotbar.to_save_data()
+	Hotbar.load_save_data({"selected_slot": 3, "slots": ["fixture_pick", "fixture_hoe", "fixture_rod", "fixture_net", "", "", "", "", ""]})
+	var line := HotbarLine.new()
+	line.clip_text = true
+	add_child_autofree(line)
+	var font := line.get_theme_font(&"font")
+	var font_size := line.get_theme_font_size(&"font_size")
+	var gap := HotbarService.PART_SEPARATOR
+	line.size = Vector2(font.get_string_size(gap.join([HotbarLine.LEFT_OUT, " 3:Fixture Rod x0", ">4:Fixture Net x0"]), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 2.0, 20)
+	line.refresh()
+	var on_left_out := font.get_string_size(HotbarLine.LEFT_OUT, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x / 2.0
+	Hotbar.select_slot(line.get_slot_at(on_left_out))
+	assert_eq(Hotbar.selected_slot, 1)
+	assert_eq(line.get_slot_at(on_left_out), 1, "a second press before the line tells again finds what it still shows")
+	Hotbar.load_save_data(saved)
+
 static func _item(id: StringName) -> ItemData:
 	var item := ItemData.new()
 	item.id = id

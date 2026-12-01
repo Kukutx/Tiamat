@@ -3,8 +3,8 @@ extends GutTest
 ## The hints a player reads once (`HintData`): `SHOW_HINT` shows one unless it
 ## showed before in any save or the player turned hints off, and its text
 ## names each control as the device in use performs it, anew on a line that
-## shows it when the player picks up another device, and in Chinese without
-## spaces around a name that is a Chinese word.
+## shows it when the player picks up another device, and in Chinese a name
+## that is a Chinese word in its marks, without spaces around them.
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 const TEST_PATH := "user://test_hints/profile.json"
@@ -52,11 +52,11 @@ func test_a_chinese_hint_joins_a_control_s_chinese_name_to_its_words() -> void:
 	InputPrompts.using_gamepad = true
 	InputPrompts.gamepad_style = InputPromptService.GamepadStyle.XBOX
 	var button := InputPrompts.get_action_prompt(&"interact")
-	assert_eq(hint.get_message(), "用左摇杆 / 十字键移动，按 %s 使用身旁的东西。" % button, "the sticks' words join, the button's letter stands apart")
+	assert_eq(hint.get_message(), "用【左摇杆 / 十字键】移动，按 %s 使用身旁的东西。" % button, "the sticks' words in their marks join, the button's letter stands apart")
 	InputPrompts.using_gamepad = using_gamepad
 	InputPrompts.gamepad_style = style
 	InputPrompts.call("_set_using_touch", true)
-	assert_true(hint.get_message().begins_with("用摇杆移动，按"), "on touch, the stick's name joins its words: %s" % hint.get_message())
+	assert_true(hint.get_message().begins_with("用【摇杆】移动，按【"), "on touch, the stick's and the button's names in their marks join their words: %s" % hint.get_message())
 	TranslationServer.set_locale(locale)
 
 func test_a_hint_on_a_line_names_its_controls_anew_on_another_device() -> void:

@@ -17,6 +17,10 @@ extends HudLine
 ## What begins the line in place of the slots it leaves out.
 const LEFT_OUT := "\u2026"
 
+# The parts the line's text shows, as it last told them, which a press and the
+# underline find their slots in until it tells them again.
+var _shown: Array[Dictionary] = []
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	super._ready()
@@ -29,7 +33,8 @@ func _watch() -> void:
 	watch(InventoryState.changed)
 
 func _get_parts() -> PackedStringArray:
-	return PackedStringArray([_joined(_shown_parts())])
+	_shown = _shown_parts()
+	return PackedStringArray([_joined(_shown)])
 
 ## The slot whose part of the line is at `x`, in the line's own coordinates,
 ## or -1 beside every part. A part reaches halfway into the space on each side
@@ -80,9 +85,20 @@ func _shown_parts() -> Array[Dictionary]:
 		return parts
 	var held := parts.find_custom(func(part: Dictionary) -> bool: return int(part["slot"]) == Hotbar.selected_slot)
 	var first := 0
-	while first < held and _width_of_text(_joined(_from(parts, first, held + 1))) > _room():
+	while first < held and not _keeps_in_view(parts, first, held):
 		first += 1
 	return _from(parts, first, parts.size())
+
+# Whether the line, shown from part `first` of `parts`, shows part `held`
+# whole: it fits the line, and so does the ellipsis a line cut after it ends
+# with (`text_overrun_behavior`), which takes its room from the end of what
+# shows.
+func _keeps_in_view(parts: Array[Dictionary], first: int, held: int) -> bool:
+	var through := _width_of_text(_joined(_from(parts, first, held + 1)))
+	var cut := held + 1 < parts.size() and _width_of_text(_joined(_from(parts, first, parts.size()))) > _room()
+	if cut and text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING:
+		through += _width_of_text(LEFT_OUT)
+	return through <= _room()
 
 # Parts `first` up to `end` of `parts`, after a `LEFT_OUT` part when `first`
 # leaves any out.
@@ -108,14 +124,14 @@ func _room() -> float:
 	var style := get_theme_stylebox(&"normal")
 	return size.x - style.get_margin(SIDE_LEFT) - style.get_margin(SIDE_RIGHT)
 
-# Each part the line shows as (slot, left, right), in the line's own
+# Each part the line's text shows as (slot, left, right), in the line's own
 # coordinates, laid out as the line draws its text: each edge is measured as
 # the width of the whole line's text up to it, so the spaces and the letters'
 # spacing come out as the line draws them.
 func _spans() -> Array[Vector3]:
 	var font := get_theme_font(&"font")
 	var font_size := get_theme_font_size(&"font_size")
-	var parts := _shown_parts()
+	var parts := _shown
 	var texts := PackedStringArray()
 	for part: Dictionary in parts:
 		texts.append(String(part["text"]))
