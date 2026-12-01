@@ -189,6 +189,11 @@ func test_a_deeper_floor_spawns_more_enemies() -> void:
 	assert_eq(depths.get_enemy_count(4), 4)
 	assert_eq(depths.get_enemy_count(40), 8, "a floor holds at most eight")
 	assert_eq(depths.get_enemy_count(10, true), 3, "half as many where a guardian stands")
+	depths.enemy_count = DepthCount.make(2, 2, 9, 8)
+	assert_true(depths.find_scene_problems(ContentDB, null).has("depth floor enemy count holds at least 9 but at most 8"))
+	depths.enemy_count = null
+	assert_true(depths.find_scene_problems(ContentDB, null).has("depth floor has no enemy count"))
+	assert_eq(depths.get_enemy_count(4), 0, "and spawns none")
 
 func test_every_fifth_depth_an_ember_warden_guards_the_way_on() -> void:
 	DepthRun.start_run()

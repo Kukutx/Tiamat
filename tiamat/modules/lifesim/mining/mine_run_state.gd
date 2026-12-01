@@ -37,14 +37,6 @@ const TRACK_KEY := &"mine"
 ## its elevator stops.
 const DEFAULT_FLOORS := 120
 const DEFAULT_ELEVATOR_EVERY := 5
-# Where a floor's rocks and enemies stand, how far apart, and how far from its
-# way in and its way down.
-const FLOOR_AREA := Rect2(-205, -132, 450, 264)
-const SPACING := 42.0
-const ENTRANCE := Vector2(-305, 0)
-const ENTRANCE_CLEARANCE := 95.0
-const EXIT := Vector2(300, 0)
-const EXIT_CLEARANCE := 70.0
 
 ## The rocks and enemies of generated floors, how many floors there are and
 ## where the elevator stops; the game assigns it.
@@ -117,6 +109,8 @@ static func guardian_persistent_id(floor: int, index: int) -> StringName:
 func generate_floor_layout(floor: int) -> Dictionary:
 	var resolved := clampi(floor, 2, maxi(get_bottom_floor(), 2))
 	var rng := track.stream(resolved)
+	# Where everything stands, from the table's layout (its defaults without one).
+	var ways := floor_table if floor_table != null else MineFloorTable.new()
 	var rocks: Array[Dictionary] = []
 	var enemies: Array[Dictionary] = []
 	var rock_count := floor_table.rock_count.at(resolved) if floor_table != null and floor_table.rock_count != null else 0
@@ -142,12 +136,12 @@ func generate_floor_layout(floor: int) -> Dictionary:
 		guardian_kinds = floor_table.get_guardian_ids(resolved)
 	if not guardian_kinds.is_empty():
 		enemy_count = int(enemy_count / 2)
-	var scattered := rng.scatter(FLOOR_AREA, rock_count + enemy_count + guardian_kinds.size(), SPACING, PackedVector2Array(), Vector2(8, 8), _is_clear_of_doorways, 64)
+	var scattered := rng.scatter(ways.area, rock_count + enemy_count + guardian_kinds.size(), ways.spacing, PackedVector2Array(), Vector2(8, 8), ways.is_clear_of_ways, 64)
 	var positions: Array[Vector2] = []
 	positions.assign(Array(scattered))
 	if not guardian_kinds.is_empty():
 		# Guardians wait deepest in the floor, the furthest points from the way in.
-		positions.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_squared_to(ENTRANCE) > b.distance_squared_to(ENTRANCE))
+		positions.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_squared_to(ways.way_in) > b.distance_squared_to(ways.way_in))
 	for index in range(guardian_kinds.size()):
 		enemies.append({
 			"kind": String(guardian_kinds[index]),
@@ -195,7 +189,7 @@ func generate_floor_layout(floor: int) -> Dictionary:
 	var hazards: Array[Dictionary] = []
 	if floor_table != null and floor_table.hazards != null:
 		var hazard_rolls := track.stream(resolved, "hazards")
-		for place: Vector2 in floor_table.hazards.spread(hazard_rolls, resolved, FLOOR_AREA, scattered, _is_clear_of_doorways):
+		for place: Vector2 in floor_table.hazards.spread(hazard_rolls, resolved, ways.area, scattered, ways.is_clear_of_ways):
 			hazards.append({"position": place, "phase": hazard_rolls.randf()})
 	var chests: Array[Dictionary] = []
 	if floor_table != null and floor_table.chests != null:
@@ -206,12 +200,8 @@ func generate_floor_layout(floor: int) -> Dictionary:
 			for hazard: Dictionary in hazards:
 				taken.append(hazard["position"])
 			chests.append({
-				"position": chest_rolls.scatter(FLOOR_AREA, 1, SPACING, taken, Vector2(8, 8), _is_clear_of_doorways, 64)[0],
+				"position": chest_rolls.scatter(ways.area, 1, ways.spacing, taken, Vector2(8, 8), ways.is_clear_of_ways, 64)[0],
 				"persistent_id": "mine_f%03d_chest" % resolved,
 				"hoard": guarded and floor_table.chests.hoard != null,
 			})
 	return {"floor": resolved, "rocks": rocks, "enemies": enemies, "hazards": hazards, "chests": chests}
-
-# Whether `point` keeps clear of the floor's way in and its way down.
-static func _is_clear_of_doorways(point: Vector2) -> bool:
-	return point.distance_to(ENTRANCE) >= ENTRANCE_CLEARANCE and point.distance_to(EXIT) >= EXIT_CLEARANCE

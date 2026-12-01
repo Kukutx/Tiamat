@@ -244,6 +244,11 @@ func find_scene_problems(registry: ContentRegistry, location: WorldLocationData)
 		problems.append("depth floor %s" % problem)
 	if EnemyTier.reached(enemy_tiers, 1).is_empty():
 		problems.append("depth floor has no enemy tier from depth 1")
+	if enemy_count == null:
+		problems.append("depth floor has no enemy count")
+	else:
+		for problem: String in enemy_count.find_problems():
+			problems.append("depth floor enemy count %s" % problem)
 	if location != null and not registry.has_location_spawn(location.id, arrival_spawn_id):
 		problems.append("depth floor arrives at spawn '%s', which its scene does not have" % arrival_spawn_id)
 	if chests != null:
