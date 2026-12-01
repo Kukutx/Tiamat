@@ -159,7 +159,7 @@ func _show_line(line: DialogueLine) -> void:
 	if not line.responses.is_empty():
 		_responses.show()
 	elif not line.time.is_empty():
-		_line_timer.start(maxf(GameText.reading_length(line.text) * AUTO_TIME_PER_CHARACTER if line.time == "auto" else line.time.to_float(), 0.01))
+		_line_timer.start(maxf(GameText.reading_length(line.text, true) * AUTO_TIME_PER_CHARACTER if line.time == "auto" else line.time.to_float(), 0.01))
 	else:
 		_waiting = true
 		_more.show()
@@ -168,7 +168,7 @@ func _show_line(line: DialogueLine) -> void:
 
 ## How long auto-advance leaves a line of `text` once it has typed out.
 static func auto_advance_seconds(text: String) -> float:
-	return GameText.reading_seconds(text, AUTO_ADVANCE_PAUSE)
+	return GameText.reading_seconds(text, AUTO_ADVANCE_PAUSE, true)
 
 # A line moves on when its time is up; one the player waits on (auto-advance)
 # waits while a menu over the conversation takes the input.

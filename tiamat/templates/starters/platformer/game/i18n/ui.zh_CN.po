@@ -16,8 +16,8 @@ msgstr "起点"
 msgid "Lookout"
 msgstr "瞭望台"
 
-msgid "Welcome! The way east leads up to the lookout."
-msgstr "欢迎！往东的路通往瞭望台。"
+msgid "Welcome! Press {jump} to hop onto the plank. The way east leads up to the lookout."
+msgstr "欢迎！按{jump}跳上木板。往东的路通往瞭望台。"
 
 msgid "To the lookout"
 msgstr "前往瞭望台"

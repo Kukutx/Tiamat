@@ -265,6 +265,54 @@ test("a text cut at its edge ends with an ellipsis there", () => {
   ]);
 });
 
+test("a scene's text that names a control in braces is a ControlsLabel's", () => {
+  const scene = [
+    '[gd_scene format=3]',
+    '',
+    '[ext_resource type="Script" uid="uid://c1" path="res://tiamat/core/ui/controls_label.gd" id="1_controls"]',
+    '[ext_resource type="Script" path="res://game/world/sign.gd" id="2_sign"]',
+    '[ext_resource type="PackedScene" path="res://game/world/signpost.tscn" id="3_post"]',
+    '',
+    '[node name="World" type="Node2D"]',
+    '',
+    '[node name="Told" type="Label" parent="."]',
+    'script = ExtResource("1_controls")',
+    'text = "Hold {jump} to leap higher."',
+    '',
+    '[node name="Plain" type="Label" parent="."]',
+    'text = "Press {interact} to read."',
+    '',
+    '[node name="Scripted" type="Label" parent="."]',
+    'script = ExtResource("2_sign")',
+    'text = "Climb with {move_up}."',
+    '',
+    '[node name="Lines" type="Label" parent="."]',
+    'text = "Two lines,',
+    'the second names {jump}."',
+    '',
+    '[node name="Quoted" type="Label" parent="."]',
+    'text = "A quote it escapes ends no string: \\"',
+    'and {interact} is still in it',
+    '"',
+    '',
+    '[node name="Braceless" type="Label" parent="."]',
+    'text = "No control here."',
+    'tooltip_text = "Only its text is read: {not_a_control}"',
+    '',
+    '[node name="Post" parent="." instance=ExtResource("3_post")]',
+    'text = "Its scene gives it a script: {interact}"',
+  ];
+  assert.deepEqual(checkScene("games/probe/test/unit/fixture_world.tscn", scene.join("\n")), [], "a test's fixture scene does as it likes");
+  const problems = checkScene("games/probe/game/world.tscn", scene.join("\r\n"));
+  assert.deepEqual(problems.map((problem) => problem.split(" which ")[0]), [
+    "games/probe/game/world.tscn:13 names {interact} in braces in the text of node Plain,",
+    "games/probe/game/world.tscn:16 names {move_up} in braces in the text of node Scripted,",
+    "games/probe/game/world.tscn:20 names {jump} in braces in the text of node Lines,",
+    "games/probe/game/world.tscn:24 names {interact} in braces in the text of node Quoted,",
+  ]);
+  assert.match(problems[0], /only a ControlsLabel \(res:\/\/tiamat\/core\/ui\/controls_label\.gd\) fills/);
+});
+
 test("every script keeps its .uid file, and no .uid file outlives its script", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "check-code-"));
   try {

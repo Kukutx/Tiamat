@@ -36,7 +36,11 @@
 //   - a label or a button that cuts its text at its edge (clip_text) ends
 //     it with an ellipsis there (text_overrun_behavior), in a script as in a
 //     scene (checkScene()), so the player sees the text goes on rather than
-//     read half a word as the whole.
+//     read half a word as the whole;
+//   - a scene's label whose text names a control by its action in braces
+//     ("Hold {jump} to leap higher.") is a ControlsLabel, which fills the
+//     braces with the control the player uses; any other node shows them as
+//     they are.
 
 const fs = require("node:fs");
 const path = require("node:path");
@@ -56,6 +60,11 @@ const LIST_JOIN = /(["'])([,;])\s?\1\s*\.join\s*\(/g;
 const DEVELOPER_TEXT = /\bpush_(?:warning|error)\s*\(/g;
 // A note put in brackets of its own (" (%s)" % note).
 const ASIDE = /(["']) ?\(%[sd]\)\1\s*%/g;
+// A control named by its action in braces, as InputPrompts.name_controls()
+// reads it, and the label that names it so in a scene.
+const CONTROL_NAME = /\{([a-z0-9_]+)\}/;
+const CONTROLS_LABEL_PATH = "res://tiamat/core/ui/controls_label.gd";
+const CONTROLS_LABEL = /\/controls_label\.gd$/;
 // A lock taken, and a handler of input a node reads whatever has the focus.
 const LOCK_CALL = /\bInputLock\.lock\s*\(/g;
 const READS_INPUT = /^func\s+_(?:input|unhandled_input|unhandled_key_input|shortcut_input)\s*\(/m;
@@ -178,29 +187,58 @@ function checkScript(file, source) {
 }
 
 // The nodes of the scene `text` (the file `file`) that cut their text
-// (clip_text) with no ellipsis at the cut (text_overrun_behavior); a test's
-// fixture scene cuts as it likes.
+// (clip_text) with no ellipsis at the cut (text_overrun_behavior), and those
+// whose text names a control in braces that no ControlsLabel fills; a test's
+// fixture scene does as it likes. A node of an instanced scene takes its
+// script from that scene, which is checked on its own.
 function checkScene(file, text) {
   const problems = [];
   if (file.includes("/test/")) return problems;
+  const scripts = new Map();
   let node = null;
+  let inText = false;
   const close = () => {
-    if (node && node.clips && !node.trims) {
+    if (!node) return;
+    if (node.clips && !node.trims) {
       problems.push(`${file}:${node.line} cuts the text of node ${node.name} (clip_text) with no ellipsis; set its Text Overrun Behavior to Trim Ellipsis too, so the player sees it goes on`);
+    }
+    if (node.control && !node.instanced && !CONTROLS_LABEL.test(scripts.get(node.script) ?? "")) {
+      problems.push(`${file}:${node.line} names {${node.control}} in braces in the text of node ${node.name}, which only a ControlsLabel (${CONTROLS_LABEL_PATH}) fills with the player's control; give the node that script, or the player reads the braces`);
     }
   };
   text.replace(/\r\n/g, "\n").split("\n").forEach((line, index) => {
+    if (inText) {
+      node.control ??= CONTROL_NAME.exec(line)?.[1];
+      inText = !closesString(line);
+      return;
+    }
     if (line.startsWith("[")) {
       close();
+      const resource = /^\[ext_resource\b/.test(line) ? { path: /\bpath="([^"]*)"/.exec(line), id: /\bid="([^"]*)"/.exec(line) } : null;
+      if (resource?.path && resource.id) scripts.set(resource.id[1], resource.path[1]);
       const name = /^\[node name="([^"]*)"/.exec(line);
-      node = name ? { name: name[1], line: index + 1, clips: false, trims: false } : null;
+      node = name ? { name: name[1], line: index + 1, clips: false, trims: false, instanced: /\binstance=/.test(line) } : null;
     } else if (node) {
       if (line === "clip_text = true") node.clips = true;
       if (line.startsWith("text_overrun_behavior = ")) node.trims = true;
+      const script = /^script = ExtResource\("([^"]*)"\)/.exec(line);
+      if (script) node.script = script[1];
+      if (line.startsWith('text = "')) {
+        node.control = CONTROL_NAME.exec(line)?.[1];
+        inText = !closesString(line.slice('text = "'.length));
+      }
     }
   });
   close();
   return problems;
+}
+
+// Whether a line of a scene's string, after its opening quote, ends the
+// string: it ends in a quote no backslash escapes (a string that runs over
+// lines keeps its newlines).
+function closesString(line) {
+  const quote = /(\\*)"$/.exec(line);
+  return quote !== null && quote[1].length % 2 === 0;
 }
 
 function escapeRegExp(text) {

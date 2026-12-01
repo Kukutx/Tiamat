@@ -77,6 +77,30 @@ func test_a_hint_on_a_line_names_its_controls_anew_on_another_device() -> void:
 	assert_eq(line.text, HintData.find(&"fixture_walk").get_message(), "and the one on show, when the player picks up the keyboard")
 	assert_ne(line.text, on_touch)
 
+func test_a_waiting_hint_stays_as_long_as_its_text_takes_to_read_when_it_shows() -> void:
+	var on_keyboard := HintData.find(&"fixture_walk").get_message()
+	InputPrompts.call("_set_using_touch", true)
+	var on_touch := HintData.find(&"fixture_walk").get_message()
+	var shorter_on_touch := on_touch.length() < on_keyboard.length()
+	InputPrompts.call("_set_using_touch", shorter_on_touch)
+	var line := StatusLine.new()
+	line.shows_hints = true
+	line.shows_toasts = false
+	line.seconds_per_hint = 0.1
+	add_child_autofree(line)
+	line.set_process(false)
+	line.show_message("Fixture first")
+	GameRules.run_actions(PackedStringArray(["SHOW_HINT fixture_walk"]))
+	var queued := line.get_waiting()[0]
+	InputPrompts.call("_set_using_touch", not shorter_on_touch)
+	line._process(line.seconds_per_message)
+	var shown := line.text
+	assert_gt(shown.length(), queued.length(), "the device picked up names the controls at more length")
+	line._process(GameText.reading_seconds(queued) + 0.01)
+	assert_eq(line.text, shown, "the time to read the text it shows, not the one it waited with")
+	line._process(GameText.reading_seconds(shown) - GameText.reading_seconds(queued))
+	assert_eq(line.text, "")
+
 func test_a_hint_shows_once_across_every_save() -> void:
 	assert_false(GameRules.check("HINT_SHOWN fixture_walk"))
 	assert_true(GameRules.run_actions(PackedStringArray(["SHOW_HINT fixture_walk"])))
