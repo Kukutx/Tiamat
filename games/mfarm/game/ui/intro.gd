@@ -6,7 +6,9 @@ extends Control
 ## Calm 4 (`COMIC`, timed as the old timeline was), then the farmer wakes,
 ## looks about and meets Mike (`lines`). The player cannot act and the clock
 ## stands still until it is over. Esc (Android's back button, the close
-## button on a touchscreen) skips it until the talk starts, then ends the talk.
+## button on a touchscreen) skips it until the talk starts, then ends the talk;
+## a menu opened over it (the pause menu, as a gamepad goes away) keeps those
+## keys while it shows.
 
 signal finished
 
@@ -261,7 +263,7 @@ func _release() -> void:
 	GameAudio.pop_music(MUSIC_LAYER)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _playing or _talking:
+	if not _playing or _talking or not InputLock.is_top(self):
 		return
 	if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"pause"):
 		get_viewport().set_input_as_handled()

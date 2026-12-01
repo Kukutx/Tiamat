@@ -5,7 +5,8 @@ extends GutTest
 ## old mixer's levels, weeds that
 ## sway, a harvest held up, boxes opened with the right mouse button and the
 ## time keys; and the notes of the comic and the talk name what goes on on the
-## device in use, the close button of a touchscreen ending either.
+## device in use, the close button of a touchscreen ending either, unless a
+## menu opened over them has the keys.
 
 const IntroScene := preload("res://game/ui/intro.tscn")
 const PlayerScene := preload("res://game/player/player.tscn")
@@ -84,6 +85,31 @@ func test_going_back_ends_a_talk() -> void:
 	assert_false(box.is_talking(), "the close button, Esc or Android's back button ends it")
 	assert_signal_emitted(box, "finished")
 	assert_false(InputLock.is_held(MFarmDialogueBox.LOCK))
+
+func test_a_menu_over_the_intro_or_a_talk_keeps_their_keys() -> void:
+	var intro := IntroScene.instantiate() as MFarmIntro
+	add_child_autofree(intro)
+	intro.play()
+	var box := MFarmDialogueBox.new()
+	add_child_autofree(box)
+	var lines: Array[MFarmDialogueLine] = [MFarmDialogueLine.new()]
+	lines[0].text = "Fixture line"
+	box.play(lines)
+	# The pause menu opens over both as a gamepad goes away.
+	var over := Node.new()
+	add_child_autofree(over)
+	InputLock.lock(&"feel_test_menu", false, over)
+	var back := InputEventAction.new()
+	back.action = &"ui_cancel"
+	back.pressed = true
+	box._unhandled_input(back)
+	assert_true(box.is_talking(), "back closes the menu, not the talk under it")
+	box.stop()
+	intro._unhandled_input(back)
+	assert_true(intro.is_playing(), "nor skips the intro under it")
+	InputLock.unlock(&"feel_test_menu")
+	intro._unhandled_input(back)
+	assert_false(intro.is_playing(), "the menu closed, back skips it")
 
 func test_each_picture_of_the_comic_rests_in_view() -> void:
 	var view := Rect2(Vector2.ZERO, MFarmIntro.COMIC_SIZE)

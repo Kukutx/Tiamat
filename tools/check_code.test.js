@@ -134,6 +134,27 @@ test("only the input lock pauses the world", () => {
   assert.match(problems[0], /sets SceneTree\.paused; take a lock with InputLock/);
 });
 
+test("a mode that locks for itself reads its keys only while its lock is on top", () => {
+  const reads = [
+    "func open() -> void:",
+    "\tInputLock.lock(LOCK, false,",
+    "\t\tself)",
+    "",
+    "func _unhandled_input(event: InputEvent) -> void:",
+    "\tif event.is_action_pressed(&\"ui_cancel\"):",
+    "\t\tclose()",
+  ];
+  const problems = checkScript("games/farm1/game/ui/board.gd", reads.join("\n"));
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /board\.gd:2 takes a lock for itself and reads input, but never asks InputLock\.is_top\(self\)/);
+  const asks = [...reads.slice(0, 5), "\tif not InputLock.is_top(self):", "\t\treturn", ...reads.slice(5)];
+  assert.deepEqual(checkScript("games/farm1/game/ui/board.gd", asks.join("\n")), []);
+  const others = ["InputLock.lock(&\"travel\")", "InputLock.lock(LOCK, true, balloon)", "func _input(event: InputEvent) -> void:", "\tpass"];
+  assert.deepEqual(checkScript("tiamat/core/a.gd", others.join("\n")), [], "a lock another node owns, or none");
+  assert.deepEqual(checkScript("tiamat/core/a.gd", reads.slice(0, 3).join("\n")), [], "a lock without input of its own");
+  assert.deepEqual(checkScript("tiamat/core/test/test_a.gd", reads.join("\n")), [], "a test's stand-in");
+});
+
 test("every script keeps its .uid file, and no .uid file outlives its script", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "check-code-"));
   try {

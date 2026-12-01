@@ -6,7 +6,8 @@ extends Control
 ## the words typed out over a second, then a note that says how to go on.
 ## Space (or a click, or a tap) finishes the line being typed, or goes on to
 ## the next; Esc, Android's back button or the close button on a touchscreen
-## ends the conversation. The world stands still until the last line is read.
+## ends the conversation, while nothing opened over it has the keys
+## (`InputLock.is_top()`). The world stands still until the last line is read.
 
 signal finished
 
@@ -126,7 +127,7 @@ func _end() -> void:
 	finished.emit()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_talking():
+	if not is_talking() or not InputLock.is_top(self):
 		return
 	if event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
