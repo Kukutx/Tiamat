@@ -19,10 +19,6 @@ signal clicked(point: Vector2, additive: bool, double: bool)
 signal box_dragged(rect: Rect2, additive: bool)
 signal right_clicked(point: Vector2)
 
-## How long the line of a blow or a shot shows.
-const FLASH_SECONDS := 0.18
-## How long the mark of an order shows.
-const MARK_SECONDS := 0.5
 ## How far, in pixels on the screen, a press moves before it drags a box.
 const DRAG_PIXELS := 4.0
 ## How much of a fingertip (`TouchTarget.reach`) a finger's press moves
@@ -52,6 +48,11 @@ const TOUCH_DRAG_SHARE := 0.35
 ## How far round the point units arrive at its ring goes, in pixels of the
 ## field.
 @export var arrival_radius := 6.0
+## How long the line of a blow, a shot or a heal (or the ring of an
+## affliction's tick) shows, and how long the mark of an order shows, each
+## fading as it goes.
+@export_range(0.05, 3.0, 0.01, "suffix:s") var flash_seconds := 0.18
+@export_range(0.05, 3.0, 0.01, "suffix:s") var mark_seconds := 0.5
 
 var battle: RtsBattle
 ## The units the player selected, ringed.
@@ -130,8 +131,8 @@ func is_settled() -> bool:
 func _process(delta: float) -> void:
 	if battle == null:
 		return
-	_age(_flashes, FLASH_SECONDS, delta)
-	_age(_marks, MARK_SECONDS, delta)
+	_age(_flashes, flash_seconds, delta)
+	_age(_marks, mark_seconds, delta)
 	queue_redraw()
 
 func _gui_input(event: InputEvent) -> void:
@@ -189,8 +190,8 @@ func _draw() -> void:
 	for entry: Dictionary in _marks:
 		var age: float = entry["age"]
 		var color: Color = attack_mark_color if bool(entry["attack"]) else move_mark_color
-		color.a = 1.0 - age / MARK_SECONDS
-		draw_arc(to_screen(entry["point"] as Vector2), (4.0 - age / MARK_SECONDS * 2.0) * zoom, 0.0, TAU, 16, color, 1.0)
+		color.a = 1.0 - age / mark_seconds
+		draw_arc(to_screen(entry["point"] as Vector2), (4.0 - age / mark_seconds * 2.0) * zoom, 0.0, TAU, 16, color, 1.0)
 	var rings := get_range_rings()
 	for unit: RtsUnit in rings:
 		draw_arc(to_screen(unit.position), rings[unit] * zoom, 0.0, TAU, 48, range_color, 1.0)
@@ -199,7 +200,7 @@ func _draw() -> void:
 			_draw_unit(unit, zoom)
 	for entry: Dictionary in _flashes:
 		var color: Color = entry["color"]
-		color.a = 1.0 - float(entry["age"]) / FLASH_SECONDS
+		color.a = 1.0 - float(entry["age"]) / flash_seconds
 		if entry.has("radius"):
 			draw_arc(to_screen(entry["from"] as Vector2), (float(entry["radius"]) + 1.0) * zoom, 0.0, TAU, 20, color, maxf(zoom * 0.5, 1.0))
 		else:

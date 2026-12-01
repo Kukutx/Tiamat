@@ -6,17 +6,15 @@ extends RefCounted
 ## stands, and how much the player lost (`CombatEvents.player_hurt`) over them,
 ## in red; how far over them, their colors and their size are the game's
 ## (`CombatSettings`), and a phone reads them however far out the camera
-## draws the world (`ReadableText`). Each rises `RISE` pixels and fades over
-## `SECONDS`; with reduced motion it stays where it rose from and only fades.
+## draws the world (`ReadableText`). Each rises its `number_rise` and fades
+## over its `number_seconds` (`CombatSettings`); with reduced motion it stays
+## where it rose from and only fades.
 ## The player turns them off with the combat module's Damage Numbers option
 ## (`OPTION`, on unless a game's definition says otherwise). `CombatModule`
 ## connects them.
 
 ## The player's switch for them (`GameSettings.get_option()`).
 const OPTION := &"damage_numbers"
-## How far a number rises, in pixels, and how long it shows, in seconds.
-const RISE := 10.0
-const SECONDS := 0.7
 ## Drawn over the world's actors and effects.
 const Z_INDEX := 60
 const SIZE := Vector2(48.0, 14.0)
@@ -71,10 +69,11 @@ static func pop(amount: int, at: Vector2, color: Color) -> Label:
 	# As wide as `SIZE`, as tall as its font asks.
 	label.size = SIZE
 	label.global_position = at - label.size / 2.0
+	var seconds := maxf(settings.number_seconds, 0.01)
 	var tween := label.create_tween()
 	if not GameSettings.reduced_motion:
-		tween.tween_property(label, "position:y", label.position.y - RISE, SECONDS) \
+		tween.tween_property(label, "position:y", label.position.y - settings.number_rise, seconds) \
 			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tween.parallel().tween_property(label, "modulate:a", 0.0, SECONDS * 0.4).set_delay(SECONDS * 0.6)
+	tween.parallel().tween_property(label, "modulate:a", 0.0, seconds * 0.4).set_delay(seconds * 0.6)
 	tween.tween_callback(label.queue_free)
 	return label

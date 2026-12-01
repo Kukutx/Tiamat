@@ -2,8 +2,8 @@ extends GutTest
 
 ## The numbers that pop up where a hit lands (`DamageNumbers`): a creature's
 ## loss over it, the player's over them in red, rising and fading (only fading
-## with reduced motion), as the game's settings draw them, and none once the
-## player turns them off.
+## with reduced motion), as the game's settings draw and time them, and none
+## once the player turns them off.
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 
@@ -31,22 +31,40 @@ func test_the_module_shows_each_hit_s_loss_unless_the_player_turns_them_off() ->
 
 func test_a_creature_s_loss_rises_over_it_and_fades() -> void:
 	GameSettings.reduced_motion = false
+	var settings := CombatSettings.new()
+	ContentFixture.use_settings(self, [settings])
 	var number := DamageNumbers.pop(7, Vector2(300, 200), Color.WHITE)
 	assert_not_null(number)
 	assert_eq(number.text, "7")
 	assert_eq(number.get_parent(), DamageNumbers.host(), "among the world")
 	assert_almost_eq(_middle(number), Vector2(300, 200), Vector2.ONE * 0.5, "centred where it lands")
-	await get_tree().create_timer(DamageNumbers.SECONDS * 0.5).timeout
+	await get_tree().create_timer(settings.number_seconds * 0.5).timeout
 	assert_lt(_middle(number).y, 200.0 - 1.0, "rising")
-	await get_tree().create_timer(DamageNumbers.SECONDS * 0.5 + 0.15).timeout
+	await get_tree().create_timer(settings.number_seconds * 0.5 + 0.15).timeout
 	assert_false(is_instance_valid(number), "gone once it faded")
+
+func test_a_game_sets_how_far_a_number_rises_and_how_long_it_shows() -> void:
+	GameSettings.reduced_motion = false
+	var settings := CombatSettings.new()
+	settings.number_rise = 30.0
+	settings.number_seconds = 0.3
+	ContentFixture.use_settings(self, [settings])
+	var number := DamageNumbers.pop(7, Vector2(300, 200), Color.WHITE)
+	await get_tree().create_timer(0.15).timeout
+	assert_lt(_middle(number).y, 200.0 - 15.0, "most of 30 pixels up halfway through")
+	await get_tree().create_timer(0.3).timeout
+	assert_false(is_instance_valid(number), "gone after its 0.3 seconds")
+	settings.number_seconds = 0.0
+	assert_eq(settings.find_problems(ContentDB), PackedStringArray(["hit numbers show for no time"]))
 
 func test_with_reduced_motion_a_number_only_fades() -> void:
 	GameSettings.reduced_motion = true
+	var settings := CombatSettings.new()
+	ContentFixture.use_settings(self, [settings])
 	var number := DamageNumbers.pop(3, Vector2(300, 200), Color.WHITE)
-	await get_tree().create_timer(DamageNumbers.SECONDS * 0.5).timeout
+	await get_tree().create_timer(settings.number_seconds * 0.5).timeout
 	assert_almost_eq(_middle(number), Vector2(300, 200), Vector2.ONE * 0.5, "it stays where it showed")
-	await get_tree().create_timer(DamageNumbers.SECONDS * 0.5 + 0.15).timeout
+	await get_tree().create_timer(settings.number_seconds * 0.5 + 0.15).timeout
 	assert_false(is_instance_valid(number))
 
 func test_the_player_s_loss_pops_up_over_them_in_red() -> void:

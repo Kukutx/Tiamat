@@ -19,10 +19,6 @@ extends Control
 signal cell_hovered(cell: Vector2i)
 signal cell_clicked(cell: Vector2i)
 
-## How long a number of an action's hit shows.
-const FLOAT_SECONDS := 0.9
-## How many cells a second a unit walks on the board.
-const WALK_CELLS_PER_SECOND := 8.0
 # The corners (top left 0, top right 1, bottom right 2, bottom left 3) that
 # end a cell's side toward each neighbour.
 const _EDGE_CORNERS: Dictionary[Vector2i, Vector2i] = {
@@ -58,6 +54,11 @@ const _EDGE_CORNERS: Dictionary[Vector2i, Vector2i] = {
 ## How many of the turns to come the board numbers, each on its unit's top
 ## left corner, 1 the next (a unit's first among them); 0: none.
 @export_range(0, 9, 1) var turns_shown := 3
+## How long a number of an action's hit shows, rising a little (with reduced
+## motion only fading), and how many cells a second a unit walks on the
+## board (with reduced motion it stands where it went at once).
+@export_range(0.1, 5.0, 0.05, "suffix:s") var float_seconds := 0.9
+@export_range(1.0, 60.0, 0.5) var walk_cells_per_second := 8.0
 
 var battle: AtbBattle
 var cursor := Vector2i.ZERO
@@ -129,7 +130,7 @@ func is_settled() -> bool:
 func _process(delta: float) -> void:
 	if battle == null:
 		return
-	var steps := WALK_CELLS_PER_SECOND * delta
+	var steps := walk_cells_per_second * delta
 	for unit: GridUnit in battle.units:
 		var route: Array = _routes.get(unit, [])
 		if GameSettings.reduced_motion:
@@ -144,7 +145,7 @@ func _process(delta: float) -> void:
 			_routes.erase(unit)
 	for index in range(_floats.size() - 1, -1, -1):
 		_floats[index]["age"] = float(_floats[index]["age"]) + delta
-		if float(_floats[index]["age"]) >= FLOAT_SECONDS:
+		if float(_floats[index]["age"]) >= float_seconds:
 			_floats.remove_at(index)
 	queue_redraw()
 
@@ -204,10 +205,10 @@ func _draw() -> void:
 	var font_size := maxi(roundi(side * 0.45), 8)
 	for entry: Dictionary in _floats:
 		var age: float = entry["age"]
-		var rise := 0.0 if GameSettings.reduced_motion else age / FLOAT_SECONDS * 0.6
+		var rise := 0.0 if GameSettings.reduced_motion else age / float_seconds * 0.6
 		var at := origin + (Vector2(entry["cell"] as Vector2i) + Vector2(0.0, 0.25 - rise)) * side
 		var color: Color = entry["color"]
-		color.a = 1.0 - age / FLOAT_SECONDS * 0.6
+		color.a = 1.0 - age / float_seconds * 0.6
 		draw_string(font, at, String(entry["text"]), HORIZONTAL_ALIGNMENT_CENTER, side, font_size, color)
 
 func _draw_unit(unit: GridUnit, origin: Vector2, side: float) -> void:
