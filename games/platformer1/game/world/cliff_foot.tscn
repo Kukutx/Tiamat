@@ -285,9 +285,9 @@ autowrap_mode = 3
 
 [node name="Sign2" type="Label" parent="."]
 script = ExtResource("13_controls_label")
-offset_left = 332
+offset_left = 312
 offset_top = -120
-offset_right = 532
+offset_right = 552
 offset_bottom = -96
 theme_override_colors/font_outline_color = Color(0.05, 0.05, 0.08, 1.0)
 theme_override_constants/outline_size = 3
