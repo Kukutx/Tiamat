@@ -9,7 +9,9 @@
 // (-page-<id>.png: the bestiary, the bonuses, ...), and --title the game's
 // main scene, its title screen, before the game starts (-title.png). --phone
 // plays on a touchscreen, so the touch controls show, in the game's phone view
-// where it names one; --locale <locale> shows the game in that language;
+// where it names one; --pad <xbox|playstation|nintendo> plays on that
+// gamepad, so the prompts name its buttons (pad-<style>-<W>x<H>-*.png);
+// --locale <locale> shows the game in that language;
 // --seconds <n> waits longer after the game arrives in its first place (3).
 // It imports the game first when it has not been imported, and on Linux
 // without a display it runs Godot under xvfb-run. The game's saves and the
@@ -24,6 +26,8 @@ const DESKTOP_SIZES = "1280x720";
 // A wide phone (20:9), a narrow one (16:9) and a tablet (4:3).
 const PHONE_SIZES = "1200x540,960x540,960x720";
 const TOUR_SCRIPT = "res://tiamat/core/test/screen_tour.gd";
+// The gamepads --pad plays on, as InputPromptService.GamepadStyle names them.
+const PAD_STYLES = ["xbox", "playstation", "nintendo"];
 
 // The window sizes `text` lists ("1200x540,960x720"), each as { width, height }.
 function parseSizes(text) {
@@ -44,16 +48,29 @@ function parseSizes(text) {
   return sizes;
 }
 
-// What the pictures of one window size are called: <kind>-<W>x<H>.
-function shotName(size, phone) {
-  return `${phone ? "phone" : "desktop"}-${size.width}x${size.height}`;
+// What the pictures of one window size are called: <kind>-<W>x<H>, the kind
+// being the device played on.
+function shotName(size, phone, pad = "") {
+  const kind = phone ? "phone" : pad ? `pad-${pad}` : "desktop";
+  return `${kind}-${size.width}x${size.height}`;
+}
+
+// The gamepad `pad` names for --pad, or "" for none; fails on one the tour
+// does not know or with --phone, a touchscreen.
+function padStyle(pad, phone) {
+  if (!pad) return "";
+  const style = String(pad).toLowerCase();
+  if (!PAD_STYLES.includes(style)) fail(`--pad '${pad}' is not one of ${PAD_STYLES.join(", ")}.`);
+  if (phone) fail("--pad plays on a gamepad and --phone on a touchscreen: take one.");
+  return style;
 }
 
 // The Godot arguments that take the pictures of one window size.
-function tourArgs({ project, size, out, phone, pages, title, locale, seconds }) {
+function tourArgs({ project, size, out, phone, pad = "", pages, title, locale, seconds }) {
   const args = ["--path", project, "--resolution", `${size.width}x${size.height}`, "--audio-driver", "Dummy", "-s", TOUR_SCRIPT, "--"];
-  args.push(`--out=${out}`, `--name=${shotName(size, phone)}`, `--size=${size.width}x${size.height}`);
+  args.push(`--out=${out}`, `--name=${shotName(size, phone, pad)}`, `--size=${size.width}x${size.height}`);
   if (phone) args.push("--touch");
+  if (pad) args.push(`--pad=${pad}`);
   if (pages) args.push("--pages");
   if (title) args.push("--title");
   if (locale) args.push(`--locale=${locale}`);
@@ -88,7 +105,8 @@ function windowCommand(godotBin, args, size) {
   return { command: "xvfb-run", args: ["-a", "-s", `-screen 0 ${size.width + 64}x${size.height + 64}x24`, godotBin, ...args] };
 }
 
-async function takeScreenshots({ game, sizes, phone = false, pages = false, title = false, locale = "", seconds, out, godotBin }) {
+async function takeScreenshots({ game, sizes, phone = false, pad = "", pages = false, title = false, locale = "", seconds, out, godotBin }) {
+  const style = padStyle(pad, phone);
   const godot = resolveGodotBin(godotBin);
   const project = gamePath(game);
   const folder = path.resolve(out || rootPath("artifacts", game.id, "screenshots"));
@@ -100,7 +118,7 @@ async function takeScreenshots({ game, sizes, phone = false, pages = false, titl
   }
   const saved = [];
   for (const size of sizes) {
-    const name = shotName(size, phone);
+    const name = shotName(size, phone, style);
     // Each size's pictures are saved first in a new folder of their own
     // (under artifacts/, where a tool may delete), so a picture of --out is
     // this run's only if this run saved it, and a run that fails leaves the
@@ -109,7 +127,7 @@ async function takeScreenshots({ game, sizes, phone = false, pages = false, titl
     fs.mkdirSync(staging, { recursive: true });
     const taken = fs.mkdtempSync(path.join(staging, `${name}-`));
     try {
-      const { command, args } = windowCommand(godot, tourArgs({ project, size, out: taken, phone, pages, title, locale, seconds }), size);
+      const { command, args } = windowCommand(godot, tourArgs({ project, size, out: taken, phone, pad: style, pages, title, locale, seconds }), size);
       await runGodotStep(command, `${game.id}: screenshots ${name}`, args);
       if (!fs.existsSync(path.join(taken, `${name}-play.png`))) fail(`${game.id}: ${name}-play.png was not saved.`);
       // A game with no pause menu has no picture of it; the tour fails where
@@ -125,7 +143,7 @@ async function takeScreenshots({ game, sizes, phone = false, pages = false, titl
   return saved;
 }
 
-module.exports = { DESKTOP_SIZES, PHONE_SIZES, keepPictures, parseSizes, shotName, takeScreenshots, tourArgs };
+module.exports = { DESKTOP_SIZES, PAD_STYLES, PHONE_SIZES, keepPictures, padStyle, parseSizes, shotName, takeScreenshots, tourArgs };
 
 if (require.main === module) {
   main(async () => {
@@ -134,6 +152,7 @@ if (require.main === module) {
         game: { type: "string" },
         size: { type: "string" },
         phone: { type: "boolean", default: false },
+        pad: { type: "string" },
         pages: { type: "boolean", default: false },
         title: { type: "boolean", default: false },
         locale: { type: "string" },
@@ -146,6 +165,7 @@ if (require.main === module) {
       game: resolveGame(values.game),
       sizes: parseSizes(values.size || (values.phone ? PHONE_SIZES : DESKTOP_SIZES)),
       phone: values.phone,
+      pad: values.pad,
       pages: values.pages,
       title: values.title,
       locale: values.locale,
