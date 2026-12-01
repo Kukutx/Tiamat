@@ -106,6 +106,21 @@ func test_the_sliders_turn_the_music_and_the_sounds_and_the_rest_is_a_press_away
 	assert_eq(_focus(), menu.settings_button)
 	menu.close()
 
+func test_the_slider_the_keys_or_a_gamepad_are_on_shows_the_old_frame() -> void:
+	var menu := _pause()
+	menu.open()
+	var music := menu.music_slider.get_node("Focus") as Control
+	var sounds := menu.sounds_slider.get_node("Focus") as Control
+	assert_true(music.visible, "a slider draws no focus of its own: the frame shows where the player is")
+	assert_false(sounds.visible)
+	menu.sounds_slider.grab_focus()
+	assert_false(music.visible, "the frame follows the focus")
+	assert_true(sounds.visible)
+	menu.sounds_slider.release_focus()
+	menu.sounds_slider.grab_focus(true)
+	assert_false(sounds.visible, "a click's focus shows no frame, as a button's shows none")
+	menu.close()
+
 func test_the_old_words_in_chinese() -> void:
 	TranslationServer.set_locale("zh_CN")
 	var menu := _pause()

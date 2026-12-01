@@ -174,15 +174,30 @@ func _volume(content: Control, node_name: String, text: String, middle_y: float,
 	slider.add_theme_icon_override(&"grabber", handle)
 	slider.add_theme_icon_override(&"grabber_highlight", handle)
 	slider.add_theme_icon_override(&"grabber_disabled", handle)
+	slider.add_child(_focus_frame(slider))
+	slider.value_changed.connect(setter)
+	MFarmUiArt.place(content, slider, Vector2(left, floorf(middle_y - SLIDER_SIZE.y / 2)))
+	return slider
+
+# The frame the old buttons show while the keys or a gamepad are on them,
+# round `slider`, which draws no focus style of its own: shown while it has
+# the focus and shows it (not after a click).
+static func _focus_frame(slider: HSlider) -> Panel:
 	var focus := StyleBoxFlat.new()
 	focus.draw_center = false
 	focus.set_border_width_all(1)
 	focus.border_color = MFarmUiArt.FOCUS_COLOR
+	focus.set_expand_margin_all(1)
 	focus.anti_aliasing = false
-	slider.add_theme_stylebox_override(&"focus", focus)
-	slider.value_changed.connect(setter)
-	MFarmUiArt.place(content, slider, Vector2(left, floorf(middle_y - SLIDER_SIZE.y / 2)))
-	return slider
+	var frame := Panel.new()
+	frame.name = "Focus"
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_theme_stylebox_override(&"panel", focus)
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	frame.hide()
+	slider.focus_entered.connect(func() -> void: frame.visible = slider.has_focus(true))
+	slider.focus_exited.connect(frame.hide)
+	return frame
 
 # The old track: a rounded bar half the slider's height.
 static func _bar(color: Color) -> StyleBoxFlat:
