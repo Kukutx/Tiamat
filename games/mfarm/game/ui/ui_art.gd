@@ -4,7 +4,7 @@ extends RefCounted
 ## The look of MFarm's interface, from the old project's art: its panels,
 ## slots and font, laid out in the old canvas's 640 by 360 pixels.
 
-const FONT: Font = preload("res://game/unity/fonts/unifont-14.0.01.ttf")
+const FONT: Font = preload("res://game/fonts/unifont.woff2")
 const UI := "res://game/unity/art/UI/%s.tres"
 const TEXT_COLOR := Color(0.27, 0.16, 0.1)
 const LIGHT_TEXT_COLOR := Color(1, 0.96, 0.86)
