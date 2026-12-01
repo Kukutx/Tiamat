@@ -1,10 +1,10 @@
 class_name RelationshipManager
 extends Node
 
-## The player's friendship with each NPC, in points (`POINTS_PER_HEART` make a
-## heart, up to `MAX_HEARTS`), and the daily limits on raising it: the first
-## talk of the day with an NPC gives 10 points, and each NPC takes one gift a
-## day.
+## The player's friendship with each NPC, in points (the game's
+## `NpcSocialSettings.points_per_heart` make a heart, up to its `max_hearts`),
+## and the daily limits on raising it: the first talk of the day with an NPC
+## gives its `talk_points`, and each NPC takes one gift a day.
 ##
 ## A gift's points come from the NPC's `NpcProfileData`, doubled on its
 ## birthday, and the `gift_friendship` stat (`GameStats`) scales a gift it
@@ -21,9 +21,6 @@ extends Node
 
 signal friendship_changed(npc_id: StringName, points: int, delta: int)
 
-const POINTS_PER_HEART := 250
-const MAX_HEARTS := 10
-
 var _points: Dictionary = {}
 var _last_talk_day: Dictionary = {}
 var _last_gift_day: Dictionary = {}
@@ -34,16 +31,17 @@ func get_points(npc_id: StringName) -> int:
 	return int(_points.get(String(npc_id), 0))
 
 func get_hearts(npc_id: StringName) -> int:
-	return clampi(get_points(npc_id) / POINTS_PER_HEART, 0, MAX_HEARTS)
+	var settings := NpcSocialSettings.current()
+	return clampi(get_points(npc_id) / maxi(settings.points_per_heart, 1), 0, settings.max_hearts)
 
 func get_heart_progress(npc_id: StringName) -> float:
-	return clampf(float(get_points(npc_id)) / float(POINTS_PER_HEART * MAX_HEARTS), 0.0, 1.0)
+	return clampf(float(get_points(npc_id)) / float(maxi(NpcSocialSettings.current().max_points(), 1)), 0.0, 1.0)
 
 func add_friendship(npc_id: StringName, delta: int) -> int:
 	if npc_id == &"" or delta == 0:
 		return get_points(npc_id)
 	var key := String(npc_id)
-	var next := clampi(get_points(npc_id) + delta, 0, POINTS_PER_HEART * MAX_HEARTS)
+	var next := clampi(get_points(npc_id) + delta, 0, NpcSocialSettings.current().max_points())
 	var applied := next - get_points(npc_id)
 	_points[key] = next
 	if applied != 0:
@@ -57,7 +55,7 @@ func record_talk(npc_id: StringName) -> bool:
 	if int(_last_talk_day.get(key, 0)) == WorldClock.day:
 		return false
 	_last_talk_day[key] = WorldClock.day
-	add_friendship(npc_id, 10)
+	add_friendship(npc_id, NpcSocialSettings.current().talk_points)
 	return true
 
 ## Whether the player talked with `npc_id` today.
@@ -246,8 +244,9 @@ func load_save_data(data: Dictionary) -> void:
 			if not tastes.is_empty():
 				_known_tastes[String(raw_npc)] = tastes
 	if points is Dictionary:
+		var most := NpcSocialSettings.current().max_points()
 		for raw_key: Variant in points.keys():
-			_points[String(raw_key)] = clampi(SaveValues.whole_number_or(points[raw_key], 0), 0, POINTS_PER_HEART * MAX_HEARTS)
+			_points[String(raw_key)] = clampi(SaveValues.whole_number_or(points[raw_key], 0), 0, most)
 	var current_day := maxi(WorldClock.day, 1)
 	if talk is Dictionary:
 		for raw_key: Variant in talk.keys():

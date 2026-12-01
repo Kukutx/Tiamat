@@ -55,7 +55,7 @@ The condition and action keys the core and the modules register with `GameRules`
 | Key | Layer | Arguments | Usage | What it means |
 | --- | --- | --- | --- | --- |
 | `ADD_FLAG` | core | 1 to 2 | `ADD_FLAG <key> [n]` | adds n (default 1) to the counter stored under the key. |
-| `ADD_FRIENDSHIP` | npc_social | 2 | `ADD_FRIENDSHIP <npc> <points>` | adds the points to the friendship with the NPC, or takes them away when negative; the friendship stays between 0 and full hearts (`RelationshipManager.POINTS_PER_HEART` points a heart). Never fails. |
+| `ADD_FRIENDSHIP` | npc_social | 2 | `ADD_FRIENDSHIP <npc> <points>` | adds the points to the friendship with the NPC, or takes them away when negative; the friendship stays between 0 and full hearts (`NpcSocialSettings.points_per_heart` points a heart). Never fails. |
 | `ADD_ITEM` | items | 1 to 2 | `ADD_ITEM <item> [count]` | adds every item, or none and fails when the inventory cannot take them all, so a failed action never gives a part. |
 | `ADD_MONEY` | items | 1 | `ADD_MONEY <n>` | gives the player n money; an n of 0 or less gives nothing and takes nothing, and the action still succeeds. |
 | `ADD_PROFILE_FLAG` | core | 1 to 2 | `ADD_PROFILE_FLAG <key> [n]` | adds n (default 1) to the profile's counter. |

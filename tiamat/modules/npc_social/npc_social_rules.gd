@@ -14,16 +14,17 @@ static func _hearts(args: PackedStringArray, _context: Dictionary) -> bool:
 static func _describe_hearts(args: PackedStringArray) -> String:
 	return TranslationServer.translate("%s: %d hearts") % [GameRulesService.entry_name(NpcProfileData.KIND, args[0]), int(args[1])]
 
-# A friendship reaches 0 to MAX_HEARTS hearts.
+# A friendship reaches 0 to the game's most hearts (`NpcSocialSettings`).
 static func _check_hearts(args: PackedStringArray) -> String:
 	var hearts := int(args[1])
-	if hearts >= 0 and hearts <= RelationshipManager.MAX_HEARTS:
+	var settings := NpcSocialSettings.current()
+	if settings.is_heart_count(hearts):
 		return ""
-	return "%d is not a number of hearts (0-%d)" % [hearts, RelationshipManager.MAX_HEARTS]
+	return "%d is not a number of hearts (0-%d)" % [hearts, settings.max_hearts]
 
 ## ADD_FRIENDSHIP <npc> <points>: adds the points to the friendship with the NPC,
 ## or takes them away when negative; the friendship stays between 0 and full
-## hearts (`RelationshipManager.POINTS_PER_HEART` points a heart). Never fails.
+## hearts (`NpcSocialSettings.points_per_heart` points a heart). Never fails.
 static func _add_friendship(args: PackedStringArray, _context: Dictionary) -> bool:
 	RelationshipState.add_friendship(StringName(args[0]), int(args[1]))
 	return true

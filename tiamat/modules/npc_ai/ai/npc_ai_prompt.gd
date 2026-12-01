@@ -32,7 +32,7 @@ static func instructions(request: NpcAiRequest) -> String:
 		lines.append("On today: %s." % ", ".join(events))
 	if not String(state.get("activity", "")).is_empty():
 		lines.append("You are busy with: %s." % _shown(state["activity"]))
-	lines.append("Your friendship with the player: %d of %d hearts." % [int(relationship.get("hearts", 0)), RelationshipManager.MAX_HEARTS])
+	lines.append("Your friendship with the player: %d of %d hearts." % [int(relationship.get("hearts", 0)), NpcSocialSettings.current().max_hearts])
 	if bool(npc.get("birthday_today", false)):
 		lines.append("Today is your birthday.")
 	var facts: Dictionary = memory.get("facts", {})

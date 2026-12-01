@@ -151,7 +151,7 @@ func test_at_one_heart_wren_shares_a_scene_once() -> void:
 	var start := _place("start")
 	await _talk(start)
 	assert_null(HeartEvents.get_pending_event(WREN), "not before one heart")
-	RelationshipState.add_friendship(WREN, RelationshipManager.POINTS_PER_HEART)
+	RelationshipState.add_friendship(WREN, NpcSocialSettings.current().points_per_heart)
 	var scene := HeartEvents.get_pending_event(WREN)
 	assert_not_null(scene, "at one heart Wren has a scene")
 	var first_line := "You keep coming by. Most folk only visit when they've a cough."

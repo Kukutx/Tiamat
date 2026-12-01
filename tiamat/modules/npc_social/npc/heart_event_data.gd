@@ -12,7 +12,7 @@ const KIND := &"heart_event"
 ## The NPC (`NpcProfileData`) whose scene it is.
 @export var npc_id: StringName
 ## The hearts of friendship with them it takes.
-@export_range(0, 10, 1) var required_hearts := 2
+@export_range(0, 99, 1) var required_hearts := 2
 ## The title, in the NPC's dialogue, of the scene it plays.
 @export var dialogue_title: String = "heart_event"
 ## The location (`WorldLocationData`) it plays in; empty, any.
@@ -57,7 +57,7 @@ func find_problems(registry: ContentRegistry) -> PackedStringArray:
 		problems.append("references unknown location '%s'" % location_id)
 	if dialogue_title.is_empty():
 		problems.append("has an empty dialogue title")
-	if required_hearts < 0 or required_hearts > RelationshipManager.MAX_HEARTS:
+	if not NpcSocialSettings.current().is_heart_count(required_hearts):
 		problems.append("has invalid heart requirement %d" % required_hearts)
 	if end_minute <= start_minute:
 		problems.append("has an invalid time window")
