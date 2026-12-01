@@ -8,3 +8,4 @@ action = &"slot_10"
 display_name = "Action Bar Slot 10"
 group = "Action Bar"
 key = 48
+gamepad_stand_ins = Array[StringName]([&"slot_prev", &"slot_next"])

@@ -57,7 +57,9 @@ static func resolve(game_controls: Array[ControlAction], module_controls: Array[
 	return result
 
 ## What is wrong with a game's controls once its modules' and the core's are
-## added.
+## added: among others, a control a gamepad cannot play, by a button or an axis
+## of its own or by the controls it names to stand in for it there
+## (`ControlAction.gamepad_stand_ins`).
 static func find_problems(game_controls: Array[ControlAction], module_controls: Array[ControlAction]) -> PackedStringArray:
 	var problems := PackedStringArray()
 	if game_controls.has(null):
@@ -68,9 +70,11 @@ static func find_problems(game_controls: Array[ControlAction], module_controls: 
 		problems.append("control '%s' is listed twice" % action)
 	for action: StringName in _find_repeated(module_controls):
 		problems.append("two modules declare control '%s'" % action)
+	var resolved := resolve(game_controls, module_controls)
+	problems.append_array(_find_gamepad_problems(resolved))
 	# group|binding -> the action that holds it by default.
 	var owners: Dictionary[String, String] = {}
-	for control: ControlAction in resolve(game_controls, module_controls):
+	for control: ControlAction in resolved:
 		var action := String(control.action)
 		if action.is_empty():
 			problems.append("a control has no action")
@@ -90,6 +94,24 @@ static func find_problems(game_controls: Array[ControlAction], module_controls: 
 				problems.append("controls '%s' and '%s' share the default %s" % [owners[mark], action, held[input]])
 			else:
 				owners[mark] = action
+	return problems
+
+# The controls of `controls` a gamepad cannot play: no button or axis of their
+# own, and no control that has one standing in for them.
+static func _find_gamepad_problems(controls: Array[ControlAction]) -> PackedStringArray:
+	var problems := PackedStringArray()
+	var on_pad: Dictionary[StringName, bool] = {}
+	for control: ControlAction in controls:
+		if control.has_gamepad_input():
+			on_pad[control.action] = true
+	for control: ControlAction in controls:
+		if control.action == &"" or control.has_gamepad_input():
+			continue
+		if control.gamepad_stand_ins.is_empty():
+			problems.append("control '%s' has no gamepad button or axis, and no control stands in for it on a gamepad (gamepad_stand_ins)" % control.action)
+		for stand_in: StringName in control.gamepad_stand_ins:
+			if not on_pad.has(stand_in):
+				problems.append("control '%s' has '%s' stand in for it on a gamepad, which is no control with a gamepad button or axis" % [control.action, stand_in])
 	return problems
 
 # The actions that more than one of `controls` has.

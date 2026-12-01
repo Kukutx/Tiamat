@@ -46,6 +46,12 @@ const ALL_DEVICES := -1
 ## deadzone, so a handler that acts once a press reads it with `is_press()`.
 @export var gamepad_axis: JoyAxis = JOY_AXIS_INVALID
 @export_range(-1.0, 1.0, 2.0) var gamepad_axis_value := 1.0
+## The controls that do this one's work on a gamepad, for a control with no
+## gamepad button or axis of its own: MFarm's number keys, each picking a slot
+## of the action bar, name the triggers that step through it. Every control a
+## game plays with answers a gamepad, by a button, an axis or these
+## (`GameControls.find_problems()`).
+@export var gamepad_stand_ins: Array[StringName] = []
 ## The engine's `ui_*` action that also takes this control's key or mouse
 ## button and its gamepad button, as the player binds them (the core's moves
 ## lend theirs to `ui_up` and the other directions); none when empty. The
@@ -71,6 +77,10 @@ func get_default_binding() -> Dictionary:
 	if mouse_button != MOUSE_BUTTON_NONE:
 		return {"mouse": int(mouse_button)}
 	return {}
+
+## Whether a gamepad presses this control by a button or an axis of its own.
+func has_gamepad_input() -> bool:
+	return gamepad_button != JOY_BUTTON_INVALID or gamepad_axis != JOY_AXIS_INVALID
 
 ## The input events of this control with `binding` (a key or mouse button, as
 ## `get_default_binding()` gives one) and `bound_button` as its gamepad button.

@@ -150,7 +150,7 @@ function userResourceLoads(code) {
 // (`InputLock.lock(reason, pause, self)`), or 0.
 function ownLockLine(code) {
   for (const match of code.matchAll(LOCK_CALL)) {
-    if (/,\s*self\s*$/.test(balancedArgument(code, match.index + match[0].length))) {
+    if (/,\s*self\s*,?\s*$/.test(balancedArgument(code, match.index + match[0].length))) {
       return code.slice(0, match.index).split("\n").length;
     }
   }
