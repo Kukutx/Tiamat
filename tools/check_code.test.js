@@ -313,6 +313,58 @@ test("a scene's text that names a control in braces is a ControlsLabel's", () =>
   assert.match(problems[0], /only a ControlsLabel \(res:\/\/tiamat\/core\/ui\/controls_label\.gd\) fills/);
 });
 
+test("an instance that names a control in braces runs the script of its scene's root", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "check-code-"));
+  try {
+    const write = (file, text) => {
+      fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      fs.writeFileSync(path.join(root, file), text, "utf8");
+    };
+    write("tiamat/core/ui/sign.tscn", [
+      '[gd_scene format=3]',
+      '[ext_resource type="Script" path="res://tiamat/core/ui/controls_label.gd" id="1_controls"]',
+      '[node name="Sign" type="Label"]',
+      'script = ExtResource("1_controls")',
+      'text = "Plain words"',
+      '[node name="Shadow" type="Label" parent="."]',
+    ].join("\n"));
+    write("games/probe/game/ui/plain.tscn", '[gd_scene format=3]\n[node name="Plain" type="Label"]\ntext = "Hello"\n');
+    write("games/probe/game/ui/big_sign.tscn", [
+      '[gd_scene format=3]',
+      '[ext_resource type="PackedScene" path="res://tiamat/core/ui/sign.tscn" id="1_sign"]',
+      '[node name="BigSign" instance=ExtResource("1_sign")]',
+      'theme_override_font_sizes/font_size = 16',
+    ].join("\n"));
+    write("games/probe/game/world.tscn", [
+      '[gd_scene format=3]',
+      '[ext_resource type="PackedScene" path="res://tiamat/core/ui/sign.tscn" id="1_sign"]',
+      '[ext_resource type="PackedScene" uid="uid://p" path="res://game/ui/plain.tscn" id="2_plain"]',
+      '[ext_resource type="PackedScene" path="res://game/ui/big_sign.tscn" id="3_big"]',
+      '[ext_resource type="PackedScene" path="res://game/ui/gone.tscn" id="4_gone"]',
+      '[ext_resource type="Script" path="res://tiamat/core/ui/controls_label.gd" id="5_controls"]',
+      '[node name="World" type="Node2D"]',
+      '[node name="Told" parent="." instance=ExtResource("1_sign")]',
+      'text = "Hold {jump} to leap higher."',
+      '[node name="Plain" parent="." instance=ExtResource("2_plain")]',
+      'text = "Press {interact} to read."',
+      '[node name="Big" parent="." instance=ExtResource("3_big")]',
+      'text = "Climb with {move_up}."',
+      '[node name="Scripted" parent="." instance=ExtResource("2_plain")]',
+      'script = ExtResource("5_controls")',
+      'text = "Run with {move}."',
+      '[node name="Shadow" parent="Told"]',
+      'text = "An edited child keeps a script this scene cannot see: {jump}"',
+      '[node name="Gone" parent="." instance=ExtResource("4_gone")]',
+      'text = "A scene that cannot be read: {jump}"',
+    ].join("\n"));
+    assert.deepEqual(checkCode(root).map((problem) => problem.split(" which ")[0]), [
+      "games/probe/game/world.tscn:10 names {interact} in braces in the text of node Plain,",
+    ], "an instance of a plain label is not filled; one of a ControlsLabel, through an instance of it too, or that sets the script itself, is");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("every script keeps its .uid file, and no .uid file outlives its script", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "check-code-"));
   try {

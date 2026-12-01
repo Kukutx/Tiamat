@@ -92,8 +92,10 @@ func _ready() -> void:
 	online_services_check.toggled.connect(_on_online_services_toggled)
 	# A game without weather has no weather effects to turn off.
 	weather_effects_check.visible = GameWeatherSystem.has_weather()
-	# A phone's game always fills its screen.
+	# A phone's game always fills its screen, and a browser or a phone may keep
+	# its vsync on whatever the game asks.
 	fullscreen_check.visible = not OS.has_feature("mobile")
+	vsync_check.visible = GameSettings.is_vsync_offered()
 	support_copy.pressed.connect(_copy_support_report)
 	support_export.pressed.connect(_export_support_bundle)
 	support_open.pressed.connect(_open_support_folder)

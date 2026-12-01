@@ -1,7 +1,8 @@
 extends GutTest
 
-## The window opens where the player left it (`WindowMemory`), and a phone
-## keeps its full screen (`GameSettingsService.window_mode_for()`).
+## The window opens where the player left it (`WindowMemory`), a phone
+## keeps its full screen (`GameSettingsService.window_mode_for()`), and the
+## settings offer vsync only where it can be turned off.
 
 const TEST_PATH := "user://window_memory_test.json"
 
@@ -58,3 +59,12 @@ func test_a_phone_keeps_its_full_screen_and_a_computer_follows_the_setting() -> 
 	assert_eq(GameSettingsService.window_mode_for(false, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN, false), windowed)
 	assert_eq(GameSettingsService.window_mode_for(false, maximized, false), -1, "a maximized window stays maximized")
 	assert_eq(GameSettingsService.window_mode_for(true, full, false), -1)
+
+func test_vsync_is_offered_only_where_it_can_be_turned_off() -> void:
+	assert_true(GameSettingsService.vsync_offered_on(false, false, false), "a computer, with OpenGL too")
+	assert_true(GameSettingsService.vsync_offered_on(false, false, true))
+	assert_true(GameSettingsService.vsync_offered_on(false, true, true), "a phone that draws with Vulkan")
+	assert_false(GameSettingsService.vsync_offered_on(false, true, false), "a phone that draws with OpenGL keeps vsync on")
+	assert_false(GameSettingsService.vsync_offered_on(true, false, false), "a browser draws at the screen's pace")
+	assert_false(GameSettingsService.vsync_offered_on(true, true, true))
+	assert_eq(GameSettingsService.is_vsync_offered(), not OS.has_feature("web") and not OS.has_feature("mobile"), "here, on a computer")

@@ -173,6 +173,18 @@ func set_battery_saver(value: bool) -> void:
 	_apply_frame_rate()
 	_save_and_emit()
 
+## Whether vsync can be turned off where the game runs, so the settings offer
+## it: a browser always draws at the screen's pace, and so does a phone that
+## draws with OpenGL (the Compatibility renderer), where only a renderer on a
+## RenderingDevice (Forward+, Mobile) changes it.
+static func is_vsync_offered() -> bool:
+	return vsync_offered_on(OS.has_feature("web"), OS.has_feature("mobile"), RenderingServer.get_rendering_device() != null)
+
+## Whether vsync can be turned off in a browser (`web`), on a phone (`phone`)
+## or on a computer, drawing on a RenderingDevice (`rendering_device`) or not.
+static func vsync_offered_on(web: bool, phone: bool, rendering_device: bool) -> bool:
+	return not web and (rendering_device or not phone)
+
 ## The window mode `fullscreen` asks of a window now in `current`, or -1 to
 ## leave it: a full screen, or a window that leaves full screen (a maximized
 ## window stays maximized). A phone keeps the mode its export gives it, its

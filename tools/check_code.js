@@ -39,7 +39,8 @@
 //     read half a word as the whole;
 //   - a scene's label whose text names a control by its action in braces
 //     ("Hold {jump} to leap higher.") is a ControlsLabel, which fills the
-//     braces with the control the player uses; any other node shows them as
+//     braces with the control the player uses (an instance of another scene,
+//     through the script of that scene's root); any other node shows them as
 //     they are.
 
 const fs = require("node:fs");
@@ -189,9 +190,12 @@ function checkScript(file, source) {
 // The nodes of the scene `text` (the file `file`) that cut their text
 // (clip_text) with no ellipsis at the cut (text_overrun_behavior), and those
 // whose text names a control in braces that no ControlsLabel fills; a test's
-// fixture scene does as it likes. A node of an instanced scene takes its
-// script from that scene, which is checked on its own.
-function checkScene(file, text) {
+// fixture scene does as it likes. An instance of another scene runs the
+// script of that scene's root unless it sets its own: `rootScriptOf(path)`
+// names it for the scene at res:// `path` (null for none, undefined when the
+// scene cannot be read, which leaves the node unchecked). A node of an
+// instance it edits (no type of its own) keeps a script this scene cannot see.
+function checkScene(file, text, rootScriptOf = () => undefined) {
   const problems = [];
   if (file.includes("/test/")) return problems;
   const scripts = new Map();
@@ -202,7 +206,8 @@ function checkScene(file, text) {
     if (node.clips && !node.trims) {
       problems.push(`${file}:${node.line} cuts the text of node ${node.name} (clip_text) with no ellipsis; set its Text Overrun Behavior to Trim Ellipsis too, so the player sees it goes on`);
     }
-    if (node.control && !node.instanced && !CONTROLS_LABEL.test(scripts.get(node.script) ?? "")) {
+    const script = node.script !== undefined ? scripts.get(node.script) : node.instance !== undefined ? rootScriptOf(scripts.get(node.instance)) : node.typed ? null : undefined;
+    if (node.control && script !== undefined && !CONTROLS_LABEL.test(script ?? "")) {
       problems.push(`${file}:${node.line} names {${node.control}} in braces in the text of node ${node.name}, which only a ControlsLabel (${CONTROLS_LABEL_PATH}) fills with the player's control; give the node that script, or the player reads the braces`);
     }
   };
@@ -217,7 +222,7 @@ function checkScene(file, text) {
       const resource = /^\[ext_resource\b/.test(line) ? { path: /\bpath="([^"]*)"/.exec(line), id: /\bid="([^"]*)"/.exec(line) } : null;
       if (resource?.path && resource.id) scripts.set(resource.id[1], resource.path[1]);
       const name = /^\[node name="([^"]*)"/.exec(line);
-      node = name ? { name: name[1], line: index + 1, clips: false, trims: false, instanced: /\binstance=/.test(line) } : null;
+      node = name ? { name: name[1], line: index + 1, clips: false, trims: false, instance: /\binstance=ExtResource\("([^"]*)"\)/.exec(line)?.[1], typed: /\btype="/.test(line) } : null;
     } else if (node) {
       if (line === "clip_text = true") node.clips = true;
       if (line.startsWith("text_overrun_behavior = ")) node.trims = true;
@@ -231,6 +236,46 @@ function checkScene(file, text) {
   });
   close();
   return problems;
+}
+
+// The script the root of the scene `text` runs, as res:// paths: its own
+// (`script`), or none, or that of the scene it instances (`instance`).
+function sceneRoot(text) {
+  const resources = new Map();
+  let root = null;
+  for (const line of text.replace(/\r\n/g, "\n").split("\n")) {
+    if (root !== null && line.startsWith("[")) break;
+    const resource = /^\[ext_resource\b/.test(line) ? [/\bpath="([^"]*)"/.exec(line), /\bid="([^"]*)"/.exec(line)] : null;
+    if (resource?.[0] && resource[1]) resources.set(resource[1][1], resource[0][1]);
+    if (/^\[node\b/.test(line) && !/\bparent="/.test(line)) {
+      const instance = /\binstance=ExtResource\("([^"]*)"\)/.exec(line)?.[1];
+      root = { script: null, instance: instance === undefined ? null : resources.get(instance) ?? null };
+    }
+    const script = root !== null ? /^script = ExtResource\("([^"]*)"\)/.exec(line) : null;
+    if (script) root.script = resources.get(script[1]) ?? null;
+  }
+  return root;
+}
+
+// `rootScriptOf` for the scenes of the project the scene `file` is in, read
+// under `root`: a res:// path in tiamat/ is the foundation's, any other the
+// project's (a game's folder, or a template's, above its game/ folder). An
+// instance of an instance runs the innermost root's script.
+function rootScriptsFor(root, file) {
+  const project = file.includes("/game/") ? file.slice(0, file.indexOf("/game/")) : null;
+  const local = (resPath) => {
+    if (!resPath?.startsWith("res://")) return null;
+    const rest = resPath.slice("res://".length);
+    return rest.startsWith("tiamat/") ? rest : project === null ? null : `${project}/${rest}`;
+  };
+  return function rootScriptOf(resPath, depth = 0) {
+    const scene = local(resPath);
+    if (scene === null || depth > 8 || !fs.existsSync(path.join(root, scene))) return undefined;
+    const found = sceneRoot(fs.readFileSync(path.join(root, scene), "utf8"));
+    if (found === null) return undefined;
+    if (found.script !== null || found.instance === null) return found.script;
+    return rootScriptOf(found.instance, depth + 1);
+  };
 }
 
 // Whether a line of a scene's string, after its opening quote, ends the
@@ -341,7 +386,7 @@ function checkCode(root = ROOT) {
   }
   problems.push(...uidProblems(root, scripts));
   for (const file of filesOf(root, ".tscn")) {
-    problems.push(...checkScene(file, fs.readFileSync(path.join(root, file), "utf8")));
+    problems.push(...checkScene(file, fs.readFileSync(path.join(root, file), "utf8"), rootScriptsFor(root, file)));
   }
   return problems;
 }
