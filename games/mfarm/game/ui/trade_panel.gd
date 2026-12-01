@@ -105,7 +105,7 @@ func get_most() -> int:
 	return mini(int(slot.amount), Bags.money / item.price if item.price > 0 else int(slot.amount))
 
 func _on_amount_input(event: InputEvent) -> void:
-	if not (event is InputEventJoypadButton or event is InputEventJoypadMotion):
+	if not (event is InputEventJoypadButton or event is InputEventJoypadMotion or PadRepeat.is_repeat(event)):
 		return
 	var step := 1 if ControlAction.is_press(event, &"ui_right", true) else (-1 if ControlAction.is_press(event, &"ui_left", true) else 0)
 	if step != 0:

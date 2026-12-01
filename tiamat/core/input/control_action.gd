@@ -120,11 +120,13 @@ static func bound_events(binding: Dictionary, button: JoyButton) -> Array[InputE
 ## stick sends several samples past the deadzone, each of which that takes as
 ## a press. A handler that steps once a press (a hotbar's next slot, a grid's
 ## cursor, an amount) reads presses here; with `allow_echo`, a key held down
-## repeats as the system repeats it, where a stick or a pad never does, as the
-## engine's own focus moves. False for an action the input map has not.
+## repeats as the system repeats it, and a direction held on a pad as
+## `PadRepeat` repeats it. False for an action the input map has not.
 static func is_press(event: InputEvent, action: StringName, allow_echo := false) -> bool:
 	if action == &"" or not InputMap.has_action(action):
 		return false
+	if PadRepeat.is_repeat(event):
+		return allow_echo and event.is_action_pressed(action)
 	if event is InputEventJoypadMotion:
 		return Input.is_action_just_pressed_by_event(action, event)
 	return event.is_action_pressed(action, allow_echo)

@@ -17,6 +17,9 @@ extends Node
 ## go back to the keyboard and `gamepad_disconnected` fires (the pause menu
 ## opens on it).
 ##
+## A direction held on a gamepad repeats as a key held down does
+## (`pad_repeat`, a `PadRepeat`).
+##
 ## A finger on a touchscreen picks touch (`using_touch`), until a key, a mouse
 ## button or a gamepad is used again; the mouse clicks the engine makes of a
 ## finger keep touch. On touch a control is named as its button on the screen
@@ -106,6 +109,9 @@ var using_gamepad := false
 var using_touch := false
 ## How the gamepad last used names its buttons.
 var gamepad_style := GamepadStyle.XBOX
+## What repeats a direction held on a gamepad, as a held key repeats; one
+## from when the service enters the tree.
+var pad_repeat: PadRepeat
 
 # The device of the gamepad last used, or -1.
 var _gamepad_device := -1
@@ -150,6 +156,9 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	using_touch = starts_on_touch()
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
+	pad_repeat = PadRepeat.new()
+	pad_repeat.name = "PadRepeat"
+	add_child(pad_repeat)
 
 ## Whether a mouse event is a finger's: one the engine makes of the first
 ## finger, or one `TouchControls` makes of a second.

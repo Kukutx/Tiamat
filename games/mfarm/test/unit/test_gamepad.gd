@@ -5,7 +5,8 @@ extends GutTest
 ## the triggers step through the action bar, a slot a squeeze, the d-pad
 ## walks the slots of the bags open, the accept button lifts a stack and puts
 ## it down, a menu over the bags keeps the input, and a trade's amount steps
-## with left and right, once a flick of the stick.
+## with left and right, once a flick of the stick and on while the d-pad is
+## held.
 
 const PlayerScene := preload("res://game/player/player.tscn")
 const MenuFit := preload("res://tiamat/core/test/menu_fit.gd")
@@ -161,18 +162,20 @@ func test_a_shop_trades_with_the_pad() -> void:
 	assert_true(trade.visible)
 	assert_eq(trade.get_amount(), 1, "a pad starts at one")
 	assert_eq(seeds.focus_mode, Control.FOCUS_NONE, "the d-pad keeps to the trade")
-	var right := InputEventJoypadButton.new()
-	right.button_index = JOY_BUTTON_DPAD_RIGHT
-	right.pressed = true
 	var amount := get_viewport().gui_get_focus_owner()
 	assert_true(amount is LineEdit, "the amount has the focus")
 	assert_lte(amount.size.y, (amount.get_parent() as Control).size.y + 1.0, "the amount stands in its frame, not below it")
 	for value: float in [0.3, 0.6, 0.8, 1.0, 0.7, 0.2, 0.0]:
 		_squeeze(JOY_AXIS_LEFT_X, value)
 	assert_eq(trade.get_amount(), 2, "a step a flick of the stick, however many samples pass its deadzone")
-	for press: int in 3:
-		amount.gui_input.emit(right)
+	_hold(JOY_BUTTON_DPAD_RIGHT, true)
+	assert_eq(trade.get_amount(), 3, "the d-pad steps it")
+	InputPrompts.pad_repeat._advance(PadRepeat.DELAY)
+	assert_eq(trade.get_amount(), 4, "and held, steps on as a held key")
+	InputPrompts.pad_repeat._advance(PadRepeat.INTERVAL * 3.0)
+	_hold(JOY_BUTTON_DPAD_RIGHT, false)
 	assert_eq(trade.get_amount(), 4, "no more than 45 coins pay for")
+	assert_eq(get_viewport().gui_get_focus_owner(), amount, "the focus stays on the amount")
 	var accept := InputEventJoypadButton.new()
 	accept.button_index = JOY_BUTTON_A
 	accept.pressed = true
@@ -188,11 +191,15 @@ func test_a_shop_trades_with_the_pad() -> void:
 # them: to the control in focus, which the d-pad moves.
 func _press(button: JoyButton) -> void:
 	for pressed: bool in [true, false]:
-		var event := InputEventJoypadButton.new()
-		event.button_index = button
-		event.pressed = pressed
-		Input.parse_input_event(event)
-		Input.flush_buffered_events()
+		_hold(button, pressed)
+
+# The pad's `button` pressed or let go, through the engine.
+func _hold(button: JoyButton, pressed: bool) -> void:
+	var event := InputEventJoypadButton.new()
+	event.button_index = button
+	event.pressed = pressed
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 
 # The trigger or stick on `axis` held at `value`, as the pad sends it through
 # the engine.
