@@ -37,6 +37,7 @@ func test_the_buttons_are_named_as_the_pad_in_use_prints_them() -> void:
 	assert_eq(InputPrompts.get_action_prompt(&"interact"), InputPromptService.gamepad_button_name(interact, InputPromptService.GamepadStyle.XBOX), "a control's prompt names its button")
 	assert_eq(InputPromptService.gamepad_button_name(JOY_BUTTON_A, InputPromptService.GamepadStyle.XBOX), "A")
 	assert_eq(InputPrompts.get_action_prompt(&"pause"), "Start")
+	assert_eq(InputPromptService.gamepad_button_name(JOY_BUTTON_LEFT_STICK, InputPromptService.GamepadStyle.XBOX), "LS", "a stick pressed in, as an Xbox pad prints it")
 	watch_signals(InputPrompts)
 	InputPrompts.call("_set_gamepad_style", InputPromptService.GamepadStyle.PLAYSTATION)
 	assert_signal_emitted(InputPrompts, "input_method_changed", "prompts on screen show the new names")
@@ -44,12 +45,14 @@ func test_the_buttons_are_named_as_the_pad_in_use_prints_them() -> void:
 	assert_eq(InputPromptService.gamepad_button_name(JOY_BUTTON_A, InputPromptService.GamepadStyle.PLAYSTATION), "×")
 	assert_eq(InputPromptService.gamepad_button_name(JOY_BUTTON_X, InputPromptService.GamepadStyle.PLAYSTATION), "□")
 	assert_eq(InputPrompts.get_action_prompt(&"pause"), "Options")
+	assert_eq(InputPromptService.gamepad_button_name(JOY_BUTTON_RIGHT_STICK, InputPromptService.GamepadStyle.PLAYSTATION), "R3")
 	assert_eq(InputPromptService.gamepad_axis_name(JOY_AXIS_TRIGGER_LEFT, InputPromptService.GamepadStyle.PLAYSTATION), "L2")
 	InputPrompts.call("_set_gamepad_style", InputPromptService.GamepadStyle.NINTENDO)
 	assert_eq(InputPrompts.get_action_prompt(&"interact"), InputPromptService.gamepad_button_name(interact, InputPromptService.GamepadStyle.NINTENDO))
 	assert_eq(InputPromptService.gamepad_button_name(JOY_BUTTON_A, InputPromptService.GamepadStyle.NINTENDO), "B", "the bottom button")
 	assert_eq(InputPromptService.gamepad_button_name(JOY_BUTTON_X, InputPromptService.GamepadStyle.NINTENDO), "Y", "the left one")
 	assert_eq(InputPromptService.gamepad_axis_name(JOY_AXIS_TRIGGER_RIGHT, InputPromptService.GamepadStyle.NINTENDO), "ZR")
+	assert_eq(InputPromptService.gamepad_button_name(JOY_BUTTON_LEFT_STICK, InputPromptService.GamepadStyle.NINTENDO), "LS")
 	assert_eq(InputPromptService.gamepad_button_name(JOY_BUTTON_DPAD_UP, InputPromptService.GamepadStyle.NINTENDO), "D-Pad ↑", "a button every pad names alike")
 
 func test_the_d_pad_and_the_sticks_are_named_in_the_player_s_language() -> void:
