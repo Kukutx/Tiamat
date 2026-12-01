@@ -110,7 +110,7 @@ func test_the_hotbar_names_how_to_pick_a_slot_while_it_is_in_the_tree() -> void:
 	var input := _hotbar_input()
 	input.next_action = &"fixture_hotbar_next"
 	input.previous_action = &"fixture_hotbar_previous"
-	assert_eq(InputPrompts.get_prompt(HotbarInput.PROMPT), "1–%d" % mini(HotbarService.SLOT_COUNT, 9), "the number keys on a keyboard")
+	assert_eq(InputPrompts.get_prompt(HotbarInput.PROMPT), "1–%d" % mini(HotbarService.slot_count(), 9), "the number keys on a keyboard")
 	var actions: Array[StringName] = [&"fixture_hotbar_previous", &"fixture_hotbar_next"]
 	var steps := InputPrompts.get_actions_prompt(actions)
 	InputPrompts.using_gamepad = true
