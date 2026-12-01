@@ -1,10 +1,11 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="PackedScene" path="res://game/player/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://tiamat/core/world/world_spawn_point.gd" id="2_spawn"]
 [ext_resource type="PackedScene" path="res://tiamat/core/player/sleep_spot.tscn" id="3_sleep"]
 [ext_resource type="PackedScene" path="res://tiamat/core/world/scene_portal.tscn" id="4_portal"]
 [ext_resource type="Script" path="res://tiamat/core/world/collectible.gd" id="5_collectible"]
+[ext_resource type="Script" path="res://tiamat/core/ui/controls_label.gd" id="6_controls_label"]
 [ext_resource type="Script" path="res://tiamat/core/camera/camera_bounds.gd" id="91_bounds"]
 
 [sub_resource type="RectangleShape2D" id="Rect_floor"]
@@ -76,12 +77,13 @@ script = ExtResource("2_spawn")
 spawn_id = &"from_lookout"
 
 [node name="Welcome" type="Label" parent="."]
-offset_left = 140.0
-offset_top = -110.0
-offset_right = 340.0
+script = ExtResource("6_controls_label")
+offset_left = 130.0
+offset_top = -120.0
+offset_right = 350.0
 offset_bottom = -70.0
 theme_override_font_sizes/font_size = 9
-text = "Welcome! The way east leads up to the lookout."
+text = "Welcome! Press {jump} to hop onto the plank. The way east leads up to the lookout."
 horizontal_alignment = 1
 autowrap_mode = 3
 
