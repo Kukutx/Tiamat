@@ -153,6 +153,8 @@ test("a mode that locks for itself reads its keys only while its lock is on top"
   assert.deepEqual(checkScript("tiamat/core/a.gd", others.join("\n")), [], "a lock another node owns, or none");
   assert.deepEqual(checkScript("tiamat/core/a.gd", reads.slice(0, 3).join("\n")), [], "a lock without input of its own");
   assert.deepEqual(checkScript("tiamat/core/test/test_a.gd", reads.join("\n")), [], "a test's stand-in");
+  const trailing = ["InputLock.lock(LOCK, false, self,)", ...reads.slice(3)];
+  assert.match(checkScript("games/farm1/game/ui/board.gd", trailing.join("\n")).join("\n"), /board\.gd:1 takes a lock for itself/, "a trailing comma after self");
 });
 
 test("every script keeps its .uid file, and no .uid file outlives its script", () => {

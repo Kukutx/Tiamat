@@ -267,6 +267,7 @@ func test_the_controls_of_a_group_share_bindings_only_among_themselves() -> void
 	var retreat := _control(&"fixture_retreat", "Retreat", KEY_R)
 	retreat.group = "Fixture Battle"
 	retreat.secondary_key = KEY_BACKSPACE
+	retreat.gamepad_button = JOY_BUTTON_B
 	var settings := _settings_with_controls([charge, retreat])
 	settings.reset_controls()
 	assert_eq(GameControls.find_problems([charge, retreat], []), PackedStringArray(), "the battle's A and gamepad A are the world's too")
@@ -418,6 +419,10 @@ func test_the_modules_controls_come_between_the_games_and_the_cores_and_the_game
 	var game_cast := _control(&"cast", "Cast", KEY_C)
 	var module_cast := _control(&"cast", "Cast a Line", KEY_V)
 	var reel := _control(&"reel", "Reel", KEY_B)
+	jump.gamepad_button = JOY_BUTTON_X
+	save.gamepad_button = JOY_BUTTON_BACK
+	game_cast.gamepad_button = JOY_BUTTON_Y
+	reel.gamepad_button = JOY_BUTTON_LEFT_SHOULDER
 	var controls: Array[ControlAction] = [jump, save, game_cast]
 	var module_controls: Array[ControlAction] = [module_cast, reel]
 	var resolved := GameControls.resolve(controls, module_controls)
@@ -434,6 +439,23 @@ func test_the_running_games_controls_take_in_its_modules() -> void:
 	for control: ControlAction in expected:
 		assert_has(GameSettings.bindings.get_controls().map(func(each: ControlAction) -> StringName: return each.action), control.action)
 	assert_eq(GameControls.find_problems(GameControls.of_game(), expected), PackedStringArray())
+
+func test_every_control_answers_a_gamepad_or_names_what_stands_in_for_it() -> void:
+	var next := _control(&"fixture_next", "Next", KEY_TAB)
+	next.gamepad_axis = JOY_AXIS_TRIGGER_RIGHT
+	var first := _control(&"fixture_first", "First", KEY_1)
+	first.gamepad_stand_ins = [&"fixture_next"]
+	var controls: Array[ControlAction] = [next, first]
+	assert_eq(GameControls.find_problems(controls, []), PackedStringArray(), "the trigger stands in for the number key")
+	var map := _control(&"fixture_map", "Map", KEY_M)
+	var last := _control(&"fixture_last", "Last", KEY_9)
+	last.gamepad_stand_ins = [&"fixture_map", &"fixture_nowhere"]
+	controls = [next, first, map, last]
+	assert_eq(GameControls.find_problems(controls, []), PackedStringArray([
+		"control 'fixture_map' has no gamepad button or axis, and no control stands in for it on a gamepad (gamepad_stand_ins)",
+		"control 'fixture_last' has 'fixture_map' stand in for it on a gamepad, which is no control with a gamepad button or axis",
+		"control 'fixture_last' has 'fixture_nowhere' stand in for it on a gamepad, which is no control with a gamepad button or axis",
+	]))
 
 func test_control_problems_name_the_control() -> void:
 	var nameless := ControlAction.new()
