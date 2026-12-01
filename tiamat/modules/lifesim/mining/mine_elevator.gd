@@ -2,7 +2,7 @@ class_name MineElevator
 extends Node2D
 
 ## The mine's elevator: it takes the player to the floors it stops at, floor 1
-## and every `MineRunState.CHECKPOINT_STEP`th floor down to the deepest the
+## and every `MineFloorTable.elevator_every`th floor down to the deepest the
 ## player reached (`MineState.get_elevator_floors()`). With one stop besides
 ## the floor the player is on, using it goes there; with more, it lists them
 ## (`ChoiceMenu`) for the player to pick, the focus on floor 1 below it and on
