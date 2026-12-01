@@ -54,8 +54,21 @@ func test_a_creature_that_notices_the_player_shows_its_mark_and_tells_the_game()
 	assert_false((sleeper.get_node("AlertMark") as AlertMark).visible, "and over it alone")
 	assert_signal_emit_count(CombatEvents, "enemy_alerted", 1)
 	assert_eq(get_signal_parameters(CombatEvents, "enemy_alerted")[0], &"fixture_lurker", "for a game's sound of it")
-	await get_tree().create_timer(AlertMark.SHOW_SECONDS + AlertMark.FADE_SECONDS + 0.2).timeout
+	await get_tree().create_timer(mark.show_seconds + mark.fade_seconds + 0.2).timeout
 	assert_false(mark.visible, "then it fades")
+
+func test_a_game_sets_how_long_the_mark_stays() -> void:
+	GameSettings.reduced_motion = false
+	var mark := AlertMark.new()
+	mark.show_seconds = 1.5
+	mark.fade_seconds = 0.05
+	add_child_autofree(mark)
+	mark.pop()
+	await get_tree().create_timer(0.9).timeout
+	assert_true(mark.visible, "past the 0.6 seconds it stays by default")
+	assert_eq(mark.scale, Vector2.ONE, "popped up to its size")
+	await get_tree().create_timer(0.9).timeout
+	assert_false(mark.visible, "gone once its own time is up")
 
 func test_a_creature_winding_up_its_strikes_keeps_the_fight_and_notices_once() -> void:
 	watch_signals(CombatEvents)

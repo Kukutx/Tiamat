@@ -349,8 +349,8 @@ msgstr "天气视觉效果"
 msgid "Reduce Motion"
 msgstr "减少动态效果"
 
-msgid "Reduce Motion turns off scene fades and animated effects such as rain; gameplay stays the same."
-msgstr "减少动态效果会关闭场景淡入淡出和下雨等动画效果，玩法不变。"
+msgid "Reduce Motion turns off scene fades, screen shake, flashes and animated effects such as rain; gameplay stays the same."
+msgstr "减少动态效果会关闭场景淡入淡出、屏幕震动、闪光和下雨等动画效果，玩法不变。"
 
 msgid "Support"
 msgstr "支持"
