@@ -1,6 +1,6 @@
 extends GutTest
 
-## Where the touch controls sit and what their buttons show
+## Where the touch controls sit (`TouchLayout`) and what their buttons show
 ## (`TouchControlsService`): in a view from a tablet's to a wide phone's, in
 ## all of it or the least of it a notch leaves clear, at each size the player
 ## picks and with the stick on either side, no two controls touch and each
@@ -43,15 +43,15 @@ func test_no_two_controls_touch_in_any_view_at_any_size_on_either_side() -> void
 			for touch_size: int in GameSettingsService.TouchSize.size():
 				GameSettings.touch_size = touch_size as GameSettingsService.TouchSize
 				for stick_right: bool in [false, true]:
-					for buttons: int in TouchControlsService.MAX_BUTTONS + 1:
-						var places := TouchControlsService.place_controls(view, clear, buttons, true, GameSettings.get_touch_scale(), stick_right)
+					for buttons: int in TouchLayout.MAX_BUTTONS + 1:
+						var places := TouchLayout.place(view, clear, buttons, true, GameSettings.get_touch_scale(), stick_right)
 						var where := "%s in %s, size %d, stick %s, %d buttons" % [view, clear, touch_size, "right" if stick_right else "left", buttons]
 						problems.append_array(_clashes(places, clear, where))
 	assert_eq(problems, PackedStringArray(), "\n".join(problems))
 
 func test_a_tap_between_two_buttons_presses_the_nearer() -> void:
 	var view := VIEWS[1]
-	var places := TouchControlsService.place_controls(view, Rect2(Vector2.ZERO, view), 2)
+	var places := TouchLayout.place(view, Rect2(Vector2.ZERO, view), 2)
 	var buttons: Array[TouchButton] = []
 	for place: Rect2 in places.slice(2):
 		var button := TouchButton.new()

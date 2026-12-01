@@ -328,7 +328,7 @@ static func find_overlaps(test: Node, scene: PackedScene, size: Vector2) -> Pack
 
 ## The parts of the HUD `scene` (a screen that holds a `HudSafeArea`, drawn
 ## in play), shown in a view of `size`, that lie under the touch controls in
-## play (`TouchControlsService.place_controls()`, the stick and the game's
+## play (`TouchLayout.place()`, the stick and the game's
 ## buttons, `buttons` of them) and hold no `TouchClearance` to draw back from
 ## them: a line whose text a thumb covers, or whose slot a tap meant for a
 ## button lands on. A part that shows counts, and a line the HUD hides until
@@ -339,7 +339,7 @@ static func find_under_touch(test: Node, scene: PackedScene, size: Vector2, butt
 	var screen := view.get_child(0)
 	var problems := PackedStringArray()
 	if screen.find_children("*", "", true, false).any(func(node: Node) -> bool: return node is HudSafeArea):
-		var controls := TouchControlsService.place_controls(size, Rect2(Vector2.ZERO, size), buttons)
+		var controls := TouchLayout.place(size, Rect2(Vector2.ZERO, size), buttons)
 		# The corner button pauses at the edge, where no HUD line goes.
 		controls.remove_at(1)
 		var boxes := {}
