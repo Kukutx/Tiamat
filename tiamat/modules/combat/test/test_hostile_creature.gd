@@ -188,6 +188,28 @@ func test_a_hit_stuns_the_creature_for_a_moment() -> void:
 	assert_eq(slime.get_state(), HostileCreature.STATE_DEFEATED)
 	assert_false(slime.hurtbox.enabled, "nothing hits a defeated creature")
 
+func test_a_creature_the_player_hurts_from_afar_goes_after_them_for_a_while() -> void:
+	var player := CharacterBody2D.new()
+	player.add_to_group(&"player")
+	player.add_child(PlayerHurtbox.new())
+	player.global_position = Vector2(7000, -7000)
+	add_child_autofree(player)
+	var slime := _add_slime(&"")
+	slime.data.provoked_seconds = 0.5
+	var far := slime.data.chase_radius + 40.0
+	slime.global_position = player.global_position + Vector2(far, 0)
+	await wait_physics_frames(2)
+	assert_eq(slime.get_state(), HostileCreature.STATE_IDLE, "too far to notice the player")
+	assert_true(slime.hurtbox.receive(Damage.new(1, FactionData.PLAYER)))
+	assert_true(await wait_until(func() -> bool: return slime.get_state() == HostileCreature.STATE_CHASE, 1.0), "hurt by them, it goes after them")
+	await wait_physics_frames(5)
+	assert_lt(slime.global_position.x, player.global_position.x + far, "toward them")
+	assert_true(await wait_until(func() -> bool: return slime.get_state() == HostileCreature.STATE_IDLE, 1.5), "still out of its reach once that passes, it gives up")
+	slime.data.provoked_seconds = 0.0
+	assert_true(slime.hurtbox.receive(Damage.new(1, FactionData.PLAYER)))
+	await wait_seconds(slime.data.stun_seconds + 0.1)
+	assert_eq(slime.get_state(), HostileCreature.STATE_IDLE, "a kind that is never provoked leaves them be")
+
 func test_a_kind_that_shrugs_hits_off_presses_on_mid_strike() -> void:
 	var player := CharacterBody2D.new()
 	player.add_to_group(&"player")

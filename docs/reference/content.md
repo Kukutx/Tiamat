@@ -218,7 +218,8 @@ The kinds of content the core and the modules define. An entry is a `.tres` reso
 | `death_to` | `int`, 0 to 999 | `0` | With `idle_from`, above. |
 | `max_health` | `int`, 1 to 999 | `30` | Its health, before the player's foe strength scales it. |
 | `move_speed` | `float`, 1 to 300 | `36.0` | How fast it moves, in pixels a second. |
-| `chase_radius` | `float`, 8 to 400 | `110.0` | How near the player must come for it to chase them; farther, it gives up. |
+| `chase_radius` | `float`, 8 to 400 | `110.0` | How near the player must come for it to chase them; farther, it gives up, unless they hurt it (`provoked_seconds`). |
+| `provoked_seconds` | `float`, 0 to 30 s | `5.0` | How long after the player's side hurts it that it goes after the player however far they are, in seconds: shot from beyond its `chase_radius`, it does not stand there and take it. 0 leaves them be past its `chase_radius`. |
 | `wander_radius` | `float`, 0 to 400 | `0.0` | How far from where it was placed it strolls while the player is not near, in pixels (`CreatureRoam`); back from a chase, it strolls home. 0 stands where it is (a guardian at its post). |
 | `roam_pace` | `float`, 0.05 to 1 | `0.4` | How fast it strolls, in its `move_speed`: a lumbering guard slow, a skittish critter near its full speed. |
 | `rest_from` | `float`, 0 to 30 s | `1.0` | The shortest and longest it rests between strolls, drawn anew each time: 0 and 0 never stops moving (a restless wisp). |

@@ -3,7 +3,8 @@ extends CharacterBody2D
 
 ## A creature that attacks the player (`EnemyData`): it waits, strolling within
 ## its `wander_radius` of where it was placed (`CreatureRoam`), chases the
-## player within its `chase_radius` and strikes their hurtbox (`Hurtbox`) within
+## player within its `chase_radius`, or however far for its `provoked_seconds`
+## after the player's side hurt it, and strikes their hurtbox (`Hurtbox`) within
 ## its `attack_range`, or once its body touches theirs (`TOUCH_REACH`), every
 ## `attack_cooldown`, for its `contact_damage`, pushing them back, or with a
 ## `shot_speed` shoots at them from there (`Projectile`) and backs away from
@@ -70,7 +71,8 @@ var _attack_time_left := 0.0
 var _hurt_left := 0.0
 var _windup_left := 0.0
 var _death_time_left := 0.0
-# Plays its sheet's frames while it has art.
+# How long it still goes after the player however far (`provoked_seconds`).
+var _provoked_left := 0.0
 var _player: Node2D
 var _machine := StateMachine.new()
 # Where it strolls while idle; made on its first physics frame, so around where
@@ -112,6 +114,7 @@ func _physics_process(delta: float) -> void:
 	if data == null:
 		return
 	_attack_time_left = maxf(_attack_time_left - delta, 0.0)
+	_provoked_left = maxf(_provoked_left - delta, 0.0)
 	if _roam == null and data.wander_radius > 0.0:
 		_roam = CreatureRoam.new(global_position, data.wander_radius, GameRandom.stream("roam:%s" % get_path()), data.rest_from, data.rest_to)
 	_machine.update(delta)
@@ -125,13 +128,13 @@ func get_home() -> Vector2:
 	return _roam.home if _roam != null else global_position
 
 ## The state its `StateMachine` is in: `STATE_IDLE`, `STATE_CHASE`,
-## `STATE_HURT` or `STATE_DEFEATED`.
+## `STATE_WINDUP`, `STATE_HURT` or `STATE_DEFEATED`.
 func get_state() -> StringName:
 	return _machine.get_state()
 
 func _idle(delta: float) -> void:
 	var player := _find_player()
-	if player != null and global_position.distance_to(player.global_position) <= data.chase_radius:
+	if _goes_after(player):
 		_machine.change(STATE_CHASE)
 		return
 	var way := _roam.step(global_position, delta, _speed() * data.roam_pace) if _roam != null else Vector2.ZERO
@@ -143,7 +146,7 @@ func _idle(delta: float) -> void:
 
 func _chase(_delta: float) -> void:
 	var player := _find_player()
-	if player == null or global_position.distance_to(player.global_position) > data.chase_radius:
+	if not _goes_after(player):
 		_machine.change(STATE_IDLE)
 		return
 	var offset := player.global_position - global_position
@@ -162,6 +165,11 @@ func _chase(_delta: float) -> void:
 			_strike(player, offset)
 		elif _attack_time_left <= 0.0 and PlayerHurtbox.is_standing():
 			_machine.change(STATE_WINDUP)
+
+# Whether it goes after `player`: within its `chase_radius`, or however far
+# while they provoked it.
+func _goes_after(player: Node2D) -> bool:
+	return player != null and (_provoked_left > 0.0 or global_position.distance_to(player.global_position) <= data.chase_radius)
 
 # Walks along `direction` at `pace` of its speed, facing along `facing`.
 func _walk(direction: Vector2, facing: Vector2, pace := 1.0) -> void:
@@ -346,6 +354,8 @@ func _on_hurt(damage: Damage) -> void:
 		return
 	CombatEvents.enemy_hurt.emit(data.id, mini(damage.amount, health.current), global_position)
 	take_damage(damage.amount)
+	if not FactionData.are_hostile(damage.faction, FactionData.PLAYER):
+		_provoked_left = data.provoked_seconds
 	if not is_defeated and data.stun_seconds > 0.0:
 		# A hit while it is still stunned stuns it again from now.
 		_hurt_left = data.stun_seconds
@@ -361,6 +371,7 @@ func _on_ailed(damage: Damage) -> void:
 func _die() -> void:
 	is_defeated = true
 	defeated_day = WorldClock.day
+	_provoked_left = 0.0
 	collision_layer = 0
 	collision_mask = 0
 	hurtbox.enabled = false
