@@ -5,13 +5,15 @@ extends SceneTree
 ## by its path, since a main loop compiles before the autoloads exist and
 ## names no class: `extends "res://tiamat/core/test/runtime_smoke.gd"`. It
 ## sets `smoke_name` and `save_directory` in `_init()` and writes its steps in
-## `_run()`. The smoke reads English text, keeps its saves and profile in
-## `save_directory` (deleted before and after), and quits with 1 when a check
-## failed.
+## `_run()`. The smoke reads English text, plays with the default settings
+## whatever the player's own file says (a key bound anew, the stick at the
+## right, reduced motion), keeps its saves, profile and settings in
+## `save_directory` (deleted before and after), so the player's stay as they
+## were, and quits with 1 when a check failed.
 
 ## The name the smoke reports itself by.
 var smoke_name := "Runtime smoke"
-## Where the smoke keeps its saves and profile.
+## Where the smoke keeps its saves, profile and settings.
 var save_directory := "user://runtime_smoke"
 
 var _failed := false
@@ -57,18 +59,20 @@ func _walk_into(portal: Node2D) -> void:
 func _use(interactable: Node) -> void:
 	interactable.call("interact", get_first_node_in_group("player"))
 
-## Deletes the smoke's saves and profile.
+## Deletes the smoke's saves, profile and settings.
 func _cleanup() -> void:
 	var save_manager := root.get_node("SaveManager")
 	for slot in range(1, int(save_manager.call("get_slot_count")) + 1):
 		save_manager.delete_slot(slot)
-	# Written first, so nothing waits to be written when the smoke quits.
+	# Each written first, so nothing waits to be written when the smoke quits.
 	var profile := root.get_node("GameProfile")
 	profile.call("write_now")
-	var profile_path := String(profile.get("profile_path"))
-	for path: String in [profile_path, profile_path + ".tmp"]:
-		if FileAccess.file_exists(path):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var settings := root.get_node("GameSettings")
+	settings.call("save_settings")
+	for written: String in [String(profile.get("profile_path")), String(settings.get("settings_path"))]:
+		for path: String in [written, written + ".tmp"]:
+			if path.begins_with(save_directory) and FileAccess.file_exists(path):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 # Stops every sound, then waits for the audio server to let go of what
 # played: quitting while a stream still plays leaks its playback, which fails
@@ -86,11 +90,14 @@ func _silence() -> void:
 		await process_frame
 
 func _run_smoke() -> void:
+	# The default settings, kept apart: the first hint shows, every key is
+	# where the game binds it, whatever the player's own file says.
+	var settings := root.get_node("GameSettings")
+	settings.set("settings_path", save_directory.path_join("settings.json"))
+	settings.call("reset_all")
 	# The checks compare text with the English source strings.
-	root.get_node("GameSettings").set("locale", "en")
+	settings.set("locale", "en")
 	TranslationServer.set_locale("en")
-	# The smokes read the first hint, whatever the player's own settings say.
-	root.get_node("GameSettings").set("hints", true)
 	# Travels change scenes behind the transition as in play, without its fades.
 	root.get_node("Transition").set("fade_seconds", 0.0)
 	var save_manager := root.get_node("SaveManager")

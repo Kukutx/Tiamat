@@ -206,7 +206,7 @@ function checkScene(file, text, rootScriptOf = () => undefined) {
     if (node.clips && !node.trims) {
       problems.push(`${file}:${node.line} cuts the text of node ${node.name} (clip_text) with no ellipsis; set its Text Overrun Behavior to Trim Ellipsis too, so the player sees it goes on`);
     }
-    const script = node.script !== undefined ? scripts.get(node.script) : node.instance !== undefined ? rootScriptOf(scripts.get(node.instance)) : node.typed ? null : undefined;
+    const script = node.script !== undefined ? node.script && scripts.get(node.script) : node.instance !== undefined ? rootScriptOf(scripts.get(node.instance)) : node.typed ? null : undefined;
     if (node.control && script !== undefined && !CONTROLS_LABEL.test(script ?? "")) {
       problems.push(`${file}:${node.line} names {${node.control}} in braces in the text of node ${node.name}, which only a ControlsLabel (${CONTROLS_LABEL_PATH}) fills with the player's control; give the node that script, or the player reads the braces`);
     }
@@ -226,8 +226,9 @@ function checkScene(file, text, rootScriptOf = () => undefined) {
     } else if (node) {
       if (line === "clip_text = true") node.clips = true;
       if (line.startsWith("text_overrun_behavior = ")) node.trims = true;
-      const script = /^script = ExtResource\("([^"]*)"\)/.exec(line);
-      if (script) node.script = script[1];
+      // A script of its own, or none (`script = null` takes away an instance's).
+      const script = /^script = (?:ExtResource\("([^"]*)"\)|null$)/.exec(line);
+      if (script) node.script = script[1] ?? null;
       if (line.startsWith('text = "')) {
         node.control = CONTROL_NAME.exec(line)?.[1];
         inText = !closesString(line.slice('text = "'.length));
@@ -238,8 +239,10 @@ function checkScene(file, text, rootScriptOf = () => undefined) {
   return problems;
 }
 
-// The script the root of the scene `text` runs, as res:// paths: its own
-// (`script`), or none, or that of the scene it instances (`instance`).
+// The root of the scene `text`, as res:// paths: the script it sets
+// (`script`: undefined when it sets none, null when it takes its instance's
+// away with `script = null`) and the scene it instances (`instance`), whose
+// root's script it runs unless it sets one.
 function sceneRoot(text) {
   const resources = new Map();
   let root = null;
@@ -249,10 +252,10 @@ function sceneRoot(text) {
     if (resource?.[0] && resource[1]) resources.set(resource[1][1], resource[0][1]);
     if (/^\[node\b/.test(line) && !/\bparent="/.test(line)) {
       const instance = /\binstance=ExtResource\("([^"]*)"\)/.exec(line)?.[1];
-      root = { script: null, instance: instance === undefined ? null : resources.get(instance) ?? null };
+      root = { script: undefined, instance: instance === undefined ? null : resources.get(instance) ?? null };
     }
-    const script = root !== null ? /^script = ExtResource\("([^"]*)"\)/.exec(line) : null;
-    if (script) root.script = resources.get(script[1]) ?? null;
+    const script = root !== null ? /^script = (?:ExtResource\("([^"]*)"\)|null$)/.exec(line) : null;
+    if (script) root.script = script[1] === undefined ? null : resources.get(script[1]) ?? null;
   }
   return root;
 }
@@ -260,7 +263,8 @@ function sceneRoot(text) {
 // `rootScriptOf` for the scenes of the project the scene `file` is in, read
 // under `root`: a res:// path in tiamat/ is the foundation's, any other the
 // project's (a game's folder, or a template's, above its game/ folder). An
-// instance of an instance runs the innermost root's script.
+// instance of an instance runs the innermost script set. Only a .tscn file
+// inside `root` is read; any other, or one that cannot be read, is unknown.
 function rootScriptsFor(root, file) {
   const project = file.includes("/game/") ? file.slice(0, file.indexOf("/game/")) : null;
   const local = (resPath) => {
@@ -268,13 +272,21 @@ function rootScriptsFor(root, file) {
     const rest = resPath.slice("res://".length);
     return rest.startsWith("tiamat/") ? rest : project === null ? null : `${project}/${rest}`;
   };
+  const top = path.resolve(root);
   return function rootScriptOf(resPath, depth = 0) {
     const scene = local(resPath);
-    if (scene === null || depth > 8 || !fs.existsSync(path.join(root, scene))) return undefined;
-    const found = sceneRoot(fs.readFileSync(path.join(root, scene), "utf8"));
+    const full = scene === null ? null : path.resolve(top, scene);
+    if (full === null || depth > 8 || !full.startsWith(top + path.sep) || path.extname(full) !== ".tscn") return undefined;
+    let text;
+    try {
+      text = fs.readFileSync(full, "utf8");
+    } catch {
+      return undefined;
+    }
+    const found = sceneRoot(text);
     if (found === null) return undefined;
-    if (found.script !== null || found.instance === null) return found.script;
-    return rootScriptOf(found.instance, depth + 1);
+    if (found.script !== undefined) return found.script;
+    return found.instance === null ? null : rootScriptOf(found.instance, depth + 1);
   };
 }
 

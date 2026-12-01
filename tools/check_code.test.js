@@ -314,7 +314,8 @@ test("a scene's text that names a control in braces is a ControlsLabel's", () =>
 });
 
 test("an instance that names a control in braces runs the script of its scene's root", () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "check-code-"));
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "check-code-"));
+  const root = path.join(base, "repo");
   try {
     const write = (file, text) => {
       fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
@@ -335,6 +336,13 @@ test("an instance that names a control in braces runs the script of its scene's 
       '[node name="BigSign" instance=ExtResource("1_sign")]',
       'theme_override_font_sizes/font_size = 16',
     ].join("\n"));
+    write("games/probe/game/ui/bare_sign.tscn", [
+      '[gd_scene format=3]',
+      '[ext_resource type="PackedScene" path="res://tiamat/core/ui/sign.tscn" id="1_sign"]',
+      '[node name="BareSign" instance=ExtResource("1_sign")]',
+      'script = null',
+    ].join("\n"));
+    fs.writeFileSync(path.join(base, "outside.tscn"), '[gd_scene format=3]\n[node name="Outside" type="Label"]\n', "utf8");
     write("games/probe/game/world.tscn", [
       '[gd_scene format=3]',
       '[ext_resource type="PackedScene" path="res://tiamat/core/ui/sign.tscn" id="1_sign"]',
@@ -342,6 +350,8 @@ test("an instance that names a control in braces runs the script of its scene's 
       '[ext_resource type="PackedScene" path="res://game/ui/big_sign.tscn" id="3_big"]',
       '[ext_resource type="PackedScene" path="res://game/ui/gone.tscn" id="4_gone"]',
       '[ext_resource type="Script" path="res://tiamat/core/ui/controls_label.gd" id="5_controls"]',
+      '[ext_resource type="PackedScene" path="res://game/ui/bare_sign.tscn" id="6_bare"]',
+      '[ext_resource type="PackedScene" path="res://../../../outside.tscn" id="7_outside"]',
       '[node name="World" type="Node2D"]',
       '[node name="Told" parent="." instance=ExtResource("1_sign")]',
       'text = "Hold {jump} to leap higher."',
@@ -356,12 +366,21 @@ test("an instance that names a control in braces runs the script of its scene's 
       'text = "An edited child keeps a script this scene cannot see: {jump}"',
       '[node name="Gone" parent="." instance=ExtResource("4_gone")]',
       'text = "A scene that cannot be read: {jump}"',
+      '[node name="Bare" parent="." instance=ExtResource("6_bare")]',
+      'text = "Its scene takes the script away: {jump}"',
+      '[node name="Cleared" parent="." instance=ExtResource("1_sign")]',
+      'script = null',
+      'text = "It takes the script away itself: {jump}"',
+      '[node name="Outside" parent="." instance=ExtResource("7_outside")]',
+      'text = "A path out of the repository is never read: {jump}"',
     ].join("\n"));
     assert.deepEqual(checkCode(root).map((problem) => problem.split(" which ")[0]), [
-      "games/probe/game/world.tscn:10 names {interact} in braces in the text of node Plain,",
-    ], "an instance of a plain label is not filled; one of a ControlsLabel, through an instance of it too, or that sets the script itself, is");
+      "games/probe/game/world.tscn:12 names {interact} in braces in the text of node Plain,",
+      "games/probe/game/world.tscn:23 names {jump} in braces in the text of node Bare,",
+      "games/probe/game/world.tscn:25 names {jump} in braces in the text of node Cleared,",
+    ], "an instance of a plain label is not filled, nor one whose script is taken away; one of a ControlsLabel, through an instance of it too, or that sets the script itself, is");
   } finally {
-    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(base, { recursive: true, force: true });
   }
 });
 
