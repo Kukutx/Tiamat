@@ -6,8 +6,9 @@ extends Area2D
 ## overlaps it (`MeleeAttack`) or a creature that strikes its actor. Damage of
 ## a faction hostile to the hurtbox's (`FactionData.are_hostile()`) hurts: the
 ## hurtbox announces it (`hurt`) for the actor to lose the health, flashes the
-## actor, pushes it back by the hit's knockback when it is a
-## `CharacterBody2D`, and no other hit hurts for `invincible_seconds`. A hit
+## actor (`flash_color`, gently with reduced motion), pushes it back by the
+## hit's knockback when it is a `CharacterBody2D`, and no other hit hurts for
+## `invincible_seconds`. A hit
 ## that brings an affliction (`Damage.affliction_id`, an `AfflictionData`)
 ## lays it on the hurtbox (`afflict()`) unless it is immune to it
 ## (`immune_to`), which then takes health on its own ticks (`ailed`) until it
@@ -27,15 +28,18 @@ signal afflictions_changed
 ## slows took hold or lifted.
 signal slowed(speed_scale: float)
 
-## How long the actor flashes after a hit.
-const FLASH_SECONDS := 0.12
-## How bright the actor flashes.
-const FLASH_COLOR := Color(2.4, 2.4, 2.4)
+## How far toward its flash an actor turns with reduced motion, so no hit
+## lights up the screen for a player who asked for calm.
+const GENTLE_FLASH := 0.25
 ## How long a hit's knockback pushes, fading out.
 const KNOCKBACK_SECONDS := 0.16
 
 ## The actor's faction.
 @export var faction: StringName
+## The color the actor flashes when hit, over 1 to brighten it (a white
+## flash), and how long it takes to fade back.
+@export var flash_color := Color(2.4, 2.4, 2.4)
+@export_range(0.0, 1.0, 0.01) var flash_seconds := 0.12
 ## Seconds after a hit during which no other hit hurts.
 @export_range(0.0, 5.0, 0.05) var invincible_seconds := 0.3
 ## How far a hit's knockback pushes the actor: 0 for not at all.
@@ -214,7 +218,8 @@ func _check_speed() -> void:
 		_speed_scale = speed_scale
 		slowed.emit(speed_scale)
 
-func _flash_actor(color := FLASH_COLOR) -> void:
+# Flashes the actor `color`, or `flash_color` with none.
+func _flash_actor(color: Variant = null) -> void:
 	var actor := get_parent() as CanvasItem
 	if actor == null:
 		return
@@ -222,6 +227,7 @@ func _flash_actor(color := FLASH_COLOR) -> void:
 		_flash.kill()
 	else:
 		_rest_modulate = actor.modulate
-	actor.modulate = color
+	var flash: Color = flash_color if color == null else color
+	actor.modulate = _rest_modulate.lerp(flash, GENTLE_FLASH) if GameSettings.reduced_motion else flash
 	_flash = create_tween()
-	_flash.tween_property(actor, "modulate", _rest_modulate, FLASH_SECONDS)
+	_flash.tween_property(actor, "modulate", _rest_modulate, flash_seconds)

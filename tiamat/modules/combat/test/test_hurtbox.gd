@@ -54,11 +54,12 @@ func test_no_hit_hurts_for_a_moment_after_one() -> void:
 	assert_true(hurtbox.receive(Damage.new(5, FactionData.PLAYER)))
 
 func test_a_hit_pushes_the_actor_back_and_flashes_it() -> void:
+	GameSettings.reduced_motion = false
 	var hurtbox := _actor(FactionData.MONSTERS)
 	var body := hurtbox.get_parent() as CharacterBody2D
 	body.modulate = Color(0.5, 1.0, 1.0)
 	assert_true(hurtbox.receive(Damage.new(1, FactionData.PLAYER, null, Vector2(120, 0))))
-	assert_eq(body.modulate, Hurtbox.FLASH_COLOR)
+	assert_eq(body.modulate, hurtbox.flash_color)
 	await wait_seconds(Hurtbox.KNOCKBACK_SECONDS + 0.1)
 	assert_gt(body.position.x, 4.0, "pushed the way the hit went")
 	assert_almost_eq(body.position.y, 0.0, 0.01)
@@ -68,6 +69,23 @@ func test_a_hit_pushes_the_actor_back_and_flashes_it() -> void:
 	assert_true(steady.receive(Damage.new(1, FactionData.PLAYER, null, Vector2(120, 0))))
 	await wait_seconds(Hurtbox.KNOCKBACK_SECONDS + 0.1)
 	assert_eq((steady.get_parent() as Node2D).position, Vector2.ZERO, "nothing pushes it")
+
+func test_a_game_sets_the_flash_and_reduced_motion_softens_it() -> void:
+	GameSettings.reduced_motion = false
+	var hurtbox := _actor(FactionData.MONSTERS)
+	var body := hurtbox.get_parent() as CharacterBody2D
+	hurtbox.flash_color = Color(1.8, 0.6, 0.6)
+	hurtbox.flash_seconds = 0.4
+	assert_true(hurtbox.receive(Damage.new(1, FactionData.PLAYER)))
+	assert_eq(body.modulate, Color(1.8, 0.6, 0.6), "a red flash")
+	await wait_seconds(0.2)
+	assert_ne(body.modulate, Color.WHITE, "still fading back")
+	await wait_seconds(0.3)
+	assert_eq(body.modulate, Color.WHITE)
+	GameSettings.reduced_motion = true
+	hurtbox.set("_invincible_left", 0.0)
+	assert_true(hurtbox.receive(Damage.new(1, FactionData.PLAYER)))
+	assert_true(body.modulate.is_equal_approx(Color.WHITE.lerp(Color(1.8, 0.6, 0.6), Hurtbox.GENTLE_FLASH)), "only a hint of it")
 
 func test_the_player_s_hurtbox_takes_the_player_s_health() -> void:
 	GameSettings.reduced_motion = true

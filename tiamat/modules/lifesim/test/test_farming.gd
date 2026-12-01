@@ -21,7 +21,7 @@ func before_each() -> void:
 	_world_snapshot = WorldState.to_save_data()
 	_skill_snapshot = Skills.to_save_data()
 	_inventory_slots = InventoryState.max_slots
-	ContentFixture.use(self, _fixture_content() + [ContentFixture.vital(ENERGY)])
+	ContentFixture.use(self, _fixture_content() + ContentFixture.weathers() + [ContentFixture.vital(ENERGY)])
 	_use_energy()
 	WorldClock.set_time(1, 8 * 60)
 	InventoryState.clear()
@@ -67,6 +67,7 @@ func test_full_crop_growth_cycle() -> void:
 func test_a_game_colors_the_soil_of_its_plots() -> void:
 	# Clear skies all year, so no rain waters the plot as it is tilled.
 	ContentFixture.use_weather(self, {})
+	assert_eq(WeatherState.get_weather().id, ContentFixture.CLEAR_WEATHER, "a clear day the plot dries under")
 	var plot := FARM_PLOT_SCENE.instantiate() as FarmPlot
 	plot.persistent_id = &""
 	plot.untilled_color = Color.SADDLE_BROWN
