@@ -8,7 +8,8 @@ extends GutTest
 ## unit that arrives is told, and so is an affliction and each of its ticks,
 ## and what a heal that cures lifts; a
 ## finger's tap on a cell shows it and a second tap picks it; a flick of the
-## stick moves the cursor a cell, and a key held down moves it on;
+## stick moves the cursor a cell, and a key or the d-pad held down moves it
+## on;
 ## cancel twice gives the battle up; an unknown map ends it at once,
 ## and a definition that names one is a content problem; the player's choice
 ## of speed speeds the game's; the side's words serve any view
@@ -162,7 +163,7 @@ func test_a_finger_shows_a_cell_then_picks_it_on_a_second_tap() -> void:
 	game.choose_command(1)
 	assert_true(_shows(game, tr("Pick what it aims at. Cancel goes back.")), "the hint follows the device in use")
 
-func test_a_flick_of_the_stick_moves_the_cursor_a_cell_and_a_held_key_moves_it_on() -> void:
+func test_a_flick_of_the_stick_moves_the_cursor_a_cell_and_a_held_key_or_pad_moves_it_on() -> void:
 	(func() -> void: await MiniGameHost.run(MINIGAME)).call()
 	var game := _game()
 	assert_true(await _until(func() -> bool: return game.get_mode() == GridBattleGame.Mode.COMMAND), "the knight's turn comes")
@@ -177,6 +178,12 @@ func test_a_flick_of_the_stick_moves_the_cursor_a_cell_and_a_held_key_moves_it_o
 		_send(_key(KEY_RIGHT, true, echo))
 	_send(_key(KEY_RIGHT, false, false))
 	assert_eq(board.cursor, Vector2i(3, 1), "a cell a press and a cell each repeat of a key held")
+	_send(_pad(JOY_BUTTON_DPAD_LEFT, true))
+	assert_eq(board.cursor, Vector2i(2, 1), "a cell a press of the d-pad")
+	InputPrompts.pad_repeat._advance(PadRepeat.DELAY)
+	_send(_pad(JOY_BUTTON_DPAD_LEFT, false))
+	assert_eq(board.cursor, Vector2i(1, 1), "and held, a cell each repeat")
+	InputPrompts.call("_set_using_gamepad", false)
 
 func test_a_unit_with_many_commands_leaves_the_line_under_the_board_in_view() -> void:
 	BattleUnitData.find(&"fixture_knight").action_ids.assign([&"fixture_strike", &"fixture_shot", &"fixture_blast", &"fixture_mend"])
@@ -448,6 +455,12 @@ func _tilt(axis: JoyAxis, value: float) -> InputEventJoypadMotion:
 	motion.axis = axis
 	motion.axis_value = value
 	return motion
+
+func _pad(button: JoyButton, pressed: bool) -> InputEventJoypadButton:
+	var event := InputEventJoypadButton.new()
+	event.button_index = button
+	event.pressed = pressed
+	return event
 
 func _key(key: Key, pressed: bool, echo: bool) -> InputEventKey:
 	var event := InputEventKey.new()

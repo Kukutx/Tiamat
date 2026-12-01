@@ -166,9 +166,13 @@ test("a press a stick can make is read once a flick", () => {
     "\t\tstep(1)",
     "\tif event.is_action_pressed( \"ui_down\" , false):",
     "\t\tstep(2)",
+    "\tif event.is_action_pressed(",
+    "\t\t&\"ui_right\"",
+    "\t):",
+    "\t\tstep(3)",
   ];
   const problems = checkScript("tiamat/modules/tactics/view/board.gd", reads.join("\n"));
-  assert.deepEqual(problems.map((problem) => problem.split(" ")[0]), ["tiamat/modules/tactics/view/board.gd:2", "tiamat/modules/tactics/view/board.gd:4", "tiamat/modules/tactics/view/board.gd:6"]);
+  assert.deepEqual(problems.map((problem) => problem.split(" ")[0]), ["tiamat/modules/tactics/view/board.gd:2", "tiamat/modules/tactics/view/board.gd:4", "tiamat/modules/tactics/view/board.gd:6", "tiamat/modules/tactics/view/board.gd:8"], "a call broken over lines too");
   assert.match(problems[0], /reads a press a stick can make with is_action_pressed\(\).*ControlAction\.is_press\(event, action, allow_echo\)/);
   const fine = [
     "func _unhandled_input(event: InputEvent) -> void:",
