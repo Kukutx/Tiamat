@@ -80,6 +80,8 @@ func test_a_minigame_s_condition_opens_it_and_says_what_it_needs() -> void:
 	assert_eq(GameRules.validate_query("MINIGAME_WON fixture_no_such_battle").size(), 1, "an unknown minigame fails validation")
 	assert_false(second.is_open())
 	assert_eq(second.get_requirements(), PackedStringArray(["Win First Battle"]))
+	assert_eq(GameRules.describe("MINIGAME_WON %s %s" % [FIRST, SECOND]), PackedStringArray(["Win " + GameText.list(PackedStringArray(["First Battle", "Second Battle"]))]),
+		"each to win, in a list of the player's language")
 	WorldState.add_int(MiniGameDefinition.wins_key(FIRST), 1)
 	assert_true(second.is_open())
 

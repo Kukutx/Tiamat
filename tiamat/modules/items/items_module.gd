@@ -61,7 +61,7 @@ static func describe_carried() -> PackedStringArray:
 			lines.append("  " + ItemData.EFFECT_SEPARATOR.join(effects))
 		var ways := sources.get_ways(item.id)
 		if not ways.is_empty():
-			lines.append("  " + TranslationServer.translate("Where to get: %s") % "; ".join(ways))
+			lines.append("  " + TranslationServer.translate("Where to get: %s") % GameText.clauses(ways))
 	return lines
 
 ## The ways to get items the module gives (`ItemSources`): a shop's stock and

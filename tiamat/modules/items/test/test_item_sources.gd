@@ -8,12 +8,15 @@ const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 const CRAFTING_MENU := preload("res://tiamat/modules/items/crafting/crafting_menu.tscn")
 
 var _inventory_snapshot: Dictionary
+var _locale := ""
 
 func before_each() -> void:
 	_inventory_snapshot = InventoryState.to_save_data()
 	InventoryState.clear()
+	_locale = TranslationServer.get_locale()
 
 func after_each() -> void:
+	TranslationServer.set_locale(_locale)
 	InventoryState.load_save_data(_inventory_snapshot)
 	InputLock.clear()
 	ItemSources._finders.erase(&"fixture")
@@ -98,6 +101,34 @@ func test_the_pause_menu_s_items_tell_what_the_player_carries_and_where_to_get_m
 	InventoryState.add_item(ore, 2)
 	assert_eq(ItemsModule.describe_carried(), PackedStringArray(["Money: %s" % Wallet.describe(), "Ore x2", "  Raw ore.", "  Where to get: Sold at Smithy"]))
 	assert_true(PauseMenu.get_page_ids().has(&"items"))
+
+func test_a_chinese_player_reads_where_to_get_an_item_with_chinese_marks() -> void:
+	var ore := _item(&"fixture_ore", "Ore")
+	var coal := _item(&"fixture_coal", "Coal")
+	var bar := _item(&"fixture_bar", "Bar")
+	var smithy := ShopData.new()
+	smithy.id = &"fixture_smithy"
+	smithy.display_name = "Smithy"
+	smithy.stock = {"fixture_ore": 10, "fixture_coal": 5}
+	var camp := ShopData.new()
+	camp.id = &"fixture_camp"
+	camp.display_name = "Camp"
+	camp.stock = {"fixture_ore": 10}
+	var recipe := RecipeData.new()
+	recipe.id = &"fixture_bar_recipe"
+	recipe.display_name = "Bar"
+	recipe.ingredients = {"fixture_ore": 2}
+	recipe.output_item_id = bar.id
+	ContentFixture.use(self, [ore, coal, bar, smithy, camp, recipe])
+	InventoryState.add_item(ore, 1)
+	TranslationServer.set_locale("zh_CN")
+	assert_eq(ItemsModule.describe_carried()[-1], "  获取途径：Camp有售；Smithy有售", "the ways, each a phrase of its own")
+	var menu := CRAFTING_MENU.instantiate() as CraftingMenu
+	add_child_autofree(menu)
+	menu.open()
+	var button := menu.recipes_container.get_child(0) as Button
+	assert_string_ends_with(button.text, "\nOre：Camp有售", "what the recipe lacks")
+	menu.close()
 
 func test_an_item_tells_what_it_restores_and_the_buff_it_gives() -> void:
 	var stew := _item(&"fixture_stew", "Stew")

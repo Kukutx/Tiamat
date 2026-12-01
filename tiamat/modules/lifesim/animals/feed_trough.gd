@@ -71,7 +71,7 @@ static func describe_missing_feed(needs: Dictionary[StringName, int]) -> String:
 		if not item_ways.is_empty():
 			ways.append(item_ways[0])
 	var text := String(TranslationServer.translate("No %s available")) % GameText.list(names)
-	return text if ways.is_empty() else "%s · %s" % [text, "; ".join(ways)]
+	return text if ways.is_empty() else GameText.parts(PackedStringArray([text, GameText.clauses(ways)]))
 
 ## The translated names of the needed feed items.
 func _feed_names(needs: Dictionary[StringName, int]) -> String:

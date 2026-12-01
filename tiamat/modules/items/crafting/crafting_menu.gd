@@ -95,7 +95,7 @@ func _recipe_text(recipe: RecipeData, sources: ItemSources) -> String:
 		var ways := sources.get_ways(item_id)
 		if InventoryState.get_quantity(item_id) < int(recipe.ingredients[raw_id]) and not ways.is_empty():
 			var item := ItemData.find(item_id)
-			lines.append("%s: %s" % [tr(item.display_name) if item != null else String(raw_id), ways[0]])
+			lines.append(tr("%s: %s") % [tr(item.display_name) if item != null else String(raw_id), ways[0]])
 	return "\n".join(lines)
 
 # How many times one press crafts `recipe`: the amount picked, or as many as

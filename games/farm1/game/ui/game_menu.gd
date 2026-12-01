@@ -300,7 +300,7 @@ func _item_details(item_id: StringName) -> PackedStringArray:
 		lines.append(tr("As a gift: %s") % GameText.list(takers))
 	var ways := ItemSources.describe(item_id)
 	if not ways.is_empty():
-		lines.append(tr("Where to get: %s") % "; ".join(ways))
+		lines.append(tr("Where to get: %s") % GameText.clauses(ways))
 	return lines
 
 func _on_item_chosen(_index: int) -> void:

@@ -17,7 +17,7 @@ msgid "Skills"
 msgstr "技能"
 
 msgid "%s Lv %d (max)"
-msgstr "%s 等级 %d（满级）"
+msgstr "%s %d 级（满级）"
 
 msgid "%s Lv %d · %d/%d XP"
-msgstr "%s 等级 %d · %d/%d 经验"
+msgstr "%s %d 级 · %d/%d 经验"
