@@ -50,6 +50,8 @@ var _gone_for := 0.0
 var _layer := 0
 var _look_at := Vector2.ZERO
 var _look_tint := Color.WHITE
+# Whether its look wears `crumbling_tint` now, put on with reduced motion.
+var _tinted := false
 var _touch: Area2D
 
 func _ready() -> void:
@@ -122,8 +124,13 @@ func _shake_look() -> void:
 	if GameSettings.reduced_motion:
 		look.position = _look_at
 		look.modulate = _look_tint * crumbling_tint
-	else:
-		look.position = _look_at + Vector2(shake_pixels * signf(sin(_left * 60.0)), 0.0)
+		_tinted = true
+		return
+	if _tinted:
+		# Reduced motion turned off as it crumbles: the shake takes over.
+		look.modulate = _look_tint
+		_tinted = false
+	look.position = _look_at + Vector2(shake_pixels * signf(sin(_left * 60.0)), 0.0)
 
 func _fall_away() -> void:
 	_state = State.GONE
@@ -151,4 +158,5 @@ func _come_back() -> void:
 		look.position = _look_at
 		look.modulate = _look_tint
 		look.visible = true
+	_tinted = false
 	restored.emit()
