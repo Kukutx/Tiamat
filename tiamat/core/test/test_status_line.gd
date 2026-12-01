@@ -66,6 +66,16 @@ func test_a_line_that_shows_hints_keeps_each_one_longer() -> void:
 	hints._process(1.0)
 	assert_eq(hints.text, "Saved")
 
+func test_a_long_message_stays_until_it_is_read() -> void:
+	var line := _line()
+	var long := "背包满了，多出来的东西都放进了家里的箱子。"
+	line.show_message(long)
+	line.show_message("Fixture next")
+	line._process(line.seconds_per_message)
+	assert_eq(line.text, long, "eighteen Chinese characters take longer than a short message")
+	line._process(GameText.reading_seconds(long) - line.seconds_per_message + 0.01)
+	assert_eq(line.text, "Fixture next")
+
 func test_a_line_says_how_a_save_went_unless_another_line_does() -> void:
 	var line := _line()
 	SaveManager.save_completed.emit(true, "Fixture saved")

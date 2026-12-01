@@ -2,8 +2,8 @@ extends GutTest
 
 ## Lists the player reads in their language, lines of parts that wrap
 ## between parts, after a dot, and sentences that name a control written as
-## Chinese writes them, a name that is a Chinese word in its marks
-## (`GameText`).
+## Chinese writes them, a name that is a Chinese word in its marks, and
+## how long a text takes to read in either script (`GameText`).
 
 var _locale: String
 
@@ -95,6 +95,15 @@ func test_a_control_named_by_a_word_of_the_language_stands_in_its_marks() -> voi
 	TranslationServer.set_locale("en")
 	assert_eq(GameText.control("Jump"), "Jump", "an English name as it is")
 	assert_eq(GameText.control("E", true), "[E]")
+
+func test_a_chinese_character_takes_as_long_to_read_as_several_latin_letters() -> void:
+	assert_eq(GameText.reading_length("Hello"), 5.0)
+	assert_eq(GameText.reading_length("你好"), 2 * GameText.CJK_READING_WEIGHT)
+	assert_eq(GameText.reading_length("按 E 继续"), 3 * GameText.CJK_READING_WEIGHT + 3.0, "a key's name and the spaces as letters")
+	assert_eq(GameText.reading_length("今天，好。"), 3 * GameText.CJK_READING_WEIGHT + 2.0, "a mark of punctuation as one")
+	assert_eq(GameText.reading_length("[b]Hi[/b] [wave]there[/wave]"), 8.0, "a tag of BBCode reads as nothing")
+	assert_eq(GameText.reading_length("あいう"), 3 * GameText.CJK_READING_WEIGHT, "kana too")
+	assert_gte(GameText.reading_length("今天天气不错，我们去钓鱼吧。"), GameText.reading_length("The weather is fine today, let's go fishing."), "a line takes about as long in Chinese as in English")
 
 # The lines `text` takes in `font` at 16 when it wraps at `width`.
 func _wrap(text: String, font: Font, width: float) -> PackedStringArray:

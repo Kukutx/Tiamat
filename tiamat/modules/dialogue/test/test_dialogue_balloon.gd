@@ -168,6 +168,7 @@ func test_auto_advance_moves_a_read_line_on_but_waits_for_a_pick_and_under_a_men
 	assert_false(timer.is_stopped(), "the line's reading time runs")
 	assert_almost_eq(timer.wait_time, DialogueBalloon.auto_advance_seconds(first.text), 0.01, "longer for a longer line")
 	assert_gt(DialogueBalloon.auto_advance_seconds(first.text), 3.0, "time to read its 56 characters")
+	assert_gt(DialogueBalloon.auto_advance_seconds("今天天气不错，我们去钓鱼吧。"), 3.0, "and as long for a line of fourteen Chinese characters")
 	InputLock.lock(MENU_LOCK, false, self)
 	timer.timeout.emit()
 	await wait_process_frames(2)

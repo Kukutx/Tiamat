@@ -32,10 +32,13 @@ const PENDING_TEXT := "…"
 ## The player's option (`GameOption`, the dialogue module's) that moves a line
 ## on by itself once they have had time to read it.
 const AUTO_ADVANCE_OPTION := &"auto_advance_dialogue"
-## How long auto-advance leaves a line that has typed out: a pause, then a
-## while for each character, about the pace of an unhurried reader.
+## How long auto-advance leaves a line that has typed out before the time to
+## read it (`GameText.reading_seconds()`, a Chinese character as several
+## letters).
 const AUTO_ADVANCE_PAUSE := 1.0
-const AUTO_ADVANCE_PER_CHARACTER := 0.05
+## How long a line marked `[#time=auto]` stays for each letter it reads as
+## (`GameText.reading_length()`), as Dialogue Manager times one.
+const AUTO_TIME_PER_CHARACTER := 0.02
 
 @onready var _panel: Control = %Panel
 @onready var _name_label: Label = %NameLabel
@@ -156,7 +159,7 @@ func _show_line(line: DialogueLine) -> void:
 	if not line.responses.is_empty():
 		_responses.show()
 	elif not line.time.is_empty():
-		_line_timer.start(maxf(line.text.length() * 0.02 if line.time == "auto" else line.time.to_float(), 0.01))
+		_line_timer.start(maxf(GameText.reading_length(line.text) * AUTO_TIME_PER_CHARACTER if line.time == "auto" else line.time.to_float(), 0.01))
 	else:
 		_waiting = true
 		_more.show()
@@ -165,7 +168,7 @@ func _show_line(line: DialogueLine) -> void:
 
 ## How long auto-advance leaves a line of `text` once it has typed out.
 static func auto_advance_seconds(text: String) -> float:
-	return AUTO_ADVANCE_PAUSE + text.length() * AUTO_ADVANCE_PER_CHARACTER
+	return GameText.reading_seconds(text, AUTO_ADVANCE_PAUSE)
 
 # A line moves on when its time is up; one the player waits on (auto-advance)
 # waits while a menu over the conversation takes the input.
