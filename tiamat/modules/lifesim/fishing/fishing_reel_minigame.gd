@@ -5,10 +5,26 @@ extends MiniGame
 ## has a smaller zone and a faster marker; each miss costs one attempt.
 ##
 ## Settings: `difficulty` (1-10), `zone_scale` (multiplies the zone width, e.g.
-## from a fishing buff), `attempts`, `seed` (places the zone deterministically).
+## from a fishing buff), `attempts`, `seed` (places the zone deterministically),
+## and the curve a game tunes in its definition, each defaulting to `CURVE`:
+## `zone_width`, the zone's share of the bar at difficulty 1, `zone_shrink`, the
+## share it loses each level above, `narrowest_zone`, the least it shrinks to,
+## `marker_speed`, the bar widths a second the marker crosses at difficulty 1,
+## and `marker_speedup`, the speed it gains each level above.
 
 const BAR_WIDTH := 220.0
 const BAR_HEIGHT := 14.0
+## The reel a definition that tunes nothing plays.
+const CURVE := {
+	"attempts": 3,
+	"zone_width": 0.34,
+	"zone_shrink": 0.025,
+	"narrowest_zone": 0.08,
+	"marker_speed": 0.6,
+	"marker_speedup": 0.12,
+}
+## The widest a zone grows, a buff's too: the bar keeps room at its ends.
+const WIDEST_ZONE := 0.9
 
 ## Zone and marker positions are fractions of the bar width.
 var zone_start := 0.4
@@ -24,14 +40,41 @@ var _marker_rect: ColorRect
 var _status: Label
 
 func setup(settings: Dictionary) -> void:
-	var difficulty := clampi(int(settings.get("difficulty", 1)), 1, 10)
-	zone_width = clampf((0.34 - 0.025 * float(difficulty - 1)) * float(settings.get("zone_scale", 1.0)), 0.08, 0.9)
-	marker_speed = 0.6 + 0.12 * float(difficulty - 1)
-	attempts_left = maxi(int(settings.get("attempts", 3)), 1)
+	var level := float(clampi(int(settings.get("difficulty", 1)), 1, 10) - 1)
+	var narrowest := clampf(_curve(settings, "narrowest_zone"), 0.01, WIDEST_ZONE)
+	var width := _curve(settings, "zone_width") - _curve(settings, "zone_shrink") * level
+	zone_width = clampf(width * float(settings.get("zone_scale", 1.0)), narrowest, WIDEST_ZONE)
+	marker_speed = maxf(_curve(settings, "marker_speed") + _curve(settings, "marker_speedup") * level, 0.05)
+	attempts_left = maxi(int(_curve(settings, "attempts")), 1)
 	var rng := GameRandom.stream("reel:%s" % str(settings.get("seed", 0)))
 	zone_start = rng.randf_range(0.1, 0.9 - zone_width)
 	_build()
 	_refresh()
+
+## A curve that is not numbers, leaves no zone or one wider than the bar
+## keeps, makes a harder fish easier, stands the marker still or gives no try.
+func find_settings_problems(settings: Dictionary, _registry: ContentRegistry) -> PackedStringArray:
+	var problems := PackedStringArray()
+	for key: String in CURVE:
+		if settings.has(key) and typeof(settings[key]) not in [TYPE_INT, TYPE_FLOAT]:
+			problems.append("sets %s to %s, which is not a number" % [key, settings[key]])
+	if not problems.is_empty():
+		return problems
+	var narrowest := _curve(settings, "narrowest_zone")
+	var widest := _curve(settings, "zone_width")
+	if narrowest <= 0.0 or narrowest > widest or widest > WIDEST_ZONE:
+		problems.append("gives a catch zone from %s to %s of the bar, but it must be above 0, at most %s" % [narrowest, widest, WIDEST_ZONE])
+	if _curve(settings, "zone_shrink") < 0.0 or _curve(settings, "marker_speedup") < 0.0:
+		problems.append("makes a harder fish easier to reel in")
+	if _curve(settings, "marker_speed") <= 0.0:
+		problems.append("gives the marker no speed")
+	if _curve(settings, "attempts") < 1.0:
+		problems.append("gives no try at the zone")
+	return problems
+
+## A win scores the tries left: all of them, at the first press.
+func get_best_possible_score(settings: Dictionary, _registry: ContentRegistry) -> int:
+	return maxi(int(_curve(settings, "attempts")), 1)
 
 func _process(delta: float) -> void:
 	if not is_finished():
@@ -107,3 +150,7 @@ func _refresh() -> void:
 	_marker_rect.position = Vector2(marker * BAR_WIDTH - 1.0, -2.0)
 	_marker_rect.size = Vector2(3.0, BAR_HEIGHT + 4.0)
 	_status.text = InputPrompts.name_controls(tr("Press {interact} in the green zone · tries left: %d") % attempts_left)
+
+static func _curve(settings: Dictionary, key: String) -> float:
+	var value: Variant = settings.get(key, CURVE[key])
+	return float(value) if typeof(value) in [TYPE_INT, TYPE_FLOAT] else float(CURVE[key])
