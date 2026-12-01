@@ -26,6 +26,11 @@ extends CharacterBody2D
 ## pushing against the player is in reach, whatever its `attack_range`, which
 ## may be shorter than its body and theirs (a slime the player stands beside).
 const TOUCH_REACH := 1.0
+## How near it walks up to the player, in its `attack_range`. One that shoots
+## stops `KEEP_AWAY_BAND` past its `EnemyData.keep_away` if that is farther,
+## so it stands in a band and does not dither on the line it backs off from.
+const CLOSE_IN := 0.65
+const KEEP_AWAY_BAND := 0.15
 
 ## The player's option of how strong the creatures are: each choice gives
 ## them its number's share of their kinds' health (`GameOption.choice_scales`);
@@ -108,7 +113,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_attack_time_left = maxf(_attack_time_left - delta, 0.0)
 	if _roam == null and data.wander_radius > 0.0:
-		_roam = CreatureRoam.new(global_position, data.wander_radius, GameRandom.stream("roam:%s" % get_path()))
+		_roam = CreatureRoam.new(global_position, data.wander_radius, GameRandom.stream("roam:%s" % get_path()), data.rest_from, data.rest_to)
 	_machine.update(delta)
 
 # Chasing, winding up or stunned, it hunts the player (`FightState`).
@@ -129,12 +134,12 @@ func _idle(delta: float) -> void:
 	if player != null and global_position.distance_to(player.global_position) <= data.chase_radius:
 		_machine.change(STATE_CHASE)
 		return
-	var way := _roam.step(global_position, delta, _speed() * CreatureRoam.PACE) if _roam != null else Vector2.ZERO
+	var way := _roam.step(global_position, delta, _speed() * data.roam_pace) if _roam != null else Vector2.ZERO
 	if way.is_zero_approx():
 		velocity = Vector2.ZERO
 		_set_animation(EnemyData.Pose.IDLE)
 	else:
-		_walk(way, way, CreatureRoam.PACE)
+		_walk(way, way, data.roam_pace)
 
 func _chase(_delta: float) -> void:
 	var player := _find_player()
@@ -143,9 +148,11 @@ func _chase(_delta: float) -> void:
 		return
 	var offset := player.global_position - global_position
 	var distance := offset.length()
-	if distance > data.attack_range * 0.65:
+	var shoots := data.shot_speed > 0.0
+	var close_in := maxf(CLOSE_IN, data.keep_away + KEEP_AWAY_BAND) if shoots else CLOSE_IN
+	if distance > data.attack_range * close_in:
 		_walk(offset, offset)
-	elif data.shot_speed > 0.0 and distance < data.attack_range * data.keep_away:
+	elif shoots and distance < data.attack_range * data.keep_away:
 		_walk(-offset, offset)
 	else:
 		velocity = Vector2.ZERO

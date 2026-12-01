@@ -220,13 +220,16 @@ The kinds of content the core and the modules define. An entry is a `.tres` reso
 | `move_speed` | `float`, 1 to 300 | `36.0` | How fast it moves, in pixels a second. |
 | `chase_radius` | `float`, 8 to 400 | `110.0` | How near the player must come for it to chase them; farther, it gives up. |
 | `wander_radius` | `float`, 0 to 400 | `0.0` | How far from where it was placed it strolls while the player is not near, in pixels (`CreatureRoam`); back from a chase, it strolls home. 0 stands where it is (a guardian at its post). |
+| `roam_pace` | `float`, 0.05 to 1 | `0.4` | How fast it strolls, in its `move_speed`: a lumbering guard slow, a skittish critter near its full speed. |
+| `rest_from` | `float`, 0 to 30 s | `1.0` | The shortest and longest it rests between strolls, drawn anew each time: 0 and 0 never stops moving (a restless wisp). |
+| `rest_to` | `float`, 0 to 30 s | `3.0` | With `rest_from`, above. |
 | `attack_range` | `float`, 4 to 320 | `16.0` | How near the player must be for it to strike, or to shoot (`shot_speed`); pushing against the player, it strikes them however short this is. |
 | `contact_damage` | `int`, 0 to 999 | `8` | The damage of each strike or shot. |
 | `attack_cooldown` | `float`, 0.1 to 10 s | `1.2` | How long it waits after a strike or a shot before the next. |
 | `windup_seconds` | `float`, 0 to 2 | `0.0` | How long it winds up a strike once the player is in reach, standing still and glowing (`HostileCreature.windup_color`), so the player sees it coming: a step out of reach or a hit that stuns it (`stun_seconds`) before it lands spares them. 0 strikes at once (a slime that hurts at a touch). |
 | `shot_speed` | `float`, 0 to 600 | `0.0` | With a speed, it strikes from afar: it throws a shot (`Projectile`) that flies this fast, in pixels a second, at where the player stands, for its `contact_damage`, and fades past its `shot_reach`; a wall stops it and a step aside dodges it. It backs away from a player who comes nearer than its `keep_away`. 0 strikes in reach. |
 | `shot_reach` | `float`, 1 to 4 | `1.5` | How far its shots fly before they fade, in its `attack_range`: past half again its reach, a player who steps back as it shoots is still hit. |
-| `keep_away` | `float`, 0 to 1 | `0.4` | How near one that shoots lets the player come before it backs away, in its `attack_range`; 0 stands its ground (a turret). |
+| `keep_away` | `float`, 0 to 0.85 | `0.4` | How near one that shoots lets the player come before it backs away, in its `attack_range`; 0 stands its ground (a turret), 0.85 keeps to the edge of its reach. It walks closer only from past this and `HostileCreature.KEEP_AWAY_BAND` more, which must lie within its reach. |
 | `shot_color` | `Color` | `Color(1.0, 0.62, 0.25)` | The colour its shots glow in. |
 | `affliction_id` | `StringName` |  | What its strikes and shots lay on the player they hurt besides (`AfflictionData`): an ember wisp's embers burn; empty, nothing. |
 | `immune_to` | `Array[StringName]` | `[]` | The afflictions that never take hold of it (`Hurtbox.immune_to`): an ember wisp does not burn. |
