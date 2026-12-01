@@ -456,8 +456,8 @@ msgstr "农场扩建"
 msgid "Reel it in!"
 msgstr "收线！"
 
-msgid "Press {interact} in the green zone · tries left: %d"
-msgstr "在绿色区域内按 {interact} · 剩余次数：%d"
+msgid "Press {interact} in the catch zone · tries left: %d"
+msgstr "在收线区内按 {interact} · 剩余次数：%d"
 
 msgid "product"
 msgstr "产物"

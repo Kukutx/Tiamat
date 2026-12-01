@@ -153,7 +153,7 @@ func _refresh() -> void:
 	_zone_rect.size = Vector2(zone_width * BAR_WIDTH, BAR_HEIGHT)
 	_marker_rect.position = Vector2(marker * BAR_WIDTH - 1.0, -2.0)
 	_marker_rect.size = Vector2(3.0, BAR_HEIGHT + 4.0)
-	_status.text = InputPrompts.name_controls(tr("Press {interact} in the green zone · tries left: %d") % attempts_left)
+	_status.text = InputPrompts.name_controls(tr("Press {interact} in the catch zone · tries left: %d") % attempts_left)
 
 static func _curve(settings: Dictionary, key: String) -> float:
 	var value: Variant = settings.get(key, CURVE[key])
