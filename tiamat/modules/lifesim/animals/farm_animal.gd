@@ -74,6 +74,10 @@ func _physics_process(delta: float) -> void:
 		_choose_next_behavior()
 	_advance_animation(delta)
 
+## What it is doing now: standing, walking or eating.
+func get_behavior() -> Behavior:
+	return _behavior
+
 func is_product_ready() -> bool:
 	if data == null or data.product_item_id == &"" or not is_fed_today():
 		return false

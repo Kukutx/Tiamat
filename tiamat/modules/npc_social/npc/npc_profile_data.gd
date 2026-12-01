@@ -127,7 +127,7 @@ func get_dialogue_title(base_title: String, hearts: int) -> String:
 		if typeof(raw_key) != TYPE_INT:
 			continue
 		var threshold := int(raw_key)
-		if threshold < 0 or threshold > RelationshipManager.MAX_HEARTS:
+		if not NpcSocialSettings.current().is_heart_count(threshold):
 			continue
 		var raw_title: Variant = dialogue_titles_by_hearts[raw_key]
 		if not raw_title is String and not raw_title is StringName:
@@ -188,7 +188,7 @@ func find_problems(registry: ContentRegistry) -> PackedStringArray:
 			problems.append("dialogue threshold '%s' is not an integer" % raw_threshold)
 			continue
 		var threshold := int(raw_threshold)
-		if threshold < 0 or threshold > RelationshipManager.MAX_HEARTS:
+		if not NpcSocialSettings.current().is_heart_count(threshold):
 			problems.append("dialogue threshold %d is outside heart range" % threshold)
 		var title: Variant = dialogue_titles_by_hearts[raw_threshold]
 		if (not title is String and not title is StringName) or String(title).is_empty():

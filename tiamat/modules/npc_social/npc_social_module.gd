@@ -6,6 +6,7 @@ extends GameModule
 func install() -> void:
 	ContentDB.register_kind(NpcProfileData.KIND, NpcProfileData)
 	ContentDB.register_kind(HeartEventData.KIND, HeartEventData)
+	ContentDB.register_settings(NpcSocialSettings)
 	NpcSocialRules.register(GameRules)
 	GameStats.register_stat(&"gift_friendship", "Gift friendship")
 	PauseMenu.add_page(&"townsfolk", "Townsfolk", 25, RelationshipState.describe_townsfolk)

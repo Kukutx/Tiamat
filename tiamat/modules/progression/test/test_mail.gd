@@ -165,9 +165,9 @@ func test_a_load_drops_the_check_that_writes_before_it_waited_for() -> void:
 	assert_false(MailState.is_received(&"fixture_garden_restored"), "a loaded world already holds which letters arrived")
 
 func test_mail_delivers_once_the_friendship_reaches_its_hearts() -> void:
-	RelationshipState.add_friendship(&"fixture_npc", RelationshipManager.POINTS_PER_HEART)
+	RelationshipState.add_friendship(&"fixture_npc", NpcSocialSettings.current().points_per_heart)
 	assert_false(MailState.is_received(&"fixture_friend"))
-	RelationshipState.add_friendship(&"fixture_npc", RelationshipManager.POINTS_PER_HEART)
+	RelationshipState.add_friendship(&"fixture_npc", NpcSocialSettings.current().points_per_heart)
 	assert_true(MailState.is_received(&"fixture_friend"))
 
 func test_mail_delivers_from_live_quest_completion() -> void:

@@ -33,6 +33,37 @@ func after_each() -> void:
 	NpcMemory.load_save_data(_memory_snapshot)
 	InventoryState.load_save_data(_inventory_snapshot)
 
+func test_a_game_counts_friendship_in_its_own_hearts() -> void:
+	var settings := NpcSocialSettings.new()
+	settings.points_per_heart = 100
+	settings.max_hearts = 5
+	settings.talk_points = 30
+	ContentFixture.use_settings(self, [settings])
+	var state := RelationshipManager.new()
+	add_child_autofree(state)
+	assert_true(state.record_talk(&"fixture_npc"))
+	assert_eq(state.get_points(&"fixture_npc"), 30, "a day's first talk gives the game's points")
+	state.add_friendship(&"fixture_npc", 1000)
+	assert_eq(state.get_points(&"fixture_npc"), 500, "a friendship stops at the game's most hearts")
+	assert_eq(state.get_hearts(&"fixture_npc"), 5)
+	assert_eq(state.get_heart_progress(&"fixture_npc"), 1.0)
+	state.add_friendship(&"fixture_npc", -280)
+	assert_eq(state.get_hearts(&"fixture_npc"), 2, "a heart is the game's points")
+	state.load_save_data({"points": {"fixture_npc": 9999}})
+	assert_eq(state.get_points(&"fixture_npc"), 500, "a save holds no more than the game's most")
+
+func test_settings_that_count_no_friendship_are_a_problem() -> void:
+	var settings := NpcSocialSettings.new()
+	settings.points_per_heart = 0
+	settings.max_hearts = 0
+	settings.talk_points = -1
+	assert_eq(settings.find_problems(ContentRegistry.active), PackedStringArray([
+		"a heart takes 0 friendship points",
+		"a friendship reaches 0 hearts",
+		"a talk takes friendship away",
+	]))
+	assert_eq(NpcSocialSettings.new().find_problems(ContentRegistry.active), PackedStringArray(), "the defaults are fine")
+
 func test_profile_scores_loved_liked_and_disliked_gifts() -> void:
 	assert_eq(_profile.friendship_for_gift(ItemData.find(&"fixture_berry")), 80)
 	assert_eq(_profile.friendship_for_gift(ItemData.find(&"fixture_radish")), 45)
@@ -104,7 +135,7 @@ func test_relationship_load_sanitizes_points_and_future_daily_markers() -> void:
 		"last_talk_day": {"fixture_npc": 9999, "fixture_other_npc": -2},
 		"last_gift_day": {"fixture_npc": 7777, "fixture_other_npc": -4},
 	})
-	assert_eq(state.get_points(&"fixture_npc"), RelationshipManager.POINTS_PER_HEART * RelationshipManager.MAX_HEARTS)
+	assert_eq(state.get_points(&"fixture_npc"), NpcSocialSettings.current().max_points())
 	assert_eq(state.get_points(&"fixture_other_npc"), 0)
 	var saved := state.to_save_data()
 	assert_eq(int((saved["last_talk_day"] as Dictionary).get("fixture_npc", -1)), 12)

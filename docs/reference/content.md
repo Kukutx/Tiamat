@@ -533,7 +533,7 @@ The kinds of content the core and the modules define. An entry is a `.tres` reso
 | Field | Type | Default | What it is |
 | --- | --- | --- | --- |
 | `npc_id` | `StringName` |  | The NPC (`NpcProfileData`) whose scene it is. |
-| `required_hearts` | `int`, 0 to 10 | `2` | The hearts of friendship with them it takes. |
+| `required_hearts` | `int`, 0 to 99 | `2` | The hearts of friendship with them it takes. |
 | `dialogue_title` | `String` | `"heart_event"` | The title, in the NPC's dialogue, of the scene it plays. |
 | `location_id` | `StringName` |  | The location (`WorldLocationData`) it plays in; empty, any. |
 | `seasons` | `PackedStringArray` | `PackedStringArray()` | The seasons of the game's calendar it plays in; empty, every season. |
