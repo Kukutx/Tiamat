@@ -51,6 +51,7 @@ func test_the_menu_lists_the_gifts_carried_with_how_they_were_taken_and_gives_th
 	assert_eq(menu.item_list.get_selected_items(), PackedInt32Array([1]), "the item in hand is picked first")
 	await get_tree().process_frame
 	assert_eq(MenuFit.find_focus_problem(menu), "")
+	assert_eq(MenuFit.find_unreachable(menu), PackedStringArray())
 	await get_tree().process_frame
 	assert_eq(await MenuFit.find_overflow_in_views(menu), PackedStringArray())
 	assert_eq(menu.give_selected(), _profile.friendship_for_gift(ItemData.find(&"fixture_radish")))

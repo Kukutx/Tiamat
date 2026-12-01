@@ -59,6 +59,12 @@ func _rebuild(keep_focus := true) -> void:
 		block.add_child(action)
 		projects_container.add_child(block)
 		buttons.append(action)
+	# Down goes on to the next project, scrolled out of sight under its text,
+	# before the Close below the list.
+	var order: Array[Control] = []
+	order.assign(buttons)
+	order.append(close_button)
+	MenuLayer.chain_focus(order)
 	MenuLayer.focus_kept(buttons, kept, close_button)
 
 ## What the block of `project` tells: its description, each material with how

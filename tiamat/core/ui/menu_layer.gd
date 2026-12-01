@@ -109,6 +109,21 @@ static func focus_kept(buttons: Array[Button], key: Variant, fallback: Control) 
 			return
 	focus(fallback)
 
+## Has the arrows go through `controls` in their order: down from each to the
+## next and up back, or right and left when `across`. The layout alone sends
+## an arrow to the nearest control that way, which skips one where another
+## stands nearer: an entry scrolled out of sight under a list's next button
+## lost to the Close below the list, a button beside another under a wide list
+## lost to the list. The ends keep the layout's way out; a list rebuilt is
+## chained again.
+static func chain_focus(controls: Array[Control], across := false) -> void:
+	var before := SIDE_LEFT if across else SIDE_TOP
+	var after := SIDE_RIGHT if across else SIDE_BOTTOM
+	for index: int in controls.size():
+		var control := controls[index]
+		control.set_focus_neighbor(before, control.get_path_to(controls[index - 1]) if index > 0 else NodePath())
+		control.set_focus_neighbor(after, control.get_path_to(controls[index + 1]) if index < controls.size() - 1 else NodePath())
+
 ## Fills `list` with `rows`, each {"text": what the entry reads, "key": what
 ## names it, its metadata, and an optional "icon" drawn before the text},
 ## keeping selected the entry whose key was, or, once it is gone, the entry

@@ -129,6 +129,7 @@ func test_the_menu_holds_while_a_game_opens_and_fits_each_view() -> void:
 	for sheet: int in (title.get("tabs") as Dictionary).keys():
 		title.call("show_sheet", sheet)
 		await get_tree().process_frame
+		assert_eq(MenuFit.find_unreachable(title), PackedStringArray(), "sheet %d" % sheet)
 		assert_eq(await MenuFit.find_overflow_in_views(title), PackedStringArray(), "sheet %d" % sheet)
 
 func test_a_browser_that_keeps_no_saves_is_named_on_the_paper() -> void:

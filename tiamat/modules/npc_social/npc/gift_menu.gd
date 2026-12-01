@@ -24,6 +24,12 @@ func _ready() -> void:
 	close_button.pressed.connect(close)
 	item_list.item_selected.connect(_on_item_selected)
 	item_list.item_activated.connect(_on_item_activated)
+	# Down from the list goes to Give, and Give and Close lead to each other,
+	# rather than all to the wide list above them.
+	var down: Array[Control] = [item_list, give_button]
+	MenuLayer.chain_focus(down)
+	var across: Array[Control] = [give_button, close_button]
+	MenuLayer.chain_focus(across, true)
 
 ## Shows the gifts the player can give `profile`, `picked` first when it is
 ## one; false, with a toast, while they gave them one today or carry none.

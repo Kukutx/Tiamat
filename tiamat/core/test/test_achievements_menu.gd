@@ -178,7 +178,8 @@ func test_the_achievements_fit_each_view() -> void:
 	var pause := _pause()
 	pause.open()
 	pause.achievements_button.pressed.emit()
-	await get_tree().process_frame
+	await wait_process_frames(2)
+	assert_eq(MenuFit.find_unreachable(pause.achievements_menu), PackedStringArray())
 	assert_eq(await MenuFit.find_overflow_in_views(pause.achievements_menu), PackedStringArray())
 	pause.close()
 

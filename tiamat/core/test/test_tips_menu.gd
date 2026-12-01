@@ -68,10 +68,12 @@ func test_the_tips_fit_each_view() -> void:
 		GameProfile.set_flag(HintData.get_shown_flag(id), true)
 	var pause := _pause()
 	pause.open()
-	await get_tree().process_frame
+	await wait_process_frames(2)
+	assert_eq(MenuFit.find_unreachable(pause), PackedStringArray(), "the pause menu with every button")
 	assert_eq(await MenuFit.find_overflow_in_views(pause), PackedStringArray(), "the pause menu with every button")
 	pause.tips_button.pressed.emit()
-	await get_tree().process_frame
+	await wait_process_frames(2)
+	assert_eq(MenuFit.find_unreachable(pause.tips_menu), PackedStringArray(), "the tips")
 	assert_eq(await MenuFit.find_overflow_in_views(pause.tips_menu), PackedStringArray(), "the tips")
 	pause.close()
 

@@ -120,7 +120,8 @@ func test_the_menu_fits_each_view() -> void:
 	var menu := _pause()
 	menu.open()
 	for sheet: MFarmPause.Sheet in MFarmPause.Sheet.values():
-		menu.show_sheet(sheet)
+		(menu.tabs[sheet] as Button).pressed.emit()
 		await get_tree().process_frame
+		assert_eq(MenuFit.find_unreachable(menu), PackedStringArray(), MFarmPause.Sheet.keys()[sheet])
 		assert_eq(await MenuFit.find_overflow_in_views(menu), PackedStringArray(), MFarmPause.Sheet.keys()[sheet])
 	menu.close()
