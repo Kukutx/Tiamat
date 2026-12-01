@@ -17,9 +17,10 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## (`window/size/viewport_width.mobile`); `--pad=<xbox|playstation|nintendo>`
 ## plays on that gamepad, so the prompts name its buttons; `--locale=<locale>` shows the game
 ## in that language. The arguments follow `--` on Godot's command line. Like
-## a smoke, it keeps its saves apart and deletes them, and the player's
-## settings stay as they were. `--size=<W>x<H>` keeps the window that size
-## even where the player's settings ask for a full screen.
+## a smoke, it shows the game with the default settings, whatever the
+## player's own file says (the touch controls' size and side, a key bound
+## anew), keeps its saves and settings apart and deletes them, and the
+## player's stay as they were. `--size=<W>x<H>` sets the window's size.
 
 const PHONE_WIDTH := "display/window/size/viewport_width.mobile"
 const PHONE_HEIGHT := "display/window/size/viewport_height.mobile"
@@ -48,7 +49,7 @@ func _run() -> void:
 		return
 	var prefix := String(_options.get("name", "screen"))
 	# A window the size asked for, whatever the player's settings made of it
-	# as the game started (full screen).
+	# as the game started (full screen), before the defaults took over.
 	if _options.has("size"):
 		var size := String(_options["size"]).split("x")
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
