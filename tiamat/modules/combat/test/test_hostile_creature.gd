@@ -210,6 +210,53 @@ func test_a_creature_the_player_hurts_from_afar_goes_after_them_for_a_while() ->
 	await wait_seconds(slime.data.stun_seconds + 0.1)
 	assert_eq(slime.get_state(), HostileCreature.STATE_IDLE, "a kind that is never provoked leaves them be")
 
+func test_a_creature_the_player_killed_comes_back_unprovoked() -> void:
+	WorldClock.set_time(3, 8 * 60)
+	var player := CharacterBody2D.new()
+	player.add_to_group(&"player")
+	player.add_child(PlayerHurtbox.new())
+	player.global_position = Vector2(9000, -9000)
+	add_child_autofree(player)
+	var slime := _add_slime(&"")
+	slime.global_position = player.global_position + Vector2(slime.data.chase_radius + 40.0, 0)
+	assert_true(slime.hurtbox.receive(Damage.new(30, FactionData.PLAYER)), "a killing blow from afar")
+	assert_true(slime.is_defeated)
+	slime.provoke()
+	for frame in range(120):
+		if not slime.is_physics_processing():
+			break
+		await get_tree().physics_frame
+	WorldClock.set_time(4, 8 * 60)
+	assert_false(slime.is_defeated)
+	await wait_physics_frames(3)
+	assert_eq(slime.get_state(), HostileCreature.STATE_IDLE, "back, it does not go after a player still far")
+
+func test_a_creature_the_player_hurts_calls_those_of_its_side_nearby() -> void:
+	var player := CharacterBody2D.new()
+	player.add_to_group(&"player")
+	player.add_child(PlayerHurtbox.new())
+	player.global_position = Vector2(-7000, -7000)
+	add_child_autofree(player)
+	var hurt := _add_slime(&"")
+	var near := _add_slime(&"")
+	var far := _add_slime(&"")
+	var away := hurt.data.chase_radius + 40.0
+	hurt.global_position = player.global_position + Vector2(away, 0)
+	near.global_position = hurt.global_position + Vector2(0, 30)
+	far.global_position = hurt.global_position + Vector2(0, -90)
+	hurt.data.call_radius = 60.0
+	hurt.data.provoked_seconds = 0.5
+	assert_true(hurt.hurtbox.receive(Damage.new(1, FactionData.PLAYER)))
+	await wait_physics_frames(3)
+	assert_eq(near.get_state(), HostileCreature.STATE_CHASE, "one of its side within its cry goes after the player")
+	assert_eq(far.get_state(), HostileCreature.STATE_IDLE, "one beyond it does not hear")
+	assert_true(await wait_until(func() -> bool: return near.get_state() == HostileCreature.STATE_IDLE, 2.0), "the player still far, it gives up in time")
+	hurt.data.call_radius = 0.0
+	await wait_until(func() -> bool: return not hurt.hurtbox.is_invincible(), 1.0)
+	assert_true(hurt.hurtbox.receive(Damage.new(1, FactionData.PLAYER)))
+	await wait_physics_frames(3)
+	assert_eq(near.get_state(), HostileCreature.STATE_IDLE, "a kind that fights alone calls none")
+
 func test_a_kind_that_shrugs_hits_off_presses_on_mid_strike() -> void:
 	var player := CharacterBody2D.new()
 	player.add_to_group(&"player")

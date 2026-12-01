@@ -9,6 +9,7 @@ display_name = "Skeleton"
 fallback_color = Color(0.86, 0.83, 0.72, 1)
 max_health = 36
 move_speed = 44.0
+call_radius = 90.0
 chase_radius = 140.0
 attack_range = 16.0
 contact_damage = 9

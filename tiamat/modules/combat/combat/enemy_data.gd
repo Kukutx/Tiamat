@@ -50,6 +50,10 @@ enum Pose {
 ## however far they are, in seconds: shot from beyond its `chase_radius`, it
 ## does not stand there and take it. 0 leaves them be past its `chase_radius`.
 @export_range(0.0, 30.0, 0.5, "suffix:s") var provoked_seconds := 5.0
+## How far its cry carries when the player's side hurts it, in pixels: the
+## creatures of its side within it (`faction_id`) go after the player too,
+## each for its own `provoked_seconds` (a patrol of skeletons); 0 fights alone.
+@export_range(0.0, 400.0, 1.0) var call_radius := 0.0
 ## How far from where it was placed it strolls while the player is not near,
 ## in pixels (`CreatureRoam`); back from a chase, it strolls home. 0 stands
 ## where it is (a guardian at its post).
