@@ -11,6 +11,10 @@ extends SceneTree
 ## `save_directory` (deleted before and after), so the player's stay as they
 ## were, and quits with 1 when a check failed.
 
+## The longest the smoke waits for the audio server to let go of the sounds
+## it stopped, in milliseconds of real time (`_silence()`).
+const AUDIO_RELEASE_MSEC := 5000
+
 ## The name the smoke reports itself by.
 var smoke_name := "Runtime smoke"
 ## Where the smoke keeps its saves, profile and settings.
@@ -74,20 +78,43 @@ func _cleanup() -> void:
 			if path.begins_with(save_directory) and FileAccess.file_exists(path):
 				DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
-# Stops every sound, then waits for the audio server to let go of what
-# played: quitting while a stream still plays leaks its playback, which fails
-# the run.
+# Stops every sound, then waits until the audio server has let go of each
+# one that played: quitting while the server still holds a playback leaks it,
+# which fails the run. The server lets go as its own thread mixes, in real
+# time, so the wait is for each playback itself rather than a count of frames,
+# which run as fast as they can headless and can all pass between two mixes
+# on a busy machine.
 func _silence() -> void:
+	var playing := _playbacks()
 	var audio := root.get_node("GameAudio")
 	audio.call("stop_music")
 	audio.call("stop_all_sfx")
 	for _frame: int in 3:
 		await process_frame
-	for node: Node in root.find_children("*", "AudioStreamPlayer", true, false) + root.find_children("*", "AudioStreamPlayer2D", true, false):
+	playing.append_array(_playbacks())
+	for node: Node in _audio_players():
 		node.call("stop")
 		node.set("stream", null)
-	for _frame: int in 10:
+	var deadline := Time.get_ticks_msec() + AUDIO_RELEASE_MSEC
+	while playing.any(func(playback: WeakRef) -> bool: return playback.get_ref() != null):
+		if Time.get_ticks_msec() > deadline:
+			_fail("The audio server still held a sound %d ms after it stopped" % AUDIO_RELEASE_MSEC)
+			return
 		await process_frame
+
+# What each sound player in the tree plays now, held weakly so the wait for
+# the server to let go of it does not hold it itself.
+func _playbacks() -> Array[WeakRef]:
+	var found: Array[WeakRef] = []
+	for node: Node in _audio_players():
+		if bool(node.call("has_stream_playback")):
+			found.append(weakref(node.call("get_stream_playback")))
+	return found
+
+func _audio_players() -> Array[Node]:
+	var players := root.find_children("*", "AudioStreamPlayer", true, false)
+	players.append_array(root.find_children("*", "AudioStreamPlayer2D", true, false))
+	return players
 
 func _run_smoke() -> void:
 	# The default settings, kept apart: the first hint shows, every key is
