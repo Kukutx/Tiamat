@@ -21,8 +21,9 @@ signal player_dodged
 ## A hostile creature noticed the player at `position` and began to hunt them
 ## (`FightState.hunter_alerted`), or their hit woke it.
 signal enemy_alerted(enemy_id: StringName, position: Vector2)
-## A hostile creature was hurt for `amount` at `position`.
-signal enemy_hurt(enemy_id: StringName, amount: int, position: Vector2)
+## A hostile creature was hurt for `amount` at `position`; `critical` when a
+## critical hit of the player's hurt it (`WeaponUse.rolls_critical()`).
+signal enemy_hurt(enemy_id: StringName, amount: int, position: Vector2, critical: bool)
 ## A hit left a hostile creature at its kind's `EnemyData.enrage_below` share
 ## of its health, at `position`, and it began to rage (`CreatureRage`).
 signal enemy_enraged(enemy_id: StringName, position: Vector2)

@@ -372,7 +372,7 @@ func _check_rage(announce := false) -> void:
 func _on_hurt(damage: Damage) -> void:
 	if is_defeated or data == null:
 		return
-	CombatEvents.enemy_hurt.emit(data.id, mini(damage.amount, health.current), global_position)
+	CombatEvents.enemy_hurt.emit(data.id, mini(damage.amount, health.current), global_position, damage.critical)
 	take_damage(damage.amount)
 	if not FactionData.are_hostile(damage.faction, FactionData.PLAYER):
 		provoke()
@@ -392,7 +392,7 @@ func provoke(seconds := -1.0) -> void:
 func _on_ailed(damage: Damage) -> void:
 	if is_defeated or data == null:
 		return
-	CombatEvents.enemy_hurt.emit(data.id, mini(damage.amount, health.current), global_position)
+	CombatEvents.enemy_hurt.emit(data.id, mini(damage.amount, health.current), global_position, false)
 	take_damage(damage.amount)
 
 func _die() -> void:

@@ -186,7 +186,7 @@ func test_a_hit_stuns_the_creature_for_a_moment() -> void:
 	assert_true(slime.hurtbox.receive(Damage.new(12, FactionData.PLAYER, null, Vector2(100, 0))))
 	assert_eq(slime.health.current, 18)
 	assert_eq(slime.get_state(), HostileCreature.STATE_HURT)
-	assert_signal_emitted_with_parameters(CombatEvents, "enemy_hurt", [&"fixture_slime", 12, Vector2(-5000, -5000)])
+	assert_signal_emitted_with_parameters(CombatEvents, "enemy_hurt", [&"fixture_slime", 12, Vector2(-5000, -5000), false])
 	await wait_until(func() -> bool: return not slime.hurtbox.is_invincible(), 1.0)
 	assert_true(slime.hurtbox.receive(Damage.new(1, FactionData.PLAYER)), "the next hit after its invincibility")
 	await wait_seconds(slime.data.stun_seconds * 0.75)

@@ -24,6 +24,7 @@ func install() -> void:
 	ItemData.register_tool_action(RangedAttack.TOOL_ACTION)
 	GameStats.register_stat(WeaponUse.DAMAGE_STAT, "Attack")
 	GameStats.register_stat(WeaponUse.COST_STAT, "Attack energy cost")
+	GameStats.register_stat(WeaponUse.CRITICAL_CHANCE_STAT, "Critical chance")
 	GameStats.register_stat(PlayerHurtbox.INCOMING_DAMAGE_STAT, "Damage Taken")
 	GameStats.register_stat(PlayerHurtbox.MAX_HEALTH_STAT, "Max health")
 	GameStats.register_stat(PlayerHurtbox.LOOT_STAT, "Loot")

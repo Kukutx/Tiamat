@@ -3,7 +3,8 @@ extends ModuleSettings
 
 ## What a game sets for the combat module (`GameDefinition.module_settings`):
 ## which vitals a fight takes and spends, what a defeat costs, the music of a
-## fight, how the numbers a hit pops up look (`DamageNumbers`) and the rings a
+## fight, how hard a critical hit lands, how the numbers a hit pops up look
+## (`DamageNumbers`) and the rings a
 ## shot leaves where it ends and a creature where it falls (`BurstRing`), the
 ## lane a creature winding up a charge lays (`ChargeLane`) and when a
 ## creature's name and health show over it (`CreatureTag`).
@@ -21,6 +22,13 @@ extends ModuleSettings
 ## How long after the last creature stops hunting the player the fight ends.
 @export_range(0.0, 30.0, 0.5) var fight_calm_seconds := 3.0
 
+@export_group("Critical hits")
+## How many times as hard a critical hit of the player's lands
+## (`WeaponUse.make_critical()`); how often one does is the chance in percent
+## of the `WeaponUse.CRITICAL_CHANCE_STAT` stat, none until something raises
+## it.
+@export_range(1.0, 10.0, 0.05) var critical_scale := 2.0
+
 @export_group("Hit numbers")
 ## How far over the player's position the health they lost pops up, in
 ## pixels: over their head, however tall the game draws them.
@@ -30,6 +38,10 @@ extends ModuleSettings
 @export var enemy_number_color := Color(1.0, 0.95, 0.82)
 @export var player_number_color := Color(1.0, 0.42, 0.38)
 @export var number_outline_color := Color(0.1, 0.06, 0.05)
+## The color of a critical hit's number, and how many times as large as the
+## others it draws.
+@export var critical_number_color := Color(1.0, 0.78, 0.25)
+@export_range(1.0, 3.0, 0.05) var critical_number_scale := 1.4
 ## How thick that outline is, in pixels of the world: thicker for a larger
 ## font, 0 for none.
 @export_range(0, 16, 1) var number_outline_size := 3

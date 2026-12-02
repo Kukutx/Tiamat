@@ -207,7 +207,7 @@ func test_a_tick_takes_a_creature_s_health_without_a_stun_unless_its_kind_is_imm
 	assert_true(await wait_until(func() -> bool: return not slime.hurtbox.is_afflicted(BURN), 1.0))
 	assert_eq(slime.health.current, 24, "three ticks of 2")
 	assert_signal_emit_count(CombatEvents, "enemy_hurt", 3)
-	assert_signal_emitted_with_parameters(CombatEvents, "enemy_hurt", [&"fixture_slime", 2, Vector2(-5600, -5000)])
+	assert_signal_emitted_with_parameters(CombatEvents, "enemy_hurt", [&"fixture_slime", 2, Vector2(-5600, -5000), false])
 	assert_ne(slime.get_state(), HostileCreature.STATE_HURT, "no tick stuns it")
 	assert_true(slime.take_damage(21))
 	assert_true(slime.hurtbox.afflict(AfflictionData.find(BURN), FactionData.PLAYER))

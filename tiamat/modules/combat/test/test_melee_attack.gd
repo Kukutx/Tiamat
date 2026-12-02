@@ -1,25 +1,42 @@
 extends GutTest
 
 ## The player's melee attack (`MeleeAttack`): which item swings, what a swing
-## costs, what it hits, how soon it swings again, the arc it draws and how
-## hard a swing that lands shakes the screen and how long it holds the game.
+## costs, what it hits, when it lands critical, how soon it swings again, the
+## arc it draws and how hard a swing that lands shakes the screen and how long
+## it holds the game.
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 ## The vital a swing spends.
 const STAMINA := &"fixture_stamina"
 
-## A hurtbox that counts the damage it takes.
+## A hurtbox that counts the damage it takes, and keeps each hit.
 class Target extends Hurtbox:
 	var taken := 0
+	var hits: Array[Damage] = []
 
 	func _init() -> void:
-		hurt.connect(func(damage: Damage) -> void: taken += damage.amount)
+		hurt.connect(func(damage: Damage) -> void:
+			taken += damage.amount
+			hits.append(damage))
+
+## A stat source that has `chance` percent of the player's attacks land
+## critical.
+class Keen extends RefCounted:
+	var chance := 100.0
+
+	func get_stat_multiplier(_stat: StringName) -> float:
+		return 1.0
+
+	func get_stat_bonus(stat: StringName) -> float:
+		return chance if stat == WeaponUse.CRITICAL_CHANCE_STAT else 0.0
 
 var _inventory_snapshot: Dictionary
 var _vitals_snapshot: Dictionary
 var _hotbar_snapshot: Dictionary
 var _buff_snapshot: Dictionary
 var _reduced_motion := false
+var _settings: CombatSettings
+var _keen := Keen.new()
 
 func before_each() -> void:
 	_reduced_motion = GameSettings.reduced_motion
@@ -34,9 +51,9 @@ func before_each() -> void:
 	burn.weapon_tag = "fixture_burns"
 	ContentFixture.use(self, [_tool(&"fixture_sword", "Sword", MeleeAttack.TOOL_ACTION, 7), _tool(&"fixture_hoe", "Hoe", &"fixture_till", 1),
 		ContentFixture.vital(STAMINA), burn])
-	var settings := CombatSettings.new()
-	settings.attack_vital_id = STAMINA
-	ContentFixture.use_settings(self, [settings])
+	_settings = CombatSettings.new()
+	_settings.attack_vital_id = STAMINA
+	ContentFixture.use_settings(self, [_settings])
 	InventoryState.clear()
 	Vitals.reset_new_game()
 	BuffState.clear()
@@ -55,6 +72,7 @@ func after_each() -> void:
 	BuffState.load_save_data(_buff_snapshot)
 	GameSettings.reduced_motion = _reduced_motion
 	HitStop.release()
+	GameStats.unregister_source(_keen)
 
 func test_a_swing_hits_the_hostile_hurtboxes_in_reach_for_the_weapon_s_power() -> void:
 	var attack := _attack()
@@ -66,6 +84,7 @@ func test_a_swing_hits_the_hostile_hurtboxes_in_reach_for_the_weapon_s_power() -
 	watch_signals(CombatEvents)
 	assert_true(attack.attack_selected_weapon())
 	assert_eq(target.taken, 7)
+	assert_false(target.hits[0].critical, "no swing lands critical while nothing gives a chance")
 	assert_eq(friend.taken, 0, "the swing's own side")
 	assert_eq(Vitals.get_value(STAMINA), 50 - attack.get_cost())
 	assert_signal_emitted_with_parameters(CombatEvents, "attack_swung", [&"fixture_sword"])
@@ -83,6 +102,46 @@ func test_a_weapon_that_carries_an_affliction_s_tag_lays_it_with_each_hit() -> v
 	await wait_until(func() -> bool: return not target.is_invincible(), 1.0)
 	assert_true(attack.attack_selected_weapon())
 	assert_true(target.is_afflicted(&"fixture_burn"), "one tagged for a burn burns")
+
+func test_a_swing_lands_critical_on_all_it_hits_by_the_player_s_chance() -> void:
+	var attack := _attack()
+	var target := _target(FactionData.MONSTERS, Vector2(10, 0))
+	var other := _target(FactionData.MONSTERS, Vector2(0, 10))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	Vitals.set_value(STAMINA, 50)
+	GameStats.register_source(_keen)
+	assert_true(attack.attack_selected_weapon())
+	assert_eq(target.taken, 14, "twice the sword's 7")
+	assert_eq(other.taken, 14, "one roll a swing, for all it hits")
+	assert_true(target.hits[0].critical and other.hits[0].critical, "each hit told so")
+
+func test_an_attack_lands_critical_by_the_chance_a_stat_gives() -> void:
+	var rolls := GameRandom.stream("fixture_hits")
+	var same := GameRandom.stream("fixture_hits")
+	assert_false(WeaponUse.rolls_critical(rolls), "none while nothing gives a chance")
+	assert_eq(rolls.randi(), same.randi(), "and nothing rolled, so a game's other chances fall on the same blows")
+	GameStats.register_source(_keen)
+	assert_true(WeaponUse.rolls_critical(rolls), "every attack from 100 on")
+	_keen.chance = 50.0
+	var landed := 0
+	for roll: int in 400:
+		landed += 1 if WeaponUse.rolls_critical(rolls) else 0
+	assert_between(landed, 140, 260, "about one in two")
+
+func test_a_game_sets_how_hard_a_critical_hit_lands() -> void:
+	var hit := Damage.new(7)
+	WeaponUse.make_critical(hit)
+	assert_eq(hit.amount, 14, "twice as hard unless the game says otherwise")
+	assert_true(hit.critical)
+	_settings.critical_scale = 1.5
+	var lighter := Damage.new(7)
+	WeaponUse.make_critical(lighter)
+	assert_eq(lighter.amount, 11, "half as hard again, rounded")
+	_settings.critical_scale = 1.0
+	var even := Damage.new(7)
+	WeaponUse.make_critical(even)
+	assert_eq(even.amount, 7, "never softer")
 
 func test_a_swing_at_nothing_still_costs_and_draws_its_arc() -> void:
 	var attack := _attack()

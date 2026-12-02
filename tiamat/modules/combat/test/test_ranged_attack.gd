@@ -1,7 +1,7 @@
 extends GutTest
 
 ## The player's bow (`RangedAttack`): which item shoots, where a shot flies,
-## how large it is, what it hurts and what it costs.
+## how large it is, what it hurts, when it lands critical and what it costs.
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 ## The vital a shot spends.
@@ -10,15 +10,27 @@ const STAMINA := &"fixture_stamina"
 ## A hurtbox on the creatures' layer that counts the damage it takes.
 class Target extends Hurtbox:
 	var taken := 0
+	var critical := false
 
 	func _init() -> void:
 		collision_layer = 4
 		collision_mask = 0
-		hurt.connect(func(damage: Damage) -> void: taken += damage.amount)
+		hurt.connect(func(damage: Damage) -> void:
+			taken += damage.amount
+			critical = damage.critical)
+
+## A stat source that has every attack of the player's land critical.
+class Keen extends RefCounted:
+	func get_stat_multiplier(_stat: StringName) -> float:
+		return 1.0
+
+	func get_stat_bonus(stat: StringName) -> float:
+		return 100.0 if stat == WeaponUse.CRITICAL_CHANCE_STAT else 0.0
 
 var _inventory_snapshot: Dictionary
 var _vitals_snapshot: Dictionary
 var _hotbar_snapshot: Dictionary
+var _keen := Keen.new()
 
 func before_each() -> void:
 	_inventory_snapshot = InventoryState.to_save_data()
@@ -43,6 +55,7 @@ func after_each() -> void:
 	InventoryState.load_save_data(_inventory_snapshot)
 	Vitals.load_save_data(_vitals_snapshot)
 	Hotbar.load_save_data(_hotbar_snapshot)
+	GameStats.unregister_source(_keen)
 
 func test_a_shot_flies_the_way_the_player_faces_past_friends_to_the_first_foe() -> void:
 	var bow := _add_player(Vector2(9000, -9000), Vector2.RIGHT)
@@ -66,6 +79,16 @@ func test_a_shot_flies_the_way_the_player_faces_past_friends_to_the_first_foe() 
 	assert_true(await wait_until(func() -> bool: return foe.taken > 0, 1.0), "it reaches the foe")
 	assert_eq(foe.taken, 7, "for the bow's power")
 	assert_eq(friend.taken, 0, "its own side's are passed")
+
+func test_a_shot_lands_critical_by_the_player_s_chance() -> void:
+	var bow := _add_player(Vector2(9000, -9300), Vector2.RIGHT)
+	var foe := _target(FactionData.MONSTERS, Vector2(9060, -9300))
+	await wait_physics_frames(2)
+	GameStats.register_source(_keen)
+	assert_true(bow.shoot_selected_weapon())
+	assert_true(await wait_until(func() -> bool: return foe.taken > 0, 1.0), "it reaches the foe")
+	assert_eq(foe.taken, 14, "twice the bow's 7")
+	assert_true(foe.critical)
 
 func test_a_foe_a_little_off_the_way_the_player_faces_is_aimed_at() -> void:
 	var bow := _add_player(Vector2(9000, -8000), Vector2.RIGHT)

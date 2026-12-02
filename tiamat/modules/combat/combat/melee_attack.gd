@@ -7,7 +7,8 @@ extends Area2D
 ## `tool_power` changed by the `attack_damage` stat (`WeaponUse`, which a bow's
 ## `RangedAttack` beside it shares), lays the affliction the weapon's tags
 ## call for or, now and then, one the player's stats give a chance of
-## (`WeaponUse.affliction_of()`, rolled once a swing), pushes what it hits
+## (`WeaponUse.affliction_of()`, rolled once a swing), lands critical by the
+## player's chance (`WeaponUse.rolls_critical()`, once a swing), pushes what it hits
 ## away by `knockback`, costs `cost` of the game's attack vital
 ## (`CombatSettings.attack_vital_id`) changed by the `attack_cost` stat and
 ## swings again only after `cooldown_seconds`. A swing draws its arc
@@ -104,12 +105,15 @@ func _attack(weapon: ItemData) -> bool:
 	if _rolls == null:
 		_rolls = WeaponUse.rolls_of(self)
 	var affliction := WeaponUse.affliction_of(weapon, _rolls)
+	var critical := WeaponUse.rolls_critical(_rolls)
 	for area: Area2D in get_overlapping_areas():
 		var hurtbox := area as Hurtbox
 		if hurtbox == null:
 			continue
 		var hit := Damage.new(get_attack_damage(weapon), faction, get_parent(), _push_toward(hurtbox))
 		hit.affliction_id = affliction.id if affliction != null else &""
+		if critical:
+			WeaponUse.make_critical(hit)
 		if hurtbox.receive(hit):
 			hits += 1
 	if hits > 0:

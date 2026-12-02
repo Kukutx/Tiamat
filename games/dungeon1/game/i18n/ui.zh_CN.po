@@ -298,6 +298,12 @@ msgstr "四分之一的挥砍与射击会让敌人灼烧。"
 msgid "Burn chance"
 msgstr "灼烧几率"
 
+msgid "Keen Eye"
+msgstr "锐眼"
+
+msgid "A fifth of your blows and shots land critical, twice as hard."
+msgstr "五分之一的挥砍与射击会暴击，伤害翻倍。"
+
 msgid "Second Wind"
 msgstr "重振"
 
