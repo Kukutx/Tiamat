@@ -7,8 +7,10 @@ extends HudLine
 ## (`CreatureRage`). Of several, it follows the one that began to hunt them
 ## first (`FightService.get_hunters()`); it is told again as one begins or
 ## stops, as the boss's health changes and as it rages, and hides while none
-## hunts them. Place it near the bottom of the screen with a `TouchClearance`,
-## as wide as the bar should be: the bar runs along the line's bottom edge.
+## hunts them. Meanwhile its boss shows no name and health over it
+## (`CreatureTag.shown_elsewhere`). Place it near the bottom of the screen
+## with a `TouchClearance`, as wide as the bar should be: the bar runs along
+## the line's bottom edge.
 
 ## How tall the bar is, in pixels.
 @export_range(1.0, 16.0, 1.0) var bar_height := 3.0
@@ -27,6 +29,9 @@ func _init() -> void:
 func _watch() -> void:
 	watch(FightState.hunters_changed)
 	watch(CombatEvents.enemy_enraged)
+
+func _exit_tree() -> void:
+	_follow(null)
 
 ## The boss that hunts the player now, or null.
 func get_boss() -> HostileCreature:
@@ -61,14 +66,18 @@ func _draw() -> void:
 	var bar := get_bar()
 	draw_rect(bar.rect, bar.color)
 
-# Follows `boss`'s health from now on, and the last one's no more.
+# Follows `boss`'s health from now on, in its stead, and the last one's no
+# more.
 func _follow(boss: HostileCreature) -> void:
 	if boss == _boss:
 		return
-	if is_instance_valid(_boss) and _boss.health.changed.is_connected(_on_watched):
-		_boss.health.changed.disconnect(_on_watched)
+	if is_instance_valid(_boss):
+		_boss.tag.shown_elsewhere = false
+		if _boss.health.changed.is_connected(_on_watched):
+			_boss.health.changed.disconnect(_on_watched)
 	_boss = boss
 	if _boss != null:
+		_boss.tag.shown_elsewhere = true
 		_boss.health.changed.connect(_on_watched)
 
 func _shows_boss() -> bool:

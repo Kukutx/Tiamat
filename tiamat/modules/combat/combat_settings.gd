@@ -4,8 +4,9 @@ extends ModuleSettings
 ## What a game sets for the combat module (`GameDefinition.module_settings`):
 ## which vitals a fight takes and spends, what a defeat costs, the music of a
 ## fight, how the numbers a hit pops up look (`DamageNumbers`) and the rings a
-## shot leaves where it ends and a creature where it falls (`BurstRing`), and
-## the lane a creature winding up a charge lays (`ChargeLane`).
+## shot leaves where it ends and a creature where it falls (`BurstRing`), the
+## lane a creature winding up a charge lays (`ChargeLane`) and when a
+## creature's name and health show over it (`CreatureTag`).
 
 ## The vital hits take (`PlayerHurtbox`); the player is defeated when it runs
 ## out (`PlayerDefeat`). Empty: hits hurt nothing.
@@ -61,6 +62,13 @@ extends ModuleSettings
 ## toward the player (`ChargeLane`), faint so the ground shows through;
 ## clear for none.
 @export var charge_lane_color := Color(1.0, 0.36, 0.2, 0.22)
+
+@export_group("Name tags")
+## Whether a creature's name and health show over it only while it hunts the
+## player (`HostileCreature.is_hunting()`: chasing them, winding up, charging
+## or stunned by their hit), so a crowd standing by shows none; off, each
+## creature standing shows its own.
+@export var tags_while_hunting := false
 
 ## The running game's combat settings.
 static func current() -> CombatSettings:

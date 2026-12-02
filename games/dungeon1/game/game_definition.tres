@@ -45,6 +45,7 @@ script = ExtResource("21_combat_settings")
 health_vital_id = &"hp"
 defeat_money_loss_percent = 25
 fight_music_cue_id = &"music_fight"
+tags_while_hunting = true
 
 [resource]
 script = ExtResource("1_definition")

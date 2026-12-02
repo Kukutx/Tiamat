@@ -77,6 +77,8 @@ var spoils := true
 var drop := OverflowDrop.new()
 ## Its fury as the fight turns against it (`CreatureRage`).
 var rage := CreatureRage.new(self)
+## The name and health it shows over it (`CreatureTag`).
+var tag := CreatureTag.new(self)
 
 var _hurt_left := 0.0
 var _windup_left := 0.0
@@ -109,7 +111,7 @@ func _ready() -> void:
 	hurtbox.ailed.connect(_on_ailed)
 	drop.changed.connect(_persist)
 	WorldClock.day_changed.connect(_on_day_changed)
-	GameSettings.locale_changed.connect(_refresh_health_label.unbind(1))
+	GameSettings.locale_changed.connect(tag.refresh.unbind(1))
 	if is_defeated:
 		_set_defeated_visual()
 		# Nothing of a defeated creature moves until it comes back.
@@ -120,7 +122,7 @@ func _ready() -> void:
 		_set_alive_visual()
 		set_physics_process(true)
 		_machine.start(STATE_IDLE)
-	_refresh_health_label()
+	tag.refresh()
 	_loot.show.call_deferred()
 
 func _exit_tree() -> void:
@@ -136,9 +138,14 @@ func _physics_process(delta: float) -> void:
 		_roam = CreatureRoam.new(global_position, data.wander_radius, GameRandom.stream("roam:%s" % get_path()), data.rest_from, data.rest_to)
 	_machine.update(delta)
 
-# Chasing, winding up, charging or stunned, it hunts the player (`FightState`).
-func _on_state_changed(_from: StringName, to: StringName) -> void:
-	FightState.set_hunting(self, to in [STATE_CHASE, STATE_WINDUP, STATE_CHARGE, STATE_HURT])
+func _on_state_changed(_from: StringName, _to: StringName) -> void:
+	FightState.set_hunting(self, is_hunting())
+	tag.refresh()
+
+## Whether it hunts the player (`FightState`): chasing them, winding up a
+## strike, charging or stunned by their hit.
+func is_hunting() -> bool:
+	return get_state() in [STATE_CHASE, STATE_WINDUP, STATE_CHARGE, STATE_HURT]
 
 ## Where it strolls around (`EnemyData.wander_radius`): where it first stood.
 func get_home() -> Vector2:
@@ -265,7 +272,7 @@ func take_damage(amount: int) -> bool:
 	if is_defeated or data == null or health.take(amount) <= 0:
 		return false
 	_persist()
-	_refresh_health_label()
+	tag.refresh()
 	if health.is_depleted():
 		_die()
 	_check_rage(true)
@@ -327,7 +334,7 @@ func load_state_data(state: Dictionary, persist := true) -> void:
 		set_physics_process(not is_defeated)
 	if persist:
 		_persist()
-	_refresh_health_label()
+	tag.refresh()
 
 func _apply_data() -> void:
 	if data == null:
@@ -409,7 +416,7 @@ func _die() -> void:
 	# Like its drop, its brood enters the world once the frame's queries are done.
 	_hatch_brood.call_deferred()
 	_machine.change(STATE_DEFEATED)
-	_refresh_health_label()
+	tag.refresh()
 
 ## Leaves a ring round it as large as it stands, in `color`, growing to
 ## `scale` times that over `seconds` (`BurstRing`): where it fell, as it
@@ -437,7 +444,7 @@ func _on_day_changed(day: int) -> void:
 	_machine.change(STATE_IDLE)
 	set_physics_process(true)
 	_persist()
-	_refresh_health_label()
+	tag.refresh()
 
 func _set_defeated_visual() -> void:
 	collision_layer = 0
@@ -460,13 +467,6 @@ func _advance_animation(delta: float) -> void:
 	# A fallen creature's last frame stays until it is hidden.
 	if not (is_defeated and _death_time_left <= 0.0):
 		_look.advance(delta)
-
-func _refresh_health_label() -> void:
-	if health_label == null:
-		return
-	health_label.visible = not is_defeated and data != null
-	if data != null:
-		health_label.text = "%s %d/%d" % [get_display_name(), health.current, health.maximum]
 
 func _persist() -> void:
 	if persistent_id == &"":
