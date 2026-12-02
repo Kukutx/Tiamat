@@ -14,7 +14,10 @@ extends Label
 ## a player on a gamepad or a touchscreen. A hint about the controls of play
 ## waits while a menu or a talk holds them (`HintData.waits_for_play`), and
 ## one on show when they open goes back to wait, at the head of the line, to
-## show in full once play goes on; messages show meanwhile.
+## show in full once play goes on; messages show meanwhile. Hints the player
+## turns off (`GameSettings.hints`) go: one on show, and those waiting, which,
+## never read, count as not shown, to show another time once hints are back
+## on.
 
 ## How long a message stays.
 @export_range(0.1, 30.0, 0.1) var seconds_per_message := 2.5
@@ -63,6 +66,7 @@ func _ready() -> void:
 		GameEvents.hint_requested.connect(_show_hint)
 		InputPrompts.prompts_changed.connect(_rename_hint)
 		InputLock.changed.connect(_on_lock_changed)
+		GameSettings.changed.connect(_on_settings_changed)
 	if shows_saves:
 		SaveManager.save_completed.connect(_show_save_message)
 		SaveManager.load_completed.connect(_show_save_message)
@@ -142,6 +146,20 @@ func _on_lock_changed() -> void:
 		_waiting_seconds.insert(0, seconds_per_hint)
 		_waiting_hints.insert(0, _hint_id)
 	_show_next()
+
+# Hints turned off: the hint on show goes, and those waiting, never read, count
+# as not shown (`HintData.get_shown_flag()`), so each shows the next time it
+# is asked for once hints are back on.
+func _on_settings_changed() -> void:
+	if GameSettings.hints:
+		return
+	for index: int in range(_waiting.size() - 1, -1, -1):
+		var hint_id := _waiting_hints[index]
+		if not hint_id.is_empty():
+			GameProfile.set_flag(HintData.get_shown_flag(hint_id), false)
+			_remove_waiting(index)
+	if _seconds_left > 0.0 and not _hint_id.is_empty():
+		_show_next()
 
 func _show(message: String, seconds: float, hint_id := &"") -> void:
 	text = message

@@ -12,9 +12,14 @@ extends CanvasLayer
 ## every line without responses once the player has had time to read it, when
 ## they turn on auto-advance (`AUTO_ADVANCE_OPTION`). Interact picks the
 ## response in focus as accept does, and a response is picked once: the
-## responses hide until the next line shows. A long line makes the panel
-## grow upwards. While a line takes a moment to come (a chat's, from a
-## language model) the panel shows an ellipsis.
+## responses hide until the next line shows. Back (`SKIP_ACTION`: Escape, a
+## pad's back button, the corner button of the touch controls) skips: the
+## lines up to the next question run through unread, what each does still
+## happening (an item given, a quest begun), and the question shows in full;
+## at a question, Back ends the conversation with it unanswered, as it does
+## with no question ahead. A long line makes the panel grow upwards. While a
+## line takes a moment to come (a chat's, from a language model) the panel
+## shows an ellipsis.
 ##
 ## The world is paused while it shows (the conversation's lock), so the
 ## balloon runs while paused, and it reads input only while that lock is on
@@ -22,6 +27,11 @@ extends CanvasLayer
 
 ## The actions that move a conversation on.
 const ADVANCE_ACTIONS: Array[StringName] = [&"ui_accept", &"interact"]
+## The action that skips a conversation (`skip()`).
+const SKIP_ACTION := &"ui_cancel"
+## The most lines one skip runs through before it shows the line it is at, so
+## a dialogue that goes round without a question still stops.
+const SKIP_MOST := 256
 ## How long a non-inline mutation may run before the panel hides until the next
 ## line, so a quick one does not flicker it.
 const MUTATION_HIDE_SECONDS := 0.1
@@ -56,6 +66,12 @@ var _line: DialogueLine
 var _waiting := false
 # Counts the lines asked for, so only the latest one asked shows.
 var _asked := 0
+# A skip is running through the lines up to the next question.
+var _skipping := false
+# The next line is on its way (`_go_to()`), and Back was pressed meanwhile: the
+# skip runs on from that line once it comes, so no line is asked for twice.
+var _fetching := false
+var _skip_asked := false
 # Ends a line with a `time`; hides the panel while a mutation runs; shows that
 # the next line is on its way. Children, so nothing waits on the balloon once
 # it is gone, made once it is ready, so a balloon that never shows leaves none.
@@ -103,17 +119,63 @@ func is_typing() -> bool:
 ## rest of a line still typing, else goes to the next line of a line without
 ## responses that waits for the player.
 func advance() -> void:
-	if _line == null:
+	if _line == null or _skipping:
 		return
 	if _line_label.is_typing:
 		_line_label.skip_typing()
 	elif _waiting:
 		_go_to(_line.next_id)
 
+## Skips as Back does: a question on show ends the conversation, unanswered;
+## else the lines up to the next question run through without waiting to be
+## read (their mutations run as they would) and that question shows in full,
+## its responses offered. A conversation with no question ahead ends.
+func skip() -> void:
+	if _line == null or _skipping:
+		return
+	if _fetching:
+		_skip_asked = true
+	elif _line.responses.is_empty():
+		_run_on(_line)
+	elif _line_label.is_typing:
+		_line_label.skip_typing()
+	else:
+		_end()
+
+# Shows the first line from `line` on that asks a question, in full, running
+# through the lines before it unread; the conversation ends where they end.
+func _run_on(line: DialogueLine) -> void:
+	_skipping = true
+	_fetching = false
+	_skip_asked = false
+	_asked += 1
+	var asked := _asked
+	_waiting = false
+	_line_timer.stop()
+	_pending_timer.stop()
+	_more.hide()
+	_panel.hide()
+	for _line_run: int in SKIP_MOST:
+		if line == null or not line.responses.is_empty():
+			break
+		line = await _next_line.call(line.next_id)
+		if asked != _asked:
+			return
+	_skipping = false
+	_show_line(line)
+	if line != null and _line_label.is_typing:
+		_line_label.skip_typing()
+
 # A press anywhere but on the panel, which reads its own clicks; the focused
 # response takes accept itself.
 func _unhandled_input(event: InputEvent) -> void:
-	if _line == null or not InputLock.is_top(self) or not _is_advance_press(event):
+	if _line == null or not InputLock.is_top(self):
+		return
+	if event.is_action_pressed(SKIP_ACTION):
+		get_viewport().set_input_as_handled()
+		skip()
+		return
+	if not _is_advance_press(event):
 		return
 	get_viewport().set_input_as_handled()
 	var focused := get_viewport().gui_get_focus_owner()
@@ -124,7 +186,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		advance()
 
 func _on_panel_gui_input(event: InputEvent) -> void:
-	if _line != null and InputLock.is_top(self) and event is InputEventMouseButton and _is_advance_press(event):
+	if _line != null and not _skipping and InputLock.is_top(self) and event is InputEventMouseButton and _is_advance_press(event):
 		_panel.accept_event()
 		advance()
 
@@ -186,9 +248,22 @@ func _go_to(next_id: String) -> void:
 	_asked += 1
 	var asked := _asked
 	_pending_timer.start(PENDING_SECONDS)
+	_fetching = true
 	var line: DialogueLine = await _next_line.call(next_id)
-	if asked == _asked:
+	if asked != _asked:
+		return
+	_fetching = false
+	if _skip_asked:
+		_skip_asked = false
+		_run_on(line)
+	else:
 		_show_line(line)
+
+# Ends the conversation where it is: no line after this one shows.
+func _end() -> void:
+	_asked += 1
+	_fetching = false
+	_show_line(null)
 
 func _show_pending() -> void:
 	_line_label.text = PENDING_TEXT

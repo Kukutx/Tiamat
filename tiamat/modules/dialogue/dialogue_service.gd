@@ -14,8 +14,8 @@ extends Node
 ## run while paused as well (`process_mode`). `finished` says a dialogue file was
 ## read to its end, at once within `show_dialogue()` for a title that shows no
 ## line, so a caller that waits for it listens first; a balloon that leaves
-## first (a load, the title) gives the controls back without it. The service
-## saves nothing.
+## first (a load, the title, the player's Back at a question) gives the
+## controls back without it. The service saves nothing.
 
 ## The dialogue file `resource` was read to its end.
 signal finished(resource: DialogueResource)
