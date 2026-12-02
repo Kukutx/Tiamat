@@ -103,12 +103,10 @@ func _focus_primary_control() -> void:
 	if animal_select.item_count > 0:
 		animal_select.grab_focus()
 		return
-	# A hidden button (a housing with no expansion left) is not one to land on.
-	for button: Button in _feed_buttons.values() + _expansion_buttons.values():
-		if button.is_visible_in_tree() and not button.disabled:
-			button.grab_focus()
-			return
-	close_button.grab_focus()
+	# Not on a hidden button: a housing with no expansion left shows none.
+	var buttons: Array[Button] = []
+	buttons.assign(_feed_buttons.values() + _expansion_buttons.values())
+	MenuLayer.focus_kept(buttons, null, close_button)
 
 func _refresh_summary() -> void:
 	title_label.text = tr("Animal Ledger")
@@ -217,8 +215,7 @@ func _refresh_expansion_button(button: Button, housing_id: StringName) -> void:
 		var item_id := StringName(String(raw_id))
 		var item := ItemData.find(item_id)
 		requirements.append("%s x%d" % [tr(item.display_name) if item != null else tr(String(item_id).capitalize()), int(expansion.materials[raw_id])])
-	if not GameRules.check(expansion.condition):
-		requirements.append_array(GameRules.describe(expansion.condition))
+	requirements.append_array(_unmet_condition(expansion))
 	button.tooltip_text = "%s\n%s" % [tr(expansion.description), " · ".join(requirements)]
 	# It takes a press while it cannot be bought yet and tells what it still
 	# needs (`_purchase_next_expansion()`): a touchscreen shows no tooltip.
@@ -237,8 +234,7 @@ func get_still_needed(housing_id: StringName) -> PackedStringArray:
 		if not FarmExpansionState.is_completed(prerequisite):
 			var before := FarmExpansionState.get_expansion(prerequisite)
 			needed.append(tr(before.display_name) if before != null else String(prerequisite))
-	if not GameRules.check(expansion.condition):
-		needed.append_array(GameRules.describe(expansion.condition))
+	needed.append_array(_unmet_condition(expansion))
 	if Wallet.money < expansion.money_cost:
 		needed.append(tr("%dg") % expansion.money_cost)
 	for raw_id: Variant in expansion.materials.keys():
@@ -248,6 +244,15 @@ func get_still_needed(housing_id: StringName) -> PackedStringArray:
 			var item := ItemData.find(item_id)
 			needed.append("%s x%d" % [tr(item.display_name) if item != null else tr(String(item_id).capitalize()), amount])
 	return needed
+
+# What the condition of `expansion` asks, while it does not hold, as the
+# player reads it; "more progress" for a condition that describes nothing (a
+# world flag), so a locked expansion never says it needs nothing.
+func _unmet_condition(expansion: FarmExpansionData) -> PackedStringArray:
+	if GameRules.check(expansion.condition):
+		return PackedStringArray()
+	var told := GameRules.describe(expansion.condition)
+	return told if not told.is_empty() else PackedStringArray([tr("more progress")])
 
 func _purchase_next_expansion(housing_id: StringName) -> void:
 	var expansion := FarmExpansionState.get_next_expansion_for_housing(housing_id)

@@ -112,6 +112,9 @@ msgstr "这里还没有饲养动物。"
 msgid "%s · Locked"
 msgstr "%s · 未解锁"
 
+msgid "more progress"
+msgstr "更多进展"
+
 msgid "%s still needs %s"
 msgstr "%s还需要：%s"
 

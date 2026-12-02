@@ -110,10 +110,11 @@ static func focused_key(menu: Node) -> Variant:
 	return owner.get_meta(FOCUS_KEY) if owner != null and owner.has_meta(FOCUS_KEY) else null
 
 ## Gives the focus, in a list just rebuilt, back to the button of `buttons`
-## whose `FOCUS_KEY` meta is `key`, or, while that one is disabled, to the next
-## that is not, else the nearest before it; with no such button, to the first
-## not disabled; with none, to `fallback`. So the player who crafts or buys
-## stays on the entry they pressed.
+## whose `FOCUS_KEY` meta is `key`, or, while that one is not open (disabled,
+## or not shown: a row a menu hides), to the next that is, else the nearest
+## open one before it; with no such button, to the first open one; with none,
+## to `fallback`. So the player who crafts or buys stays on the entry they
+## pressed, and a pad never lands on a button the player cannot see.
 static func focus_kept(buttons: Array[Button], key: Variant, fallback: Control) -> void:
 	var at := -1
 	if key != null:
@@ -123,7 +124,7 @@ static func focus_kept(buttons: Array[Button], key: Variant, fallback: Control) 
 				break
 	var order: Array = range(buttons.size()) if at < 0 else range(at, buttons.size()) + range(at - 1, -1, -1)
 	for index: int in order:
-		if not buttons[index].disabled:
+		if buttons[index].is_visible_in_tree() and not buttons[index].disabled:
 			focus(buttons[index])
 			return
 	focus(fallback)
