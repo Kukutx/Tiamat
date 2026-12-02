@@ -23,7 +23,8 @@ static func is_down(id: StringName, data: EnemyData) -> bool:
 	if id == &"" or data == null:
 		return false
 	var raw: Variant = WorldState.get_value(key_of(id), {})
-	if not raw is Dictionary or not bool((raw as Dictionary).get("defeated", false)):
+	var defeated: Variant = (raw as Dictionary).get("defeated") if raw is Dictionary else false
+	if not (defeated is bool and defeated):
 		return false
 	var defeated_day := SaveValues.whole_number_or((raw as Dictionary).get("defeated_day", WorldClock.day), WorldClock.day)
 	return not is_back(data, defeated_day, WorldClock.day)
@@ -45,7 +46,7 @@ func get_data() -> Dictionary:
 
 ## Takes up `state` as saved, within bounds: its health up to its full, a
 ## defeat no later than today (at no health), and full health when it stands
-## with none.
+## with none. Its health set anew, it is not cornered (`CreatureFlight`).
 func load_data(state: Dictionary) -> void:
 	var creature := _creature
 	var max_health := creature.get_max_health()
@@ -62,6 +63,7 @@ func load_data(state: Dictionary) -> void:
 		if creature.health.is_depleted():
 			creature.health.reset(max_health)
 	creature.drop.load_count(state.get("pending_drop_quantity", 0))
+	creature.flight.calm()
 
 ## Keeps its state in the world's, when it has a `persistent_id`.
 func persist() -> void:

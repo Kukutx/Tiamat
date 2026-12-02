@@ -121,10 +121,6 @@ func _get_container_data(container_id: StringName) -> Dictionary:
 			normalized[String(raw_key)] = quantity
 	return normalized
 
-func _set_container_data(container_id: StringName, data: Dictionary) -> void:
-	WorldState.set_value(_state_key(container_id), data.duplicate(true))
-	container_changed.emit(container_id)
-
 func _used_slots(data: Dictionary) -> int:
 	var total := 0
 	for raw_key: Variant in data.keys():

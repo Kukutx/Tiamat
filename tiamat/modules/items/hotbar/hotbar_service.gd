@@ -146,7 +146,7 @@ func load_save_data(data: Dictionary) -> void:
 	slots.clear()
 	if loaded is Array:
 		for raw: Variant in loaded:
-			var item_id := StringName(String(raw))
+			var item_id := SaveValues.id(raw)
 			# A binding to an item that is not current content would leave the slot
 			# silently unusable.
 			if item_id != &"" and ItemData.find(item_id) == null:

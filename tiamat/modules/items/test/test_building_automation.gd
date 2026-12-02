@@ -123,6 +123,8 @@ func test_malformed_building_serial_resets_safely_without_reusing_historical_ids
 		"x": 0.0,
 		"y": 0.0,
 	}])
+	# A record whose id a hand edit left no text holds no id.
+	WorldState.set_value(&"building:placements:fixture_shed", [{"id": {"bad": true}, "placeable_id": "removed_placeable"}])
 	var record := BuildingState.place(&"fixture_beacon", &"fixture_farm", Vector2.ZERO)
 	assert_false(record.is_empty())
 	assert_eq(String(record.get("id", "")), "placed_000002")

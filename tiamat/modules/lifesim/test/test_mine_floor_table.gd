@@ -255,6 +255,8 @@ func test_the_guardians_standing_on_a_floor_are_named_until_they_fall() -> void:
 	assert_eq(MineState.get_standing_guardian_names(10), PackedStringArray(), "a fallen guardian holds the floor no more")
 	WorldState.set_value(key, {"health": 0, "defeated": true, "defeated_day": WorldClock.day - 1})
 	assert_eq(MineState.get_standing_guardian_names(10), PackedStringArray(["Fixture King"]), "until its respawn days pass")
+	WorldState.set_value(key, {"health": 0, "defeated": "yes", "defeated_day": WorldClock.day})
+	assert_eq(MineState.get_standing_guardian_names(10), PackedStringArray(["Fixture King"]), "a defeat a hand edit left no bool is none")
 
 func test_a_floor_table_reports_ids_that_are_not_content() -> void:
 	var table := _table(&"fixture_stone", [_rock_tier(&"fixture_gold", 0.1, 0.2)], [_enemy_tier(&"fixture_slime", 1)])

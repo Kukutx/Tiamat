@@ -81,9 +81,9 @@ func _sold_key(shop: ShopData, item_id: StringName) -> StringName:
 # counts none.
 func _sold_today(shop: ShopData, item_id: StringName) -> int:
 	var record: Variant = WorldState.get_value(_sold_key(shop, item_id), {})
-	if not record is Dictionary or int((record as Dictionary).get("day", 0)) != WorldClock.day:
+	if not record is Dictionary or SaveValues.whole_number((record as Dictionary).get("day")) != WorldClock.day:
 		return 0
-	return maxi(int((record as Dictionary).get("sold", 0)), 0)
+	return SaveValues.count((record as Dictionary).get("sold"))
 
 ## Buys one of the shop's `offers`; `context` as `ShopOffer` describes.
 func buy_offer(shop: ShopData, offer: ShopOffer, context: Dictionary) -> bool:

@@ -274,8 +274,8 @@ func _get_state() -> Dictionary:
 		return {}
 	var source: Dictionary = raw
 	var state: Dictionary = source.duplicate(true)
-	state["objective_type"] = _safe_string(source.get("objective_type", ""))
-	state["target_item_id"] = _safe_string(source.get("target_item_id", ""))
+	state["objective_type"] = SaveValues.text(source.get("objective_type"))
+	state["target_item_id"] = SaveValues.text(source.get("target_item_id"))
 	var generated_day := SaveValues.count(source.get("generated_day", 0))
 	state["generated_day"] = generated_day
 	state["expires_day"] = maxi(SaveValues.whole_number_or(source.get("expires_day", generated_day), generated_day), generated_day)
@@ -290,11 +290,6 @@ func _get_state() -> Dictionary:
 	state["completed"] = completed
 	state["claimed"] = claimed
 	return state
-
-func _safe_string(value: Variant, fallback := "") -> String:
-	if value is String or value is StringName:
-		return String(value)
-	return fallback
 
 func _set_state(state: Dictionary) -> void:
 	WorldState.set_value(STATE_KEY, state.duplicate(true))

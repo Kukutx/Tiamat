@@ -45,7 +45,8 @@ static func restore(path := PATH) -> void:
 	if rect.has_area():
 		DisplayServer.window_set_size(rect.size)
 		DisplayServer.window_set_position(rect.position)
-	if bool(data.get("maximized", false)):
+	var maximized: Variant = data.get("maximized")
+	if maximized is bool and maximized:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MAXIMIZED)
 
 ## Whether this game's window is one to keep: a window of its own on a
