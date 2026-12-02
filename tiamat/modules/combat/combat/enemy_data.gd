@@ -156,6 +156,15 @@ enum Pose {
 ## defeated: a slime king's brood. Empty: none.
 @export var split_into_id: StringName
 @export_range(1, 8, 1) var split_count := 2
+## The kind it calls to its side while it chases the player
+## (`CreatureSummons`): after each `summon_every` seconds of the chase,
+## `summon_count` of it round it, never more than `summon_most` of those it
+## called standing at once. They go after the player at once, are not saved,
+## drop nothing and are worth no experience. Empty: none.
+@export var summon_id: StringName
+@export_range(1.0, 60.0, 0.5, "suffix:s") var summon_every := 8.0
+@export_range(1, 8, 1) var summon_count := 2
+@export_range(1, 16, 1) var summon_most := 4
 ## How many days after its defeat it comes back.
 @export_range(1, 28, 1) var respawn_days := 1
 ## Combat experience a defeat is worth, which `CombatEvents.enemy_defeated`
@@ -222,6 +231,14 @@ func find_problems(registry: ContentRegistry) -> PackedStringArray:
 			problems.append("breaks into unknown enemy '%s'" % split_into_id)
 		elif _breaks_into_itself(registry):
 			problems.append("breaks into '%s', whose brood in the end is of its kind again, without end" % split_into_id)
+	if summon_id != &"":
+		var summoned := registry.get_entry(KIND, summon_id) as EnemyData
+		if summoned == null:
+			problems.append("summons unknown enemy '%s'" % summon_id)
+		elif summoned.summon_id != &"":
+			problems.append("summons '%s', which summons in turn" % summon_id)
+		elif _calls_back_its_own(registry):
+			problems.append("summons '%s', whose kind in the end calls or hatches its own again, without end" % summon_id)
 	if faction_id == &"":
 		problems.append("has no faction")
 	elif not FactionData.are_hostile(faction_id, FactionData.PLAYER):
@@ -239,4 +256,21 @@ func _breaks_into_itself(registry: ContentRegistry) -> bool:
 		seen[next] = true
 		var kind := registry.get_entry(KIND, next) as EnemyData
 		next = kind.split_into_id if kind != null else &""
+	return false
+
+# Whether the kinds it summons or breaks into, or theirs in turn, come back
+# to its own kind: a fight that would grow without end, whatever each limit.
+func _calls_back_its_own(registry: ContentRegistry) -> bool:
+	var seen := {}
+	var ahead: Array[StringName] = [summon_id, split_into_id]
+	while not ahead.is_empty():
+		var next: StringName = ahead.pop_back()
+		if next == id:
+			return true
+		if next == &"" or seen.has(next):
+			continue
+		seen[next] = true
+		var kind := registry.get_entry(KIND, next) as EnemyData
+		if kind != null:
+			ahead.append_array([kind.summon_id, kind.split_into_id])
 	return false

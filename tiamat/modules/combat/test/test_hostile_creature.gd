@@ -373,6 +373,12 @@ func test_a_lane_is_as_wide_as_the_body_sweeps_and_follows_a_push() -> void:
 	assert_eq(slime.get_state(), HostileCreature.STATE_WINDUP, "still winding up")
 	var way := (Vector2(5000, 5000) - slime.global_position).normalized()
 	assert_almost_eq(Vector2.from_angle(lane.rotation), way, Vector2.ONE * 0.05, "the lane turns to where it will rush now")
+	slime.global_position = Vector2(5000, 5000)
+	await wait_physics_frames(2)
+	assert_false(lane.visible, "none from the very spot it eyed")
+	slime.global_position = Vector2(5000, 5040)
+	await wait_physics_frames(2)
+	assert_true(lane.visible, "and again once pushed off it")
 
 func test_a_creature_that_strikes_in_place_lays_no_lane() -> void:
 	var player := _add_body_player(Vector2(5000, 5000))
@@ -530,6 +536,71 @@ func test_a_kind_that_breaks_into_an_unknown_kind_or_into_itself_is_a_problem() 
 	slime.split_into_id = slime.id
 	assert_eq(slime.find_problems(ContentRegistry.active), PackedStringArray(["breaks into 'fixture_slime', whose brood in the end is of its kind again, without end"]))
 
+func test_a_summoner_calls_its_kind_as_it_chases_never_more_than_its_most_at_once() -> void:
+	var king := _summoner()
+	assert_true(await wait_until(func() -> bool: return king.get_state() == HostileCreature.STATE_CHASE, 1.0))
+	assert_true(await wait_until(func() -> bool: return _summoned().size() == 2, 1.0), "its count after a while of the chase")
+	var called := _summoned()
+	if called.size() != 2:
+		return
+	for one: HostileCreature in called:
+		assert_eq(one.data.id, &"fixture_slime")
+		assert_eq(one.persistent_id, &"", "not saved")
+		assert_false(one.spoils)
+		assert_almost_eq(one.global_position.distance_to(king.global_position), (Vector2(24, 18).length() + Vector2(16, 12).length()) * 0.5, 2.0, "beside it")
+	assert_eq(_rings().size(), 2, "each marked where it comes")
+	assert_true(await wait_until(func() -> bool: return _summoned().size() == 3, 1.0), "then one more, as many as it may")
+	await wait_seconds(0.8)
+	assert_eq(_summoned().size(), 3, "and no more while they stand")
+	assert_true(called[0].take_damage(30))
+	assert_true(await wait_until(func() -> bool: return _summoned().size() == 4, 1.0), "one fell, so it calls another")
+	assert_eq(_summoned().filter(func(one: HostileCreature) -> bool: return not one.is_defeated).size(), 3)
+
+func test_one_called_to_a_side_drops_nothing_and_is_worth_no_experience() -> void:
+	_summoner()
+	assert_true(await wait_until(func() -> bool: return not _summoned().is_empty(), 2.0))
+	var one := _summoned()[0] if not _summoned().is_empty() else null
+	if one == null:
+		return
+	watch_signals(CombatEvents)
+	assert_true(one.take_damage(30))
+	await get_tree().process_frame
+	assert_eq(InventoryState.get_quantity(&"fixture_gel"), 0, "no drop")
+	assert_signal_emitted_with_parameters(CombatEvents, "enemy_defeated", [&"fixture_slime", 0, one.global_position])
+
+func test_the_brood_of_one_called_to_a_side_drops_nothing_either() -> void:
+	EnemyData.find(&"fixture_slime").split_into_id = &"fixture_king"
+	EnemyData.find(&"fixture_king").max_health = 10
+	_summoner()
+	assert_true(await wait_until(func() -> bool: return not _summoned().is_empty(), 2.0))
+	var one := _summoned()[0] if not _summoned().is_empty() else null
+	if one == null:
+		return
+	var before := _brood().size()
+	assert_true(one.take_damage(30))
+	await get_tree().process_frame
+	var hatched := _brood().slice(before)
+	assert_false(hatched.is_empty(), "it breaks up")
+	for young: HostileCreature in hatched:
+		assert_false(young.spoils, "and its brood drops nothing")
+
+func test_a_kind_that_summons_an_unknown_kind_or_one_that_summons_is_a_problem() -> void:
+	var king := EnemyData.find(&"fixture_king")
+	var slime := EnemyData.find(&"fixture_slime")
+	king.summon_id = &"fixture_missing"
+	assert_eq(king.find_problems(ContentRegistry.active), PackedStringArray(["summons unknown enemy 'fixture_missing'"]))
+	king.summon_id = slime.id
+	assert_eq(king.find_problems(ContentRegistry.active), PackedStringArray())
+	slime.summon_id = king.id
+	assert_eq(king.find_problems(ContentRegistry.active), PackedStringArray(["summons 'fixture_slime', which summons in turn"]))
+	slime.summon_id = slime.id
+	assert_eq(slime.find_problems(ContentRegistry.active), PackedStringArray(["summons 'fixture_slime', which summons in turn"]))
+	slime.summon_id = &""
+	king.split_into_id = &""
+	slime.split_into_id = king.id
+	assert_eq(king.find_problems(ContentRegistry.active), PackedStringArray(["summons 'fixture_slime', whose kind in the end calls or hatches its own again, without end"]), "one it calls breaks into its own kind")
+	assert_eq(slime.find_problems(ContentRegistry.active), PackedStringArray(), "the slime alone ends")
+
 func test_a_creature_that_came_back_while_away_loads_alive() -> void:
 	WorldClock.set_time(5, 8 * 60)
 	WorldState.set_value(&"enemy:fixture_back_slime", {"health": 0, "defeated": true, "defeated_day": 4})
@@ -666,6 +737,32 @@ func _brood() -> Array[HostileCreature]:
 		if child is HostileCreature and (child as HostileCreature).is_brood:
 			brood.append(child)
 	return brood
+
+# A king near the player that calls two slimes after each half second of the
+# chase, never more than three standing; it fights no one itself.
+func _summoner() -> HostileCreature:
+	var data := EnemyData.find(&"fixture_king")
+	data.summon_id = &"fixture_slime"
+	data.summon_every = 0.5
+	data.summon_count = 2
+	data.summon_most = 3
+	data.contact_damage = 0
+	data.split_into_id = &""
+	var player := _add_body_player(Vector2(-6000, -6000))
+	var king := HOSTILE_CREATURE_SCENE.instantiate() as HostileCreature
+	king.data = data
+	king.persistent_id = &""
+	king.position = player.global_position + Vector2(80, 0)
+	add_child_autofree(king)
+	return king
+
+# The creatures summoned so far, standing or fallen.
+func _summoned() -> Array[HostileCreature]:
+	var called: Array[HostileCreature] = []
+	for young in _brood():
+		if not young.spoils:
+			called.append(young)
+	return called
 
 # The slime made a kind that charges from 60 pixels away, 90 pixels on.
 func _charger() -> EnemyData:
