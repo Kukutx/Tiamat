@@ -6,9 +6,13 @@ extends GutTest
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 
 var _reduced_motion := false
+# The module's settings at their defaults, whatever the game's say.
+var _settings: CombatSettings
 
 func before_each() -> void:
 	_reduced_motion = GameSettings.reduced_motion
+	_settings = CombatSettings.new()
+	ContentFixture.use_settings(self, [_settings])
 
 func after_each() -> void:
 	GameSettings.reduced_motion = _reduced_motion
@@ -29,9 +33,7 @@ class Target extends Hurtbox:
 			pushed = damage.knockback)
 
 func test_a_hazard_of_no_scene_touches_the_hurtboxes_on_the_layers_the_game_names() -> void:
-	var settings := CombatSettings.new()
-	settings.hurtbox_layers = 32
-	ContentFixture.use_settings(self, [settings])
+	_settings.hurtbox_layers = 32
 	var hazard := _hazard(Vector2(7000, 7000))
 	hazard.rest_seconds = 0.0
 	add_child_autofree(hazard)

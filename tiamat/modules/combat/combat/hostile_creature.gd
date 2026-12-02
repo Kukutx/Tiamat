@@ -25,7 +25,8 @@ extends CharacterBody2D
 ## Chasing the player, winding up, charging or stunned, it hunts them, which makes a fight (`FightState`) and shows
 ## its `AlertMark` when it begins. It has the health of its kind times the
 ## player's foe strength (`STRENGTH_OPTION`, which `CombatModule` declares). An
-## `elite` form makes it stronger, larger and tinted, and worth more.
+## `elite` form makes it stronger, larger and tinted, and worth more
+## (`CreatureForm`).
 
 ## How near it walks up to the player, in its `attack_range`. One that shoots
 ## stops `KEEP_AWAY_BAND` past its `EnemyData.keep_away` if that is farther,
@@ -81,6 +82,8 @@ var drop := OverflowDrop.new()
 var rage := CreatureRage.new(self)
 ## The name and health it shows over it (`CreatureTag`).
 var tag := CreatureTag.new(self)
+## How its kind and elite form size and colour it (`CreatureForm`).
+var form := CreatureForm.new(self)
 
 var _hurt_left := 0.0
 var _windup_left := 0.0
@@ -229,7 +232,7 @@ func _step(way: Vector2, facing: Vector2) -> void:
 # Its speed: its kind's, an elite form's share of it, slowed by what ails it,
 # quickened by its rage.
 func _speed(of := data.move_speed) -> float:
-	return of * _elite_scale(&"speed_scale") * hurtbox.get_speed_scale() * rage.get_speed_scale()
+	return of * form.scale_of(&"speed_scale") * hurtbox.get_speed_scale() * rage.get_speed_scale()
 
 func _start_windup() -> void:
 	velocity = Vector2.ZERO
@@ -309,7 +312,7 @@ func take_damage(amount: int) -> bool:
 ## Its full health: its kind's at the player's foe strength, and its elite
 ## form's share of that.
 func get_max_health() -> int:
-	return maxi(1, roundi(max_health_of(data) * _elite_scale(&"health_scale"))) if data != null else 1
+	return maxi(1, roundi(max_health_of(data) * form.scale_of(&"health_scale"))) if data != null else 1
 
 ## Its name as the player reads it: its kind's, in its elite form ("Hulking
 ## Slime").
@@ -317,11 +320,6 @@ func get_display_name() -> String:
 	if data == null:
 		return ""
 	return elite.name_of(data) if elite != null else tr(data.display_name)
-
-# How much of its kind's speed, hit or health (`field`, a scale of
-# `EliteData`) it has: all of it without an elite form.
-func _elite_scale(field: StringName) -> float:
-	return float(elite.get(field)) if elite != null else 1.0
 
 ## The full health of kind `enemy` at the player's foe strength.
 static func max_health_of(enemy: EnemyData) -> int:
@@ -354,32 +352,15 @@ func _apply_data() -> void:
 		return
 	if health.is_depleted() and not is_defeated:
 		health.reset(get_max_health())
-	var size := _elite_scale(&"size_scale")
-	var shape := RectangleShape2D.new()
-	shape.size = data.collision_size * size
-	body_shape.shape = shape
-	# It is hit where it stands.
-	(hurtbox.get_node("CollisionShape2D") as CollisionShape2D).shape = shape
-	hurtbox.faction = data.faction_id
-	hurtbox.knockback_scale = data.knockback_scale
-	hurtbox.immune_to = data.immune_to.duplicate()
-	visual.position = data.visual_offset * size
-	visual.scale = Vector2.ONE * data.visual_scale * size
+	# Its rage tints it.
 	rage.update()
-	_paint()
+	form.apply()
 	_look.load_sheet(data.sprite_path, data.frame_size, data.animation_fps)
-
-# Its own colours, so the hit flash (`Hurtbox`) still tints it all: its kind's,
-# tinted by its elite form and its rage.
-func _paint() -> void:
-	var tint := (elite.tint if elite != null else Color.WHITE) * rage.get_tint()
-	visual.self_modulate = data.sprite_tint * tint
-	fallback.color = data.fallback_color * tint
 
 # Rages or calms as its health says (`CreatureRage`), coloured for it once set up.
 func _check_rage(announce := false) -> void:
 	if rage.update(announce) and is_node_ready():
-		_paint()
+		form.paint()
 
 func _on_hurt(damage: Damage) -> void:
 	if is_defeated or data == null:
@@ -415,7 +396,7 @@ func _die() -> void:
 	_save.persist()
 	if spoils:
 		_loot.give()
-	CombatEvents.enemy_defeated.emit(data.id, roundi(data.combat_xp * _elite_scale(&"xp_scale")) if spoils else 0, global_position)
+	CombatEvents.enemy_defeated.emit(data.id, roundi(data.combat_xp * form.scale_of(&"xp_scale")) if spoils else 0, global_position)
 	if elite != null:
 		CombatEvents.elite_defeated.emit(elite.id, data.id, global_position)
 	_set_animation(EnemyData.Pose.DEATH)
@@ -433,7 +414,7 @@ func _die() -> void:
 ## `scale` times that over `seconds` (`BurstRing`): where it fell, as it
 ## begins to rage.
 func leave_ring(color: Color, seconds: float, scale: float) -> void:
-	BurstRing.leave(self, data.collision_size.length() * 0.5 * _elite_scale(&"size_scale"), color, seconds, scale)
+	BurstRing.leave(self, data.collision_size.length() * 0.5 * form.scale_of(&"size_scale"), color, seconds, scale)
 
 ## How many of its drop it leaves now (`CreatureLoot.get_quantity()`).
 func get_drop_quantity() -> int:
