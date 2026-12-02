@@ -86,6 +86,19 @@ func test_a_line_says_how_a_save_went_unless_another_line_does() -> void:
 	SaveManager.save_completed.emit(true, "Fixture saved again")
 	assert_eq(quiet.text, "")
 
+func test_a_message_wider_than_the_line_wraps_to_be_read_in_full() -> void:
+	var line := _line()
+	line.size = Vector2(120, 16)
+	line.show_message("Fixture message far too long to fit on one short line")
+	assert_gt(line.get_line_count(), 1, "it wraps onto another line")
+	assert_lte(ReadableText.text_rect(line).size.x, 120.0, "each within the line's width")
+	var one := StatusLine.new()
+	one.wraps = false
+	add_child_autofree(one)
+	one.size = Vector2(120, 16)
+	one.show_message("Fixture message far too long to fit on one short line")
+	assert_eq(one.get_line_count(), 1, "a line that does not wrap keeps to one")
+
 func _line() -> StatusLine:
 	var line := StatusLine.new()
 	line.seconds_per_message = 2.0

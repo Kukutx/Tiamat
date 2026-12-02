@@ -89,6 +89,7 @@ The kinds of content the core and the modules define. An entry is a `.tres` reso
 | Field | Type | Default | What it is |
 | --- | --- | --- | --- |
 | `text` | `String`, several lines | `""` | What the player reads, each control named by its action in braces (`{interact}`, `{move}`). |
+| `waits_for_play` | `bool` | `true` | Whether it waits for play: a hint about the controls of play (how to move, to swing) waits while a menu, a talk or a minigame holds them (`InputLock`), whose controls are others, and shows once play goes on. One about a menu's or a minigame's own controls turns this off to show there. |
 
 ## location
 
