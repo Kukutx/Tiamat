@@ -6,8 +6,9 @@ extends GutTest
 ## ledge and an early one before landing, jumps in the air as often as
 ## allowed (once more with jump assist on, which forgives a press longer,
 ## and turned on or off in the air counts at once),
-## drops through a one-way platform, runs up to speed and stops, and faces
-## and dashes only left or right, its drawing turned with it.
+## drops through a one-way platform, runs up to speed and stops, slides down
+## and jumps off a wall when its settings say, and faces and dashes only left
+## or right, its drawing turned with it.
 
 const FLOOR_Y := 9000.0
 const HALF_HEIGHT := 8.0
@@ -189,6 +190,54 @@ func test_down_and_jump_drop_through_a_one_way_platform() -> void:
 	await _frames(player, 1)
 	assert_signal_emit_count(player, "jumped", 1, "on solid ground down and jump jumps")
 
+func test_pressing_against_a_wall_in_the_air_slides_down_it_slowly() -> void:
+	var player := _by_wall(Vector2(-9000, FLOOR_Y - 200.0))
+	player.wall_slide_speed = 40.0
+	Input.action_press(&"move_right")
+	assert_true(await _frames_until(player, func() -> bool: return player.is_on_wall_only() and player.velocity.y > 0.0, 60), "it presses against the wall")
+	await _frames(player, 3)
+	var from := player.global_position.y
+	await _frames(player, 30)
+	assert_almost_eq(player.velocity.y, 40.0, 0.01, "no faster than its slide")
+	assert_almost_eq(player.global_position.y - from, 20.0, 1.0, "half a second down at 40 a second")
+	Input.action_release(&"move_right")
+	await _frames(player, 10)
+	assert_gt(player.velocity.y, 60.0, "let go, it falls as anywhere")
+	var plain := _by_wall(Vector2(-7000, FLOOR_Y - 200.0))
+	Input.action_press(&"move_right")
+	assert_true(await _frames_until(plain, func() -> bool: return plain.is_on_wall_only() and plain.velocity.y > 100.0, 60), "with no slide it falls past the wall")
+
+func test_a_jump_off_a_wall_throws_the_player_up_and_away_spending_no_air_jump() -> void:
+	var player := _by_wall(Vector2(-9000, FLOOR_Y - 200.0))
+	player.wall_jump_push = 150.0
+	watch_signals(player)
+	Input.action_press(&"move_right")
+	assert_true(await _frames_until(player, func() -> bool: return player.is_on_wall_only() and player.velocity.y > 0.0, 60))
+	assert_true(player.press_jump())
+	await _frames(player, 1)
+	assert_signal_emit_count(player, "jumped", 1, "it jumps with no air jumps")
+	assert_lt(player.velocity.y, 0.0, "up")
+	assert_eq(player.velocity.x, -150.0, "and away from the wall")
+	assert_eq(player.facing, Vector2.LEFT, "facing away")
+	await _frames(player, 5)
+	assert_eq(player.velocity.x, -150.0, "the run does not steer it back yet, held toward the wall as it is")
+	assert_true(await _frames_until(player, func() -> bool: return player.velocity.x > -150.0, 20), "then it does")
+	var plain := _by_wall(Vector2(-7000, FLOOR_Y - 200.0))
+	watch_signals(plain)
+	assert_true(await _frames_until(plain, func() -> bool: return plain.is_on_wall_only() and plain.velocity.y > 0.0, 60))
+	plain.press_jump()
+	await _frames(plain, 1)
+	assert_signal_not_emitted(plain, "jumped", "with no push it jumps off no wall")
+	var edge := _by_wall(Vector2(-5000, FLOOR_Y - 200.0))
+	edge.wall_jump_push = 150.0
+	edge.wall_slide_speed = 40.0
+	edge.wall_mask = 1 << (PLATFORM_LAYER - 1)
+	watch_signals(edge)
+	assert_true(await _frames_until(edge, func() -> bool: return edge.is_on_wall_only() and edge.velocity.y > 60.0, 60), "it falls past a wall of a layer it does not slide on")
+	edge.press_jump()
+	await _frames(edge, 1)
+	assert_signal_not_emitted(edge, "jumped", "nor jumps off")
+
 func test_held_controls_stop_the_run_and_the_jump_but_not_the_fall() -> void:
 	var player := _player(Vector2(-9000, FLOOR_Y - 200.0))
 	player.velocity.x = 100.0
@@ -253,6 +302,12 @@ func _player(at: Vector2, floor_offset := 0.0) -> SideViewPlayer:
 	player.global_position = at
 	add_child_autofree(player)
 	return player
+
+# A player in the air at `at` (see `_player()`), 5 pixels left of a wall 300
+# high.
+func _by_wall(at: Vector2) -> SideViewPlayer:
+	_body(Vector2(at.x + 20.0, at.y - 100.0), Vector2(20, 300), 1, false)
+	return _player(at)
 
 # A player standing on its floor at `at.x` (see `_player()`).
 func _standing(at: Vector2, floor_offset := 0.0) -> SideViewPlayer:

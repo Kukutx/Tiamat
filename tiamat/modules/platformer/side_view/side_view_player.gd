@@ -17,6 +17,14 @@ extends TopDownPlayer
 ## longer), and down with jump on a platform of `drop_through_mask` (a
 ## one-way platform, whose shapes have `one_way_collision`) drops it through.
 ##
+## Given a `wall_slide_speed`, the player pressing against a wall in the air
+## (of `wall_mask`, so a course marks the walls it means) slides down it no
+## faster; given a `wall_jump_push`, a jump while they press
+## against one (or did a moment ago, `coyote_seconds`) throws them up
+## `jump_height` and away from it, spending no air jump, and for
+## `wall_jump_lock` the run does not steer them back, so the push carries them
+## clear of it.
+##
 ## In all else it is a `TopDownPlayer`, so what reaches, hurts, dodges and
 ## shoots with one works with it: it faces left or right, and its reach and
 ## its drawing (`turned_look`) turn with it; a stagger or held controls
@@ -80,6 +88,18 @@ const ASSIST_OPTION := &"jump_assist"
 ## The physics layers of the platforms that down and jump drop the player
 ## through.
 @export_flags_2d_physics var drop_through_mask := 0
+@export_group("Wall")
+## The fastest the player slides down a wall they press against in the air,
+## in pixels a second; 0 lets them fall past it as fast as anywhere.
+@export var wall_slide_speed := 0.0
+## How fast a jump off a wall the player presses against throws them away from
+## it, in pixels a second; 0 jumps off no wall.
+@export var wall_jump_push := 0.0
+## How long after a jump off a wall the run does not steer the player.
+@export var wall_jump_lock := 0.15
+## The physics layers of the walls the player slides down and jumps off, so a
+## course keeps its edges from being climbed; 0, any wall.
+@export_flags_2d_physics var wall_mask := 0
 @export_group("Climb")
 ## How fast the player climbs a ladder, in pixels a second.
 @export var climb_speed := 70.0
@@ -110,6 +130,13 @@ var _since_press := INF
 # A press of jump that the next frame of the controls has not seen yet.
 var _press_waiting := false
 var _jump_held := false
+# How long ago the player last pressed against a wall in the air, for the
+# grace of a late jump off it; INF once a jump used it up, or before any.
+var _off_wall_for := INF
+# Which way is away from that wall: 1 right, -1 left.
+var _wall_away := 0.0
+# How long the run does not steer the player yet, after a jump off a wall.
+var _steer_left := 0.0
 # How many jumps in the air the player took since they last stood or bounced,
 # against `get_air_jumps()` as it is now, so turning assist on or off counts
 # at once and never gives a jump twice.
@@ -140,6 +167,13 @@ func _physics_process(delta: float) -> void:
 		_air_jumps_spent = 0
 	else:
 		_off_floor_for += delta
+	var away := _wall_touched()
+	if away != 0.0:
+		_off_wall_for = 0.0
+		_wall_away = away
+	else:
+		_off_wall_for += delta
+	_steer_left = maxf(_steer_left - delta, 0.0)
 	if _drop_left > 0.0:
 		_drop_left = maxf(_drop_left - delta, 0.0)
 		_update_passing()
@@ -187,6 +221,8 @@ func respawn() -> void:
 	_rising = false
 	_press_waiting = false
 	_since_press = INF
+	_off_wall_for = INF
+	_steer_left = 0.0
 	reset_physics_interpolation()
 	GameCamera.snap_all(get_tree())
 	respawned.emit()
@@ -272,11 +308,13 @@ func _walk(delta: float, direction: Vector2) -> void:
 	if _press_waiting or _has_buffered_press():
 		if direction.y > 0.5 and _stands_on_drop_through():
 			_drop()
+		elif _can_wall_jump():
+			_wall_jump()
 		elif _can_jump():
 			_jump()
 	_press_waiting = false
 	_fall(delta)
-	if absf(run) > 0.1:
+	if absf(run) > 0.1 and _steer_left <= 0.0:
 		face(Vector2(run, 0.0))
 
 func _hold_still(delta: float) -> void:
@@ -292,6 +330,8 @@ func _hold_still(delta: float) -> void:
 # Speeds the run up or slows it down toward `axis` (-1 left, 1 right) of the
 # player's speed.
 func _run(delta: float, axis: float) -> void:
+	if _steer_left > 0.0:
+		return
 	var target := axis * get_move_speed()
 	var speeding_up := absf(target) > 0.01 and absf(target) >= absf(velocity.x) and (is_zero_approx(velocity.x) or signf(target) == signf(velocity.x))
 	var rate := run_acceleration if speeding_up else run_deceleration
@@ -312,7 +352,10 @@ func _fall(delta: float) -> void:
 
 func _pull(seconds: float) -> void:
 	var gravity := get_rise_gravity() * (1.0 if velocity.y < 0.0 else fall_gravity_scale)
-	velocity.y = minf(velocity.y + gravity * seconds, max_fall_speed)
+	var fastest := max_fall_speed
+	if wall_slide_speed > 0.0 and _wall_touched() != 0.0:
+		fastest = minf(wall_slide_speed, max_fall_speed)
+	velocity.y = minf(velocity.y + gravity * seconds, fastest)
 
 func _can_jump() -> bool:
 	return is_on_floor() or _in_coyote_time() or _air_jumps_spent < get_air_jumps()
@@ -327,7 +370,34 @@ func _in_coyote_time() -> bool:
 func _has_buffered_press() -> bool:
 	return _since_press < jump_buffer_seconds * _forgiveness()
 
-# Jumps; from the air, unless `from_hold` (a ladder), it takes an air jump.
+# Which way is away from a wall of `wall_mask` the player pressed against in
+# the air in their last move: 1 right, -1 left, 0 none.
+func _wall_touched() -> float:
+	if not is_on_wall_only():
+		return 0.0
+	for index: int in get_slide_collision_count():
+		var hit := get_slide_collision(index)
+		var normal := hit.get_normal()
+		if absf(normal.x) > 0.7 and (wall_mask == 0 or (PhysicsServer2D.body_get_collision_layer(hit.get_collider_rid()) & wall_mask) != 0):
+			return signf(normal.x)
+	return 0.0
+
+# Whether a jump now leaves a wall: one the player presses against in the air,
+# or did a moment ago, and not from the floor or a ledge just left.
+func _can_wall_jump() -> bool:
+	return wall_jump_push > 0.0 and not is_on_floor() and not _in_coyote_time() \
+		and _off_wall_for < coyote_seconds * _forgiveness()
+
+# Jumps up and away from the wall, spending no air jump.
+func _wall_jump() -> void:
+	_jump(true)
+	velocity.x = _wall_away * wall_jump_push
+	face(Vector2(_wall_away, 0.0))
+	_off_wall_for = INF
+	_steer_left = wall_jump_lock
+
+# Jumps; from the air, unless `from_hold` (a ladder, a wall), it takes an air
+# jump.
 func _jump(from_hold := false) -> void:
 	if not from_hold and not is_on_floor() and not _in_coyote_time():
 		_air_jumps_spent += 1
