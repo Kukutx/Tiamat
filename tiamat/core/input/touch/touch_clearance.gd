@@ -19,12 +19,19 @@ extends Node
 ## instead, its text cut or shrunk where the line does that
 ## (`HudLine.shrinks_to_fit`).
 ##
+## Art rather than a line (a clock's dial, a portrait) would be squeezed by a
+## side drawn back: one that `keeps_size` moves aside whole instead, toward
+## the middle of the view, just clear of the controls that cover it.
+##
 ## Add one as the child of each HUD line near the bottom of the screen, and of
 ## each at the top whose end the corner button reaches (the time at the top
 ## right); it does nothing while the player plays with keys, a mouse or a
-## gamepad. It
-## moves the line by how much it draws back, so the line may be moved by
-## others meanwhile (`HudSafeArea`), who call `refresh()` after.
+## gamepad. It moves the line by how much it draws back, so the line may be
+## moved by others meanwhile (`HudSafeArea`), who call `refresh()` after.
+
+## Whether the parent keeps its size, moving aside whole rather than drawing
+## a side back: for art, which a narrower rect would squeeze.
+@export var keeps_size := false
 
 var _parent: Control
 # How far, in the parent's offsets, each side drew back, while drawn back.
@@ -51,6 +58,8 @@ func _exit_tree() -> void:
 
 ## How far, in the view, each side of the parent drew back: x the left, y the
 ## right; zero while nothing covers it, or while it rose above the controls.
+## A parent that keeps its size draws one side back as far as the other goes
+## out: (-8, 8) moved it 8 to the left.
 func get_drawn_back() -> Vector2:
 	if not _drawn_back:
 		return Vector2.ZERO
@@ -69,10 +78,35 @@ func _update() -> void:
 	if _parent == null or not is_inside_tree():
 		return
 	_restore()
+	var factor := _view_factor()
+	if factor <= 0.0:
+		return
 	var rect := _view_rect()
+	var controls := TouchControls.get_covered_rects()
+	_up = 0.0
+	if keeps_size:
+		var aside := move_aside(rect, controls, _parent.get_viewport_rect().size.x)
+		if aside == 0.0:
+			return
+		_left = aside / factor
+		_right = -aside / factor
+	elif not _draw_back(rect, controls, factor):
+		return
+	_drawn_back = true
+	_moving = true
+	_parent.offset_left += _left
+	_parent.offset_right -= _right
+	_parent.offset_top -= _up
+	_parent.offset_bottom -= _up
+	_moving = false
+
+# Draws the sides of `rect`, the parent in the view, back from `controls` that
+# cover them, or raises it above those where its text needs more room; false
+# where none covers it.
+func _draw_back(rect: Rect2, controls: Array[Rect2], factor: float) -> bool:
 	var left := rect.position.x
 	var right := rect.end.x
-	for covered: Rect2 in TouchControls.get_covered_rects():
+	for covered: Rect2 in controls:
 		if not covered.intersects(rect):
 			continue
 		if covered.get_center().x < rect.get_center().x:
@@ -80,14 +114,10 @@ func _update() -> void:
 		else:
 			right = minf(right, covered.position.x)
 	if left == rect.position.x and right == rect.end.x:
-		return
+		return false
 	right = maxf(right, left)
-	var factor := _view_factor()
-	if factor <= 0.0:
-		return
-	_up = 0.0
 	if right - left < _parent.get_combined_minimum_size().x * factor - 0.5:
-		var up := rect.end.y - rise_above(_text_rect(rect, factor), TouchControls.get_covered_rects())
+		var up := rect.end.y - rise_above(_text_rect(rect, factor), controls)
 		# Risen out of the top of the view, it would show nothing.
 		if rect.position.y - up >= 0.0:
 			_up = up / factor
@@ -97,13 +127,7 @@ func _update() -> void:
 	else:
 		_left = (left - rect.position.x) / factor
 		_right = (rect.end.x - right) / factor
-	_drawn_back = true
-	_moving = true
-	_parent.offset_left += _left
-	_parent.offset_right -= _right
-	_parent.offset_top -= _up
-	_parent.offset_bottom -= _up
-	_moving = false
+	return true
 
 func _restore() -> void:
 	if not _drawn_back or _parent == null:
@@ -141,6 +165,27 @@ static func rise_above(rect: Rect2, controls: Array[Rect2]) -> float:
 					risen.position.y = before
 	return risen.end.y
 
+## How far `rect`, art in a view `view_width` wide, moves to clear `controls`:
+## toward the middle of the view, which has room, so art in its right half
+## moves left of the controls it lies under and art in its left half right of
+## them; negative to the left. Clear of one, it may meet another beside it.
+static func move_aside(rect: Rect2, controls: Array[Rect2], view_width: float) -> float:
+	var leftward := rect.get_center().x > view_width / 2.0
+	var moved := rect
+	var again := true
+	while again:
+		again = false
+		for covered: Rect2 in controls:
+			if not covered.intersects(moved):
+				continue
+			var to := covered.position.x - moved.size.x if leftward else covered.end.x
+			# Each move goes further, so a rounding that leaves it a hair over
+			# a control's edge ends the search there.
+			if (to < moved.position.x) if leftward else (to > moved.position.x):
+				moved.position.x = to
+				again = true
+	return moved.position.x - rect.position.x
+
 ## The part of `rect`, a line in the view, that its text `width` wide covers
 ## where `alignment` sets it; the whole line where the text fills it or is
 ## wider.
@@ -156,14 +201,21 @@ static func text_rect(rect: Rect2, width: float, alignment: HorizontalAlignment)
 
 # Text that needs another width (an "Autosaved" that shows) may now fit between
 # the controls, or no longer: measure the line again. A line drawn back whose
-# text still fits stays: its own shrinking to the room left (a line that
-# shrinks to fit) would otherwise measure it again and again.
+# text still fits the width it was drawn back to stays: its own shrinking to
+# the room left (a line that shrinks to fit) would otherwise measure it again
+# and again.
 func _on_minimum_size_changed() -> void:
 	if not _drawn_back:
 		return
-	if _up == 0.0 and _parent.get_combined_minimum_size().x <= _parent.size.x + 0.01:
+	if _up == 0.0 and _parent.get_combined_minimum_size().x <= _laid_out_width() + 0.01:
 		return
 	_update.call_deferred()
+
+# The parent's width as its anchors and offsets lay it out: text that outgrows
+# that has already stretched the parent to its own width when it tells so.
+func _laid_out_width() -> float:
+	var anchored := _parent.get_parent_area_size().x * (_parent.anchor_right - _parent.anchor_left)
+	return anchored + _parent.offset_right - _parent.offset_left
 
 # Where `rect`, the line in the view, has its text, `factor` view pixels to
 # each unit of the line's own: all of it but for a label whose text is

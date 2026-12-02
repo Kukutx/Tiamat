@@ -48,6 +48,7 @@ title = "Flowers"
 count_flag = &"flowers"
 total = 2
 hides_when_empty = true
+shrinks_to_fit = true
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -140.0
