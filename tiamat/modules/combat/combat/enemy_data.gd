@@ -165,6 +165,16 @@ enum Pose {
 @export_range(1.0, 60.0, 0.5, "suffix:s") var summon_every := 8.0
 @export_range(1, 8, 1) var summon_count := 2
 @export_range(1, 16, 1) var summon_most := 4
+## The share of its full health at or below which it rages until it falls
+## (`CreatureRage`): it moves `enrage_speed_scale` as fast, strikes again
+## after `enrage_cooldown_scale` of its `attack_cooldown` and is drawn in its
+## `enrage_tint`; as a hit sets it raging a ring bursts from it and
+## `CombatEvents.enemy_enraged` lets the game roar. A boss's last stand; 0
+## never rages.
+@export_range(0.0, 0.9, 0.05) var enrage_below := 0.0
+@export_range(1.0, 3.0, 0.05) var enrage_speed_scale := 1.3
+@export_range(0.2, 1.0, 0.05) var enrage_cooldown_scale := 0.6
+@export var enrage_tint := Color(1.0, 0.6, 0.55)
 ## How many days after its defeat it comes back.
 @export_range(1, 28, 1) var respawn_days := 1
 ## Combat experience a defeat is worth, which `CombatEvents.enemy_defeated`

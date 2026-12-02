@@ -382,11 +382,12 @@ func _wall_touched() -> float:
 			return signf(normal.x)
 	return 0.0
 
-# Whether a jump now leaves a wall: one the player presses against in the air,
-# or did a moment ago, and not from the floor or a ledge just left.
+# Whether a jump now leaves a wall: one the player presses against in the air
+# (with no grace too), or did a moment ago, and not from the floor or a ledge
+# just left.
 func _can_wall_jump() -> bool:
 	return wall_jump_push > 0.0 and not is_on_floor() and not _in_coyote_time() \
-		and _off_wall_for < coyote_seconds * _forgiveness()
+		and _off_wall_for <= coyote_seconds * _forgiveness()
 
 # Jumps up and away from the wall, spending no air jump.
 func _wall_jump() -> void:

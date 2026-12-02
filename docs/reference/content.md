@@ -257,6 +257,10 @@ The kinds of content the core and the modules define. An entry is a `.tres` reso
 | `summon_every` | `float`, 1 to 60 s | `8.0` | With `summon_id`, above. |
 | `summon_count` | `int`, 1 to 8 | `2` | With `summon_id`, above. |
 | `summon_most` | `int`, 1 to 16 | `4` | With `summon_id`, above. |
+| `enrage_below` | `float`, 0 to 0.9 | `0.0` | The share of its full health at or below which it rages until it falls (`CreatureRage`): it moves `enrage_speed_scale` as fast, strikes again after `enrage_cooldown_scale` of its `attack_cooldown` and is drawn in its `enrage_tint`; as a hit sets it raging a ring bursts from it and `CombatEvents.enemy_enraged` lets the game roar. A boss's last stand; 0 never rages. |
+| `enrage_speed_scale` | `float`, 1 to 3 | `1.3` | With `enrage_below`, above. |
+| `enrage_cooldown_scale` | `float`, 0.2 to 1 | `0.6` | With `enrage_below`, above. |
+| `enrage_tint` | `Color` | `Color(1.0, 0.6, 0.55)` | With `enrage_below`, above. |
 | `respawn_days` | `int`, 1 to 28 | `1` | How many days after its defeat it comes back. |
 | `combat_xp` | `int`, 0 to 9999 | `20` | Combat experience a defeat is worth, which `CombatEvents.enemy_defeated` passes on for the game to award (0: none). |
 

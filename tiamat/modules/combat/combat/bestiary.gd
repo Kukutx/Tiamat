@@ -97,6 +97,8 @@ static func describe() -> PackedStringArray:
 		var summoned := EnemyData.find(enemy.summon_id)
 		if summoned != null:
 			parts.append(TranslationServer.translate("Summons %s") % TranslationServer.translate(summoned.display_name))
+		if enemy.enrage_below > 0.0:
+			parts.append(TranslationServer.translate("Rages at %d%% health") % roundi(enemy.enrage_below * 100.0))
 		lines.append("  " + " · ".join(parts))
 		for elite: EliteData in EliteData.find_all():
 			if count_elite(elite.id, enemy.id) > 0:

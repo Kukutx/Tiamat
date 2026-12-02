@@ -9,8 +9,9 @@ extends RefCounted
 ## or a fan of them (`EnemyData.shot_count`).
 ## Each lays its kind's affliction (`EnemyData.affliction_id`), or its elite
 ## form's, and hits as hard as its elite form scales it. The next waits its
-## `attack_cooldown`, which starts with each shot and only with a blow that
-## hurt (the player may still be invincible from the last).
+## `attack_cooldown` (`get_cooldown()`, shorter while it rages), which starts
+## with each shot and only with a blow that hurt (the player may still be
+## invincible from the last).
 
 ## How far beyond its body it feels for the player's, in pixels: a creature
 ## pushing against the player is in reach, whatever its `attack_range`, which
@@ -28,6 +29,11 @@ func _init(creature: HostileCreature) -> void:
 ## Counts its cooldown down by `delta` seconds.
 func advance(delta: float) -> void:
 	cooldown_left = maxf(cooldown_left - delta, 0.0)
+
+## How long it waits between strikes, in seconds: its kind's
+## `attack_cooldown`, its rage's share of it (`CreatureRage`).
+func get_cooldown() -> float:
+	return _creature.data.attack_cooldown * _creature.rage.get_cooldown_scale()
 
 ## Whether it may strike now: its cooldown is over and the player stands
 ## (`PlayerHurtbox.is_standing()`).
@@ -61,11 +67,11 @@ func strike(player: Node2D, offset: Vector2) -> void:
 	hit.affliction_id = elite.affliction_id if elite != null and elite.affliction_id != &"" else data.affliction_id
 	if data.shot_speed > 0.0:
 		_shoot(player.global_position - _creature.global_position, hit)
-		cooldown_left = data.attack_cooldown
+		cooldown_left = get_cooldown()
 		return
 	var target := Hurtbox.of(player)
 	if target != null and target.receive(hit):
-		cooldown_left = data.attack_cooldown
+		cooldown_left = get_cooldown()
 
 # Throws its kind's shots of `hit` at once, a fan of them around `aim` (the
 # way to the player), each pushing the player the way it flies.

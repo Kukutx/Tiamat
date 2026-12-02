@@ -17,8 +17,9 @@ extends CharacterBody2D
 ## kind's affliction on the player (`EnemyData.affliction_id`) or its elite
 ## form's, and an affliction on it takes its health on its ticks, with no stun,
 ## unless its kind is immune to it (`EnemyData.immune_to`). At 0 health it is
-## defeated, drops its loot, breaks into its kind's brood (`CreatureBrood`)
-## and comes back after `respawn_days`. A
+## defeated, drops its loot (`CreatureLoot`), breaks into its kind's brood
+## (`CreatureBrood`) and comes back after `respawn_days`. Hurt to its kind's
+## `EnemyData.enrage_below` it rages, faster and fiercer (`CreatureRage`). A
 ## `StateMachine` runs it (idle, chase, windup, charge, hurt, defeated), and
 ## with a `persistent_id` its state saves with the world (`CreatureSave`).
 ## Chasing the player, winding up, charging or stunned, it hunts them, which makes a fight (`FightState`) and shows
@@ -74,6 +75,8 @@ var spoils := true
 ## What it dropped that the player's bag could not hold, waiting where it
 ## fell.
 var drop := OverflowDrop.new()
+## Its fury as the fight turns against it (`CreatureRage`).
+var rage := CreatureRage.new(self)
 
 var _hurt_left := 0.0
 var _windup_left := 0.0
@@ -87,6 +90,7 @@ var _strikes := CreatureStrike.new(self)
 # Its rush at the player, for a kind that charges.
 var _charge := CreatureCharge.new(self, _strikes)
 var _summons := CreatureSummons.new(self)
+var _loot := CreatureLoot.new(self)
 # Where it strolls while idle; made on its first physics frame, so around where
 # it was placed, chase or not.
 var _roam: CreatureRoam
@@ -117,7 +121,7 @@ func _ready() -> void:
 		set_physics_process(true)
 		_machine.start(STATE_IDLE)
 	_refresh_health_label()
-	_show_drop.call_deferred()
+	_loot.show.call_deferred()
 
 func _exit_tree() -> void:
 	FightState.set_hunting(self, false)
@@ -187,9 +191,10 @@ func _walk(direction: Vector2, facing: Vector2, pace := 1.0) -> void:
 	_set_animation(EnemyData.Pose.MOVE)
 	_look.face(facing)
 
-# Its speed: its kind's, an elite form's share of it, slowed by what ails it.
+# Its speed: its kind's, an elite form's share of it, slowed by what ails it,
+# quickened by its rage.
 func _speed(of := data.move_speed) -> float:
-	return of * _elite_scale(&"speed_scale") * hurtbox.get_speed_scale()
+	return of * _elite_scale(&"speed_scale") * hurtbox.get_speed_scale() * rage.get_speed_scale()
 
 func _start_windup() -> void:
 	velocity = Vector2.ZERO
@@ -217,7 +222,7 @@ func _windup(delta: float) -> void:
 
 # Hit or missed, the next strike waits for its cooldown.
 func _end_strike() -> void:
-	_strikes.cooldown_left = maxf(_strikes.cooldown_left, data.attack_cooldown)
+	_strikes.cooldown_left = maxf(_strikes.cooldown_left, _strikes.get_cooldown())
 	_machine.change(STATE_CHASE)
 
 func _begin_charge() -> void:
@@ -255,7 +260,7 @@ func _find_player() -> Node2D:
 
 ## Takes `amount` of its health without a hit (no flash, stun or
 ## `CombatEvents.enemy_hurt`); false when it is defeated already or takes
-## none. At 0 it is defeated.
+## none. At 0 it is defeated; hurt to its kind's `enrage_below` it rages.
 func take_damage(amount: int) -> bool:
 	if is_defeated or data == null or health.take(amount) <= 0:
 		return false
@@ -263,6 +268,7 @@ func take_damage(amount: int) -> bool:
 	_refresh_health_label()
 	if health.is_depleted():
 		_die()
+	_check_rage(true)
 	return true
 
 ## Its full health: its kind's at the player's foe strength, and its elite
@@ -309,6 +315,7 @@ func load_state_data(state: Dictionary, persist := true) -> void:
 		if health.is_depleted():
 			health.reset(max_health)
 	drop.load_count(state.get("pending_drop_quantity", 0))
+	_check_rage()
 	# `_ready` sets up a creature that loads as it enters the tree.
 	if is_node_ready():
 		_death_time_left = 0.0
@@ -328,7 +335,6 @@ func _apply_data() -> void:
 	if health.is_depleted() and not is_defeated:
 		health.reset(get_max_health())
 	var size := _elite_scale(&"size_scale")
-	var tint := elite.tint if elite != null else Color.WHITE
 	var shape := RectangleShape2D.new()
 	shape.size = data.collision_size * size
 	body_shape.shape = shape
@@ -339,10 +345,21 @@ func _apply_data() -> void:
 	hurtbox.immune_to = data.immune_to.duplicate()
 	visual.position = data.visual_offset * size
 	visual.scale = Vector2.ONE * data.visual_scale * size
-	# Its own colours, so the hit flash (`Hurtbox`) still tints it all.
+	rage.update()
+	_paint()
+	_look.load_sheet(data.sprite_path, data.frame_size, data.animation_fps)
+
+# Its own colours, so the hit flash (`Hurtbox`) still tints it all: its kind's,
+# tinted by its elite form and its rage.
+func _paint() -> void:
+	var tint := (elite.tint if elite != null else Color.WHITE) * rage.get_tint()
 	visual.self_modulate = data.sprite_tint * tint
 	fallback.color = data.fallback_color * tint
-	_look.load_sheet(data.sprite_path, data.frame_size, data.animation_fps)
+
+# Rages or calms as its health says (`CreatureRage`), coloured for it once set up.
+func _check_rage(announce := false) -> void:
+	if rage.update(announce) and is_node_ready():
+		_paint()
 
 func _on_hurt(damage: Damage) -> void:
 	if is_defeated or data == null:
@@ -379,49 +396,33 @@ func _die() -> void:
 	hurtbox.enabled = false
 	_persist()
 	if spoils:
-		_drop_loot()
+		_loot.give()
 	CombatEvents.enemy_defeated.emit(data.id, roundi(data.combat_xp * _elite_scale(&"xp_scale")) if spoils else 0, global_position)
 	if elite != null:
 		CombatEvents.elite_defeated.emit(elite.id, data.id, global_position)
 	_set_animation(EnemyData.Pose.DEATH)
 	_death_time_left = float(data.death_to - data.death_from + 1) / float(maxi(data.animation_fps, 1))
-	_leave_defeat_ring()
+	# A ring where it fell in its colour, so its fall shows even where it is
+	# drawn as a shape that is gone at once.
+	var settings := CombatSettings.current()
+	leave_ring(fallback.color, settings.defeat_burst_seconds, settings.defeat_burst_scale)
 	# Like its drop, its brood enters the world once the frame's queries are done.
 	_hatch_brood.call_deferred()
 	_machine.change(STATE_DEFEATED)
 	_refresh_health_label()
 
-## A ring where it fell, as large as it stands and in its colour (its
-## `EnemyData.fallback_color`, an elite's tint too), so its fall shows even
-## where it is drawn as a shape that is gone at once.
-func _leave_defeat_ring() -> void:
-	var settings := CombatSettings.current()
-	var size := data.collision_size.length() * 0.5 * _elite_scale(&"size_scale")
-	BurstRing.leave(self, size, fallback.color, settings.defeat_burst_seconds, settings.defeat_burst_scale)
+## Leaves a ring round it as large as it stands, in `color`, growing to
+## `scale` times that over `seconds` (`BurstRing`): where it fell, as it
+## begins to rage.
+func leave_ring(color: Color, seconds: float, scale: float) -> void:
+	BurstRing.leave(self, data.collision_size.length() * 0.5 * _elite_scale(&"size_scale"), color, seconds, scale)
 
-## How many of its drop it leaves now: `EnemyData.drop_quantity` (and an
-## elite form's `extra_drops`) changed by the loot stat
-## (`PlayerHurtbox.LOOT_STAT`), its fraction rounded by chance (a stream of the
-## creature and the minute it fell).
+## How many of its drop it leaves now (`CreatureLoot.get_quantity()`).
 func get_drop_quantity() -> int:
-	var quantity := GameStats.apply(PlayerHurtbox.LOOT_STAT, data.drop_quantity + (elite.extra_drops if elite != null else 0))
-	var rolls := GameRandom.stream("loot:%s:%d" % [get_path(), WorldClock.get_absolute_minute()])
-	return rolls.round_by_chance(quantity)
-
-func _drop_loot() -> void:
-	if data.drop_item_id == &"" or data.drop_quantity <= 0:
-		return
-	drop.give(ItemData.find(data.drop_item_id), get_drop_quantity())
-	# A hit can come from a physics callback, where no area may enter the
-	# world: the drop lands once the frame's queries are done.
-	_show_drop.call_deferred()
+	return _loot.get_quantity()
 
 func _hatch_brood() -> void:
 	CreatureBrood.hatch(self)
-
-func _show_drop() -> void:
-	if data != null and drop.quantity > 0:
-		drop.show(self, ItemData.find(data.drop_item_id))
 
 func _on_day_changed(day: int) -> void:
 	if not is_defeated or data == null or is_brood:
@@ -431,6 +432,7 @@ func _on_day_changed(day: int) -> void:
 	is_defeated = false
 	defeated_day = 0
 	health.reset(get_max_health())
+	_check_rage()
 	_set_alive_visual()
 	_machine.change(STATE_IDLE)
 	set_physics_process(true)
