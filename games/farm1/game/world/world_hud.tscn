@@ -75,6 +75,9 @@ theme_override_colors/font_color = Color(0.78, 0.84, 0.68, 1)
 theme_override_font_sizes/font_size = 10
 text = ""
 
+[node name="TouchClearance" type="Node" parent="Quest"]
+script = ExtResource("15_touch_clearance")
+
 [node name="Skills" type="Label" parent="."]
 offset_left = 16.0
 offset_top = 52.0

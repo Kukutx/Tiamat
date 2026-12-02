@@ -32,6 +32,9 @@ grow_horizontal = 0
 theme_override_font_sizes/font_size = 9
 horizontal_alignment = 2
 
+[node name="TouchClearance" type="Node" parent="SaveIndicator"]
+script = ExtResource("7_touch_clearance")
+
 [node name="Status" type="Label" parent="."]
 script = ExtResource("2_status_line")
 shows_hints = true
@@ -43,6 +46,9 @@ offset_bottom = 40.0
 theme_override_font_sizes/font_size = 10
 text = ""
 horizontal_alignment = 1
+
+[node name="TouchClearance" type="Node" parent="Status"]
+script = ExtResource("7_touch_clearance")
 
 [node name="Prompt" type="Label" parent="."]
 visible = false

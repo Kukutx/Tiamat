@@ -27,6 +27,7 @@ title = "Flowers"
 count_flag = &"flowers"
 total = 2
 hides_when_empty = true
+shrinks_to_fit = true
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -140.0
@@ -37,6 +38,9 @@ grow_horizontal = 0
 theme_override_font_sizes/font_size = 11
 text = ""
 horizontal_alignment = 2
+
+[node name="TouchClearance" type="Node" parent="Flowers"]
+script = ExtResource("8_touch_clearance")
 
 [node name="SaveIndicator" type="Label" parent="."]
 script = ExtResource("3_save_indicator")
@@ -67,6 +71,9 @@ offset_bottom = 40.0
 theme_override_font_sizes/font_size = 10
 text = ""
 horizontal_alignment = 1
+
+[node name="TouchClearance" type="Node" parent="Status"]
+script = ExtResource("8_touch_clearance")
 
 [node name="Prompt" type="Label" parent="."]
 visible = false
