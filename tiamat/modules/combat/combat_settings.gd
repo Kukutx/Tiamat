@@ -69,6 +69,10 @@ extends ModuleSettings
 ## or stunned by their hit), so a crowd standing by shows none; off, each
 ## creature standing shows its own.
 @export var tags_while_hunting := false
+## How fast a tag rises out of the way of another it would cover, and comes
+## back down, in pixels of the world a second (`CreatureTag`); 0: at once, as
+## with reduced motion.
+@export_range(0.0, 1000.0, 1.0) var tag_glide_speed := 120.0
 
 ## The running game's combat settings.
 static func current() -> CombatSettings:

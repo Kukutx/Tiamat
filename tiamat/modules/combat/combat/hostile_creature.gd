@@ -130,6 +130,7 @@ func _exit_tree() -> void:
 
 func _physics_process(delta: float) -> void:
 	_advance_animation(delta)
+	tag.advance(delta)
 	if data == null:
 		return
 	_strikes.advance(delta)
