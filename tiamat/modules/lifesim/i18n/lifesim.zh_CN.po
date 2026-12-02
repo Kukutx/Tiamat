@@ -109,6 +109,12 @@ msgstr "喂%s（%d）"
 msgid "No animals owned here."
 msgstr "这里还没有饲养动物。"
 
+msgid "%s · Locked"
+msgstr "%s · 未解锁"
+
+msgid "%s still needs %s"
+msgstr "%s还需要：%s"
+
 msgid "Happiness: %d/100 · Fed today: %s"
 msgstr "幸福度：%d/100 · 今日已喂食：%s"
 

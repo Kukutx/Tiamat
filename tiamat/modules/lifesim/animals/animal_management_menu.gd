@@ -4,10 +4,11 @@ extends MenuLayer
 ## An animal ledger's menu: the animals of a farm, one at a time, with its
 ## lines (home, happiness, fed, product), its name to change and a sale,
 ## and for each housing a feed button and its next expansion
-## (`FarmExpansionService.get_next_expansion_for_housing()`), which buys once
-## it is offered and the player has what it costs. A housing with no
-## expansion left offers none, and the row of them gives way when none has
-## one.
+## (`FarmExpansionService.get_next_expansion_for_housing()`): its price once it
+## is offered, "Locked" before, and a press buys it or tells what it still
+## needs (`get_still_needed()`), on a touchscreen as with a mouse. A housing
+## with no expansion left offers none, and the row of them gives way when none
+## has one.
 
 ## The menu's id (its group) and its scene, which an animal ledger adds when
 ## the game holds none of its own (`MenuLayer.find_or_add()`).
@@ -102,8 +103,9 @@ func _focus_primary_control() -> void:
 	if animal_select.item_count > 0:
 		animal_select.grab_focus()
 		return
+	# A hidden button (a housing with no expansion left) is not one to land on.
 	for button: Button in _feed_buttons.values() + _expansion_buttons.values():
-		if not button.disabled:
+		if button.is_visible_in_tree() and not button.disabled:
 			button.grab_focus()
 			return
 	close_button.grab_focus()
@@ -205,9 +207,11 @@ func _refresh_expansion_button(button: Button, housing_id: StringName) -> void:
 	# A housing with no expansion left offers none: its row leaves the
 	# animal's lines the room (`_refresh_summary()`).
 	button.visible = expansion != null
+	button.disabled = expansion == null
 	if expansion == null:
 		return
-	button.text = "%s · %dg" % [tr(expansion.display_name), expansion.money_cost]
+	var expansion_name := tr(expansion.display_name)
+	button.text = "%s · %dg" % [expansion_name, expansion.money_cost] if FarmExpansionState.is_available(expansion.id) else tr("%s · Locked") % expansion_name
 	var requirements := PackedStringArray()
 	for raw_id: Variant in expansion.materials.keys():
 		var item_id := StringName(String(raw_id))
@@ -216,11 +220,42 @@ func _refresh_expansion_button(button: Button, housing_id: StringName) -> void:
 	if not GameRules.check(expansion.condition):
 		requirements.append_array(GameRules.describe(expansion.condition))
 	button.tooltip_text = "%s\n%s" % [tr(expansion.description), " · ".join(requirements)]
-	button.disabled = not FarmExpansionState.can_purchase(expansion.id)
+	# It takes a press while it cannot be bought yet and tells what it still
+	# needs (`_purchase_next_expansion()`): a touchscreen shows no tooltip.
+	button.disabled = false
+
+## What the next expansion of `housing_id` still needs before it can be
+## bought, as the player reads it: the expansions it follows, its condition,
+## the money and the materials the player is short of. Empty once it can be
+## bought; none when the housing has none left.
+func get_still_needed(housing_id: StringName) -> PackedStringArray:
+	var needed := PackedStringArray()
+	var expansion := FarmExpansionState.get_next_expansion_for_housing(housing_id)
+	if expansion == null:
+		return needed
+	for prerequisite: StringName in expansion.prerequisites:
+		if not FarmExpansionState.is_completed(prerequisite):
+			var before := FarmExpansionState.get_expansion(prerequisite)
+			needed.append(tr(before.display_name) if before != null else String(prerequisite))
+	if not GameRules.check(expansion.condition):
+		needed.append_array(GameRules.describe(expansion.condition))
+	if Wallet.money < expansion.money_cost:
+		needed.append(tr("%dg") % expansion.money_cost)
+	for raw_id: Variant in expansion.materials.keys():
+		var item_id := StringName(String(raw_id))
+		var amount := int(expansion.materials[raw_id])
+		if InventoryState.get_quantity(item_id) < amount:
+			var item := ItemData.find(item_id)
+			needed.append("%s x%d" % [tr(item.display_name) if item != null else tr(String(item_id).capitalize()), amount])
+	return needed
 
 func _purchase_next_expansion(housing_id: StringName) -> void:
 	var expansion := FarmExpansionState.get_next_expansion_for_housing(housing_id)
 	if expansion == null:
+		return
+	var needed := get_still_needed(housing_id)
+	if not needed.is_empty():
+		GameEvents.toast(tr("%s still needs %s") % [tr(expansion.display_name), GameText.list(needed)])
 		return
 	FarmExpansionState.purchase(expansion.id)
 	_refresh_summary()

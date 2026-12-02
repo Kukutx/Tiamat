@@ -196,7 +196,10 @@ func _tour_uses(out: String, prefix: String) -> void:
 		var name := _thing_name(thing, names)
 		_use(thing)
 		await create_timer(0.6).timeout
-		if not await _settled(place):
+		if not await _settled():
+			_fail("What using %s began did not end: the tour ends there." % name)
+			return
+		if not is_instance_valid(place) or current_scene != place:
 			print("Using %s took the player elsewhere: the tour ends there." % name)
 			return
 		if not bool(input_lock.call("is_locked")):
@@ -225,14 +228,14 @@ func _thing_name(thing: Node, names: Dictionary[String, bool]) -> String:
 	names[name] = true
 	return name
 
-# Whether the game, once whatever a use began has ended (a fade, a night
-# passing), still shows `place`.
-func _settled(place: Node) -> bool:
+# Whether whatever a use began (a fade, a night passing) has ended, given
+# 600 frames. The place it ends in may be another one, or `place` freed.
+func _settled() -> bool:
 	for _frame: int in 600:
 		if not _is_changing():
-			break
+			return true
 		await process_frame
-	return current_scene == place and not _is_changing()
+	return not _is_changing()
 
 # Closes what holds the player's controls, the latest first: what took the
 # lock on top, a menu by its `close()`, anything else (a talk's balloon, whose
