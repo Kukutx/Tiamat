@@ -57,6 +57,22 @@ func test_the_tick_that_takes_the_last_health_defeats_a_unit_and_can_end_the_bat
 	assert_true(battle.is_over() and battle.is_won(), "the player's last foe gone, before the knight's turn at the same moment")
 	assert_true(raider.afflictions.is_empty(), "a fallen unit's afflictions go with it")
 
+func test_a_tick_that_fells_the_unit_whose_turn_it_is_hands_the_turn_on() -> void:
+	var battle := TacticsFixture.battle()
+	battle.time_flows_while_choosing = true
+	var knight := _add(battle, &"fixture_knight", FactionData.PLAYER, Vector2i(0, 0))
+	var archer := _add(battle, &"fixture_archer", FactionData.PLAYER, Vector2i(0, 2))
+	_add(battle, &"fixture_raider", FactionData.MONSTERS, Vector2i(7, 5))
+	knight.health.take(19)
+	assert_true(knight.afflict(AfflictionData.find(POISON), FactionData.MONSTERS))
+	TacticsFixture.give_turn(battle, knight)
+	archer.gauge = 99.0
+	battle.advance(0.5)
+	assert_eq(battle.get_turn_unit(), knight, "the archer, full, waits for the knight's turn")
+	battle.advance(0.6)
+	assert_false(knight.is_alive(), "the poison's first tick fells the knight")
+	assert_eq(battle.get_turn_unit(), archer, "and the archer's turn begins")
+
 func test_a_kind_immune_to_it_never_takes_it_and_the_foes_plans_count_it() -> void:
 	var battle := TacticsFixture.battle()
 	var adder := _add(battle, &"fixture_adder", FactionData.MONSTERS, Vector2i(0, 0))

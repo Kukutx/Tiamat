@@ -1,38 +1,39 @@
 class_name AtbBattle
 extends RefCounted
 
-## A battle on a grid (`BattleGrid`) in active time. Every unit's gauge fills
-## at its speed (`GridUnit.get_speed()`, slowed by an affliction), and a
-## unit whose gauge is full takes a turn, in which it may move once and act
-## once, in either order; units that fill at the same moment
-## go in the order they were placed. The player commands the units of their
-## faction (`player_faction`); the others, their allies among them, take their
-## turns at once (`GridBattleAi`). While one of the player's units waits for
-## its commands, time stands still, unless it flows while the player chooses
-## (`time_flows_while_choosing`): then the gauges go on filling and the foes go
-## on acting. A unit that skips its move or its action comes back sooner
-## (`skip_bonus`). Until one of the player's units acts, the player may take
-## its move back (`undo_move()`), unless a foe took a turn since or someone
-## stands where it came from. The cells the foes could strike on their next
-## turns (`get_danger()`) tell the player where a unit stands safe, and a unit
-## in cover (`BattleGrid.is_cover()`) takes less damage (`amount_of()`). An
-## action that recharges (`BattleActionData.recharge_turns`) waits that many of
-## its user's turns before the user may take it again, and one that delays
+## A battle on a grid (`BattleGrid`) in active time. Every unit's gauge fills at
+## its speed (`GridUnit.get_speed()`, slowed by an affliction), and a unit whose
+## gauge is full takes a turn, in which it may move once and act once, in either
+## order; units that fill at the same moment go in the order they were placed.
+## The player commands the units of their faction (`player_faction`); the
+## others, their allies among them, take their turns at once (`GridBattleAi`).
+## While one of the player's units waits for its commands, time stands still,
+## unless it flows while the player chooses (`time_flows_while_choosing`): then
+## the gauges go on filling and the foes go on acting, and one that fells the
+## player's unit hands the turn on to the next of theirs that waits once its own
+## turn is over. A unit that skips its move or its action comes back sooner
+## (`skip_bonus`). Until one of the player's units acts, the player may take its
+## move back (`undo_move()`), unless a foe took a turn since or someone stands
+## where it came from. The cells the foes could strike on their next turns
+## (`get_danger()`) tell the player where a unit stands safe, and a unit in
+## cover (`BattleGrid.is_cover()`) takes less damage (`amount_of()`). An action
+## that recharges (`BattleActionData.recharge_turns`) waits that many of its
+## user's turns before the user may take it again, and one that delays
 ## (`BattleActionData.delay`) sets back the gauges of the foes it leaves
 ## standing (`delay_of()`), a player's unit that waited for its turn too. One
 ## that lays an affliction (`BattleActionData.affliction_id`) leaves it on the
 ## foes it hits and leaves standing (`GridUnit.afflict()`), and it takes their
-## health on its ticks in battle time (`unit_ailed`), which may defeat them;
-## one that cures (`BattleActionData.cures`) lifts them from those it heals. A
-## side with a leader (`GridUnit.leader`) flees the battle once the leader
-## falls (`unit_fled`), and turns back its units still on their way. Units may
-## arrive while the battle runs (`add_arrival()`, `unit_arrived`), in battle
-## time (`time`), which stands still with the gauges. The battle ends when no
-## two units, living or on their way, are hostile (`FactionData.are_hostile()`),
-## won when the player's side is left, or once a unit of the side that takes
-## the goal cells (`goal_cells`, `takes_goals()`) ends its turn on one, won
-## when that side is the player's (`goal_taken`), or once its time limit runs
-## out (`time_limit`), won when the side it names is the player's.
+## health on its ticks in battle time (`unit_ailed`), which may defeat them; one
+## that cures (`BattleActionData.cures`) lifts them from those it heals. A side
+## with a leader (`GridUnit.leader`) flees the battle once the leader falls
+## (`unit_fled`), and turns back its units still on their way. Units may arrive
+## while the battle runs (`add_arrival()`, `unit_arrived`), in battle time
+## (`time`), which stands still with the gauges. The battle ends when no two
+## units, living or on their way, are hostile (`FactionData.are_hostile()`), won
+## when the player's side is left, or once a unit of the side that takes the
+## goal cells (`goal_cells`, `takes_goals()`) ends its turn on one, won when
+## that side is the player's (`goal_taken`), or once its time limit runs out
+## (`time_limit`), won when the side it names is the player's.
 ##
 ## It is plain data, with no node or frame of its own: a view
 ## (`GridBattleGame`) lets time pass with `advance()`, gives the player's
@@ -379,7 +380,8 @@ func act(unit: GridUnit, action: BattleActionData, cell: Vector2i) -> bool:
 	_check_over()
 	if not _over:
 		_end_when_done(unit)
-		_start_player_turn()
+		if _ai_turn == null:
+			_start_player_turn()
 	return true
 
 ## Ends the turn of the player's `unit`; false when it is not taking one.
@@ -421,6 +423,7 @@ func _on_gauge_full(unit: GridUnit) -> void:
 	_ai_turn = null
 	if not _over and unit.is_alive():
 		_finish_turn(unit)
+	_start_player_turn()
 
 func _start_player_turn() -> void:
 	if _over or _turn != null or _waiting.is_empty():
@@ -475,6 +478,8 @@ func _ail(unit: GridUnit, affliction: AfflictionData, tick: Damage) -> void:
 		if unit.leader:
 			_rout(unit)
 		_check_over()
+		# It may have been the player's unit whose turn it was.
+		_start_player_turn()
 
 func _check_over() -> void:
 	var factions := arrivals.get_factions()

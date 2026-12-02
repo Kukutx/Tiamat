@@ -49,6 +49,24 @@ func test_with_time_flowing_while_the_player_chooses_the_foes_go_on() -> void:
 	assert_eq(BattleGrid.distance(raider.cell, knight.cell), 12 - 3, "walking its three cells toward the knight")
 	assert_eq(raider.gauge, AtbBattle.SKIP_BONUS, "it moved but did not act")
 
+func test_a_foe_that_fells_the_unit_whose_turn_it_is_ends_its_own_turn_first() -> void:
+	var battle := _battle()
+	battle.time_flows_while_choosing = true
+	var knight := _add(battle, &"fixture_knight", FactionData.PLAYER, Vector2i(0, 0))
+	var archer := _add(battle, &"fixture_archer", FactionData.PLAYER, Vector2i(0, 5))
+	var raider := _add(battle, &"fixture_raider", FactionData.MONSTERS, Vector2i(1, 0))
+	knight.health.take(19)
+	TacticsFixture.give_turn(battle, knight)
+	archer.gauge = 99.0
+	raider.gauge = 99.0
+	var told: Array[String] = []
+	battle.turn_started.connect(func(unit: GridUnit) -> void: told.append("start " + unit.data.id))
+	battle.turn_ended.connect(func(unit: GridUnit) -> void: told.append("end " + unit.data.id))
+	battle.advance(0.1)
+	assert_false(knight.is_alive(), "the raider strikes the knight down as it waits")
+	assert_eq(battle.get_turn_unit(), archer, "and the archer's turn begins")
+	assert_eq(told, ["start fixture_raider", "end fixture_raider", "start fixture_archer"], "once the raider's turn is over")
+
 func test_units_that_fill_at_once_go_in_the_order_they_were_placed() -> void:
 	var battle := _battle()
 	var archer := _add(battle, &"fixture_archer", FactionData.PLAYER, Vector2i(0, 5))
