@@ -178,12 +178,15 @@ static func move_aside(rect: Rect2, controls: Array[Rect2], view_width: float) -
 		for covered: Rect2 in controls:
 			if not covered.intersects(moved):
 				continue
-			var to := covered.position.x - moved.size.x if leftward else covered.end.x
+			# Compared as stored: the rect holds 32-bit floats, `to` a float 64.
+			var before := moved.position.x
+			moved.position.x = covered.position.x - moved.size.x if leftward else covered.end.x
 			# Each move goes further, so a rounding that leaves it a hair over
 			# a control's edge ends the search there.
-			if (to < moved.position.x) if leftward else (to > moved.position.x):
-				moved.position.x = to
+			if (moved.position.x < before) if leftward else (moved.position.x > before):
 				again = true
+			else:
+				moved.position.x = before
 	return moved.position.x - rect.position.x
 
 ## The part of `rect`, a line in the view, that its text `width` wide covers

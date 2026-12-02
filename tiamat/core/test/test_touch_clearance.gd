@@ -103,6 +103,10 @@ func test_art_moves_toward_the_middle_of_the_view_past_each_control_it_meets() -
 	assert_eq(TouchClearance.move_aside(Rect2(370, 5, 20, 20), corner, 400.0), -10.0,
 		"in the right half it moves left")
 	assert_eq(TouchClearance.move_aside(Rect2(200, 100, 20, 20), corner, 400.0), 0.0, "clear, it stays")
+	# Set at the control's left, its right edge rounds a hair over it: the
+	# search ends there rather than move it to the same place again and again.
+	var hair: Array[Rect2] = [Rect2(400.000030517578125, 0, 20, 20)]
+	assert_almost_eq(TouchClearance.move_aside(Rect2(390, 0, 24.0000457763671875, 20), hair, 800.0), -14.0, 0.01)
 
 # A line along the top of the view, right-aligned as the time is, kept clear
 # of the touch controls.
