@@ -31,7 +31,6 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## prints it (`_play_for()`): a place that costs more than its share shows in
 ## the run's output.
 
-const FrameCostProbe := preload("res://tiamat/core/test/frame_cost_probe.gd")
 # The locations' kind (`WorldLocationData`), loaded once the game runs: a
 # script run with `-s` is compiled before the game's classes are known.
 const LOCATIONS := "res://tiamat/core/world/world_location_data.gd"

@@ -9,7 +9,19 @@ extends SceneTree
 ## whatever the player's own file says (a key bound anew, the stick at the
 ## right, reduced motion), keeps its saves, profile and settings in
 ## `save_directory` (deleted before and after), so the player's stay as they
-## were, and quits with 1 when a check failed.
+## were, and quits with 1 when a check failed. In each place it arrives in
+## (`_arrive()`) it times the game's own work for a while (`_time_frames()`):
+## a place whose work grew past `FRAME_BUDGET_MS` a frame fails the smoke.
+
+const FrameCostProbe := preload("res://tiamat/core/test/frame_cost_probe.gd")
+## The most the game's own work may cost a frame, on average, in a place the
+## smoke arrives in, in milliseconds. The games' places cost about a tenth of
+## a millisecond: a slow machine stays far below it, and a place whose work
+## grew out of hand (a creature that searches every other one each frame)
+## fails, before a phone shows it.
+const FRAME_BUDGET_MS := 4.0
+## How many frames the smoke times in a place it arrives in.
+const TIMED_FRAMES := 60
 
 ## The longest the smoke waits for the audio server to let go of the sounds
 ## it stopped, in milliseconds of real time (`_silence()`).
@@ -45,10 +57,25 @@ func _arrive(scene_path: String, frames := 300) -> bool:
 	for _frame: int in frames:
 		if current_scene != null and current_scene.scene_file_path == scene_path and not travel.is_traveling():
 			await process_frame
+			await _time_frames(scene_path.get_file().get_basename())
 			return true
 		await process_frame
 	_fail("Did not arrive at %s" % scene_path)
 	return false
+
+## Times the game's own work for `TIMED_FRAMES` frames where the player now
+## is (`frame_cost_probe.gd`), prints it, and fails the smoke when its process
+## or physics steps cost more than `FRAME_BUDGET_MS` a frame on average.
+func _time_frames(where: String) -> void:
+	var probe: Node = FrameCostProbe.new()
+	root.add_child(probe)
+	for _frame: int in TIMED_FRAMES:
+		await process_frame
+	print("Frame cost in %s: %s." % [where, probe.call(&"describe")])
+	for step: String in ["process", "physics"]:
+		var cost := float(probe.call("mean_%s_ms" % step))
+		_check(cost <= FRAME_BUDGET_MS, "The game's own %s work in %s cost %.2f ms a frame, over the budget of %.1f ms" % [step, where, cost, FRAME_BUDGET_MS])
+	probe.free()
 
 ## Puts the player on `portal` (a `ScenePortal`) once portals take the
 ## player again after an arrival, so the player walks through it.
