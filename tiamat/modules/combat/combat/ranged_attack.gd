@@ -12,7 +12,8 @@ extends Node
 ## `knockback`; it costs `cost` of the game's attack vital changed by
 ## the `attack_cost` stat, plays the player's attack, is announced as
 ## `CombatEvents.attack_swung` and lets the next one go only after
-## `cooldown_seconds`. A child of the player (a `TopDownPlayer`), beside the
+## `cooldown_seconds`, at once then while the player holds `action`
+## (`repeat_while_held`). A child of the player (a `TopDownPlayer`), beside the
 ## `MeleeAttack` that swings the other weapons on the same control.
 
 ## The tool action of bows, which the combat module handles.
@@ -29,6 +30,9 @@ const MAX_AIMED := 32
 @export var faction: StringName = FactionData.PLAYER
 ## Seconds before the next shot.
 @export_range(0.0, 3.0, 0.05) var cooldown_seconds := 0.45
+## Whether holding `action` shoots again each time the last shot cools down
+## (`InputLock.is_player_holding()`); off, each shot takes a press of its own.
+@export var repeat_while_held := true
 ## How fast a shot flies, in pixels a second.
 @export_range(40.0, 900.0, 5.0) var shot_speed := 280.0
 ## How far a shot flies, in pixels, and how far away a foe is aimed at.
@@ -72,7 +76,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	_cooldown_left = maxf(_cooldown_left - delta, 0.0)
-	if _cooldown_left <= 0.0:
+	if _cooldown_left > 0.0:
+		return
+	if not (repeat_while_held and InputLock.is_player_holding(action) and shoot_selected_weapon()):
 		set_physics_process(false)
 
 ## Shoots the bow selected in the hotbar. False when no bow is selected, the

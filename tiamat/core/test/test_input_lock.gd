@@ -4,6 +4,7 @@ extends GutTest
 ## (`InputLockService`).
 
 func after_each() -> void:
+	Input.action_release(&"interact")
 	InputLock.clear()
 
 func test_locks_add_up_and_the_world_stays_paused_while_one_pauses() -> void:
@@ -61,6 +62,17 @@ func test_a_press_is_the_player_s_only_while_nothing_holds_the_controls() -> voi
 	assert_false(InputLock.is_player_press(press, &"fixture_unmapped"), "an action the input map does not have")
 	InputLock.lock(&"fixture_cast")
 	assert_false(InputLock.is_player_press(press, &"interact"), "the cast holds the press")
+
+func test_a_hold_is_the_player_s_only_while_nothing_holds_the_controls() -> void:
+	assert_false(InputLock.is_player_holding(&"interact"), "nothing pressed")
+	Input.action_press(&"interact")
+	assert_true(InputLock.is_player_holding(&"interact"))
+	assert_false(InputLock.is_player_holding(&"fixture_unmapped"), "an action the input map does not have")
+	InputLock.lock(&"fixture_cast")
+	assert_false(InputLock.is_player_holding(&"interact"), "the cast holds the hold")
+	InputLock.unlock(&"fixture_cast")
+	Input.action_release(&"interact")
+	assert_false(InputLock.is_player_holding(&"interact"), "let go")
 
 func test_clearing_gives_back_every_lock() -> void:
 	InputLock.lock(&"fixture_menu", true)

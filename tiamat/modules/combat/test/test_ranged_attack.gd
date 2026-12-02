@@ -6,6 +6,8 @@ extends GutTest
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 ## The vital a shot spends.
 const STAMINA := &"fixture_stamina"
+## A control of the test's own, held down as a player would.
+const HOLD := &"fixture_shoot"
 
 ## A hurtbox on the creatures' layer that counts the damage it takes.
 class Target extends Hurtbox:
@@ -56,6 +58,9 @@ func after_each() -> void:
 	Vitals.load_save_data(_vitals_snapshot)
 	Hotbar.load_save_data(_hotbar_snapshot)
 	GameStats.unregister_source(_keen)
+	if InputMap.has_action(HOLD):
+		Input.action_release(HOLD)
+		InputMap.erase_action(HOLD)
 
 func test_a_shot_flies_the_way_the_player_faces_past_friends_to_the_first_foe() -> void:
 	var bow := _add_player(Vector2(9000, -9000), Vector2.RIGHT)
@@ -142,6 +147,21 @@ func test_only_a_bow_shoots_for_its_cost_and_the_next_waits() -> void:
 	assert_false(bow.shoot_selected_weapon(), "not without the vital for it")
 	Vitals.set_value(STAMINA, 50)
 	assert_true(bow.shoot_selected_weapon())
+
+func test_holding_the_control_shoots_again_as_each_shot_cools_down() -> void:
+	var bow := _add_player(Vector2(9000, -7000), Vector2.DOWN)
+	InputMap.add_action(HOLD)
+	Input.action_press(HOLD)
+	Vitals.set_value(STAMINA, 100)
+	bow.action = HOLD
+	bow.cooldown_seconds = 0.05
+	watch_signals(CombatEvents)
+	assert_true(bow.shoot_selected_weapon())
+	await wait_physics_frames(8)
+	assert_gt(get_signal_emit_count(CombatEvents, "attack_swung"), 2, "held, it shoots again each time it cools down")
+	Input.action_release(HOLD)
+	await wait_physics_frames(8)
+	assert_false(bow.is_physics_processing(), "let go, it waits for the next press")
 
 func _add_player(at: Vector2, facing: Vector2) -> RangedAttack:
 	var player := TopDownPlayer.new()

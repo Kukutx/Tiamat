@@ -1,13 +1,17 @@
 extends GutTest
 
 ## The player's melee attack (`MeleeAttack`): which item swings, what a swing
-## costs, what it hits, when it lands critical, how soon it swings again, the
-## arc it draws and how hard a swing that lands shakes the screen and how long
+## costs, what it hits, when it lands critical, how soon it swings again and
+## that it does so while its control is held, the arc it draws and how hard a swing that lands shakes the screen and how long
 ## it holds the game.
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 ## The vital a swing spends.
 const STAMINA := &"fixture_stamina"
+## A control of the test's own, held down as a player would.
+const HOLD := &"fixture_swing"
+## The lock a menu would take.
+const MENU := &"fixture_menu"
 
 ## A hurtbox that counts the damage it takes, and keeps each hit.
 class Target extends Hurtbox:
@@ -73,6 +77,10 @@ func after_each() -> void:
 	GameSettings.reduced_motion = _reduced_motion
 	HitStop.release()
 	GameStats.unregister_source(_keen)
+	InputLock.unlock(MENU)
+	if InputMap.has_action(HOLD):
+		Input.action_release(HOLD)
+		InputMap.erase_action(HOLD)
 
 func test_a_swing_hits_the_hostile_hurtboxes_in_reach_for_the_weapon_s_power() -> void:
 	var attack := _attack()
@@ -236,6 +244,32 @@ func test_the_next_swing_waits_for_the_cooldown() -> void:
 	await wait_physics_frames(6)
 	assert_true(attack.attack_selected_weapon())
 
+func test_holding_the_control_swings_again_as_each_swing_cools_down() -> void:
+	var attack := _held_attack()
+	watch_signals(CombatEvents)
+	assert_true(attack.attack_selected_weapon(), "the press swings")
+	await wait_physics_frames(8)
+	var swung: int = get_signal_emit_count(CombatEvents, "attack_swung")
+	assert_gt(swung, 2, "and holding it swings again each time it cools down")
+	Input.action_release(HOLD)
+	await wait_physics_frames(8)
+	swung = get_signal_emit_count(CombatEvents, "attack_swung") - swung
+	assert_lt(swung, 2, "let go, it stops")
+	assert_false(attack.is_physics_processing(), "and waits for the next press")
+
+func test_a_held_control_swings_once_with_repeating_off_or_a_menu_open() -> void:
+	var attack := _held_attack()
+	attack.repeat_while_held = false
+	watch_signals(CombatEvents)
+	assert_true(attack.attack_selected_weapon())
+	await wait_physics_frames(8)
+	assert_signal_emit_count(CombatEvents, "attack_swung", 1, "off, each swing takes a press")
+	attack.repeat_while_held = true
+	assert_true(attack.attack_selected_weapon())
+	InputLock.lock(MENU)
+	await wait_physics_frames(8)
+	assert_signal_emit_count(CombatEvents, "attack_swung", 2, "and none while a menu holds the controls")
+
 func test_only_a_weapon_swings_and_only_with_the_vital_for_it() -> void:
 	var attack := _attack()
 	Hotbar.select_slot(1)
@@ -279,6 +313,17 @@ func _target(faction: StringName, at: Vector2) -> Target:
 	target.add_child(shape)
 	add_child_autofree(target)
 	return target
+
+# An attack on `HOLD`, which the player holds down, cooling down in three
+# physics frames.
+func _held_attack() -> MeleeAttack:
+	InputMap.add_action(HOLD)
+	Input.action_press(HOLD)
+	Vitals.set_value(STAMINA, 100)
+	var attack := _attack()
+	attack.action = HOLD
+	attack.cooldown_seconds = 0.05
+	return attack
 
 func _attack() -> MeleeAttack:
 	var attack := MeleeAttack.new()
