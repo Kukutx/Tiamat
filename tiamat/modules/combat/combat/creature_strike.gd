@@ -2,7 +2,9 @@ class_name CreatureStrike
 extends RefCounted
 
 ## How a creature (`HostileCreature`) strikes the player: within its kind's
-## `EnemyData.attack_range`, or once its body touches theirs (`TOUCH_REACH`),
+## `EnemyData.attack_range` where it sees them, no wall of its `sight_mask`
+## between them (`CreaturePursuit.sees_from()`), so no blow or shot is spent
+## on a wall, or once its body touches theirs (`TOUCH_REACH`),
 ## a blow to their hurtbox (`Hurtbox`) for its `contact_damage` that pushes
 ## them back its `knockback`, or with a `shot_speed` a shot at where they
 ## stand (`Projectile`) as large, as streaked and as drawn as its kind says,
@@ -40,12 +42,12 @@ func get_cooldown() -> float:
 func is_ready() -> bool:
 	return cooldown_left <= 0.0 and PlayerHurtbox.is_standing()
 
-## Whether `player`, `offset` from it, is within its `attack_range` or touches
-## its body, however large theirs: stopped (winding up, or walking into them),
-## one step of `TOUCH_REACH` toward them meets them; moving, this frame's step
-## slid along them.
+## Whether `player`, `offset` from it, is within its `attack_range` where it
+## sees them, or touches its body, however large theirs: stopped (winding up,
+## or walking into them), one step of `TOUCH_REACH` toward them meets them;
+## moving, this frame's step slid along them.
 func reaches(player: Node2D, offset: Vector2) -> bool:
-	if offset.length() <= _creature.data.attack_range:
+	if offset.length() <= _creature.data.attack_range and CreaturePursuit.sees_from(_creature, player.global_position):
 		return true
 	if _creature.velocity.is_zero_approx():
 		var contact := KinematicCollision2D.new()
