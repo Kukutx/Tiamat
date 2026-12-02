@@ -14,6 +14,9 @@ var _options: GameOptions
 func before_each() -> void:
 	_reduced_motion = GameSettings.reduced_motion
 	_options = GameSettings.options
+	# The player's choice of foe strength would change the creatures' health:
+	# none keeps each kind's own.
+	GameSettings.options = GameOptions.new()
 	_clock_snapshot = WorldClock.to_save_data()
 	_inventory_snapshot = InventoryState.to_save_data()
 	_vitals_snapshot = Vitals.to_save_data()
