@@ -10,8 +10,9 @@ extends GutTest
 ## (`viewport_width.mobile`), is held to each of them. Every text on the
 ## screens reads on a phone (`ReadableText`), in the view the game shows one,
 ## no two parts of a screen lie over each other, and no part spills out of
-## the panel that holds it. A HUD's line under the touch controls in play
-## draws back from them (`TouchClearance`).
+## the panel that holds it. A HUD's line under the touch controls in play,
+## or under the corner button a menu or a talk shows, draws back from them
+## (`TouchClearance`).
 
 const ScreenFit := preload("res://tiamat/core/test/screen_fit.gd")
 
@@ -124,9 +125,10 @@ func test_a_hud_line_under_the_touch_controls_is_found_unless_it_draws_back() ->
 	hud.add_child(safe_area)
 	safe_area.owner = hud
 	# At the bottom right, under the buttons; in the middle, between the
-	# controls; at the bottom left, over the stick but drawing back from it.
+	# controls; at the bottom left, over the stick but drawing back from it;
+	# at the top right, under the corner button a menu or a talk shows.
 	for line: Array in [["Corner", Vector2(1, 1), Rect2(-100, -40, 96, 16)], ["Middle", Vector2(0.5, 1), Rect2(-30, -30, 60, 16)],
-			["Kept", Vector2(0, 1), Rect2(8, -50, 112, 16)]]:
+			["Kept", Vector2(0, 1), Rect2(8, -50, 112, 16)], ["Time", Vector2(1, 0), Rect2(-100, 20, 96, 16)]]:
 		var label := Label.new()
 		label.name = line[0]
 		label.text = "line"
@@ -150,8 +152,10 @@ func test_a_hud_line_under_the_touch_controls_is_found_unless_it_draws_back() ->
 	scene.pack(hud)
 	hud.free()
 	var under := await ScreenFit.find_under_touch(self, scene, Vector2(480, 270), 1)
-	assert_eq(under.size(), 1, str(under))
+	assert_eq(under.size(), 2, str(under))
 	assert_string_starts_with(under[0] if not under.is_empty() else "", "Corner ")
+	assert_string_starts_with(under[1] if under.size() > 1 else "", "Time ")
+	assert_string_contains(under[1] if under.size() > 1 else "", "corner button a menu or a talk shows")
 	var menu := CanvasLayer.new()
 	var corner := Label.new()
 	corner.text = "1.0.0"

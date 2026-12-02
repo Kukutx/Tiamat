@@ -40,6 +40,9 @@ theme_override_font_sizes/font_size = 11
 text = ""
 horizontal_alignment = 2
 
+[node name="TouchClearance" type="Node" parent="Feathers"]
+script = ExtResource("8_touch_clearance")
+
 [node name="SaveIndicator" type="Label" parent="."]
 script = ExtResource("3_save_indicator")
 anchor_left = 1.0
@@ -69,6 +72,9 @@ offset_bottom = 40.0
 theme_override_font_sizes/font_size = 10
 text = ""
 horizontal_alignment = 1
+
+[node name="TouchClearance" type="Node" parent="Status"]
+script = ExtResource("8_touch_clearance")
 
 [node name="Prompt" type="Label" parent="."]
 visible = false

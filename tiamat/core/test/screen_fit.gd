@@ -333,17 +333,22 @@ static func find_overlaps(test: Node, scene: PackedScene, size: Vector2) -> Pack
 ## them: a line whose text a thumb covers, or whose slot a tap meant for a
 ## button lands on. A part that shows counts, and a line the HUD hides until
 ## it is needed (an interact prompt); a menu, which hides the stick and the
-## buttons as it opens, does not. Each named with its box and the control's.
+## buttons as it opens, does not. Those parts count under the corner button
+## a menu or a talk shows at the top too (the time, a clock's dial, a count
+## that shows once it has one), which the HUD still shows beside it. Each
+## named with its box and the control's.
 static func find_under_touch(test: Node, scene: PackedScene, size: Vector2, buttons: int) -> PackedStringArray:
 	var view := await _host(test, scene, size)
 	var screen := view.get_child(0)
 	var problems := PackedStringArray()
 	if screen.find_children("*", "", true, false).any(func(node: Node) -> bool: return node is HudSafeArea):
-		var controls := TouchLayout.place(size, Rect2(Vector2.ZERO, size), buttons)
+		var whole := Rect2(Vector2.ZERO, size)
+		var controls := TouchLayout.place(size, whole, buttons)
 		# The corner button pauses at the edge, where no HUD line goes.
 		controls.remove_at(1)
+		var back := TouchLayout.place(size, whole, 0, false)[1]
 		var boxes := {}
-		_add_parts(screen, "", Rect2(Vector2.ZERO, size), boxes)
+		_add_parts(screen, "", whole, boxes)
 		var lines := _waiting_lines(screen, boxes)
 		boxes.merge(lines)
 		for part: String in boxes:
@@ -351,13 +356,22 @@ static func find_under_touch(test: Node, scene: PackedScene, size: Vector2, butt
 			var box: Rect2 = boxes[part]
 			if not (_shows(node) or _waits(node)) or _keeps_clear(node) or _moved_clear(node, box, screen):
 				continue
-			for control: Rect2 in controls:
-				var cut := box.intersection(control)
-				if cut.size.x > OVERLAP and cut.size.y > OVERLAP:
-					problems.append("%s %s lies under the touch control at %s" % [part, box, control])
-					break
+			var under := _first_under(box, controls)
+			if under.has_area():
+				problems.append("%s %s lies under the touch control at %s" % [part, box, under])
+			elif _first_under(box, [back]).has_area():
+				problems.append("%s %s lies under the corner button a menu or a talk shows at %s" % [part, box, back])
 	view.free()
 	return problems
+
+# The first of `controls` that covers more than a sliver of `box`; an empty
+# rect where none does.
+static func _first_under(box: Rect2, controls: Array[Rect2]) -> Rect2:
+	for control: Rect2 in controls:
+		var cut := box.intersection(control)
+		if cut.size.x > OVERLAP and cut.size.y > OVERLAP:
+			return control
+	return Rect2()
 
 # Whether `node`, or a control it holds, has a `TouchClearance`.
 static func _keeps_clear(node: Node) -> bool:
