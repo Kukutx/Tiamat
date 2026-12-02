@@ -1,7 +1,8 @@
 extends GutTest
 
 ## The numbers that pop up where a hit lands (`DamageNumbers`): a creature's
-## loss over it, the player's over them in red, rising and fading (only fading
+## loss over it, the player's over them in red, a critical hit's larger and
+## in its own colour, rising and fading (only fading
 ## with reduced motion), above those still showing where they land, as the
 ## game's settings draw and time them, and none once the player turns them
 ## off.
@@ -111,6 +112,31 @@ func test_a_game_sets_how_high_over_the_player_and_how_the_numbers_look() -> voi
 	assert_eq(theirs.get_theme_color("font_color"), Color.LIGHT_BLUE)
 	assert_almost_eq(_middle(theirs), Vector2(200, 100), Vector2.ONE * 0.5, "on the creature")
 	for label: Label in shown:
+		label.free()
+
+func test_a_critical_hit_s_number_draws_larger_in_its_own_colour() -> void:
+	var settings := CombatSettings.new()
+	settings.number_font_size = 20
+	settings.critical_number_color = Color.GOLD
+	settings.critical_number_scale = 1.5
+	ContentFixture.use_settings(self, [settings])
+	var before := _labels()
+	CombatEvents.enemy_hurt.emit(&"fixture_slime", 6, Vector2(200, 100), false)
+	CombatEvents.enemy_hurt.emit(&"fixture_slime", 12, Vector2(400, 100), true)
+	var shown := _labels().filter(func(label: Label) -> bool: return not before.has(label))
+	assert_eq(shown.size(), 2)
+	var plain := shown[0] as Label
+	var critical := shown[1] as Label
+	assert_eq(plain.get_theme_font_size("font_size"), 20)
+	assert_eq(plain.get_theme_color("font_color"), settings.enemy_number_color)
+	assert_eq(critical.get_theme_font_size("font_size"), 30, "half as large again")
+	assert_eq(critical.get_theme_color("font_color"), Color.GOLD)
+	assert_almost_eq(_middle(critical), Vector2(400, 100), Vector2.ONE * 0.5, "centred where it lands too")
+	var view := critical.get_viewport().get_visible_rect().size
+	settings.number_font_size = 4
+	var small := DamageNumbers.pop(3, Vector2(600, 100), Color.WHITE, 1.5)
+	assert_eq(small.get_theme_font_size("font_size"), roundi(maxi(4, ReadableText.min_font_size(view)) * 1.5), "larger than a phone's smallest, not raised to it")
+	for label: Label in shown + [small]:
 		label.free()
 
 func test_a_number_too_small_to_read_on_a_phone_draws_larger() -> void:

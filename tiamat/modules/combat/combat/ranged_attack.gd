@@ -96,6 +96,8 @@ func shoot_selected_weapon() -> bool:
 		_rolls = WeaponUse.rolls_of(self)
 	var affliction := WeaponUse.affliction_of(bow, _rolls)
 	hit.affliction_id = affliction.id if affliction != null else &""
+	if WeaponUse.rolls_critical(_rolls):
+		WeaponUse.make_critical(hit)
 	var shot := Projectile.fire(actor, actor.global_position + way, shot_speed, distance, hit, shot_color, shot_radius)
 	shot.wall_mask = wall_mask
 	shot.trail = shot_trail

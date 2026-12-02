@@ -67,6 +67,9 @@ msgstr "手头没有药水"
 msgid "Dodge cooldown"
 msgstr "闪避冷却"
 
+msgid "Critical chance"
+msgstr "暴击率"
+
 msgid "Affliction length"
 msgstr "异常状态持续时间"
 

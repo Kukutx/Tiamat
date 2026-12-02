@@ -4,7 +4,9 @@ extends RefCounted
 ## The numbers that pop up where a hit lands: how much health a creature lost
 ## (`CombatEvents.enemy_hurt`, a hit or an affliction's tick) over where it
 ## stands, and how much the player lost (`CombatEvents.player_hurt`) over them,
-## in red; how far over them, their colors and their size are the game's
+## in red, and a critical hit's larger and in a colour of its own
+## (`CombatSettings.critical_number_scale`); how far over them, their colors
+## and their size are the game's
 ## (`CombatSettings`), and a phone reads them however far out the camera
 ## draws the world (`ReadableText`). Each rises its `number_rise` and fades
 ## over its `number_seconds` (`CombatSettings`); with reduced motion it stays
@@ -23,9 +25,14 @@ const Z_INDEX := 60
 const GROUP := &"hit_numbers"
 const SIZE := Vector2(48.0, 14.0)
 
-## Pops up the health a creature lost at `position`.
-static func show_enemy_hurt(_enemy_id: StringName, amount: int, position: Vector2) -> void:
-	pop(amount, position, CombatSettings.current().enemy_number_color)
+## Pops up the health a creature lost at `position`, larger and in its own
+## colour for a `critical` hit.
+static func show_enemy_hurt(_enemy_id: StringName, amount: int, position: Vector2, critical := false) -> void:
+	var settings := CombatSettings.current()
+	if critical:
+		pop(amount, position, settings.critical_number_color, settings.critical_number_scale)
+	else:
+		pop(amount, position, settings.enemy_number_color)
 
 ## Pops up the health the player lost over them (`CombatSettings.player_number_lift`).
 static func show_player_hurt(amount: int) -> void:
@@ -72,10 +79,11 @@ static func clear_spot(spot: Rect2, margin := 0.0) -> Vector2:
 			break
 	return drawn.position + Vector2(margin, margin)
 
-## Pops `amount` up among the world (`host()`), centred on `at` in `color`, or
+## Pops `amount` up among the world (`host()`), centred on `at` in `color`,
+## `scale` times as large as the others (once raised to read on a phone), or
 ## above the numbers showing there (`clear_spot()`); the label, or null when
 ## the player turned them off or nothing was lost.
-static func pop(amount: int, at: Vector2, color: Color) -> Label:
+static func pop(amount: int, at: Vector2, color: Color, scale := 1.0) -> Label:
 	var parent := host()
 	if amount <= 0 or not are_shown() or parent == null:
 		return null
@@ -92,6 +100,8 @@ static func pop(amount: int, at: Vector2, color: Color) -> Label:
 	label.z_index = Z_INDEX
 	parent.add_child(label)
 	ReadableText.raise(label)
+	if scale != 1.0:
+		label.add_theme_font_size_override("font_size", maxi(roundi(label.get_theme_font_size("font_size") * scale), 1))
 	# As wide as `SIZE`, as tall as its font asks.
 	label.size = SIZE
 	label.global_position = clear_spot(Rect2(at - label.size / 2.0, label.size), settings.number_outline_size)

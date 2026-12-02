@@ -4,13 +4,20 @@ extends RefCounted
 ## What the player's weapons share (`MeleeAttack` swings them, `RangedAttack`
 ## shoots them): a weapon is the item selected in the hotbar, a tool whose
 ## action its attack handles. It hits for its power changed by the
-## `DAMAGE_STAT` stat, and each attack costs its share of the game's attack
+## `DAMAGE_STAT` stat, by the chance in percent of the
+## `CRITICAL_CHANCE_STAT` stat an attack lands critical,
+## `CombatSettings.critical_scale` times as hard (`rolls_critical()`,
+## `make_critical()`), and each attack costs its share of the game's attack
 ## vital (`CombatSettings.attack_vital_id`) changed by the `COST_STAT` stat.
 
 ## The stat that changes how hard the player's weapons hit.
 const DAMAGE_STAT := &"attack_damage"
 ## The stat that changes what the player's attacks cost.
 const COST_STAT := &"attack_cost"
+## The stat whose value is the chance in percent that an attack of the
+## player's lands critical (`rolls_critical()`): none until something raises
+## it, as a boon or a perk does.
+const CRITICAL_CHANCE_STAT := &"critical_chance"
 
 ## The weapon selected in the hotbar when its tool action is `action`, or null.
 static func selected(action: StringName) -> ItemData:
@@ -39,6 +46,20 @@ static func affliction_of(weapon: ItemData, rolls: GameRandomStream) -> Afflicti
 		if affliction.rolls_chance(rolls):
 			return affliction
 	return null
+
+## Whether an attack lands critical: a roll of `rolls` under the
+## `CRITICAL_CHANCE_STAT` stat, every attack from 100 on and none at 0. At 0
+## it rolls nothing, so a game without critical hits rolls its other chances
+## on the same blows as before.
+static func rolls_critical(rolls: GameRandomStream) -> bool:
+	var chance := GameStats.apply(CRITICAL_CHANCE_STAT, 0.0)
+	return chance >= 100.0 or (chance > 0.0 and rolls.randf() * 100.0 < chance)
+
+## Makes `hit` a critical one (`Damage.critical`): `CombatSettings.critical_scale`
+## times as hard, never softer.
+static func make_critical(hit: Damage) -> void:
+	hit.amount = maxi(roundi(hit.amount * CombatSettings.current().critical_scale), hit.amount)
+	hit.critical = true
 
 ## The stream an attack of `attack`'s rolls its hits' chances with
 ## (`affliction_of()`): the world's for that attack's place in the scene
