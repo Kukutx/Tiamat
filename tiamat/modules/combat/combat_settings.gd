@@ -4,7 +4,8 @@ extends ModuleSettings
 ## What a game sets for the combat module (`GameDefinition.module_settings`):
 ## which vitals a fight takes and spends, what a defeat costs, the music of a
 ## fight, how the numbers a hit pops up look (`DamageNumbers`) and the rings a
-## shot leaves where it ends and a creature where it falls (`BurstRing`).
+## shot leaves where it ends and a creature where it falls (`BurstRing`), and
+## the lane a creature winding up a charge lays (`ChargeLane`).
 
 ## The vital hits take (`PlayerHurtbox`); the player is defeated when it runs
 ## out (`PlayerDefeat`). Empty: hits hurt nothing.
@@ -54,6 +55,12 @@ extends ModuleSettings
 ## which is gone at once.
 @export_range(0.0, 2.0, 0.01) var defeat_burst_seconds := 0.35
 @export_range(1.0, 4.0, 0.05) var defeat_burst_scale := 1.8
+
+@export_group("Charge lanes")
+## The colour of the lane a creature winding up a charge lays on the ground
+## toward the player (`ChargeLane`), faint so the ground shows through;
+## clear for none.
+@export var charge_lane_color := Color(1.0, 0.36, 0.2, 0.22)
 
 ## The running game's combat settings.
 static func current() -> CombatSettings:

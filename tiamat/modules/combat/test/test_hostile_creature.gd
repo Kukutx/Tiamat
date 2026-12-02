@@ -305,6 +305,63 @@ func test_a_step_aside_dodges_a_charge_and_a_wall_stops_one() -> void:
 	assert_gt(slime.global_position.x, 5025.0, "a wall stops it")
 	assert_true(Vitals.is_full(&"fixture_hp"), "and spares the player behind it")
 
+func test_a_wall_met_aslant_ends_a_charge_before_it_slides_into_the_player() -> void:
+	_charger()
+	# The player stands below where a charge down and to the right meets
+	# the wall, along the way it would slide on down the wall.
+	var player := _add_body_player(Vector2(5012, 5036))
+	var slime := _add_slime(&"")
+	slime.set_physics_process(false)
+	slime.global_position = Vector2(5000, 5000)
+	var wall := StaticBody2D.new()
+	var shape := CollisionShape2D.new()
+	var box := RectangleShape2D.new()
+	box.size = Vector2(20, 200)
+	shape.shape = box
+	wall.add_child(shape)
+	wall.position = Vector2(5030, 5000)
+	add_child_autofree(wall)
+	await wait_physics_frames(2)
+	var charge := CreatureCharge.new(slime, CreatureStrike.new(slime))
+	charge.aim(Vector2(5100, 5100))
+	charge.begin()
+	# One step of 60 pixels: 17 to the wall, the rest would slide 30 down it.
+	var delta := get_physics_process_delta_time()
+	assert_false(charge.run(delta, 60.0 / delta, player), "the wall ends it")
+	assert_almost_eq(slime.global_position.y, 5012.0, 1.0, "where it met the wall")
+	assert_true(Vitals.is_full(&"fixture_hp"), "sparing the player along the wall")
+
+func test_a_creature_winding_up_a_charge_shows_the_lane_it_will_rush_along() -> void:
+	_charger()
+	var player := _add_body_player(Vector2(5000, 5000))
+	var slime := _add_slime(&"")
+	slime.global_position = player.global_position + Vector2(50, 0)
+	assert_true(await wait_until(func() -> bool: return slime.get_state() == HostileCreature.STATE_WINDUP, 1.0))
+	var lane := slime.get_node_or_null(^"ChargeLane") as ChargeLane
+	assert_not_null(lane, "it lays a lane as it winds up")
+	if lane == null:
+		return
+	assert_true(lane.visible)
+	assert_almost_eq(Vector2.from_angle(lane.rotation), Vector2.LEFT, Vector2.ONE * 0.01, "toward the player")
+	assert_almost_eq(lane.length, 90.0, 0.01, "as long as its charge")
+	assert_almost_eq(lane.width, 16.0, 0.01, "as wide as it")
+	assert_eq(lane.color, CombatSettings.current().charge_lane_color)
+	assert_eq(lane.get_index(), 0, "under its look")
+	assert_true(await wait_until(func() -> bool: return slime.get_state() != HostileCreature.STATE_WINDUP, 1.0))
+	assert_false(lane.visible, "taken up as it rushes")
+	CombatSettings.current().charge_lane_color = Color.TRANSPARENT
+	slime.global_position = player.global_position + Vector2(50, 0)
+	assert_true(await wait_until(func() -> bool: return slime.get_state() == HostileCreature.STATE_WINDUP, 3.0))
+	assert_false(lane.visible, "and none where the game shows none")
+
+func test_a_creature_that_strikes_in_place_lays_no_lane() -> void:
+	var player := _add_body_player(Vector2(5000, 5000))
+	var slime := _add_slime(&"")
+	slime.data.windup_seconds = 0.3
+	slime.global_position = player.global_position + Vector2(15, 0)
+	assert_true(await wait_until(func() -> bool: return slime.get_state() == HostileCreature.STATE_WINDUP, 1.0))
+	assert_null(slime.get_node_or_null(^"ChargeLane"))
+
 func test_a_kind_that_charges_and_shoots_is_a_problem() -> void:
 	var boar := _charger()
 	boar.shot_speed = 120.0
