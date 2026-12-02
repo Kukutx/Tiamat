@@ -123,6 +123,48 @@ func test_a_hidden_tag_needs_a_little_more_room_to_show_again() -> void:
 	await wait_physics_frames(2)
 	assert_true(behind.health_label.visible, "shown, it stays while within reach")
 
+func test_a_hidden_tag_needs_room_to_spare_beside_another_too() -> void:
+	GameSettings.reduced_motion = true
+	_settings.tag_most_rise = 0.0
+	var front := _add_creature(Vector2(5000, 5004))
+	var behind := _add_creature(Vector2(5000, 5000))
+	await wait_physics_frames(2)
+	assert_false(behind.health_label.visible, "at 0, one that would cover another hides")
+	var width := _text_rect(front).size.x
+	behind.global_position.x = 5000 + width + 1.0
+	await wait_physics_frames(2)
+	assert_false(_text_rect(front).intersects(_text_rect(behind)), "a pixel clear beside it")
+	assert_false(behind.health_label.visible, "but with no room to spare")
+	behind.global_position.x = 5000 + width + CreatureTag.CROWD_MARGIN + 1.0
+	await wait_physics_frames(2)
+	assert_true(behind.health_label.visible, "with room to spare")
+	behind.global_position.x = 5000 + width + 1.0
+	await wait_physics_frames(2)
+	assert_true(behind.health_label.visible, "shown, it stays while clear")
+
+func test_a_hidden_tag_shows_again_only_once_the_others_glide_clear() -> void:
+	GameSettings.reduced_motion = true
+	_settings.tag_most_rise = 20.0
+	var column: Array[HostileCreature] = []
+	for index in 3:
+		column.append(_add_creature(Vector2(5000, 5002 - index)))
+	await wait_physics_frames(2)
+	var home := column[0].health_label.position.y
+	assert_gt(column[1].tag.get_lift(), 0.0, "the middle one rose")
+	assert_false(column[2].health_label.visible, "the last had no room")
+	GameSettings.reduced_motion = false
+	_settings.tag_glide_speed = 30.0
+	column[0].global_position.x += 300.0
+	await wait_physics_frames(2)
+	assert_lt(column[1].health_label.position.y, home - 1.0, "the middle one still gliding down")
+	assert_false(column[2].health_label.visible, "the last waits for it")
+	for frame in 120:
+		await wait_physics_frames(1)
+		if column[2].health_label.visible:
+			break
+	assert_true(column[2].health_label.visible, "then shows")
+	assert_false(_drawn_rect(column[1], home).intersects(_drawn_rect(column[2], home)), "clear of the one below as it draws")
+
 func test_tags_in_another_view_are_not_in_the_way() -> void:
 	GameSettings.reduced_motion = true
 	var view := SubViewport.new()
@@ -148,6 +190,13 @@ func _text_rect(creature: HostileCreature) -> Rect2:
 	var home := creature.tag.get_home_rect()
 	home.position.y -= creature.tag.get_lift()
 	return home
+
+# Where a creature's tag draws its text now, its label `home` standing
+# where it covers none.
+func _drawn_rect(creature: HostileCreature, home: float) -> Rect2:
+	var rect := creature.tag.get_home_rect()
+	rect.position.y += creature.health_label.position.y - home
+	return rect
 
 func _fixture_content() -> Array:
 	var slime := EnemyData.new()

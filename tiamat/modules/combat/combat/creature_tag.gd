@@ -14,8 +14,9 @@ extends RefCounted
 ## part (`CombatSettings.tag_glide_speed`; at once with reduced motion). One
 ## that would rise further than `CombatSettings.tag_most_rise` hides until
 ## there is room, so a crowd shows the tags of those in front rather than a
-## tower of them. The first creature of a view to move in a physics frame lays
-## out every tag of that view (`advance()`).
+## tower of them: room to spare on every side, and clear of where the others
+## draw as they glide to their places. The first creature of a view to move
+## in a physics frame lays out every tag of that view (`advance()`).
 
 # Where a view keeps the physics frame its tags were last laid out in.
 const LAID_OUT_META := &"creature_tags_laid_out"
@@ -23,9 +24,9 @@ const LAID_OUT_META := &"creature_tags_laid_out"
 # more than float rounding, so a tag laid just above another never counts as
 # covering it.
 const GAP := 1.0
-# How much more room than `CombatSettings.tag_most_rise` leaves a hidden tag
-# needs to show again, in pixels of the world, so one at the edge of it does
-# not blink as a crowd shuffles.
+# How much room to spare a hidden tag needs on every side to show again, in
+# pixels of the world, so one at the edge of a crowd does not blink as the
+# crowd shuffles.
 const CROWD_MARGIN := 4.0
 
 ## Whether the HUD shows its health, so it shows none over it.
@@ -105,31 +106,48 @@ static func lay_out(view: Viewport) -> void:
 		var creature := node as HostileCreature
 		if creature != null and creature.get_viewport() == view and creature.health_label != null and creature.tag._shown and creature.is_visible_in_tree():
 			tags.append(creature.tag)
-	var most_rise := maxf(CombatSettings.current().tag_most_rise, 0.0)
+	var settings := CombatSettings.current()
+	var most_rise := maxf(settings.tag_most_rise, 0.0)
+	var gliding := settings.tag_glide_speed > 0.0 and not GameSettings.reduced_motion
 	# The nearest the bottom of the screen first: it is drawn in front.
 	tags.sort_custom(func(a: CreatureTag, b: CreatureTag) -> bool:
 		var a_y := a._creature.global_position.y
 		var b_y := b._creature.global_position.y
 		return a_y > b_y if a_y != b_y else a._creature.get_instance_id() < b._creature.get_instance_id())
+	# Where each tag laid out stands clear, and where it draws now.
 	var placed: Array[Rect2] = []
+	var drawn: Array[Rect2] = []
 	for tag in tags:
 		var home := tag.get_home_rect()
-		var rect := home
-		# Each pass leaves it above at least one more of them, so as many
-		# passes as there are lay it clear of all.
-		for _pass in placed.size():
-			var covering := false
-			for other in placed:
-				if rect.intersects(other):
-					rect.position.y = other.position.y - rect.size.y - GAP
-					covering = true
-			if not covering:
-				break
+		var rect := _laid_clear(home, placed)
 		var lift := home.position.y - rect.position.y
-		var room := maxf(most_rise - CROWD_MARGIN, 0.0) if tag._crowded else most_rise
-		tag._set_crowded(lift > room, lift)
-		if not tag._crowded:
+		var crowded := lift > most_rise
+		if tag._crowded and not crowded:
+			# A hidden tag shows again only with room to spare on every side,
+			# and not over where the others draw while they glide to their
+			# places.
+			var spare := _laid_clear(home.grow(CROWD_MARGIN), placed)
+			crowded = home.position.y - CROWD_MARGIN - spare.position.y > most_rise \
+				or (gliding and drawn.any(func(other: Rect2) -> bool: return rect.intersects(other)))
+		tag._set_crowded(crowded, lift)
+		if not crowded:
 			placed.append(rect)
+			drawn.append(tag._get_drawn_rect())
+
+# Where `rect` stands just above those of `placed` it would cover, and above
+# those it would cover there in turn.
+static func _laid_clear(rect: Rect2, placed: Array[Rect2]) -> Rect2:
+	# Each pass leaves it above at least one more of them, so as many passes as
+	# there are lay it clear of all.
+	for _pass in placed.size():
+		var covering := false
+		for other in placed:
+			if rect.intersects(other):
+				rect.position.y = other.position.y - rect.size.y - GAP
+				covering = true
+		if not covering:
+			break
+	return rect
 
 func _set_crowded(crowded: bool, lift: float) -> void:
 	var label := _creature.health_label
@@ -140,6 +158,13 @@ func _set_crowded(crowded: bool, lift: float) -> void:
 			label.position.y = _get_home_y() - _lift
 	_crowded = crowded
 	label.visible = _shown and not _crowded
+
+# Where its text draws now, in the world: above its home by how far its label
+# has risen so far.
+func _get_drawn_rect() -> Rect2:
+	var rect := get_home_rect()
+	rect.position.y += _creature.health_label.position.y - _get_home_y()
+	return rect
 
 func _get_home_y() -> float:
 	return _creature.health_label.position.y if is_nan(_home_y) else _home_y
