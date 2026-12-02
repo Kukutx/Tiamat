@@ -75,6 +75,7 @@ The signals of the foundation's autoloads. A trigger or a quest objective names 
 - `CombatEvents.player_dodged()`: The player rolled out of the way (`DodgeRoll`).
 - `CombatEvents.enemy_alerted(enemy_id: StringName, position: Vector2)`: A hostile creature noticed the player at `position` and began to hunt them (`FightState.hunter_alerted`), or their hit woke it.
 - `CombatEvents.enemy_hurt(enemy_id: StringName, amount: int, position: Vector2)`: A hostile creature was hurt for `amount` at `position`.
+- `CombatEvents.enemy_enraged(enemy_id: StringName, position: Vector2)`: A hit left a hostile creature at its kind's `EnemyData.enrage_below` share of its health, at `position`, and it began to rage (`CreatureRage`).
 - `CombatEvents.player_hurt(amount: int)`: The player was hurt for `amount`.
 - `CombatEvents.player_afflictions_changed()`: The afflictions on the player changed (`PlayerHurtbox`): one took hold, one wore off, or they were lifted.
 - `CombatEvents.player_defeated(money_lost: int)`: The player lost all their health and woke up again; `money_lost` is what the defeat cost (`CombatSettings.defeat_money_loss_percent`).

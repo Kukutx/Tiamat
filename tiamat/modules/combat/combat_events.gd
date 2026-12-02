@@ -23,6 +23,9 @@ signal player_dodged
 signal enemy_alerted(enemy_id: StringName, position: Vector2)
 ## A hostile creature was hurt for `amount` at `position`.
 signal enemy_hurt(enemy_id: StringName, amount: int, position: Vector2)
+## A hit left a hostile creature at its kind's `EnemyData.enrage_below` share
+## of its health, at `position`, and it began to rage (`CreatureRage`).
+signal enemy_enraged(enemy_id: StringName, position: Vector2)
 ## The player was hurt for `amount`.
 signal player_hurt(amount: int)
 ## The afflictions on the player changed (`PlayerHurtbox`): one took hold,

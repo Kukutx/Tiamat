@@ -601,6 +601,61 @@ func test_a_kind_that_summons_an_unknown_kind_or_one_that_summons_is_a_problem()
 	assert_eq(king.find_problems(ContentRegistry.active), PackedStringArray(["summons 'fixture_slime', whose kind in the end calls or hatches its own again, without end"]), "one it calls breaks into its own kind")
 	assert_eq(slime.find_problems(ContentRegistry.active), PackedStringArray(), "the slime alone ends")
 
+func test_a_creature_hurt_to_its_kind_s_share_rages_faster_and_fiercer() -> void:
+	GameSettings.reduced_motion = false
+	var kind := EnemyData.find(&"fixture_slime")
+	kind.enrage_below = 0.5
+	kind.enrage_speed_scale = 1.5
+	kind.enrage_cooldown_scale = 0.5
+	kind.enrage_tint = Color(1, 0.5, 0.5)
+	var player := _add_body_player(Vector2(10000, 10000))
+	var slime := _add_slime(&"")
+	slime.global_position = player.global_position + Vector2(80, 0)
+	slime.provoke()
+	await wait_physics_frames(2)
+	assert_almost_eq(slime.velocity.length(), kind.move_speed, 0.01, "calm, at its kind's pace")
+	assert_almost_eq(CreatureStrike.new(slime).get_cooldown(), kind.attack_cooldown, 0.001)
+	var calm := slime.fallback.color
+	watch_signals(CombatEvents)
+	slime.take_damage(14)
+	assert_false(slime.rage.is_raging(), "above half its health it keeps calm")
+	slime.take_damage(1)
+	assert_true(slime.rage.is_raging(), "at half it rages")
+	assert_signal_emitted_with_parameters(CombatEvents, "enemy_enraged", [&"fixture_slime", slime.global_position])
+	assert_eq(slime.fallback.color, calm * Color(1, 0.5, 0.5), "drawn in its rage")
+	var rings := _rings()
+	assert_eq(rings.size(), 1, "a ring bursts from it")
+	if rings.size() == 1:
+		assert_eq(rings[0].color, Color(1, 0.5, 0.5))
+	await wait_physics_frames(2)
+	assert_almost_eq(slime.velocity.length(), kind.move_speed * 1.5, 0.01, "faster")
+	assert_almost_eq(CreatureStrike.new(slime).get_cooldown(), kind.attack_cooldown * 0.5, 0.001, "striking again sooner")
+	slime.take_damage(5)
+	assert_signal_emit_count(CombatEvents, "enemy_enraged", 1, "it begins to rage once")
+	assert_eq(_rings().size(), 1)
+
+func test_a_creature_that_loads_hurt_rages_quietly_and_comes_back_calm() -> void:
+	WorldClock.set_time(3, 8 * 60)
+	var kind := EnemyData.find(&"fixture_slime")
+	kind.enrage_below = 0.5
+	var slime := _add_slime(&"")
+	var calm := slime.fallback.color
+	watch_signals(CombatEvents)
+	slime.load_state_data({"health": 10, "defeated": false}, false)
+	assert_true(slime.rage.is_raging(), "a third of its health left")
+	assert_eq(slime.fallback.color, calm * kind.enrage_tint)
+	assert_signal_not_emitted(CombatEvents, "enemy_enraged", "no hit set it raging")
+	assert_eq(_rings().size(), 0)
+	slime.take_damage(10)
+	assert_false(slime.rage.is_raging(), "one that fell rages no more")
+	WorldClock.set_time(4, 8 * 60)
+	assert_false(slime.is_defeated)
+	assert_false(slime.rage.is_raging())
+	assert_eq(slime.fallback.color, calm, "back whole and calm")
+	kind.enrage_below = 0.0
+	slime.take_damage(29)
+	assert_false(slime.rage.is_raging(), "a kind with no share never rages")
+
 func test_a_creature_that_came_back_while_away_loads_alive() -> void:
 	WorldClock.set_time(5, 8 * 60)
 	WorldState.set_value(&"enemy:fixture_back_slime", {"health": 0, "defeated": true, "defeated_day": 4})
