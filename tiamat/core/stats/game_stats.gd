@@ -28,6 +28,8 @@ signal changed
 # Each registered stat and the name the player knows it by ("" none), in the
 # order they were registered.
 var _stats: Dictionary[StringName, String] = {}
+# The stats whose amount is itself a percent (a chance).
+var _percent_stats: Dictionary[StringName, bool] = {}
 var _sources: Array[Object] = []
 
 func _init() -> void:
@@ -38,9 +40,17 @@ func _init() -> void:
 ## player knows as `display_name` (a translation key, the module's or the
 ## game's catalog translating it); empty: the player is never told of it.
 ## Registering a stat again keeps its name unless the new call names it.
-func register_stat(stat: StringName, display_name := "") -> void:
+## With `percent` its amount is itself a percent (a chance), so what changes
+## it reads in points of that percent (`describe_changes()`).
+func register_stat(stat: StringName, display_name := "", percent := false) -> void:
 	if not _stats.has(stat) or not display_name.is_empty():
 		_stats[stat] = display_name
+	if percent:
+		_percent_stats[stat] = true
+
+## Whether `stat`'s amount is itself a percent (`register_stat()`).
+func is_percent(stat: StringName) -> bool:
+	return _percent_stats.has(stat)
 
 func has_stat(stat: StringName) -> bool:
 	return _stats.has(stat)
@@ -92,19 +102,27 @@ func get_stat_name(stat: StringName) -> String:
 ## make, as the player reads them: a line for each, in the order the stats
 ## were registered, a bonus as a signed amount ("Max health +15") and a
 ## multiplier as a signed percent ("Attack +10%", "Damage Taken -20%"). A stat
-## without a name, and a change that changes nothing, are left out.
+## whose amount is a percent itself (`is_percent()`) reads its bonus in points
+## of it ("Critical chance +5%") and its multiplier as times as much
+## ("Critical chance ×1.5"), so neither passes for the other. A stat without
+## a name, and a change that changes nothing, are left out.
 func describe_changes(multipliers: Dictionary, bonuses: Dictionary) -> PackedStringArray:
 	var lines := PackedStringArray()
 	for stat: StringName in _stats:
 		var stat_name := get_stat_name(stat)
 		if stat_name.is_empty():
 			continue
+		var in_percent := is_percent(stat)
 		var bonus := float(bonuses.get(stat, 0.0))
 		if absf(bonus) >= 0.05:
-			lines.append("%s %s" % [stat_name, _signed(bonus)])
-		var percent := roundf((float(multipliers.get(stat, 1.0)) - 1.0) * 100.0)
+			lines.append(("%s %s%%" if in_percent else "%s %s") % [stat_name, _signed(bonus)])
+		var factor := float(multipliers.get(stat, 1.0))
+		var percent := roundf((factor - 1.0) * 100.0)
 		if percent != 0.0:
-			lines.append("%s %s%%" % [stat_name, _signed(percent)])
+			if in_percent:
+				lines.append("%s ×%s" % [stat_name, String.num(snappedf(factor, 0.01))])
+			else:
+				lines.append("%s %s%%" % [stat_name, _signed(percent)])
 	return lines
 
 ## What every source makes of the stats now, read as `describe_changes()`

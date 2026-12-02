@@ -595,7 +595,7 @@ func test_kindling_has_the_delver_s_blows_set_foes_burning() -> void:
 	assert_true(RunState.take_boon(&"kindling"))
 	assert_false(RunState.take_boon(&"kindling"), "twice at most")
 	assert_eq(GameStats.get_bonus(GameSetup.BURN_CHANCE_STAT), 50.0, "a quarter of the blows each time taken")
-	assert_true(GameStats.describe_current().has("Burn chance +50"))
+	assert_true(GameStats.describe_current().has("Burn chance +50%"))
 
 func test_keen_eye_has_the_delver_s_blows_land_critical() -> void:
 	DepthRun.start_run()
@@ -605,7 +605,7 @@ func test_keen_eye_has_the_delver_s_blows_land_critical() -> void:
 	assert_true(RunState.take_boon(&"keen_eye"))
 	assert_false(RunState.take_boon(&"keen_eye"), "twice at most")
 	assert_eq(GameStats.get_bonus(WeaponUse.CRITICAL_CHANCE_STAT), 40.0, "a fifth of the blows each time taken")
-	assert_true(GameStats.describe_current().has("Critical chance +40"))
+	assert_true(GameStats.describe_current().has("Critical chance +40%"))
 	var hit := Damage.new(10)
 	WeaponUse.make_critical(hit)
 	assert_eq(hit.amount, 20, "twice as hard, as its text tells")
