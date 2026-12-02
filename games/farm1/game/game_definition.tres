@@ -126,6 +126,7 @@ health_vital_id = &"hp"
 attack_vital_id = &"energy"
 defeat_money_loss_percent = 10
 fight_music_cue_id = &"music_fight"
+tags_while_hunting = true
 
 [sub_resource type="Resource" id="Settings_lifesim"]
 script = ExtResource("16_lifesim_settings")

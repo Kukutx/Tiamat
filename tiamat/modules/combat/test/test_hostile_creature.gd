@@ -634,6 +634,27 @@ func test_a_creature_hurt_to_its_kind_s_share_rages_faster_and_fiercer() -> void
 	assert_signal_emit_count(CombatEvents, "enemy_enraged", 1, "it begins to rage once")
 	assert_eq(_rings().size(), 1)
 
+func test_a_creature_shows_its_name_and_health_while_it_stands_or_while_it_hunts() -> void:
+	var slime := _add_slime(&"")
+	assert_true(slime.health_label.visible, "over a creature standing by")
+	assert_eq(slime.health_label.text, "Slime 30/30")
+	CombatSettings.current().tags_while_hunting = true
+	slime.tag.refresh()
+	assert_false(slime.health_label.visible, "a game may show them only while it hunts the player")
+	_add_body_player(slime.global_position + Vector2(40, 0))
+	for _frame in range(10):
+		await get_tree().physics_frame
+		if slime.is_hunting():
+			break
+	assert_true(slime.is_hunting())
+	assert_true(slime.health_label.visible, "as it hunts them")
+	slime.tag.shown_elsewhere = true
+	assert_false(slime.health_label.visible, "not while the HUD shows them")
+	slime.tag.shown_elsewhere = false
+	assert_true(slime.health_label.visible)
+	slime.take_damage(30)
+	assert_false(slime.health_label.visible, "nor once it falls")
+
 func test_a_creature_that_loads_hurt_rages_quietly_and_comes_back_calm() -> void:
 	WorldClock.set_time(3, 8 * 60)
 	var kind := EnemyData.find(&"fixture_slime")
