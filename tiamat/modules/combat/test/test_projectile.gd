@@ -111,6 +111,55 @@ func test_a_step_aside_dodges_a_shot() -> void:
 	assert_true(await wait_until(_gone(shot), 2.0))
 	assert_true(Vitals.is_full(&"fixture_hp"), "it flies on where the player stood")
 
+func test_a_creature_throws_a_fan_of_shots_that_a_step_aside_does_not_dodge() -> void:
+	var player := _add_player(Vector2(7000, 7000))
+	var wisp := _add_wisp(player.global_position + Vector2(80, 0))
+	wisp.data.shot_count = 3
+	wisp.data.shot_spread = 40.0
+	assert_true(await wait_until(func() -> bool: return not _shots().is_empty(), 1.0))
+	var shots := _shots()
+	assert_eq(shots.size(), 3, "three at once")
+	if shots.size() != 3:
+		return
+	var ways: Array[float] = []
+	for shot: Projectile in shots:
+		assert_almost_eq(shot.velocity.length(), 140.0, 0.01, "each at its kind's speed")
+		assert_almost_eq(shot.damage.knockback.normalized(), shot.velocity.normalized(), Vector2.ONE * 0.001, "pushing the way it flies")
+		ways.append(rad_to_deg(shot.velocity.angle_to(Vector2.LEFT)))
+	ways.sort()
+	assert_almost_eq(ways[0], -20.0, 0.01, "the fan as wide as its spread")
+	assert_almost_eq(ways[1], 0.0, 0.01, "around the way to the player")
+	assert_almost_eq(ways[2], 20.0, 0.01)
+	# A step aside out of the middle shot's way, into an outer one's.
+	player.global_position += Vector2(0, 80.0 * tan(deg_to_rad(20.0)))
+	assert_true(await wait_until(func() -> bool: return not Vitals.is_full(&"fixture_hp"), 2.0), "an outer shot lands")
+	assert_eq(Vitals.get_value(&"fixture_hp"), 100 - wisp.data.contact_damage)
+
+func test_a_fan_of_shots_that_all_land_hurts_once() -> void:
+	var player := _add_player(Vector2(7000, 7000))
+	var wisp := _add_wisp(player.global_position + Vector2(80, 0))
+	wisp.data.shot_count = 3
+	wisp.data.shot_spread = 6.0
+	assert_true(await wait_until(func() -> bool: return _shots().size() == 3, 1.0))
+	var gone: Array[Callable] = []
+	for shot: Projectile in _shots():
+		gone.append(_gone(shot))
+	assert_true(await wait_until(func() -> bool: return gone.all(func(is_gone: Callable) -> bool: return is_gone.call()), 2.0), "all three land")
+	assert_eq(Vitals.get_value(&"fixture_hp"), 100 - wisp.data.contact_damage, "but hurt once")
+
+func test_a_kind_spreads_its_shots_evenly_or_throws_one() -> void:
+	var wisp := _wisp()
+	assert_eq(wisp.shot_turns(), PackedFloat32Array([0.0]), "one shot, at the player")
+	wisp.shot_count = 5
+	wisp.shot_spread = 90.0
+	var turns := wisp.shot_turns()
+	assert_eq(turns.size(), 5)
+	for index in turns.size():
+		assert_almost_eq(turns[index], deg_to_rad(-45.0 + 22.5 * index), 0.0001)
+	assert_eq(wisp.find_problems(ContentRegistry.active), PackedStringArray())
+	wisp.shot_spread = 0.0
+	assert_eq(wisp.find_problems(ContentRegistry.active), PackedStringArray(["throws 5 shots along one line (shot_spread 0)"]))
+
 func test_a_creature_that_shoots_backs_away_from_a_player_who_comes_near() -> void:
 	var player := _add_player(Vector2(7000, 7000))
 	var wisp := _add_wisp(player.global_position + Vector2(20, 0))

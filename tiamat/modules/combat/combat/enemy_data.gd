@@ -98,6 +98,14 @@ enum Pose {
 ## How far its shots fly before they fade, in its `attack_range`: past half
 ## again its reach, a player who steps back as it shoots is still hit.
 @export_range(1.0, 4.0, 0.05) var shot_reach := 1.5
+## How many shots it throws at once, in a fan as wide as its `shot_spread`
+## around the way to the player: a step aside that dodges one shot meets the
+## next. Each hurts for its `contact_damage`, but a hit leaves the player a
+## moment in which nothing else hurts them, so a fan hurts once. 1 throws one.
+@export_range(1, 9, 1) var shot_count := 1
+## How wide its fan of shots spreads, in degrees from the first shot to the
+## last, evenly between.
+@export_range(0.0, 180.0, 1.0, "suffix:°") var shot_spread := 0.0
 ## How near one that shoots lets the player come before it backs away, in its
 ## `attack_range`; 0 stands its ground (a turret), 0.85 keeps to the edge of
 ## its reach. It walks closer only from past this and
@@ -164,6 +172,14 @@ static func find_all() -> Array[EnemyData]:
 	result.assign(ContentRegistry.active.get_entries(KIND))
 	return result
 
+## The ways its shots fly at once, each turned from the way to the player by
+## so many radians: its `shot_count` evenly across its `shot_spread`.
+func shot_turns() -> PackedFloat32Array:
+	var turns := PackedFloat32Array()
+	for index in shot_count:
+		turns.append(deg_to_rad(shot_spread) * (float(index) / (shot_count - 1) - 0.5) if shot_count > 1 else 0.0)
+	return turns
+
 ## The first and last frames of its sheet it plays in `pose`.
 func frames_of(pose: Pose) -> Vector2i:
 	match pose:
@@ -190,6 +206,8 @@ func find_problems(registry: ContentRegistry) -> PackedStringArray:
 			problems.append("shot scene '%s' has no Node2D root" % shot_scene_path)
 	if charge_speed > 0.0 and shot_speed > 0.0:
 		problems.append("both charges and shoots")
+	if shot_count > 1 and is_zero_approx(shot_spread):
+		problems.append("throws %d shots along one line (shot_spread 0)" % shot_count)
 	if rest_from > rest_to:
 		problems.append("rests at least %s seconds but at most %s" % [rest_from, rest_to])
 	if drop_item_id != &"" and not registry.has_entry(ItemData.KIND, drop_item_id):

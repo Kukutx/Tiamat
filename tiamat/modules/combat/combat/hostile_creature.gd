@@ -200,6 +200,7 @@ func _start_windup() -> void:
 func _windup(delta: float) -> void:
 	_windup_left -= delta
 	if _windup_left > 0.0:
+		_charge.follow_aim()
 		return
 	if data.charge_speed > 0.0:
 		_machine.change(STATE_CHARGE)

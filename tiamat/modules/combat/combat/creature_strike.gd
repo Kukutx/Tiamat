@@ -5,7 +5,8 @@ extends RefCounted
 ## `EnemyData.attack_range`, or once its body touches theirs (`TOUCH_REACH`),
 ## a blow to their hurtbox (`Hurtbox`) for its `contact_damage` that pushes
 ## them back its `knockback`, or with a `shot_speed` a shot at where they
-## stand (`Projectile`) as large, as streaked and as drawn as its kind says.
+## stand (`Projectile`) as large, as streaked and as drawn as its kind says,
+## or a fan of them (`EnemyData.shot_count`).
 ## Each lays its kind's affliction (`EnemyData.affliction_id`), or its elite
 ## form's, and hits as hard as its elite form scales it. The next waits its
 ## `attack_cooldown`, which starts with each shot and only with a blow that
@@ -59,12 +60,23 @@ func strike(player: Node2D, offset: Vector2) -> void:
 	var hit := Damage.new(roundi(power), data.faction_id, _creature, offset.normalized() * data.knockback)
 	hit.affliction_id = elite.affliction_id if elite != null and elite.affliction_id != &"" else data.affliction_id
 	if data.shot_speed > 0.0:
-		var shot := Projectile.fire(_creature, player.global_position, data.shot_speed, data.attack_range * data.shot_reach, hit, data.shot_color, data.shot_radius)
-		shot.trail = data.shot_trail
-		if not data.shot_scene_path.is_empty():
-			shot.show_look(load(data.shot_scene_path) as PackedScene)
+		_shoot(player.global_position - _creature.global_position, hit)
 		cooldown_left = data.attack_cooldown
 		return
 	var target := Hurtbox.of(player)
 	if target != null and target.receive(hit):
 		cooldown_left = data.attack_cooldown
+
+# Throws its kind's shots of `hit` at once, a fan of them around `aim` (the
+# way to the player), each pushing the player the way it flies.
+func _shoot(aim: Vector2, hit: Damage) -> void:
+	var data := _creature.data
+	var look := load(data.shot_scene_path) as PackedScene if not data.shot_scene_path.is_empty() else null
+	for turn: float in data.shot_turns():
+		var way := aim.rotated(turn)
+		var shot_hit := Damage.new(hit.amount, hit.faction, _creature, way.normalized() * data.knockback)
+		shot_hit.affliction_id = hit.affliction_id
+		var shot := Projectile.fire(_creature, _creature.global_position + way, data.shot_speed, data.attack_range * data.shot_reach, shot_hit, data.shot_color, data.shot_radius)
+		shot.trail = data.shot_trail
+		if look != null:
+			shot.show_look(look)
