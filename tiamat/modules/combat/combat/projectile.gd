@@ -132,20 +132,18 @@ func _physics_process(delta: float) -> void:
 
 ## Whether a wall lies on the way from `from` to `to` in `space`: a body on
 ## the layers `mask` names that is not an actor (a `CharacterBody2D`), whose
-## hurtbox is what a shot hits. A ray, so a fast shot never passes through a
-## thin wall.
+## hurtbox is what a shot hits; however many actors stand before it. A ray, so
+## a fast shot never passes through a thin wall.
 static func wall_between(space: PhysicsDirectSpaceState2D, from: Vector2, to: Vector2, mask: int) -> bool:
 	var query := PhysicsRayQueryParameters2D.create(from, to, mask)
 	var passed: Array[RID] = []
-	for attempt in 4:
-		var hit := space.intersect_ray(query)
-		if hit.is_empty():
-			return false
-		if not hit["collider"] is CharacterBody2D:
-			return true
+	var hit := space.intersect_ray(query)
+	# Each actor met is passed over once, so the ray ends at a wall or clear.
+	while not hit.is_empty() and hit["collider"] is CharacterBody2D:
 		passed.append(hit["rid"])
 		query.exclude = passed
-	return false
+		hit = space.intersect_ray(query)
+	return not hit.is_empty()
 
 ## How long the streak behind it is drawn now, past its ball: its `trail`, or
 ## less while its tip would reach behind where it was thrown.

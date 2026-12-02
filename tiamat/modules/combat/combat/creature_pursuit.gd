@@ -17,10 +17,17 @@ var _unseen := INF
 func _init(creature: HostileCreature) -> void:
 	_creature = creature
 
-## Counts the time it is provoked down by `delta` seconds.
-func advance(delta: float) -> void:
+## Counts the time it is provoked, and the time since it last saw the
+## player, on by `delta` seconds, and watches for `player`: every frame,
+## whatever it does (provoked, winding up, charging), so its while after
+## losing sight of them counts from when it did.
+func advance(delta: float, player: Node2D) -> void:
 	_left = maxf(_left - delta, 0.0)
 	_unseen += delta
+	if not _is_near(player):
+		_unseen = INF
+	elif sees(player):
+		_unseen = 0.0
 
 ## Whether it goes after `player`: within its `chase_radius` where it sees
 ## them, or a while after it lost sight of them there as it hunts them, or
@@ -30,19 +37,22 @@ func goes_after(player: Node2D) -> bool:
 		return false
 	if _left > 0.0:
 		return true
-	if _creature.global_position.distance_to(player.global_position) > _creature.data.chase_radius:
-		_unseen = INF
-		return false
-	if sees(player):
-		_unseen = 0.0
-		return true
-	return _creature.is_hunting() and _unseen < _creature.data.lose_sight_seconds
+	return _is_near(player) and (_unseen == 0.0 or (_creature.is_hunting() and _unseen < _creature.data.lose_sight_seconds))
+
+func _is_near(player: Node2D) -> bool:
+	return player != null and _creature.global_position.distance_to(player.global_position) <= _creature.data.chase_radius
 
 ## Whether it sees `player`: no body of its kind's `EnemyData.sight_mask`
 ## stands between them.
 func sees(player: Node2D) -> bool:
-	var mask := _creature.data.sight_mask
-	return mask == 0 or not Projectile.wall_between(_creature.get_world_2d().direct_space_state, _creature.global_position, player.global_position, mask)
+	return sees_from(_creature, player.global_position)
+
+## Whether `creature` sees what stands `at`: no body of its kind's
+## `EnemyData.sight_mask` stands between them (its strikes and shots ask too,
+## `CreatureStrike`).
+static func sees_from(creature: HostileCreature, at: Vector2) -> bool:
+	var mask := creature.data.sight_mask
+	return mask == 0 or not Projectile.wall_between(creature.get_world_2d().direct_space_state, creature.global_position, at, mask)
 
 ## Has it go after the player however far for its kind's `provoked_seconds`,
 ## or for `seconds` when given; a defeated creature is not provoked.

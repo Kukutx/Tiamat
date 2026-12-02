@@ -134,7 +134,7 @@ func _physics_process(delta: float) -> void:
 	if data == null:
 		return
 	_strikes.advance(delta)
-	_pursuit.advance(delta)
+	_pursuit.advance(delta, _find_player())
 	if _roam == null and data.wander_radius > 0.0:
 		_roam = CreatureRoam.new(global_position, data.wander_radius, GameRandom.stream("roam:%s" % get_path()), data.rest_from, data.rest_to)
 	_machine.update(delta)
