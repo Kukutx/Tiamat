@@ -20,7 +20,8 @@ extends CharacterBody2D
 ## defeated, drops its loot (`CreatureLoot`), breaks into its kind's brood
 ## (`CreatureBrood`) and comes back after `respawn_days`. Hurt to its kind's
 ## `EnemyData.enrage_below` it rages, faster and fiercer (`CreatureRage`);
-## to its `flee_below` it runs from them instead (`is_fleeing()`). A
+## to its `flee_below` it runs from them instead, turning on them only once
+## cornered (`CreatureFlight`). A
 ## `StateMachine` runs it (idle, chase, windup, charge, hurt, defeated), and
 ## with a `persistent_id` its state saves with the world (`CreatureSave`).
 ## Chasing the player, winding up, charging or stunned, it hunts them, which makes a fight (`FightState`) and shows
@@ -85,6 +86,8 @@ var rage := CreatureRage.new(self)
 var tag := CreatureTag.new(self)
 ## How its kind and elite form size and colour it (`CreatureForm`).
 var form := CreatureForm.new(self)
+## Its flight from the player once hurt (`CreatureFlight`).
+var flight := CreatureFlight.new(self)
 
 var _hurt_left := 0.0
 var _windup_left := 0.0
@@ -161,12 +164,6 @@ func _on_state_changed(_from: StringName, _to: StringName) -> void:
 func is_hunting() -> bool:
 	return get_state() in [STATE_CHASE, STATE_WINDUP, STATE_CHARGE, STATE_HURT]
 
-## Whether it runs from the player rather than going for them: hurt to its
-## kind's `EnemyData.flee_below` share of its health, and not raging.
-func is_fleeing() -> bool:
-	return data != null and data.flee_below > 0.0 and not is_defeated and not rage.is_raging() \
-		and health.get_fraction() <= data.flee_below
-
 ## Where it strolls around (`EnemyData.wander_radius`): where it first stood.
 func get_home() -> Vector2:
 	return _roam.home if _roam != null else global_position
@@ -195,10 +192,24 @@ func _chase(delta: float) -> void:
 		return
 	_summons.advance(delta)
 	var offset := player.global_position - global_position
-	if is_fleeing():
-		# Straight away from them, striking no more.
+	if flight.is_fleeing():
+		# Straight away from them, striking no more till it is cornered.
 		_walk(-offset, -offset)
-		return
+		if not flight.is_cornered_after(delta, -offset, _speed()):
+			return
+		_look.face(offset)
+	else:
+		_close_in(player, offset)
+	# Its step, aside too, may have taken it into reach or out of it.
+	offset = player.global_position - global_position
+	if _strikes.reaches(player, offset):
+		if data.windup_seconds <= 0.0 and data.charge_speed <= 0.0:
+			_strikes.strike(player, offset)
+		elif _strikes.is_ready():
+			_machine.change(STATE_WINDUP)
+
+# Walks up to the player `offset` away, or backs off them to shoot.
+func _close_in(player: Node2D, offset: Vector2) -> void:
 	var distance := offset.length()
 	var shoots := data.shot_speed > 0.0
 	var close_in := maxf(CLOSE_IN, data.keep_away + KEEP_AWAY_BAND) if shoots else CLOSE_IN
@@ -211,13 +222,6 @@ func _chase(delta: float) -> void:
 		_walk(-offset, offset)
 	else:
 		_stand(offset)
-	# Its step, aside too, may have taken it into reach or out of it.
-	offset = player.global_position - global_position
-	if _strikes.reaches(player, offset):
-		if data.windup_seconds <= 0.0 and data.charge_speed <= 0.0:
-			_strikes.strike(player, offset)
-		elif _strikes.is_ready():
-			_machine.change(STATE_WINDUP)
 
 # Walks along `direction` at `pace` of its speed, facing along `facing`,
 # turning aside from the creatures in its way (`CreatureCrowd`).
@@ -318,8 +322,9 @@ func take_damage(amount: int) -> bool:
 	if health.is_depleted():
 		_die()
 	_check_rage(true)
-	# Fleeing, it strikes no more, not even with a strike or a rush begun.
-	if is_fleeing() and get_state() in [STATE_WINDUP, STATE_CHARGE]:
+	# Fleeing, it strikes no more, not even with a strike or a rush begun,
+	# unless cornered.
+	if flight.is_fleeing() and not flight.is_cornered() and get_state() in [STATE_WINDUP, STATE_CHARGE]:
 		_machine.change(STATE_CHASE)
 	return true
 
