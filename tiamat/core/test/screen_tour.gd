@@ -14,7 +14,10 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## itself: the picture shows where it starts). `--use` then uses each thing of
 ## the first place the player can use, one at a time, and saves what one opens
 ## that takes the player's controls (a shop, a chest, a talk) as
-## `<--name>-use-<thing>.png` (see `_tour_uses()`). `--touch` plays on a
+## `<--name>-use-<thing>.png` (see `_tour_uses()`). `--places` then travels
+## to each other place of the game and saves it as
+## `<--name>-place-<location>.png`, with `--use` using its things as well
+## (`<--name>-<location>-use-<thing>.png`; see `_tour_places()`). `--touch` plays on a
 ## touchscreen, so the touch controls show, and lays the screens
 ## out in the game's view for a phone where it names one
 ## (`window/size/viewport_width.mobile`); `--pad=<xbox|playstation|nintendo>`
@@ -104,6 +107,8 @@ func _run() -> void:
 		await _tour_pause(out, prefix)
 	if _options.has("use"):
 		await _tour_uses(out, prefix)
+	if _options.has("places"):
+		await _tour_places(out, prefix)
 
 # The pause menu, and with `--pages` its pages.
 func _tour_pause(out: String, prefix: String) -> void:
@@ -209,6 +214,35 @@ func _tour_uses(out: String, prefix: String) -> void:
 			_fail("What %s opened did not close: the tour ends there." % name)
 			return
 
+# Each place of the game but the first (its locations, `WorldLocationData`, in
+# the order of their ids), travelled to as a portal takes the player there, at
+# its default spawn point: saved `--seconds` after the player arrives as
+# `<prefix>-place-<location>.png`, and with `--use` its things used as the
+# first place's are (`_tour_uses()`). A place the game does not let the player
+# travel to, or a travel that does not end, fails the tour.
+func _tour_places(out: String, prefix: String) -> void:
+	for menu: Node in get_nodes_in_group(PAUSE_MENU):
+		menu.call("close")
+	await create_timer(0.3).timeout
+	var travel := root.get_node("WorldTravel")
+	var first := current_scene.scene_file_path if current_scene != null else ""
+	var places: Array = (root.get_node("ContentDB").call("get_entries", &"location") as Array).duplicate()
+	places.sort_custom(func(a: Resource, b: Resource) -> bool: return String(a.get("id")) < String(b.get("id")))
+	for place: Resource in places:
+		var id := String(place.get("id"))
+		if String(place.get("scene_path")) == first:
+			continue
+		if not bool(travel.call("can_travel_to", StringName(id))) or not bool(travel.call("travel_to", StringName(id))):
+			_fail("The tour could not travel to %s." % id)
+			return
+		if not await _settled():
+			_fail("The travel to %s did not end: the tour ends there." % id)
+			return
+		await create_timer(float(_options.get("seconds", "3"))).timeout
+		_save(out.path_join("%s-place-%s.png" % [prefix, id.validate_filename()]))
+		if _options.has("use"):
+			await _tour_uses(out, "%s-%s" % [prefix, id.validate_filename()])
+
 # Whether `node`, or the node it belongs to (a portal's `Interactable`), leads
 # to another place.
 func _leads_elsewhere(node: Node) -> bool:
@@ -238,9 +272,11 @@ func _settled() -> bool:
 	return not _is_changing()
 
 # Closes what holds the player's controls, the latest first: what took the
-# lock on top, a menu by its `close()`, anything else (a talk's balloon, whose
-# choices may come back round for ever) taken away, which gives its lock back
-# as leaving the place does. False when the controls are still held.
+# lock on top, a menu by its `close()`, a service of the game (an autoload: a
+# fishing cast) as the player's back button does (`ui_cancel`), anything else
+# (a talk's balloon, whose choices may come back round for ever) taken away,
+# which gives its lock back as leaving the place does. False when the
+# controls are still held.
 func _give_back_controls(input_lock: Node) -> bool:
 	for _step: int in 10:
 		if not bool(input_lock.call("is_locked")):
@@ -250,10 +286,20 @@ func _give_back_controls(input_lock: Node) -> bool:
 			return false
 		if holder.has_method("close"):
 			holder.call("close")
+		elif ProjectSettings.has_setting("autoload/%s" % holder.name):
+			_press(&"ui_cancel")
 		else:
 			holder.queue_free()
 		await create_timer(0.3).timeout
 	return not bool(input_lock.call("is_locked"))
+
+# Presses and lets go of `action`, as the player does.
+func _press(action: StringName) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventAction.new()
+		event.action = action
+		event.pressed = pressed
+		Input.parse_input_event(event)
 
 # The node that took the lock on top (`InputLock.is_top()`), or null.
 func _lock_holder(input_lock: Node) -> Node:

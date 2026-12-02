@@ -128,6 +128,22 @@ func test_a_bag_with_room_for_no_fish_casts_no_line_and_keeps_its_energy() -> vo
 	assert_true(service.can_hold_a_catch(&"fixture_harbor"), "the harbour's sardines stack onto them")
 	InventoryState.max_slots = slots
 
+func test_going_back_reels_the_line_in_empty() -> void:
+	WorldClock.set_time(1, 13 * 60)
+	InventoryState.clear()
+	Vitals.refill(ENERGY)
+	var service := FishingService.new()
+	add_child_autofree(service)
+	_quick_bites()
+	assert_true(service.start_cast(&"fixture_river", 0))
+	var back := InputEventAction.new()
+	back.action = &"ui_cancel"
+	back.pressed = true
+	service._unhandled_input(back)
+	assert_false(service.is_active(), "the back button, which the touch controls' corner button over a cast presses, ends it")
+	assert_false(InputLock.is_held(&"fishing_cast"), "and gives the controls back")
+	assert_eq(InventoryState.get_quantity(&"fixture_trout") + InventoryState.get_quantity(&"fixture_carp"), 0, "with no fish")
+
 func test_a_cast_ends_with_the_player_s_activities() -> void:
 	WorldClock.set_time(1, 13 * 60)
 	Vitals.refill(ENERGY)
