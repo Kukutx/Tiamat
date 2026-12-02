@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="TriggerData" format=3]
+
+[ext_resource type="Script" path="res://tiamat/core/rules/trigger_data.gd" id="1_trigger"]
+
+[resource]
+script = ExtResource("1_trigger")
+id = &"hint_warden_rage"
+event = &"CombatEvents.enemy_enraged"
+condition = "EVENT_ARG enemy_id ember_warden"
+actions = PackedStringArray("SHOW_HINT warden_rage")

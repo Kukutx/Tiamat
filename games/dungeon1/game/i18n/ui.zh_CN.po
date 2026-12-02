@@ -191,6 +191,9 @@ msgstr "敌人出手前会发光。按 {dodge} 翻滚闪开。"
 msgid "Ember vents glow before they flare and burn whatever stands on them, creatures too. Lure foes across them."
 msgstr "余烬喷口喷发前会发光，会烧伤站在上面的一切，怪物也不例外。把敌人引过去吧。"
 
+msgid "Worn down, an Ember Warden rages: it charges faster and sooner. Press {dodge} to roll out of its way."
+msgstr "余烬守卫被打残后会狂暴：冲撞更快、更频繁。按 {dodge} 翻滚避开。"
+
 msgid "Old Delver"
 msgstr "老探窟人"
 
