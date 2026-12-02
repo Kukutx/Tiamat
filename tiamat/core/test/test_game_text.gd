@@ -58,6 +58,17 @@ func test_a_time_reads_as_a_clock_reads_it() -> void:
 	assert_eq(GameText.duration(3725), "1:02:05", "hours past one")
 	assert_eq(GameText.duration(-4), "0:00", "never less than nothing")
 
+func test_a_stretch_of_the_game_s_clock_reads_in_hours_and_minutes() -> void:
+	TranslationServer.set_locale("en")
+	assert_eq(GameText.time_span(45), "45 min")
+	assert_eq(GameText.time_span(180), "3 h", "whole hours say no minutes")
+	assert_eq(GameText.time_span(150), "2 h 30 min")
+	assert_eq(GameText.time_span(1440), "24 h", "a day-long buff")
+	assert_eq(GameText.time_span(-5), "0 min", "never less than none")
+	TranslationServer.set_locale("zh_CN")
+	assert_eq(GameText.time_span(45), "45 分钟")
+	assert_eq(GameText.time_span(150), "2 小时 30 分钟")
+
 func test_a_line_put_together_elsewhere_keeps_its_dots_off_the_start_of_a_line() -> void:
 	assert_eq(GameText.keep_dots("Hp 30 · Hits for 8 · Drops Gel"), "Hp 30\u00a0· Hits for 8\u00a0· Drops Gel")
 	assert_eq(GameText.keep_dots("Hp 30\u00a0· Drops Gel"), "Hp 30\u00a0· Drops Gel", "a dot kept already stays as it is")

@@ -6,8 +6,9 @@ extends RefCounted
 ## ways to get an item (`clauses()`), which every layer joins through here
 ## rather than with a separator of its own, a note in brackets after a text
 ## (`aside()`), and a line of parts split by dots
-## (`parts()`), which wraps after a dot, never before one, and a time as a
-## clock reads it (`duration()`); a menu that shows
+## (`parts()`), which wraps after a dot, never before one, a time as a
+## clock reads it (`duration()`) and a stretch of the game's own clock
+## (`time_span()`); a menu that shows
 ## lines put together elsewhere, in a translated text too ("%s · %d/%d
 ## donated"), keeps their dots the same way (`keep_dots()`); and a sentence
 ## that names a control, with a name that is a word of the language set off
@@ -90,6 +91,23 @@ static func duration(seconds: int) -> String:
 	if whole >= 3600:
 		return "%d:%02d:%02d" % [whole / 3600, whole / 60 % 60, whole % 60]
 	return "%d:%02d" % [whole / 60, whole % 60]
+
+## The words of a stretch of the game's clock, translation keys of the core's
+## catalog.
+const SPAN_MINUTES := "%d min"
+const SPAN_HOURS := "%d h"
+const SPAN_HOURS_MINUTES := "%d h %d min"
+
+## `minutes` of the game's clock (a job's, a buff's) as the player reads
+## them: "45 min", "3 h", "2 h 30 min" in English, "2 小时 30 分钟" in
+## Chinese (the core's catalog translates the words), never less than none.
+static func time_span(minutes: int) -> String:
+	var whole := maxi(minutes, 0)
+	if whole < 60:
+		return String(TranslationServer.translate(SPAN_MINUTES)) % whole
+	if whole % 60 == 0:
+		return String(TranslationServer.translate(SPAN_HOURS)) % (whole / 60)
+	return String(TranslationServer.translate(SPAN_HOURS_MINUTES)) % [whole / 60, whole % 60]
 
 ## `text` with each dot that splits its parts (" · ") made `PART_SEPARATOR`,
 ## so a label that wraps it never starts a line with the dot.

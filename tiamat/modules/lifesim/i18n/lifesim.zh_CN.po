@@ -100,8 +100,8 @@ msgstr "农田"
 msgid "%s · Ready"
 msgstr "%s · 已完成"
 
-msgid "%s · %d min"
-msgstr "%s · 剩余 %d 分钟"
+msgid "%s · %s left"
+msgstr "%s · 剩余 %s"
 
 msgid "Feed %s (%d)"
 msgstr "喂%s（%d）"
@@ -326,9 +326,6 @@ msgstr "请为全部产物腾出空间"
 
 msgid "Collected %s x%d"
 msgstr "已收取%s x%d"
-
-msgid "%s · %d min remaining"
-msgstr "%s · 剩余 %d 分钟"
 
 msgid "No processable materials"
 msgstr "没有可加工的材料"

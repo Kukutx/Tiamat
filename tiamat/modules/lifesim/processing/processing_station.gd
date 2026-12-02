@@ -150,7 +150,7 @@ func _on_interacted(_actor: Node) -> void:
 		collect_output()
 		return
 	if active_recipe_id != &"":
-		GameEvents.toastf("%s · %d min remaining", [display_name, get_minutes_remaining()])
+		GameEvents.toastf("%s · %s left", [display_name, GameText.time_span(get_minutes_remaining())])
 		return
 	var held := Hotbar.get_selected_item_id()
 	var recipe := pick_recipe(held)
@@ -243,7 +243,7 @@ func _refresh() -> void:
 			body_visual.modulate = ready_tint
 	elif active_recipe_id != &"":
 		interactable.set_prompt("Check %s", [display_name])
-		state_label.text = tr("%s · %d min") % [tr(display_name), get_minutes_remaining()]
+		state_label.text = tr("%s · %s left") % [tr(display_name), GameText.time_span(get_minutes_remaining())]
 		if body_visual != null:
 			body_visual.modulate = working_tint
 	else:
