@@ -18,10 +18,11 @@ const MOST := 8
 ## each on a frame of its own among its siblings: between looks it keeps to
 ## the way it last found, so a crowd costs a share of the looks.
 const LOOK_EVERY := 4
-## The turn between the ways creatures standing on one spot step out of it,
-## each by its place among its siblings: the golden angle, so no two of a
-## brood take the same way.
-const SPLIT_TURN := 2.39996
+
+## The widest body of the creatures that looked round, half its longer side
+## in pixels: each looks as far as its room from one that wide, so it finds
+## every creature whose room it stands in, whatever its size and spacing.
+static var widest := 0.0
 
 var _creature: HostileCreature
 var _query := PhysicsShapeQueryParameters2D.new()
@@ -57,7 +58,8 @@ func push() -> Vector2:
 func _look(spacing: float) -> Vector2:
 	var body := _creature.body_shape
 	var radius := radius_of(_creature)
-	_reach.radius = radius * spacing
+	widest = maxf(widest, radius)
+	_reach.radius = (radius + widest) * spacing
 	_query.transform = body.global_transform
 	_query.collision_mask = _creature.collision_layer
 	var away := Vector2.ZERO
@@ -70,9 +72,18 @@ func _look(spacing: float) -> Vector2:
 		var apart := gap.length()
 		if apart >= room:
 			continue
-		var way := gap / apart if apart > 0.01 else Vector2.from_angle(SPLIT_TURN * _creature.get_index())
+		var way := gap / apart if apart > 0.01 else _split_from(other)
 		away += way * (1.0 - apart / room)
 	return away
+
+# The way it steps off the spot it shares with `other`: along a line the two
+# draw from their places in the tree, each its own way along it, so neither
+# steps where the other does, wherever in the tree they stand.
+func _split_from(other: HostileCreature) -> Vector2:
+	var mine := hash(String(_creature.get_path()))
+	var theirs := hash(String(other.get_path()))
+	var line := Vector2.from_angle(TAU * float((mine ^ theirs) & 0xFFFF) / 0x10000)
+	return line if mine > theirs else -line
 
 ## Half the longer side of `creature`'s body, in pixels.
 static func radius_of(creature: HostileCreature) -> float:

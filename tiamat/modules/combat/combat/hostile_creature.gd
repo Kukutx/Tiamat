@@ -102,8 +102,11 @@ var _save := CreatureSave.new(self)
 # Where it strolls while idle; made on its first physics frame, so around where
 # it was placed, chase or not.
 var _roam: CreatureRoam
+# Its scene's body layers and mask, which a fall clears (`_set_solid()`).
+var _layers := Vector2i.ZERO
 
 func _ready() -> void:
+	_layers = Vector2i(collision_layer, collision_mask)
 	_machine.add_state(STATE_IDLE, _idle) \
 		.add_state(STATE_CHASE, _chase) \
 		.add_state(STATE_HURT, _hurt, _stop) \
@@ -185,8 +188,7 @@ func _chase(delta: float) -> void:
 	var distance := offset.length()
 	var shoots := data.shot_speed > 0.0
 	var close_in := maxf(CLOSE_IN, data.keep_away + KEEP_AWAY_BAND) if shoots else CLOSE_IN
-	# Out of sight it makes for where it saw them last (`CreaturePursuit.heading()`),
-	# though they stand near: it stops to strike or shoot only where it sees them.
+	# It stands to strike or shoot only where it sees them (`CreaturePursuit.heading()`).
 	var way := _pursuit.heading(player) - global_position
 	var in_sight := distance <= data.attack_range * close_in and _pursuit.in_sight(player)
 	if not in_sight and way.length() > ARRIVED:
@@ -195,6 +197,8 @@ func _chase(delta: float) -> void:
 		_walk(-offset, offset)
 	else:
 		_stand(offset)
+	# Its step, aside too, may have taken it into reach or out of it.
+	offset = player.global_position - global_position
 	if _strikes.reaches(player, offset):
 		if data.windup_seconds <= 0.0 and data.charge_speed <= 0.0:
 			_strikes.strike(player, offset)
@@ -407,9 +411,7 @@ func _die() -> void:
 	is_defeated = true
 	defeated_day = WorldClock.day
 	_pursuit.calm()
-	collision_layer = 0
-	collision_mask = 0
-	hurtbox.enabled = false
+	_set_solid(false)
 	_save.persist()
 	if spoils:
 		_loot.give()
@@ -452,17 +454,19 @@ func _on_day_changed(day: int) -> void:
 	tag.refresh()
 
 func _set_defeated_visual() -> void:
-	collision_layer = 0
-	collision_mask = 0
-	hurtbox.enabled = false
+	_set_solid(false)
 	_look.set_shown(false)
 
 func _set_alive_visual() -> void:
-	collision_layer = 4
-	collision_mask = 3
-	hurtbox.enabled = true
+	_set_solid(true)
 	_look.set_shown(true)
 	_set_animation(EnemyData.Pose.IDLE)
+
+# Whether its body and hurtbox meet the world (its scene's layers) or not.
+func _set_solid(solid: bool) -> void:
+	collision_layer = _layers.x if solid else 0
+	collision_mask = _layers.y if solid else 0
+	hurtbox.enabled = solid
 
 func _set_animation(next: EnemyData.Pose) -> void:
 	if data != null:
