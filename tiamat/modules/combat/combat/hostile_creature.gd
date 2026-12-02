@@ -225,6 +225,7 @@ func _charging(delta: float) -> void:
 
 func _end_windup() -> void:
 	_look.set_glow(Color.WHITE)
+	_charge.clear_lane()
 
 func _hurt(delta: float) -> void:
 	_hurt_left -= delta

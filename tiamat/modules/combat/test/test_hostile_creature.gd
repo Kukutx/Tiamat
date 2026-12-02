@@ -305,6 +305,37 @@ func test_a_step_aside_dodges_a_charge_and_a_wall_stops_one() -> void:
 	assert_gt(slime.global_position.x, 5025.0, "a wall stops it")
 	assert_true(Vitals.is_full(&"fixture_hp"), "and spares the player behind it")
 
+func test_a_creature_winding_up_a_charge_shows_the_lane_it_will_rush_along() -> void:
+	_charger()
+	var player := _add_body_player(Vector2(5000, 5000))
+	var slime := _add_slime(&"")
+	slime.global_position = player.global_position + Vector2(50, 0)
+	assert_true(await wait_until(func() -> bool: return slime.get_state() == HostileCreature.STATE_WINDUP, 1.0))
+	var lane := slime.get_node_or_null(^"ChargeLane") as ChargeLane
+	assert_not_null(lane, "it lays a lane as it winds up")
+	if lane == null:
+		return
+	assert_true(lane.visible)
+	assert_almost_eq(Vector2.from_angle(lane.rotation), Vector2.LEFT, Vector2.ONE * 0.01, "toward the player")
+	assert_almost_eq(lane.length, 90.0, 0.01, "as long as its charge")
+	assert_almost_eq(lane.width, 16.0, 0.01, "as wide as it")
+	assert_eq(lane.color, CombatSettings.current().charge_lane_color)
+	assert_eq(lane.get_index(), 0, "under its look")
+	assert_true(await wait_until(func() -> bool: return slime.get_state() != HostileCreature.STATE_WINDUP, 1.0))
+	assert_false(lane.visible, "taken up as it rushes")
+	CombatSettings.current().charge_lane_color = Color.TRANSPARENT
+	slime.global_position = player.global_position + Vector2(50, 0)
+	assert_true(await wait_until(func() -> bool: return slime.get_state() == HostileCreature.STATE_WINDUP, 3.0))
+	assert_false(lane.visible, "and none where the game shows none")
+
+func test_a_creature_that_strikes_in_place_lays_no_lane() -> void:
+	var player := _add_body_player(Vector2(5000, 5000))
+	var slime := _add_slime(&"")
+	slime.data.windup_seconds = 0.3
+	slime.global_position = player.global_position + Vector2(15, 0)
+	assert_true(await wait_until(func() -> bool: return slime.get_state() == HostileCreature.STATE_WINDUP, 1.0))
+	assert_null(slime.get_node_or_null(^"ChargeLane"))
+
 func test_a_kind_that_charges_and_shoots_is_a_problem() -> void:
 	var boar := _charger()
 	boar.shot_speed = 120.0
