@@ -1,6 +1,14 @@
 class_name AnimalManagementMenu
 extends MenuLayer
 
+## An animal ledger's menu: the animals of a farm, one at a time, with its
+## lines (home, happiness, fed, product), its name to change and a sale,
+## and for each housing a feed button and its next expansion
+## (`FarmExpansionService.get_next_expansion_for_housing()`), which buys once
+## it is offered and the player has what it costs. A housing with no
+## expansion left offers none, and the row of them gives way when none has
+## one.
+
 ## The menu's id (its group) and its scene, which an animal ledger adds when
 ## the game holds none of its own (`MenuLayer.find_or_add()`).
 const MENU_ID := &"animal_management_menu"
@@ -120,6 +128,7 @@ func _refresh_summary() -> void:
 		feed_button.text = tr("Feed %s (%d)") % [tr(AnimalState.get_housing_name(housing_id)), unfed]
 		feed_button.disabled = not can_feed
 		_refresh_expansion_button(_expansion_buttons[housing_id], housing_id)
+	expansion_row.visible = _expansion_buttons.values().any(func(button: Button) -> bool: return button.visible)
 
 func _refresh_selected() -> void:
 	var record := AnimalState.get_record(_selected_instance_id)
@@ -135,24 +144,21 @@ func _refresh_selected() -> void:
 	var custom_name := String(record.get("custom_name", ""))
 	var display_name := custom_name if not custom_name.is_empty() else tr(data.display_name)
 	name_edit.text = display_name
-	# A name typed by the player is inserted into BBCode below as plain text.
-	var details_name := display_name.replace("[", "[lb]")
-	var state_raw: Variant = WorldState.get_value(StringName("animal:%s" % String(_selected_instance_id)), {})
-	var state: Dictionary = state_raw if state_raw is Dictionary else {}
+	var state := AnimalState.get_animal_state(_selected_instance_id)
 	var happiness := int(state.get("happiness", 50))
 	var fed_today := int(state.get("last_fed_day", 0)) >= WorldClock.day
 	var last_product_day := int(state.get("last_product_day", WorldClock.day))
 	var product_ready := fed_today and WorldClock.day - last_product_day >= data.product_interval_days
 	var product := ItemData.find(data.product_item_id)
 	var product_name := tr(product.display_name) if product != null else tr("None")
-	details_label.text = tr("[b]%s[/b]\nSpecies: %s\nHousing: %s\nHappiness: %d/100\nFed today: %s\nProduct: %s%s") % [
-		details_name,
-		tr(data.display_name),
-		tr(AnimalState.get_housing_name(StringName(String(record.get("housing_id", ""))))),
-		happiness,
-		tr("Yes") if fed_today else tr("No"),
-		product_name,
-		tr(" · ready") if product_ready else "",
+	# Two lines under the list that names the animal and its kind, so a phone
+	# shows them whole beside the buttons: where it lives and how it is, then
+	# what it gives.
+	var housing := tr(AnimalState.get_housing_name(StringName(String(record.get("housing_id", "")))))
+	details_label.text = "%s · %s\n%s" % [
+		housing,
+		tr("Happiness: %d/100 · Fed today: %s") % [happiness, tr("Yes") if fed_today else tr("No")],
+		tr("Product: %s%s") % [product_name, tr(" · ready") if product_ready else ""],
 	]
 	rename_button.disabled = false
 	sell_button.disabled = false
@@ -196,10 +202,10 @@ func _feed_housing(housing_id: StringName) -> void:
 
 func _refresh_expansion_button(button: Button, housing_id: StringName) -> void:
 	var expansion := FarmExpansionState.get_next_expansion_for_housing(housing_id)
+	# A housing with no expansion left offers none: its row leaves the
+	# animal's lines the room (`_refresh_summary()`).
+	button.visible = expansion != null
 	if expansion == null:
-		button.text = tr("%s Maxed") % tr(AnimalState.get_housing_name(housing_id))
-		button.tooltip_text = tr("Maximum housing capacity reached")
-		button.disabled = true
 		return
 	button.text = "%s · %dg" % [tr(expansion.display_name), expansion.money_cost]
 	var requirements := PackedStringArray()

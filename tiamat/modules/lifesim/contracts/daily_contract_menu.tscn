@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://tiamat/modules/lifesim/contracts/daily_contract_menu.gd" id="1_menu"]
+[ext_resource type="Script" path="res://tiamat/core/ui/menu_height.gd" id="2_menu_height"]
 
 [node name="DailyContractMenu" type="CanvasLayer"]
 layer = 58
@@ -23,9 +24,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -158.0
-offset_top = -97.0
+offset_top = -131.0
 offset_right = 158.0
-offset_bottom = 97.0
+offset_bottom = 131.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -39,11 +40,17 @@ theme_override_font_sizes/font_size = 17
 text = "Town Notice Board"
 horizontal_alignment = 1
 
-[node name="Body" type="RichTextLabel" parent="Panel/Layout"]
+[node name="BodyScroll" type="ScrollContainer" parent="Panel/Layout"]
 layout_mode = 2
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Body" type="RichTextLabel" parent="Panel/Layout/BodyScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 bbcode_enabled = true
-fit_content = false
+fit_content = true
+scroll_active = false
 text = "Daily contract"
 
 [node name="Action" type="Button" parent="Panel/Layout"]
@@ -53,3 +60,8 @@ text = "Accept Contract"
 [node name="Close" type="Button" parent="Panel/Layout"]
 layout_mode = 2
 text = "Close"
+
+[node name="MenuHeight" type="Node" parent="Panel"]
+script = ExtResource("2_menu_height")
+shrinks = true
+laid_out_in = 270.0

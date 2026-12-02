@@ -25,14 +25,14 @@ test("the pictures of a size are named for it, and the tour is told where to sav
   const size = { width: 960, height: 720 };
   assert.equal(shotName(size, true), "phone-960x720");
   assert.equal(shotName(size, false), "desktop-960x720");
-  const args = tourArgs({ project: "/p", size, out: "/o", phone: true, pages: true, title: true, locale: "zh_CN", seconds: "5" });
-  assert.deepEqual(args.slice(args.indexOf("--")), ["--", "--out=/o", "--name=phone-960x720", "--size=960x720", "--touch", "--pages", "--title", "--locale=zh_CN", "--seconds=5"]);
+  const args = tourArgs({ project: "/p", size, out: "/o", phone: true, pages: true, title: true, use: true, locale: "zh_CN", seconds: "5" });
+  assert.deepEqual(args.slice(args.indexOf("--")), ["--", "--out=/o", "--name=phone-960x720", "--size=960x720", "--touch", "--pages", "--title", "--use", "--locale=zh_CN", "--seconds=5"]);
   assert.equal(args[args.indexOf("--resolution") + 1], "960x720");
   assert.deepEqual(tourArgs({ project: "/p", size, out: "/o", phone: false }).slice(-4), ["--", "--out=/o", "--name=desktop-960x720", "--size=960x720"]);
   const script = args[args.indexOf("-s") + 1];
   assert.ok(fs.existsSync(rootPath(script.replace("res://", ""))), `${script} is the foundation's`);
   const tour = fs.readFileSync(rootPath(script.replace("res://", "")), "utf8");
-  for (const option of ["out", "name", "size", "touch", "pad", "pages", "title", "locale", "seconds"]) {
+  for (const option of ["out", "name", "size", "touch", "pad", "pages", "title", "use", "locale", "seconds"]) {
     assert.match(tour, new RegExp(`--${option}\\b`), `the tour reads --${option}`);
   }
 });

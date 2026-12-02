@@ -109,8 +109,11 @@ msgstr "喂%s（%d）"
 msgid "No animals owned here."
 msgstr "这里还没有饲养动物。"
 
-msgid "[b]%s[/b]\nSpecies: %s\nHousing: %s\nHappiness: %d/100\nFed today: %s\nProduct: %s%s"
-msgstr "[b]%s[/b]\n种类：%s\n住所：%s\n幸福度：%d/100\n今日已喂食：%s\n产物：%s%s"
+msgid "Happiness: %d/100 · Fed today: %s"
+msgstr "幸福度：%d/100 · 今日已喂食：%s"
+
+msgid "Product: %s%s"
+msgstr "产物：%s%s"
 
 msgid "Yes"
 msgstr "是"
@@ -136,12 +139,6 @@ msgstr[0] "已喂食 %d 只动物"
 
 msgid "No animals were fed"
 msgstr "没有动物需要喂食"
-
-msgid "%s Maxed"
-msgstr "%s已满级"
-
-msgid "Maximum housing capacity reached"
-msgstr "已达到最大饲养容量"
 
 msgid "Ship selected item"
 msgstr "出货当前物品"
