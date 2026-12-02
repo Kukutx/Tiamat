@@ -544,6 +544,13 @@ func test_a_list_rebuilt_gives_the_focus_back_to_the_entry_pressed() -> void:
 	assert_eq(_focus(), buttons[0], "with no key, the first open one")
 	MenuLayer.focus_kept(buttons, &"gone", fallback)
 	assert_eq(_focus(), buttons[0], "and with a key no button has")
+	buttons[0].hide()
+	MenuLayer.focus_kept(buttons, null, fallback)
+	assert_eq(_focus(), buttons[1], "a button the menu hides is not open")
+	box.hide()
+	MenuLayer.focus_kept(buttons, &"b", fallback)
+	assert_eq(_focus(), fallback, "nor one in a row the menu hides")
+	box.show()
 	for button: Button in buttons:
 		button.disabled = true
 	MenuLayer.focus_kept(buttons, &"b", fallback)
