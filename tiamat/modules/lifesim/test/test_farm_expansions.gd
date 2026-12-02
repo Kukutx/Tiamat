@@ -53,6 +53,39 @@ func test_animal_ledger_has_a_feed_and_an_expansion_button_per_housing() -> void
 	assert_true((feed_buttons[0] as Button).disabled, "The granted hen is already fed")
 	assert_eq((menu.get_node("Panel/VBox/Summary") as Label).text, "Coop 1/4 · Barn 0/4 · Hay 3")
 
+func test_a_housing_with_no_expansion_left_offers_none_and_its_row_gives_way() -> void:
+	var menu := (load("res://tiamat/modules/lifesim/animals/animal_management_menu.tscn") as PackedScene).instantiate() as AnimalManagementMenu
+	add_child_autofree(menu)
+	menu.open(&"fixture_farm")
+	var coop := menu.expansion_row.get_child(0) as Button
+	var barn := menu.expansion_row.get_child(1) as Button
+	assert_true(coop.visible and barn.visible and menu.expansion_row.visible, "each housing offers its next expansion")
+	assert_true(coop.disabled, "the big coop waits for its world flag")
+	assert_eq(FarmExpansionState.get_next_expansion_for_housing(&"fixture_coop").id, &"fixture_big_coop", "an expansion not offered yet is still the coop's next")
+	WorldState.set_value(&"fixture_garden_restored", true)
+	WorldState.set_value(&"fixture_workshop_built", true)
+	InventoryState.add_item_by_id(&"fixture_timber", 180)
+	InventoryState.add_item_by_id(&"fixture_rock_chunk", 30)
+	InventoryState.add_item_by_id(&"fixture_metal_bar", 7)
+	for expansion_id: StringName in [&"fixture_big_coop", &"fixture_deluxe_coop"]:
+		assert_true(FarmExpansionState.purchase(expansion_id), String(expansion_id))
+	assert_false(coop.visible, "the coop has no expansion left")
+	assert_true(barn.visible)
+	assert_true(menu.expansion_row.visible)
+	for expansion_id: StringName in [&"fixture_big_barn", &"fixture_deluxe_barn"]:
+		assert_true(FarmExpansionState.purchase(expansion_id), String(expansion_id))
+	assert_false(menu.expansion_row.visible, "no housing offers one: the row leaves the animal's lines the room")
+	menu.close()
+
+func test_the_ledger_reads_an_animal_a_hand_edited_save_spoiled_as_the_animals_do() -> void:
+	WorldState.set_value(&"animal:fixture_hen_01", {"happiness": {"spoiled": true}, "last_fed_day": "today", "last_product_day": [1]})
+	var menu := (load("res://tiamat/modules/lifesim/animals/animal_management_menu.tscn") as PackedScene).instantiate() as AnimalManagementMenu
+	add_child_autofree(menu)
+	menu.open(&"fixture_farm")
+	var details := menu.details_label.get_parsed_text()
+	menu.close()
+	assert_eq(details, "Coop · Happiness: 50/100 · Fed today: Yes\nProduct: None", "a day it cannot read counts as today, as the hen's own does")
+
 func test_coop_expands_from_four_to_eight_to_twelve_and_persists() -> void:
 	assert_eq(AnimalState.get_housing_capacity(&"fixture_coop"), 4)
 	WorldState.set_value(&"fixture_garden_restored", true)

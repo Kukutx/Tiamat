@@ -368,6 +368,13 @@ func _set_records(records: Array[Dictionary]) -> void:
 func _animal_state_key(instance_id: StringName) -> StringName:
 	return StringName("animal:%s" % String(instance_id))
 
+## What the save keeps of animal `instance_id` (`animal:<id>`), its happiness
+## and days whole and in range: a value a hand-edited save spoiled reads as 50
+## happiness or as today, never as a crash or a product due. Empty when the
+## save keeps nothing of it.
+func get_animal_state(instance_id: StringName) -> Dictionary:
+	return _get_animal_state(instance_id)
+
 func _get_animal_state(instance_id: StringName) -> Dictionary:
 	var raw: Variant = WorldState.get_value(_animal_state_key(instance_id), {})
 	if not raw is Dictionary:

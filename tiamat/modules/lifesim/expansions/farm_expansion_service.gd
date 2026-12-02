@@ -79,16 +79,17 @@ func get_capacity(housing_id: StringName, base_capacity: int) -> int:
 		result = maxi(result, data.capacity_after)
 	return result
 
+## The next expansion of `housing_id`: of those not bought, the one it grows
+## least by, whether it is offered yet or not (`is_available()`: a big coop
+## behind a town project still is the coop's next); null when none is left.
 func get_next_expansion_for_housing(housing_id: StringName) -> FarmExpansionData:
-	var candidates: Array[FarmExpansionData] = []
+	var next: FarmExpansionData = null
 	for data: FarmExpansionData in FarmExpansionData.find_all():
-		if data != null and data.housing_id == housing_id and not is_completed(data.id):
-			candidates.append(data)
-	candidates.sort_custom(func(a: FarmExpansionData, b: FarmExpansionData) -> bool: return a.capacity_after < b.capacity_after)
-	for data: FarmExpansionData in candidates:
-		if is_available(data.id):
-			return data
-	return null
+		if data == null or data.housing_id != housing_id or is_completed(data.id):
+			continue
+		if next == null or data.capacity_after < next.capacity_after:
+			next = data
+	return next
 
 func _get_state() -> Dictionary:
 	var raw: Variant = WorldState.get_value(STATE_KEY, {})

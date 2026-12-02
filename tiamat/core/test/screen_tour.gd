@@ -11,7 +11,10 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## `<--name>-page-<id>.png`, and
 ## `--title` the game's main scene (its title screen) as `<--name>-title.png`
 ## before the game starts (a main scene with no title screen starts the game
-## itself: the picture shows where it starts). `--touch` plays on a
+## itself: the picture shows where it starts). `--use` then uses each thing of
+## the first place the player can use, one at a time, and saves what one opens
+## that takes the player's controls (a shop, a chest, a talk) as
+## `<--name>-use-<thing>.png` (see `_tour_uses()`). `--touch` plays on a
 ## touchscreen, so the touch controls show, and lays the screens
 ## out in the game's view for a phone where it names one
 ## (`window/size/viewport_width.mobile`); `--pad=<xbox|playstation|nintendo>`
@@ -97,7 +100,13 @@ func _run() -> void:
 	_save(out.path_join("%s-play.png" % prefix))
 	if get_nodes_in_group(PAUSE_MENU).is_empty():
 		print("The game has no pause menu to show.")
-		return
+	else:
+		await _tour_pause(out, prefix)
+	if _options.has("use"):
+		await _tour_uses(out, prefix)
+
+# The pause menu, and with `--pages` its pages.
+func _tour_pause(out: String, prefix: String) -> void:
 	# A press the game takes for something else first (skipping an opening
 	# comic) is pressed again.
 	for _press: int in PAUSE_PRESSES:
@@ -155,6 +164,100 @@ func _tour_pages(out: String, prefix: String) -> void:
 		if is_instance_valid(page) and bool(page.get("visible")):
 			_fail("Page %s did not close with OK." % id)
 			return
+
+# Each thing of the place the player can use (an `Interactable`: an area
+# with `interact()`), used as the player uses it, one at a time in the
+# order of the scene. Where a use takes the player's controls (a menu, a
+# talk: an `InputLock` lock), the screen is saved as
+# `<prefix>-use-<thing>.png` and what it opened is closed again
+# (`_give_back_controls()`), choosing nothing. A way to another place
+# (one that names a `target_location_id`) is left unused, so the tour stays
+# in the place, and the tour ends where a use takes the player elsewhere all
+# the same (a bed that ends the day at home).
+func _tour_uses(out: String, prefix: String) -> void:
+	for menu: Node in get_nodes_in_group(PAUSE_MENU):
+		menu.call("close")
+	await create_timer(0.3).timeout
+	var place := current_scene
+	var input_lock := root.get_node("InputLock")
+	if place == null or bool(input_lock.call("is_locked")):
+		_fail("The player's controls were held before the tour used anything.")
+		return
+	var names: Dictionary[String, bool] = {}
+	# A thing an earlier use took away (a pick-up) is gone by its turn.
+	for found: Variant in place.find_children("*", "Area2D", true, false):
+		if not is_instance_valid(found):
+			continue
+		var thing := found as Node
+		if not thing.has_method("interact") or not thing.has_signal("interacted") or _leads_elsewhere(thing):
+			continue
+		if not thing.is_inside_tree() or not bool(thing.get("enabled")):
+			continue
+		var name := _thing_name(thing, names)
+		_use(thing)
+		await create_timer(0.6).timeout
+		if not await _settled(place):
+			print("Using %s took the player elsewhere: the tour ends there." % name)
+			return
+		if not bool(input_lock.call("is_locked")):
+			continue
+		_save(out.path_join("%s-use-%s.png" % [prefix, name]))
+		if not await _give_back_controls(input_lock):
+			_fail("What %s opened did not close: the tour ends there." % name)
+			return
+
+# Whether `node`, or the node it belongs to (a portal's `Interactable`), leads
+# to another place.
+func _leads_elsewhere(node: Node) -> bool:
+	return "target_location_id" in node or "target_location_id" in node.get_parent()
+
+# The name of `thing` in a picture's name: its own, or the node's it belongs
+# to where it is named for its kind (`Interactable`), as a file name, made
+# unique among `names` with a number.
+func _thing_name(thing: Node, names: Dictionary[String, bool]) -> String:
+	var named := thing.get_parent() if String(thing.name).begins_with("Interactable") else thing
+	var base := String(named.name).to_snake_case().validate_filename()
+	var name := base
+	var number := 2
+	while names.has(name):
+		name = "%s_%d" % [base, number]
+		number += 1
+	names[name] = true
+	return name
+
+# Whether the game, once whatever a use began has ended (a fade, a night
+# passing), still shows `place`.
+func _settled(place: Node) -> bool:
+	for _frame: int in 600:
+		if not _is_changing():
+			break
+		await process_frame
+	return current_scene == place and not _is_changing()
+
+# Closes what holds the player's controls, the latest first: what took the
+# lock on top, a menu by its `close()`, anything else (a talk's balloon, whose
+# choices may come back round for ever) taken away, which gives its lock back
+# as leaving the place does. False when the controls are still held.
+func _give_back_controls(input_lock: Node) -> bool:
+	for _step: int in 10:
+		if not bool(input_lock.call("is_locked")):
+			return true
+		var holder := _lock_holder(input_lock)
+		if holder == null:
+			return false
+		if holder.has_method("close"):
+			holder.call("close")
+		else:
+			holder.queue_free()
+		await create_timer(0.3).timeout
+	return not bool(input_lock.call("is_locked"))
+
+# The node that took the lock on top (`InputLock.is_top()`), or null.
+func _lock_holder(input_lock: Node) -> Node:
+	for node: Node in root.find_children("*", "", true, false):
+		if bool(input_lock.call("is_top", node)):
+			return node
+	return null
 
 # Whether `menu` still shows after a wait; the tour fails with `failure`
 # where it does not.

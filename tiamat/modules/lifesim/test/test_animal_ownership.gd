@@ -511,9 +511,12 @@ func test_animal_name_typed_by_the_player_is_shown_as_plain_text() -> void:
 	await get_tree().process_frame
 	menu.open(&"fixture_farm")
 	InputLock.clear()
-	var details := menu.get_node("Panel/VBox/Details") as RichTextLabel
-	assert_true(details.text.contains("[lb]i]Bessie[lb]/i]"), details.text)
-	assert_true(details.get_parsed_text().contains("[i]Bessie[/i]"), details.get_parsed_text())
+	var select := menu.get_node("Panel/VBox/AnimalSelect") as OptionButton
+	var listed := PackedStringArray()
+	for index: int in select.item_count:
+		listed.append(select.get_item_text(index))
+	assert_true(Array(listed).any(func(text: String) -> bool: return text.begins_with("[i]Bessie[/i] · ")), "the list names it as typed: %s" % [listed])
+	assert_false((menu.get_node("Panel/VBox/Details") as RichTextLabel).bbcode_enabled, "the lines under it read no markup")
 
 func test_the_animal_ledger_holds_the_focus_and_fits_the_view() -> void:
 	var menu := MENU_SCENE.instantiate()

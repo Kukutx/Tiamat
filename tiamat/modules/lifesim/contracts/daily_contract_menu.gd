@@ -1,13 +1,19 @@
 class_name DailyContractMenu
 extends MenuLayer
 
+## The notice board's menu: today's contract (`DailyContractState`), what it
+## asks, how far it has come, its reward and deadline, and the one thing to
+## do with it now (accept, claim). The panel is as tall as the notice needs,
+## up to the view's height, and scrolls the notice only past that
+## (`MenuHeight`), so a phone shows the reward without a scroll.
+
 ## The menu's id (its group) and its scene, which a notice board adds when the
 ## game holds none of its own (`MenuLayer.find_or_add()`).
 const MENU_ID := &"daily_contract_menu"
 const SCENE_PATH := "res://tiamat/modules/lifesim/contracts/daily_contract_menu.tscn"
 
 @onready var title_label: Label = $Panel/Layout/Title
-@onready var body_label: RichTextLabel = $Panel/Layout/Body
+@onready var body_label: RichTextLabel = $Panel/Layout/BodyScroll/Body
 @onready var action_button: Button = $Panel/Layout/Action
 @onready var close_button: Button = $Panel/Layout/Close
 
