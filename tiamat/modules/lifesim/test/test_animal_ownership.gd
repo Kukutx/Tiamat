@@ -109,6 +109,20 @@ func test_malformed_ownership_records_and_state_do_not_block_housing() -> void:
 		"slot_index": [99],
 	})
 	raw_records.append("not a record")
+	# Ids a hand edit left no text: no record.
+	raw_records.append({
+		"instance_id": 7,
+		"animal_id": "fixture_hen",
+		"location_id": "fixture_farm",
+		"housing_id": "fixture_coop",
+	})
+	raw_records.append({
+		"instance_id": "fixture_hen_02",
+		"animal_id": "fixture_hen",
+		"location_id": ["fixture_farm"],
+		"housing_id": {"id": "fixture_coop"},
+		"custom_name": 5,
+	})
 	WorldState.set_value(AnimalOwnershipService.OWNERSHIP_KEY, raw_records)
 	WorldState.set_value(AnimalOwnershipService.SEQUENCE_KEY, {"bad": true})
 	WorldState.set_value(&"animal:fixture_hen_01", {"last_fed_day": {"bad": true}, "happiness": [1000]})
