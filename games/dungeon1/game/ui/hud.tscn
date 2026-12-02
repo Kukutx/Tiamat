@@ -44,6 +44,9 @@ theme_override_font_sizes/font_size = 11
 text = ""
 horizontal_alignment = 2
 
+[node name="TouchClearance" type="Node" parent="Run"]
+script = ExtResource("12_touch_clearance")
+
 [node name="Status" type="Label" parent="."]
 script = ExtResource("4_status_line")
 seconds_per_message = 3.0

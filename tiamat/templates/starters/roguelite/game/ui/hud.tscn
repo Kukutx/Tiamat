@@ -39,6 +39,9 @@ theme_override_font_sizes/font_size = 11
 text = ""
 horizontal_alignment = 2
 
+[node name="TouchClearance" type="Node" parent="Place"]
+script = ExtResource("8_touch_clearance")
+
 [node name="Flowers" type="Label" parent="."]
 script = ExtResource("7_count_line")
 title = "Flowers"
@@ -55,6 +58,9 @@ grow_horizontal = 0
 theme_override_font_sizes/font_size = 10
 text = ""
 horizontal_alignment = 2
+
+[node name="TouchClearance" type="Node" parent="Flowers"]
+script = ExtResource("8_touch_clearance")
 
 [node name="Boons" type="Label" parent="."]
 script = ExtResource("10_boon_line")

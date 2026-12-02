@@ -39,6 +39,9 @@ theme_override_font_sizes/font_size = 11
 text = ""
 horizontal_alignment = 2
 
+[node name="TouchClearance" type="Node" parent="Flowers"]
+script = ExtResource("8_touch_clearance")
+
 [node name="Quest" type="Label" parent="."]
 script = ExtResource("9_quest_line")
 offset_left = 8.0
