@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://game/ui/stats_line.gd" id="1_stats_line"]
 [ext_resource type="PackedScene" path="res://tiamat/modules/items/shop/shop_menu.tscn" id="2_shop"]
@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://tiamat/modules/roguelite/runs/boon_line.gd" id="10_boon_line"]
 [ext_resource type="Script" path="res://tiamat/modules/combat/combat/affliction_line.gd" id="11_affliction_line"]
 [ext_resource type="Script" path="res://tiamat/core/input/touch/touch_clearance.gd" id="12_touch_clearance"]
+[ext_resource type="Script" path="res://tiamat/modules/combat/combat/boss_line.gd" id="13_boss_line"]
 
 [node name="HUD" type="CanvasLayer"]
 layer = 20
@@ -88,6 +89,27 @@ offset_bottom = 56.0
 grow_horizontal = 0
 theme_override_font_sizes/font_size = 9
 horizontal_alignment = 2
+
+[node name="Boss" type="Label" parent="."]
+visible = false
+script = ExtResource("13_boss_line")
+anchor_left = 0.25
+anchor_top = 1.0
+anchor_right = 0.75
+anchor_bottom = 1.0
+offset_top = -80.0
+offset_bottom = -60.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.98, 0.86, 0.8, 1)
+theme_override_font_sizes/font_size = 10
+text = ""
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="TouchClearance" type="Node" parent="Boss"]
+script = ExtResource("12_touch_clearance")
 
 [node name="Prompt" type="Label" parent="."]
 visible = false

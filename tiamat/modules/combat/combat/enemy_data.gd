@@ -175,6 +175,9 @@ enum Pose {
 @export_range(1.0, 3.0, 0.05) var enrage_speed_scale := 1.3
 @export_range(0.2, 1.0, 0.05) var enrage_cooldown_scale := 0.6
 @export var enrage_tint := Color(1.0, 0.6, 0.55)
+## Whether it is a boss: while it hunts the player, the HUD shows its name and
+## the health it has left as a bar (`BossLine`).
+@export var boss := false
 ## How many days after its defeat it comes back.
 @export_range(1, 28, 1) var respawn_days := 1
 ## Combat experience a defeat is worth, which `CombatEvents.enemy_defeated`
