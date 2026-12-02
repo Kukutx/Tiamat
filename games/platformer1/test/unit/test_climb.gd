@@ -3,10 +3,11 @@ extends GutTest
 ## Beacon Climb as it is played: the definition and its content, the ways
 ## between the levels, and each level climbed on real physics frames by the
 ## moves a player makes (a run, a jump at the edge, a ride, a climb, a stomp,
-## a spring, a run over loose stones), finding the two feathers of each on
-## the way, so a change to the player's jump or to a level that leaves a gap
-## too wide, a ledge too high or a feather out of reach fails here; and the
-## signs that tell how to play name controls the game has.
+## a spring, a run over loose stones, leaps off a cleft's sides), finding the
+## two feathers of each on the way and the one atop the summit's cleft, so a
+## change to the player's jump or to a level that leaves a gap too wide, a
+## ledge too high or a feather out of reach fails here; and the signs that
+## tell how to play name controls the game has.
 
 const LEVELS: Array[StringName] = [&"cliff_foot", &"windy_ledges", &"beacon_summit"]
 const MOVES: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
@@ -102,7 +103,7 @@ func test_the_cliff_foot_is_climbed_with_jumps_a_plank_and_the_ladder() -> void:
 	assert_almost_eq(_feet(player), -80.0, 1.0, "which leads to the way on")
 	assert_eq(WorldState.get_int(FEATHERS), 2, "the climb finds the level's feathers, on the rock and atop the ladder")
 	await get_tree().process_frame
-	assert_eq((player.get_node("HUD/Feathers") as Label).text, "Feathers 2/6", "which the HUD counts")
+	assert_eq((player.get_node("HUD/Feathers") as Label).text, "Feathers 2/7", "which the HUD counts")
 
 func test_the_windy_ledges_are_crossed_on_the_platform_the_planks_and_the_stones() -> void:
 	var player := await _play(&"windy_ledges")
@@ -173,7 +174,31 @@ func test_the_beacon_summit_is_climbed_and_its_beacon_lit() -> void:
 	assert_true(GameProfile.has_int(&"fastest_climb"), "and the climb's time kept as the fastest yet")
 	assert_string_contains(RecordData.find(&"fastest_climb").get_value_text(), ":", "which reads as a time")
 
-func test_a_feather_found_stays_found_and_all_six_make_a_feather_finder() -> void:
+func test_the_cleft_over_the_summit_is_climbed_off_its_sides_to_a_feather() -> void:
+	var player := await _play(&"beacon_summit")
+	var feather := _node(&"Feather3") as Collectible
+	# On the summit, as its climb (above) comes there.
+	player.global_position = Vector2(720.0, -225.0)
+	assert_true(await _until(func() -> bool: return player.is_on_floor(), 60), "on the summit")
+	await _walk_to(player, 668.0)
+	player.press_jump()
+	assert_true(await _until(func() -> bool: return _feet(player) < -250.0, 30), "a jump takes the player up into the cleft")
+	var toward := &"move_right"
+	for leap: int in 8:
+		Input.action_press(toward)
+		if not await _until(func() -> bool: return player.is_on_wall_only(), 60):
+			break
+		player.release_jump()
+		player.press_jump()
+		Input.action_release(toward)
+		toward = &"move_left" if toward == &"move_right" else &"move_right"
+		if await _until(func() -> bool: return feather.is_taken(), 12):
+			break
+	player.release_jump()
+	assert_true(feather.is_taken(), "leaping off one side and the other, the player climbs to the feather at its top")
+	assert_eq(WorldState.get_int(FEATHERS), 1)
+
+func test_a_feather_found_stays_found_and_all_seven_make_a_feather_finder() -> void:
 	var player := await _play(&"cliff_foot")
 	var feather := _node(&"Feather1") as Collectible
 	player.global_position = feather.global_position
@@ -186,7 +211,9 @@ func test_a_feather_found_stays_found_and_all_six_make_a_feather_finder() -> voi
 	assert_true(_level.has_node(^"Feather2"), "while the other waits")
 	assert_false(GameProfile.is_unlocked(&"feather_finder"), "Feather Finder starts locked")
 	WorldState.set_value(FEATHERS, 6)
-	assert_true(GameProfile.is_unlocked(&"feather_finder"), "six feathers make a Feather Finder")
+	assert_false(GameProfile.is_unlocked(&"feather_finder"), "six are not all")
+	WorldState.set_value(FEATHERS, 7)
+	assert_true(GameProfile.is_unlocked(&"feather_finder"), "seven feathers make a Feather Finder")
 
 # Puts the level `id` in the tree, with its player standing where they come
 # in.
