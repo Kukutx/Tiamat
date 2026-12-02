@@ -60,6 +60,7 @@ func test_an_active_buff_tells_what_it_changes() -> void:
 		{"id": "fixture_brisk", "display_name": "Fixture Brisk", "minutes_remaining": 60, "changes": "Move speed +20%"},
 		{"id": "fixture_vigor", "display_name": "Fixture Vigor", "minutes_remaining": 240, "changes": ""},
 	] as Array[Dictionary], "by name; a stat without a name tells nothing")
+	assert_eq(BuffState.get_summary(), "Fixture Brisk (1 h) · Fixture Vigor (4 h)", "what is left of each in hours, not in hundreds of minutes")
 
 func _buff(id: StringName, duration_minutes: int, multipliers: Dictionary) -> FoodBuffData:
 	var buff := FoodBuffData.new()

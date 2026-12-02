@@ -27,7 +27,7 @@ func apply_buff(buff_id: StringName) -> bool:
 	_active[String(buff_id)] = expires_at
 	buff_applied.emit(buff_id, expires_at)
 	buffs_changed.emit()
-	GameEvents.toastf("Buff: %s (%d min)", [data.display_name, data.duration_minutes])
+	GameEvents.toastf("Buff: %s", [tr(data.display_name) + GameText.aside(GameText.time_span(data.duration_minutes))])
 	return true
 
 func has_buff(buff_id: StringName) -> bool:
@@ -84,7 +84,7 @@ func get_summary() -> String:
 		return ""
 	var parts := PackedStringArray()
 	for entry: Dictionary in entries:
-		parts.append(tr("%s %dm") % [tr(String(entry["display_name"])), entry["minutes_remaining"]])
+		parts.append(tr(String(entry["display_name"])) + GameText.aside(GameText.time_span(int(entry["minutes_remaining"]))))
 	return " · ".join(parts)
 
 func clear() -> void:

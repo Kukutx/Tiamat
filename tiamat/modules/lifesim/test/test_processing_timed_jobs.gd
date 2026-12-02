@@ -62,6 +62,9 @@ func test_a_station_consumes_inputs_finishes_by_game_time_and_collects_output() 
 	assert_eq(InventoryState.get_quantity(&"fixture_fuel"), 0)
 	assert_false(furnace.output_ready)
 	assert_eq(furnace.get_minutes_remaining(), 60)
+	assert_string_ends_with(furnace.state_label.text, " · 1 h left")
+	WorldClock.set_time(1, 8 * 60 + 15)
+	assert_string_ends_with(furnace.state_label.text, " · 45 min left")
 
 	WorldClock.set_time(1, 9 * 60)
 	await get_tree().process_frame

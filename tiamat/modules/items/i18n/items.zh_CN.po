@@ -100,8 +100,8 @@ msgstr "你没有该物品"
 msgid "Sold %s x%d for %dg"
 msgstr "出售了%s x%d，获得 %dg"
 
-msgid "Buff: %s (%d min)"
-msgstr "增益：%s（%d 分钟）"
+msgid "Buff: %s"
+msgstr "增益：%s"
 
 msgid "Missing materials or requirements"
 msgstr "材料不足或未满足条件"
@@ -162,9 +162,6 @@ msgstr "背包 %d/%d：%s"
 
 msgid "+%d more"
 msgstr "另有 %d 种"
-
-msgid "%s %dm"
-msgstr "%s %d分钟"
 
 msgid "Make room before packing up this structure"
 msgstr "收起该建筑前请先腾出背包空间"

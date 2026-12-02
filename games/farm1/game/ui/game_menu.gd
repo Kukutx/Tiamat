@@ -176,7 +176,7 @@ func _skills_text() -> String:
 		lines.append(tr("None"))
 	else:
 		for entry: Dictionary in buffs:
-			lines.append(tr("• %s — %d min") % [tr(String(entry["display_name"])), entry["minutes_remaining"]])
+			lines.append("• %s — %s" % [tr(String(entry["display_name"])), GameText.time_span(int(entry["minutes_remaining"]))])
 			if not String(entry["changes"]).is_empty():
 				lines.append("  %s" % entry["changes"])
 	var bonuses := GameStats.describe_current()

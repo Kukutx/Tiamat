@@ -73,9 +73,6 @@ msgstr "当前增益"
 msgid "All Bonuses"
 msgstr "全部加成"
 
-msgid "• %s — %d min"
-msgstr "• %s — %d 分钟"
-
 msgid "Today: [b]%s %d[/b] — %s"
 msgstr "今天：[b]%s %d日[/b] — %s"
 
