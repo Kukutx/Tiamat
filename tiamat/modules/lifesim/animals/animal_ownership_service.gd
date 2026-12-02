@@ -340,15 +340,15 @@ func _get_records() -> Array[Dictionary]:
 			continue
 		var source: Dictionary = raw_record
 		var record := {
-			"instance_id": String(source.get("instance_id", "")),
-			"animal_id": String(source.get("animal_id", "")),
-			"location_id": String(source.get("location_id", "")),
-			"housing_id": String(source.get("housing_id", "")),
+			"instance_id": SaveValues.text(source.get("instance_id")),
+			"animal_id": SaveValues.text(source.get("animal_id")),
+			"location_id": SaveValues.text(source.get("location_id")),
+			"housing_id": SaveValues.text(source.get("housing_id")),
 			"slot_index": SaveValues.count(source.get("slot_index", 0)),
-			"node_name": String(source.get("node_name", "")),
+			"node_name": SaveValues.text(source.get("node_name")),
 		}
-		if source.has("custom_name"):
-			record["custom_name"] = String(source["custom_name"])
+		if source.get("custom_name") is String:
+			record["custom_name"] = source["custom_name"]
 		var instance_id: String = record["instance_id"]
 		if instance_id.is_empty() or seen.has(instance_id) or String(record["location_id"]).is_empty() or String(record["housing_id"]).is_empty():
 			continue

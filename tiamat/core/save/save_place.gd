@@ -29,7 +29,7 @@ static func read(_section: Dictionary, _snapshot: Dictionary) -> void:
 ## The location of the place `snapshot` saved, or null.
 static func find_location(snapshot: Dictionary) -> WorldLocationData:
 	var place := _place_of(snapshot)
-	return WorldLocationData.find(StringName(String(place.get("location_id", ""))))
+	return WorldLocationData.find(SaveValues.id(place.get("location_id")))
 
 ## Where the player stood in the place `snapshot` saved, or null when no one
 ## did.

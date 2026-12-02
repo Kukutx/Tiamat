@@ -231,6 +231,12 @@ func test_a_slot_summary_reads_the_time_played_and_what_the_game_adds() -> void:
 	saved[String(GameSessionService.SAVE_SECTION)] = {"play_seconds": 12.5}
 	_write(_manager.save_path, saved)
 	assert_eq(int(_manager.get_slot_summary(_manager.active_slot)["play_seconds"]), 0, "a damaged value reads as none")
+	saved["game_version"] = 1.5
+	saved["engine_version"] = {"major": 4}
+	_write(_manager.save_path, saved)
+	summary = _manager.get_slot_summary(_manager.active_slot)
+	assert_true(bool(summary["exists"]), "versions a hand edit left no text do not cost the slot")
+	assert_eq([summary["game_version"], summary["engine_version"]], ["", ""])
 
 func test_a_save_that_cannot_be_written_says_so_in_words_for_the_player() -> void:
 	await _enter_fixture_location()
@@ -298,6 +304,9 @@ func test_a_save_of_another_format_or_without_a_section_is_not_a_save() -> void:
 	unknown_location["place"]["location_id"] = "removed_location"
 	_write(_manager.save_path, unknown_location)
 	assert_false(_manager.has_save())
+	unknown_location["place"]["location_id"] = 7
+	_write(_manager.save_path, unknown_location)
+	assert_false(_manager.has_save(), "nor one whose location a hand edit left no text")
 	_write(_manager.save_path, snapshot)
 	assert_true(_manager.has_save())
 

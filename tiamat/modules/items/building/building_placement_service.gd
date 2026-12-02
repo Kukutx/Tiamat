@@ -54,9 +54,9 @@ func _check_records(location_id: StringName, raw: Variant) -> Array[Dictionary]:
 			if not value is Dictionary:
 				continue
 			var record := (value as Dictionary).duplicate(true)
-			var placement_id := StringName(String(record.get("id", "")))
-			var placeable_id := StringName(String(record.get("placeable_id", "")))
-			var record_location := StringName(String(record.get("location_id", "")))
+			var placement_id := SaveValues.id(record.get("id"))
+			var placeable_id := SaveValues.id(record.get("placeable_id"))
+			var record_location := SaveValues.id(record.get("location_id"))
 			var raw_x: Variant = record.get("x", null)
 			var raw_y: Variant = record.get("y", null)
 			# Malformed records and placeables that are not content are dropped, so

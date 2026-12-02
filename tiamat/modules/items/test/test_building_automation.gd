@@ -98,9 +98,11 @@ func test_malformed_known_placeable_records_are_preserved_raw_but_ignored_by_gam
 		{"id": "dup", "placeable_id": "fixture_beacon", "location_id": "fixture_farm", "x": 80.0, "y": 0.0},
 		{"id": "bad_x", "placeable_id": "fixture_beacon", "location_id": "fixture_farm", "x": {"bad": true}, "y": 0.0},
 		{"id": "bad_y", "placeable_id": "fixture_beacon", "location_id": "fixture_farm", "x": 120.0, "y": [0]},
+		{"id": 9, "placeable_id": "fixture_beacon", "location_id": "fixture_farm", "x": 160.0, "y": 0.0},
+		{"id": "bad_kind", "placeable_id": {"id": "fixture_beacon"}, "location_id": [1], "x": 160.0, "y": 0.0},
 	])
 	var raw_before := WorldState.get_value(state_key, []) as Array
-	assert_eq(raw_before.size(), 5)
+	assert_eq(raw_before.size(), 7)
 	var valid := BuildingState.get_placements(&"fixture_farm")
 	assert_eq(valid.size(), 1)
 	assert_eq(String(valid[0].get("id", "")), "dup")
