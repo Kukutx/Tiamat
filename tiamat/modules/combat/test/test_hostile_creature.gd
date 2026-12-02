@@ -344,7 +344,7 @@ func test_a_creature_winding_up_a_charge_shows_the_lane_it_will_rush_along() -> 
 	assert_true(lane.visible)
 	assert_almost_eq(Vector2.from_angle(lane.rotation), Vector2.LEFT, Vector2.ONE * 0.01, "toward the player")
 	assert_almost_eq(lane.length, 90.0, 0.01, "as long as its charge")
-	assert_almost_eq(lane.width, 16.0, 0.01, "as wide as it")
+	assert_almost_eq(lane.width, 12.0, 0.01, "as wide as its body sweeps: its height, rushing sideways")
 	assert_eq(lane.color, CombatSettings.current().charge_lane_color)
 	assert_eq(lane.get_index(), 0, "under its look")
 	assert_true(await wait_until(func() -> bool: return slime.get_state() != HostileCreature.STATE_WINDUP, 1.0))
@@ -353,6 +353,26 @@ func test_a_creature_winding_up_a_charge_shows_the_lane_it_will_rush_along() -> 
 	slime.global_position = player.global_position + Vector2(50, 0)
 	assert_true(await wait_until(func() -> bool: return slime.get_state() == HostileCreature.STATE_WINDUP, 3.0))
 	assert_false(lane.visible, "and none where the game shows none")
+
+func test_a_lane_is_as_wide_as_the_body_sweeps_and_follows_a_push() -> void:
+	_charger()
+	var player := _add_body_player(Vector2(5000, 5000))
+	var slime := _add_slime(&"")
+	slime.data.stun_seconds = 0.0
+	slime.data.windup_seconds = 0.5
+	slime.global_position = player.global_position + Vector2(36, 36)
+	assert_true(await wait_until(func() -> bool: return slime.get_state() == HostileCreature.STATE_WINDUP, 1.0))
+	var lane := slime.get_node_or_null(^"ChargeLane") as ChargeLane
+	assert_not_null(lane)
+	if lane == null:
+		return
+	assert_almost_eq(lane.width, (16.0 + 12.0) * sqrt(0.5), 0.1, "a 16 by 12 body sweeps wider aslant")
+	# A hit that does not stun it pushes it aside as it winds up.
+	slime.global_position += Vector2(0, -60)
+	await wait_physics_frames(2)
+	assert_eq(slime.get_state(), HostileCreature.STATE_WINDUP, "still winding up")
+	var way := (Vector2(5000, 5000) - slime.global_position).normalized()
+	assert_almost_eq(Vector2.from_angle(lane.rotation), way, Vector2.ONE * 0.05, "the lane turns to where it will rush now")
 
 func test_a_creature_that_strikes_in_place_lays_no_lane() -> void:
 	var player := _add_body_player(Vector2(5000, 5000))

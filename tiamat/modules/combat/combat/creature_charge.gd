@@ -36,9 +36,22 @@ func aim(spot: Vector2) -> void:
 		_creature.add_child(_lane)
 		# Under the creature's own look.
 		_creature.move_child(_lane, 0)
+	_lay_lane()
+
+## Lays its lane again from where it stands now toward the spot it eyed, which
+## stays where it was: a hit that pushed it without stunning it (a kind with
+## no `stun_seconds`) turns the lane the way it will now rush.
+func follow_aim() -> void:
+	if _lane != null and _lane.visible:
+		_lay_lane()
+
+# As wide as its body sweeps across the way it rushes.
+func _lay_lane() -> void:
+	var data := _creature.data
+	var way := (_spot - _creature.global_position).normalized()
 	var body := _creature.body_shape.shape as RectangleShape2D
-	var width := maxf(body.size.x, body.size.y) if body != null else 0.0
-	_lane.lay(spot - _creature.global_position, data.attack_range * data.charge_reach, width, CombatSettings.current().charge_lane_color)
+	var width := absf(way.y) * body.size.x + absf(way.x) * body.size.y if body != null else 0.0
+	_lane.lay(way, data.attack_range * data.charge_reach, width, CombatSettings.current().charge_lane_color)
 
 ## Takes the lane up: it rushes, or a hit stunned it out of its windup.
 func clear_lane() -> void:
