@@ -68,6 +68,9 @@ var defeated_day := 0
 ## One of another's brood (`CreatureBrood`): once defeated it does not come
 ## back.
 var is_brood := false
+## Whether its defeat drops its loot and is worth its experience: not for one
+## another called to its side (`CreatureSummons`).
+var spoils := true
 ## What it dropped that the player's bag could not hold, waiting where it
 ## fell.
 var drop := OverflowDrop.new()
@@ -83,6 +86,7 @@ var _machine := StateMachine.new()
 var _strikes := CreatureStrike.new(self)
 # Its rush at the player, for a kind that charges.
 var _charge := CreatureCharge.new(self, _strikes)
+var _summons := CreatureSummons.new(self)
 # Where it strolls while idle; made on its first physics frame, so around where
 # it was placed, chase or not.
 var _roam: CreatureRoam
@@ -153,11 +157,12 @@ func _idle(delta: float) -> void:
 	else:
 		_walk(way, way, data.roam_pace)
 
-func _chase(_delta: float) -> void:
+func _chase(delta: float) -> void:
 	var player := _find_player()
 	if not _pursuit.goes_after(player):
 		_machine.change(STATE_IDLE)
 		return
+	_summons.advance(delta)
 	var offset := player.global_position - global_position
 	var distance := offset.length()
 	var shoots := data.shot_speed > 0.0
@@ -373,8 +378,9 @@ func _die() -> void:
 	collision_mask = 0
 	hurtbox.enabled = false
 	_persist()
-	_drop_loot()
-	CombatEvents.enemy_defeated.emit(data.id, roundi(data.combat_xp * _elite_scale(&"xp_scale")), global_position)
+	if spoils:
+		_drop_loot()
+	CombatEvents.enemy_defeated.emit(data.id, roundi(data.combat_xp * _elite_scale(&"xp_scale")) if spoils else 0, global_position)
 	if elite != null:
 		CombatEvents.elite_defeated.emit(elite.id, data.id, global_position)
 	_set_animation(EnemyData.Pose.DEATH)

@@ -94,6 +94,9 @@ static func describe() -> PackedStringArray:
 		var brood := EnemyData.find(enemy.split_into_id)
 		if brood != null:
 			parts.append(TranslationServer.translate("Breaks into %s ×%d") % [TranslationServer.translate(brood.display_name), enemy.split_count])
+		var summoned := EnemyData.find(enemy.summon_id)
+		if summoned != null:
+			parts.append(TranslationServer.translate("Summons %s") % TranslationServer.translate(summoned.display_name))
 		lines.append("  " + " · ".join(parts))
 		for elite: EliteData in EliteData.find_all():
 			if count_elite(elite.id, enemy.id) > 0:

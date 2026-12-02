@@ -253,6 +253,10 @@ The kinds of content the core and the modules define. An entry is a `.tres` reso
 | `drop_quantity` | `int`, 0 to 99 | `1` | How many of it it drops, before the player's loot stat and an elite's extra. |
 | `split_into_id` | `StringName` |  | The kind it breaks into where it falls (`CreatureBrood`), as many as its `split_count`, which go after the player at once and do not come back once defeated: a slime king's brood. Empty: none. |
 | `split_count` | `int`, 1 to 8 | `2` | With `split_into_id`, above. |
+| `summon_id` | `StringName` |  | The kind it calls to its side while it chases the player (`CreatureSummons`): after each `summon_every` seconds of the chase, `summon_count` of it round it, never more than `summon_most` of those it called standing at once. They go after the player at once, are not saved, drop nothing and are worth no experience. Empty: none. |
+| `summon_every` | `float`, 1 to 60 s | `8.0` | With `summon_id`, above. |
+| `summon_count` | `int`, 1 to 8 | `2` | With `summon_id`, above. |
+| `summon_most` | `int`, 1 to 16 | `4` | With `summon_id`, above. |
 | `respawn_days` | `int`, 1 to 28 | `1` | How many days after its defeat it comes back. |
 | `combat_xp` | `int`, 0 to 9999 | `20` | Combat experience a defeat is worth, which `CombatEvents.enemy_defeated` passes on for the game to award (0: none). |
 

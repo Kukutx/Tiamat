@@ -112,6 +112,9 @@ msgstr "掉落 %s"
 msgid "Breaks into %s ×%d"
 msgstr "分裂出%s×%d"
 
+msgid "Summons %s"
+msgstr "召唤%s"
+
 msgid "Inflicts %s"
 msgstr "施加%s"
 
