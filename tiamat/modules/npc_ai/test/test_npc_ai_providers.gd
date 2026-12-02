@@ -81,6 +81,16 @@ func test_a_failed_or_unreadable_answer_is_no_line() -> void:
 		assert_eq(await provider.reply(_request()), "", "for %s" % response)
 	assert_eq(NpcHttpProvider.read_reply("{\"content\": [{\"type\": \"tool_use\"}]}", NpcHttpProvider.FORMAT_ANTHROPIC), "")
 
+func test_a_field_of_another_kind_is_read_as_no_text_not_a_failed_comparison() -> void:
+	for blocks: Array in [[{"type": 1, "text": "Hello."}], [{"type": "text", "text": 5}], [{"type": "text"}], ["Hello."]]:
+		assert_eq(NpcHttpProvider.read_reply(JSON.stringify({"content": blocks}), NpcHttpProvider.FORMAT_ANTHROPIC), "", "for %s" % [blocks])
+	var anthropic := {"content": [{"type": 1, "text": "Skipped."}, {"type": "text", "text": "Hello. The river is hi"}], "stop_reason": 3}
+	assert_eq(NpcHttpProvider.read_reply(JSON.stringify(anthropic), NpcHttpProvider.FORMAT_ANTHROPIC), "Hello. The river is hi", "a reason of another kind is no token limit")
+	var openai := {"choices": [{"message": {"content": "Hello. The river is hi"}, "finish_reason": 7}]}
+	assert_eq(NpcHttpProvider.read_reply(JSON.stringify(openai), NpcHttpProvider.FORMAT_OPENAI), "Hello. The river is hi")
+	openai["choices"][0]["message"]["content"] = 5
+	assert_eq(NpcHttpProvider.read_reply(JSON.stringify(openai), NpcHttpProvider.FORMAT_OPENAI), "")
+
 func test_an_answer_cut_off_at_the_token_limit_keeps_its_whole_sentences() -> void:
 	var openai := {"choices": [{"message": {"content": "Lovely day! The river is hi"}, "finish_reason": "length"}]}
 	assert_eq(NpcHttpProvider.read_reply(JSON.stringify(openai), NpcHttpProvider.FORMAT_OPENAI), "Lovely day!")
