@@ -10,11 +10,16 @@ extends RefCounted
 ## The most buttons a game's controls get.
 const MAX_BUTTONS := 5
 ## Sizes against the height of the view, at the normal touch size
-## (`GameSettings.get_touch_scale()`).
+## (`GameSettings.get_touch_scale()`): of a landscape view no taller than
+## `TALLEST` of its width, so a tablet's taller view (4:3) shows more of the
+## game rather than larger controls over it, which would cover the player at
+## the edge of a level.
 const STICK_RADIUS := 0.13
 const BUTTON_RADIUS := 0.085
 const CORNER_RADIUS := 0.06
 const MARGIN := 0.05
+## The tallest a landscape view's height counts, against its width: 16:9's.
+const TALLEST := 9.0 / 16.0
 ## How far down the view the pause button sits, at its edge.
 const PAUSE_HEIGHT := 0.4
 ## Where the buttons after the first sit around it, in their radii: left, up
@@ -32,7 +37,7 @@ const BUTTON_PLACES: Array[Vector2] = [Vector2(-2.4, 0.0), Vector2(-2.15, -2.15)
 ## and side of the stick (the buttons take the other, smaller where the
 ## clear part leaves them too little room beside it).
 static func place(view: Vector2, clear: Rect2, buttons: int, pause := true, size_scale := 1.0, stick_right := false) -> Array[Rect2]:
-	var unit := view.y
+	var unit := get_unit(view)
 	var margin := unit * MARGIN
 	var left := clear.position.x + margin
 	var right := clear.end.x - margin
@@ -62,6 +67,11 @@ static func place(view: Vector2, clear: Rect2, buttons: int, pause := true, size
 			place.x = -place.x
 		places.append(_square(first + place * radius, radius if index > 0 else radius * 1.2))
 	return places
+
+## What the controls size against in a view of `view` (see `STICK_RADIUS`):
+## its height, but in landscape no more than `TALLEST` of its width.
+static func get_unit(view: Vector2) -> float:
+	return minf(view.y, view.x * TALLEST) if view.x >= view.y else view.y
 
 static func _square(center: Vector2, radius: float) -> Rect2:
 	var size := Vector2.ONE * radius * 2.0
