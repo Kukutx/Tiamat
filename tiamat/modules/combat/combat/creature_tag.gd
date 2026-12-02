@@ -114,7 +114,8 @@ static func lay_out(view: Viewport) -> void:
 		var a_y := a._creature.global_position.y
 		var b_y := b._creature.global_position.y
 		return a_y > b_y if a_y != b_y else a._creature.get_instance_id() < b._creature.get_instance_id())
-	# Where each tag laid out stands clear, and where it draws now.
+	# Where each tag laid out stands clear, and all it will draw over on its
+	# way there from where it draws now.
 	var placed: Array[Rect2] = []
 	var drawn: Array[Rect2] = []
 	for tag in tags:
@@ -124,7 +125,7 @@ static func lay_out(view: Viewport) -> void:
 		var crowded := lift > most_rise
 		if tag._crowded and not crowded:
 			# A hidden tag shows again only with room to spare on every side,
-			# and not over where the others draw while they glide to their
+			# and not where the others will pass while they glide to their
 			# places.
 			var spare := _laid_clear(home.grow(CROWD_MARGIN), placed)
 			crowded = home.position.y - CROWD_MARGIN - spare.position.y > most_rise \
@@ -132,7 +133,7 @@ static func lay_out(view: Viewport) -> void:
 		tag._set_crowded(crowded, lift)
 		if not crowded:
 			placed.append(rect)
-			drawn.append(tag._get_drawn_rect())
+			drawn.append(tag._get_drawn_rect().merge(rect))
 
 # Where `rect` stands just above those of `placed` it would cover, and above
 # those it would cover there in turn.
