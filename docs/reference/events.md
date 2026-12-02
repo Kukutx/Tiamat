@@ -73,6 +73,7 @@ The signals of the foundation's autoloads. A trigger or a quest objective names 
 - `CombatEvents.elite_defeated(elite_id: StringName, enemy_id: StringName, position: Vector2)`: An enemy in an elite form (`EliteData`) was defeated, after `enemy_defeated`.
 - `CombatEvents.attack_swung(weapon_item_id: StringName)`: The player swung the weapon `weapon_item_id`, hitting or not.
 - `CombatEvents.player_dodged()`: The player rolled out of the way (`DodgeRoll`).
+- `CombatEvents.player_evaded()`: The player's roll slipped a hit that would have hurt them (`DodgeRoll`, `Hurtbox.evaded`); with the roll's `riposte_seconds`, their next attack lands critical.
 - `CombatEvents.enemy_alerted(enemy_id: StringName, position: Vector2)`: A hostile creature noticed the player at `position` and began to hunt them (`FightState.hunter_alerted`), or their hit woke it.
 - `CombatEvents.enemy_hurt(enemy_id: StringName, amount: int, position: Vector2, critical: bool)`: A hostile creature was hurt for `amount` at `position`; `critical` when a critical hit of the player's hurt it (`WeaponUse.rolls_critical()`).
 - `CombatEvents.enemy_enraged(enemy_id: StringName, position: Vector2)`: A hit left a hostile creature at its kind's `EnemyData.enrage_below` share of its health, at `position`, and it began to rage (`CreatureRage`).

@@ -465,6 +465,22 @@ func test_an_antidote_lifts_a_venom_slime_s_poison() -> void:
 	assert_eq(ItemData.find(&"iron_sword").describe_effects()[0], "Attack 12 (+6 vs. your Rusty Sword)", "a better blade, as the merchant tells it")
 	assert_eq(ItemData.find(&"bone_bow").describe_effects()[0], "Attack 8", "a bow is weighed against bows")
 
+func test_the_delver_s_roll_through_a_blow_makes_the_next_strike_critical() -> void:
+	var hints := GameSettings.hints
+	GameSettings.hints = true
+	Vitals.refill(&"hp")
+	var player := (load("res://game/player/player.tscn") as PackedScene).instantiate() as DelverPlayer
+	player.add_to_group(&"player")
+	add_child_autofree(player)
+	var dodge := player.get_node("DodgeRoll") as DodgeRoll
+	watch_signals(GameEvents)
+	assert_true(dodge.roll())
+	assert_false(Hurtbox.of(player).receive(Damage.new(5, FactionData.MONSTERS)), "the roll slips the blow")
+	assert_true(dodge.has_riposte(), "a riposte")
+	assert_true(WeaponUse.rolls_critical(GameRandom.stream("test_riposte")), "the next strike lands critical")
+	assert_eq(get_signal_parameters(GameEvents, "hint_requested")[1], &"riposte", "and the delver is told so")
+	GameSettings.hints = hints
+
 func test_a_cleared_floor_lights_its_ember_altar_for_one_boon() -> void:
 	DepthRun.start_run()
 	var depth_floor := _enter_floor()

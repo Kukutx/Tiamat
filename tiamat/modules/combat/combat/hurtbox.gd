@@ -8,7 +8,8 @@ extends Area2D
 ## hurtbox announces it (`hurt`) for the actor to lose the health, flashes the
 ## actor (`flash_color`, gently with reduced motion), pushes it back by the
 ## hit's knockback when it is a `CharacterBody2D`, and no other hit hurts for
-## `invincible_seconds`. A hit
+## `invincible_seconds`; a hit that would have hurt but for that, or for a
+## roll that keeps it safe (`make_invincible()`), is told as `evaded`. A hit
 ## that brings an affliction (`Damage.affliction_id`, an `AfflictionData`)
 ## lays it on the hurtbox (`afflict()`) unless it is immune to it
 ## (`immune_to`), which then takes health on its own ticks (`ailed`) until it
@@ -16,6 +17,10 @@ extends Area2D
 ## actor while it lasts (`get_speed_scale()`, `slowed`).
 
 signal hurt(damage: Damage)
+## A hit that would have hurt reached it while no hit hurts
+## (`is_invincible()`): a roll slipped it (`DodgeRoll`), or it came in the
+## moment after another hit.
+signal evaded(damage: Damage)
 ## An affliction on it took health (`afflict()`): with no push and no stun,
 ## even in the moments after a hit when nothing else hurts.
 signal ailed(damage: Damage)
@@ -80,6 +85,8 @@ static func of(actor: Node) -> Hurtbox:
 ## Takes `damage`: false when it does not hurt (see `can_be_hurt_by()`).
 func receive(damage: Damage) -> bool:
 	if not can_be_hurt_by(damage):
+		if is_invincible() and _threatens(damage):
+			evaded.emit(damage)
 		return false
 	_invincible_left = invincible_seconds
 	_knockback = damage.knockback * knockback_scale
@@ -94,7 +101,11 @@ func receive(damage: Damage) -> bool:
 ## Whether `damage` would hurt: the hurtbox is on and not invincible, and the
 ## damage is some and comes from a hostile faction.
 func can_be_hurt_by(damage: Damage) -> bool:
-	return enabled and damage != null and damage.amount > 0 and not is_invincible() and FactionData.are_hostile(damage.faction, faction)
+	return _threatens(damage) and not is_invincible()
+
+# Whether `damage` would hurt it were it not invincible.
+func _threatens(damage: Damage) -> bool:
+	return enabled and damage != null and damage.amount > 0 and FactionData.are_hostile(damage.faction, faction)
 
 ## Whether no hit hurts now, after the last one.
 func is_invincible() -> bool:

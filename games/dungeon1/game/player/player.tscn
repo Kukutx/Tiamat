@@ -70,6 +70,7 @@ shot_trail = 14.0
 
 [node name="DodgeRoll" type="Node" parent="."]
 script = ExtResource("7_dodge")
+riposte_seconds = 1.5
 
 [node name="PotionDrinker" type="Node" parent="."]
 script = ExtResource("9_potion")

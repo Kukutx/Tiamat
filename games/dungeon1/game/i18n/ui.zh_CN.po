@@ -194,6 +194,9 @@ msgstr "余烬喷口喷发前会发光，会烧伤站在上面的一切，怪物
 msgid "Worn down, an Ember Warden rages: it charges faster and sooner. Press {dodge} to roll out of its way."
 msgstr "余烬守卫被打残后会狂暴：冲撞更快、更频繁。按 {dodge} 翻滚避开。"
 
+msgid "You rolled through that blow! Press {attack} at once and your strike lands critical."
+msgstr "你翻滚躲过了这一击！立刻按 {attack} 出手，必定暴击。"
+
 msgid "Old Delver"
 msgstr "老探窟人"
 
