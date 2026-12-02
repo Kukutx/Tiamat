@@ -305,6 +305,32 @@ func test_a_step_aside_dodges_a_charge_and_a_wall_stops_one() -> void:
 	assert_gt(slime.global_position.x, 5025.0, "a wall stops it")
 	assert_true(Vitals.is_full(&"fixture_hp"), "and spares the player behind it")
 
+func test_a_wall_met_aslant_ends_a_charge_before_it_slides_into_the_player() -> void:
+	_charger()
+	# The player stands below where a charge down and to the right meets
+	# the wall, along the way it would slide on down the wall.
+	var player := _add_body_player(Vector2(5012, 5036))
+	var slime := _add_slime(&"")
+	slime.set_physics_process(false)
+	slime.global_position = Vector2(5000, 5000)
+	var wall := StaticBody2D.new()
+	var shape := CollisionShape2D.new()
+	var box := RectangleShape2D.new()
+	box.size = Vector2(20, 200)
+	shape.shape = box
+	wall.add_child(shape)
+	wall.position = Vector2(5030, 5000)
+	add_child_autofree(wall)
+	await wait_physics_frames(2)
+	var charge := CreatureCharge.new(slime, CreatureStrike.new(slime))
+	charge.aim(Vector2(5100, 5100))
+	charge.begin()
+	# One step of 60 pixels: 17 to the wall, the rest would slide 30 down it.
+	var delta := get_physics_process_delta_time()
+	assert_false(charge.run(delta, 60.0 / delta, player), "the wall ends it")
+	assert_almost_eq(slime.global_position.y, 5012.0, 1.0, "where it met the wall")
+	assert_true(Vitals.is_full(&"fixture_hp"), "sparing the player along the wall")
+
 func test_a_creature_winding_up_a_charge_shows_the_lane_it_will_rush_along() -> void:
 	_charger()
 	var player := _add_body_player(Vector2(5000, 5000))

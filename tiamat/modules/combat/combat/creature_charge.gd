@@ -5,8 +5,9 @@ extends RefCounted
 ## it winds up it eyes where the player stands (`aim()`), then rushes at that
 ## spot and on past it, as far as its `charge_reach` of its `attack_range`
 ## from where it set off, and strikes the player it runs into, once
-## (`CreatureStrike.strike()`). Whatever it runs into stops it, the player
-## too, struck or not; a step or a roll aside dodges it. While it winds up,
+## (`CreatureStrike.strike()`). Whatever it runs into stops it where it
+## meets it, the player too, struck or not, and a wall met aslant too, so it
+## does not slide along it; a step or a roll aside dodges it. While it winds up,
 ## the lane it will rush along shows on the ground (`ChargeLane`).
 
 ## The way it rushes, once it set off.
@@ -58,11 +59,12 @@ func run(delta: float, speed: float, player: Node2D) -> bool:
 	var step := minf(speed * delta, _left)
 	_left -= step
 	_creature.velocity = direction * step / delta
-	_creature.move_and_slide()
-	if _creature.get_slide_collision_count() == 0:
+	# Moved without sliding: a wall met aslant ends it where it meets it,
+	# before it could slide along into the player.
+	var contact := _creature.move_and_collide(direction * step)
+	if contact == null:
 		return _left > 0.0
-	for index: int in _creature.get_slide_collision_count():
-		if player != null and _creature.get_slide_collision(index).get_collider() == player:
-			_strikes.strike(player, direction)
+	if player != null and contact.get_collider() == player:
+		_strikes.strike(player, direction)
 	_left = 0.0
 	return false
