@@ -80,7 +80,11 @@ func test_the_bestiary_lists_the_kinds_met_weakest_first() -> void:
 	EnemyData.find(&"fixture_king").summon_id = &""
 	EnemyData.find(&"fixture_king").enrage_below = 0.25
 	assert_string_contains("\n".join(Bestiary.describe()), "· Rages at 25% health", "and when it rages")
+	EnemyData.find(&"fixture_king").flee_below = 0.25
+	assert_false("\n".join(Bestiary.describe()).contains("Flees"), "raging there, it does not flee")
 	EnemyData.find(&"fixture_king").enrage_below = 0.0
+	assert_string_contains("\n".join(Bestiary.describe()), "· Flees at 25% health", "or when it flees")
+	EnemyData.find(&"fixture_king").flee_below = 0.0
 	EnemyData.find(&"fixture_king").shot_speed = 0.0
 	EnemyData.find(&"fixture_king").charge_speed = 160.0
 	assert_string_contains("\n".join(Bestiary.describe()), "Health 300 · Charges for 20 ·", "and so does one that charges")

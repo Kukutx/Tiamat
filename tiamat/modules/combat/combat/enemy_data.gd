@@ -191,6 +191,11 @@ enum Pose {
 @export_range(1.0, 3.0, 0.05) var enrage_speed_scale := 1.3
 @export_range(0.2, 1.0, 0.05) var enrage_cooldown_scale := 0.6
 @export var enrage_tint := Color(1.0, 0.6, 0.55)
+## The share of its full health at or below which it runs from the player
+## it would go after, striking no more, until it falls or comes back whole
+## (`HostileCreature.is_fleeing()`): a timid beast that bolts once hurt. A
+## kind that also rages there rages instead; 0 never flees.
+@export_range(0.0, 0.9, 0.05) var flee_below := 0.0
 ## Whether it is a boss: while it hunts the player, the HUD shows its name and
 ## the health it has left as a bar (`BossLine`).
 @export var boss := false

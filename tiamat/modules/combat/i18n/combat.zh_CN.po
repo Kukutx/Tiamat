@@ -121,6 +121,9 @@ msgstr "召唤%s"
 msgid "Rages at %d%% health"
 msgstr "生命降至%d%%时狂暴"
 
+msgid "Flees at %d%% health"
+msgstr "生命降至%d%%时逃跑"
+
 msgid "Inflicts %s"
 msgstr "施加%s"
 

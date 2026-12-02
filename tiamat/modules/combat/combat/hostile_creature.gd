@@ -19,7 +19,8 @@ extends CharacterBody2D
 ## unless its kind is immune to it (`EnemyData.immune_to`). At 0 health it is
 ## defeated, drops its loot (`CreatureLoot`), breaks into its kind's brood
 ## (`CreatureBrood`) and comes back after `respawn_days`. Hurt to its kind's
-## `EnemyData.enrage_below` it rages, faster and fiercer (`CreatureRage`). A
+## `EnemyData.enrage_below` it rages, faster and fiercer (`CreatureRage`);
+## to its `flee_below` it runs from them instead (`is_fleeing()`). A
 ## `StateMachine` runs it (idle, chase, windup, charge, hurt, defeated), and
 ## with a `persistent_id` its state saves with the world (`CreatureSave`).
 ## Chasing the player, winding up, charging or stunned, it hunts them, which makes a fight (`FightState`) and shows
@@ -160,6 +161,12 @@ func _on_state_changed(_from: StringName, _to: StringName) -> void:
 func is_hunting() -> bool:
 	return get_state() in [STATE_CHASE, STATE_WINDUP, STATE_CHARGE, STATE_HURT]
 
+## Whether it runs from the player rather than going for them: hurt to its
+## kind's `EnemyData.flee_below` share of its health, and not raging.
+func is_fleeing() -> bool:
+	return data != null and data.flee_below > 0.0 and not is_defeated and not rage.is_raging() \
+		and health.get_fraction() <= data.flee_below
+
 ## Where it strolls around (`EnemyData.wander_radius`): where it first stood.
 func get_home() -> Vector2:
 	return _roam.home if _roam != null else global_position
@@ -188,6 +195,10 @@ func _chase(delta: float) -> void:
 		return
 	_summons.advance(delta)
 	var offset := player.global_position - global_position
+	if is_fleeing():
+		# Straight away from them, striking no more.
+		_walk(-offset, -offset)
+		return
 	var distance := offset.length()
 	var shoots := data.shot_speed > 0.0
 	var close_in := maxf(CLOSE_IN, data.keep_away + KEEP_AWAY_BAND) if shoots else CLOSE_IN
