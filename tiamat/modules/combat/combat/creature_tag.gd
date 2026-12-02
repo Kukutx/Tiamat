@@ -11,9 +11,11 @@ extends RefCounted
 ## Tags never cover each other: of creatures standing close, the one nearest
 ## the bottom of the screen keeps its tag where it is, and each tag behind
 ## rises just above those it would cover, gliding there and back down as they
-## part (`CombatSettings.tag_glide_speed`; at once with reduced motion). The
-## first creature of a view to move in a physics frame lays out every tag of
-## that view (`advance()`).
+## part (`CombatSettings.tag_glide_speed`; at once with reduced motion). One
+## that would rise further than `CombatSettings.tag_most_rise` hides until
+## there is room, so a crowd shows the tags of those in front rather than a
+## tower of them. The first creature of a view to move in a physics frame lays
+## out every tag of that view (`advance()`).
 
 # Where a view keeps the physics frame its tags were last laid out in.
 const LAID_OUT_META := &"creature_tags_laid_out"
@@ -21,6 +23,10 @@ const LAID_OUT_META := &"creature_tags_laid_out"
 # more than float rounding, so a tag laid just above another never counts as
 # covering it.
 const GAP := 1.0
+# How much more room than `CombatSettings.tag_most_rise` leaves a hidden tag
+# needs to show again, in pixels of the world, so one at the edge of it does
+# not blink as a crowd shuffles.
+const CROWD_MARGIN := 4.0
 
 ## Whether the HUD shows its health, so it shows none over it.
 var shown_elsewhere := false:
@@ -30,6 +36,10 @@ var shown_elsewhere := false:
 			refresh()
 
 var _creature: HostileCreature
+# Whether it would show (`refresh()`), and whether it hides all the same for
+# want of room above those in front of it (`lay_out()`).
+var _shown := false
+var _crowded := false
 # Where its label stands while it covers no other, and how far above that it
 # should stand now, in pixels of the world.
 var _home_y := NAN
@@ -47,8 +57,9 @@ func refresh() -> void:
 	if label == null:
 		return
 	var data := _creature.data
-	label.visible = data != null and not _creature.is_defeated and not shown_elsewhere \
+	_shown = data != null and not _creature.is_defeated and not shown_elsewhere \
 		and (_creature.is_hunting() or not CombatSettings.current().tags_while_hunting)
+	label.visible = _shown and not _crowded
 	if data != null:
 		label.text = "%s %d/%d" % [_creature.get_display_name(), _creature.health.current, _creature.health.maximum]
 		_width = label.get_theme_font(&"font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size(&"font_size")).x
@@ -76,21 +87,25 @@ func advance(delta: float) -> void:
 ## Where its text draws while it stands at home, in the world.
 func get_home_rect() -> Rect2:
 	var label := _creature.health_label
-	var home_y := label.position.y if is_nan(_home_y) else _home_y
-	return Rect2(_creature.global_position + Vector2(label.position.x + (label.size.x - _width) * 0.5, home_y), Vector2(_width, label.size.y))
+	return Rect2(_creature.global_position + Vector2(label.position.x + (label.size.x - _width) * 0.5, _get_home_y()), Vector2(_width, label.size.y))
 
 ## How far above its home its label should stand now, in pixels of the world.
 func get_lift() -> float:
 	return _lift
 
+## Whether it hides for want of room above the tags in front of it.
+func is_crowded() -> bool:
+	return _crowded
+
 ## Raises each shown tag of `view` above those of the creatures in front of it
-## that it would cover.
+## that it would cover, and hides each that would rise too far.
 static func lay_out(view: Viewport) -> void:
 	var tags: Array[CreatureTag] = []
 	for node in view.get_tree().get_nodes_in_group(HostileCreature.GROUP):
 		var creature := node as HostileCreature
-		if creature != null and creature.get_viewport() == view and creature.health_label != null and creature.health_label.is_visible_in_tree():
+		if creature != null and creature.get_viewport() == view and creature.health_label != null and creature.tag._shown and creature.is_visible_in_tree():
 			tags.append(creature.tag)
+	var most_rise := maxf(CombatSettings.current().tag_most_rise, 0.0)
 	# The nearest the bottom of the screen first: it is drawn in front.
 	tags.sort_custom(func(a: CreatureTag, b: CreatureTag) -> bool:
 		var a_y := a._creature.global_position.y
@@ -110,5 +125,21 @@ static func lay_out(view: Viewport) -> void:
 					covering = true
 			if not covering:
 				break
-		tag._lift = home.position.y - rect.position.y
-		placed.append(rect)
+		var lift := home.position.y - rect.position.y
+		var room := maxf(most_rise - CROWD_MARGIN, 0.0) if tag._crowded else most_rise
+		tag._set_crowded(lift > room, lift)
+		if not tag._crowded:
+			placed.append(rect)
+
+func _set_crowded(crowded: bool, lift: float) -> void:
+	var label := _creature.health_label
+	if not crowded:
+		_lift = lift
+		if _crowded:
+			# It shows again where it now stands clear, not where it hid.
+			label.position.y = _get_home_y() - _lift
+	_crowded = crowded
+	label.visible = _shown and not _crowded
+
+func _get_home_y() -> float:
+	return _creature.health_label.position.y if is_nan(_home_y) else _home_y
