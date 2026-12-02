@@ -264,7 +264,7 @@ The kinds of content the core and the modules define. An entry is a `.tres` reso
 | `enrage_speed_scale` | `float`, 1 to 3 | `1.3` | With `enrage_below`, above. |
 | `enrage_cooldown_scale` | `float`, 0.2 to 1 | `0.6` | With `enrage_below`, above. |
 | `enrage_tint` | `Color` | `Color(1.0, 0.6, 0.55)` | With `enrage_below`, above. |
-| `flee_below` | `float`, 0 to 0.9 | `0.0` | The share of its full health at or below which it runs from the player it would go after, striking no more, until it falls or comes back whole (`HostileCreature.is_fleeing()`): a timid beast that bolts once hurt. A kind that also rages there rages instead; 0 never flees. |
+| `flee_below` | `float`, 0 to 0.9 | `0.0` | The share of its full health at or below which it runs from the player it would go after, striking no more till it is cornered, until it falls or comes back whole (`CreatureFlight`): a timid beast that bolts once hurt. A kind that also rages there rages instead; 0 never flees. |
 | `boss` | `bool` | `false` | Whether it is a boss: while it hunts the player, the HUD shows its name and the health it has left as a bar (`BossLine`). |
 | `respawn_days` | `int`, 1 to 28 | `1` | How many days after its defeat it comes back. |
 | `combat_xp` | `int`, 0 to 9999 | `20` | Combat experience a defeat is worth, which `CombatEvents.enemy_defeated` passes on for the game to award (0: none). |
