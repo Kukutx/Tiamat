@@ -28,6 +28,8 @@ extends Area2D
 ## The tool action of weapons, which the combat module handles.
 const TOOL_ACTION := &"attack"
 const SWING_SCENE := preload("res://tiamat/modules/combat/combat/swing_effect.tscn")
+## Physics ticks a combo waits beyond its swing's cooldown and `combo_seconds`.
+const COMBO_SPARE_TICKS := 2.0
 
 ## The input action that swings the weapon.
 @export var action: StringName = &"attack"
@@ -76,9 +78,10 @@ const SWING_SCENE := preload("res://tiamat/modules/combat/combat/swing_effect.ts
 var _attack_busy := false
 var _cooldown_left := 0.0
 var _combo_step := 0
-# The physics frame the combo of the last swing ends on unless another
-# carries it on (`Engine.get_physics_frames()`).
-var _combo_until_frame := 0
+# Counts down how long the combo of the last swing waits for the next, on
+# the game's time as the cooldown does (slowed by a hit stop, held by a
+# pause).
+var _combo_timer: SceneTreeTimer
 # Made at the first swing, of the scene the game set by then.
 var _swings: NodePool
 # The world's rolls of this attack's chances (`WeaponUse.rolls_of()`), made at
@@ -133,7 +136,10 @@ func _attack(weapon: ItemData) -> bool:
 	# Held, the next swing comes even with no cooldown, a frame on.
 	set_physics_process(_cooldown_left > 0.0 or repeat_while_held)
 	_combo_step = _next_combo_step()
-	_combo_until_frame = Engine.get_physics_frames() + ceili((cooldown_seconds + combo_seconds) * Engine.physics_ticks_per_second)
+	# A frame or two to spare, so a swing held on with no cooldown or window
+	# still carries the combo on.
+	var window := cooldown_seconds + combo_seconds + COMBO_SPARE_TICKS / float(Engine.physics_ticks_per_second)
+	_combo_timer = get_tree().create_timer(window, false, true) if is_inside_tree() else null
 	var weight := finisher_scale if is_finisher() else 1.0
 	var foes := get_foes_in_reach()
 	if foes.is_empty() and turn_to_foe():
@@ -170,7 +176,7 @@ func is_finisher() -> bool:
 # The step of a swing now: on from the last within its combo's time, else
 # the first of another.
 func _next_combo_step() -> int:
-	if combo_swings < 2 or _combo_step <= 0 or _combo_step >= combo_swings or Engine.get_physics_frames() > _combo_until_frame:
+	if combo_swings < 2 or _combo_step <= 0 or _combo_step >= combo_swings or _combo_timer == null or _combo_timer.time_left <= 0.0:
 		return 1
 	return _combo_step + 1
 

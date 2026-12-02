@@ -4,7 +4,8 @@ extends Node
 ## The player's shot: on `action`, shoots the weapon selected in the hotbar
 ## when it is a bow (a tool whose action is `TOOL_ACTION`), as a `Projectile`
 ## the way the player faces, or at the nearest foe within
-## `aim_assist_degrees` of that way and in reach, with no wall between (`aim()`).
+## `aim_assist_degrees` of that way and in reach, with no wall between (`aim()`),
+## turning the player the way it flies (`turns_player`).
 ## The shot hurts the first foe it meets for the bow's power changed by the
 ## `attack_damage` stat (`WeaponUse`, which `MeleeAttack` shares), lays the
 ## affliction the bow's tags call for or one the player's stats give a chance
@@ -42,6 +43,10 @@ const MAX_AIMED := 32
 ## How far off the way the player faces a foe may stand and still be aimed
 ## at, in degrees (0: a shot flies only the way the player faces).
 @export_range(0.0, 90.0, 1.0) var aim_assist_degrees := 25.0
+## Whether a shot turns the player the way it flies, so they look at what
+## they shoot at (a side-view player turns only left or right); off, a game
+## lets them shoot one way while they face another.
+@export var turns_player := true
 ## The colour a shot glows in.
 @export var shot_color := Color(0.96, 0.9, 0.72)
 ## How large a shot is, in pixels of radius, drawn and touching.
@@ -97,6 +102,8 @@ func shoot_selected_weapon() -> bool:
 	# Held, the next shot comes even with no cooldown, a frame on.
 	set_physics_process(_cooldown_left > 0.0 or repeat_while_held)
 	var way := aim()
+	if turns_player and actor is TopDownPlayer:
+		(actor as TopDownPlayer).face(way)
 	WeaponUse.play_attack(actor)
 	var hit := Damage.new(WeaponUse.damage_of(bow), faction, actor, way * knockback)
 	if _rolls == null:
