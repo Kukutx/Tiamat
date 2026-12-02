@@ -20,4 +20,9 @@ static func is_down(id: StringName, data: EnemyData) -> bool:
 	if not raw is Dictionary or not bool((raw as Dictionary).get("defeated", false)):
 		return false
 	var defeated_day := SaveValues.whole_number_or((raw as Dictionary).get("defeated_day", WorldClock.day), WorldClock.day)
-	return WorldClock.day - defeated_day < data.respawn_days
+	return not is_back(data, defeated_day, WorldClock.day)
+
+## Whether a creature of `data` defeated on `defeated_day` is back by `day`,
+## its `EnemyData.respawn_days` later.
+static func is_back(data: EnemyData, defeated_day: int, day: int) -> bool:
+	return day - defeated_day >= data.respawn_days

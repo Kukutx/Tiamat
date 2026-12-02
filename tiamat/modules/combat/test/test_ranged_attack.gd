@@ -54,6 +54,8 @@ func before_each() -> void:
 func after_each() -> void:
 	# GUT frees the fixture content only after this hook.
 	ContentRegistry.active = ContentDB
+	# The game's own settings bound the snapshots, not the stand-ins'.
+	ContentFixture.restore_definition()
 	InventoryState.load_save_data(_inventory_snapshot)
 	Vitals.load_save_data(_vitals_snapshot)
 	Hotbar.load_save_data(_hotbar_snapshot)
@@ -102,12 +104,20 @@ func test_a_foe_a_little_off_the_way_the_player_faces_is_aimed_at() -> void:
 	var farther := _target(FactionData.MONSTERS, Vector2(9140, -8000))
 	await wait_physics_frames(2)
 	assert_almost_eq(bow.aim().angle(), (near.global_position - Vector2(9000, -8000)).angle(), 0.001, "the nearest foe within its angle")
+	var player := bow.get_parent() as TopDownPlayer
 	assert_true(bow.shoot_selected_weapon())
+	assert_almost_eq(player.facing.angle(), (near.global_position - Vector2(9000, -8000)).angle(), 0.001, "the player turns the way they shoot")
 	assert_true(await wait_until(func() -> bool: return near.taken > 0, 1.0))
 	await wait_physics_frames(10)
 	assert_eq(far_off.taken + farther.taken, 0, "and only that one")
+	player.face(Vector2.RIGHT)
 	bow.aim_assist_degrees = 0.0
 	assert_eq(bow.aim(), Vector2.RIGHT, "with no aiming help, the way the player faces")
+	bow.aim_assist_degrees = 25.0
+	bow.turns_player = false
+	await wait_seconds(bow.cooldown_seconds + 0.05)
+	assert_true(bow.shoot_selected_weapon())
+	assert_true(player.facing.is_equal_approx(Vector2.RIGHT), "a game may keep the player facing their way")
 
 func test_a_foe_out_of_reach_or_behind_a_wall_is_not_aimed_at() -> void:
 	var bow := _add_player(Vector2(9000, -7000), Vector2.RIGHT)

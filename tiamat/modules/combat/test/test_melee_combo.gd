@@ -2,9 +2,11 @@ extends GutTest
 
 ## A melee attack's combo (`MeleeAttack.combo_swings`): swings in a row count
 ## up to a finisher that hits, pushes and draws its arc harder, and a combo
-## starts over once its time passes.
+## starts over once its time passes, on the game's time.
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
+## A control of the test's own, held down as a player would.
+const HOLD := &"fixture_combo_swing"
 ## Where the swings land, away from the other tests' targets.
 const FAR := Vector2(-4000, 4000)
 
@@ -42,10 +44,15 @@ func before_each() -> void:
 func after_each() -> void:
 	# GUT frees the fixture content only after this hook.
 	ContentRegistry.active = ContentDB
+	# The game's own settings bound the snapshots, not the stand-ins'.
+	ContentFixture.restore_definition()
 	InventoryState.load_save_data(_inventory_snapshot)
 	Hotbar.load_save_data(_hotbar_snapshot)
 	GameSettings.reduced_motion = _reduced_motion
 	HitStop.release()
+	if InputMap.has_action(HOLD):
+		Input.action_release(HOLD)
+		InputMap.erase_action(HOLD)
 
 func test_the_last_swing_of_a_combo_hits_and_pushes_harder() -> void:
 	var attack := _attack()
@@ -84,6 +91,32 @@ func test_a_combo_starts_over_once_its_time_passes_or_with_none() -> void:
 		assert_true(attack.attack_selected_weapon())
 		assert_false(attack.is_finisher(), "no combo, every swing alike")
 	assert_eq(attack.get_combo_step(), 1)
+
+func test_a_hit_stop_holds_a_combo_s_time_as_it_holds_the_cooldown() -> void:
+	var attack := _attack()
+	attack.cooldown_seconds = 0.1
+	attack.combo_seconds = 0.05
+	assert_true(attack.attack_selected_weapon())
+	HitStop.hold(attack, 0.3)
+	assert_true(await wait_until(func() -> bool: return not HitStop.is_holding(), 2.0))
+	assert_true(await wait_until(func() -> bool: return not attack.is_cooling_down(), 1.0))
+	assert_true(attack.attack_selected_weapon())
+	assert_eq(attack.get_combo_step(), 2, "the stop slowed the combo's time too")
+
+func test_a_held_swing_with_no_cooldown_or_window_still_makes_combos() -> void:
+	var attack := _attack()
+	attack.combo_seconds = 0.0
+	attack.repeat_while_held = true
+	attack.action = HOLD
+	InputMap.add_action(HOLD)
+	Input.action_press(HOLD)
+	var steps: Array[int] = []
+	var note := func(_weapon_id: StringName) -> void: steps.append(attack.get_combo_step())
+	CombatEvents.attack_swung.connect(note)
+	assert_true(attack.attack_selected_weapon())
+	await wait_physics_frames(6)
+	CombatEvents.attack_swung.disconnect(note)
+	assert_eq(steps.slice(0, 4), [1, 2, 3, 1] as Array[int], "a swing each frame, each carrying the combo on")
 
 # A free attack with no cooldown, swinging toward `FAR`.
 func _attack() -> MeleeAttack:

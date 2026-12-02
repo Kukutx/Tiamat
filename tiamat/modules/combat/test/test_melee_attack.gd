@@ -73,6 +73,8 @@ func before_each() -> void:
 func after_each() -> void:
 	# GUT frees the fixture content only after this hook.
 	ContentRegistry.active = ContentDB
+	# The game's own settings bound the snapshots, not the stand-ins'.
+	ContentFixture.restore_definition()
 	InventoryState.load_save_data(_inventory_snapshot)
 	Vitals.load_save_data(_vitals_snapshot)
 	Hotbar.load_save_data(_hotbar_snapshot)

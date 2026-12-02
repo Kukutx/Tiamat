@@ -433,13 +433,9 @@ func _hatch_brood() -> void:
 	CreatureBrood.hatch(self)
 
 func _on_day_changed(day: int) -> void:
-	if not is_defeated or data == null or is_brood:
+	if not is_defeated or data == null or is_brood or not CreatureSave.is_back(data, defeated_day, day):
 		return
-	if day - defeated_day < data.respawn_days:
-		return
-	is_defeated = false
-	defeated_day = 0
-	health.reset(get_max_health())
+	_come_back()
 	_check_rage()
 	_set_alive_visual()
 	_machine.change(STATE_IDLE)
@@ -483,11 +479,15 @@ func _load_state() -> void:
 	var raw: Variant = WorldState.get_value(_state_key(), {})
 	if raw is Dictionary and not raw.is_empty():
 		load_state_data(raw, false)
-	if is_defeated and WorldClock.day - defeated_day >= data.respawn_days:
-		is_defeated = false
-		defeated_day = 0
-		health.reset(get_max_health())
+	if is_defeated and CreatureSave.is_back(data, defeated_day, WorldClock.day):
+		_come_back()
 		_persist()
+
+# Back from its defeat, at full health.
+func _come_back() -> void:
+	is_defeated = false
+	defeated_day = 0
+	health.reset(get_max_health())
 
 func _state_key() -> StringName:
 	return CreatureSave.key_of(persistent_id)
