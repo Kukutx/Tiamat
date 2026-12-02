@@ -373,6 +373,12 @@ func test_a_lane_is_as_wide_as_the_body_sweeps_and_follows_a_push() -> void:
 	assert_eq(slime.get_state(), HostileCreature.STATE_WINDUP, "still winding up")
 	var way := (Vector2(5000, 5000) - slime.global_position).normalized()
 	assert_almost_eq(Vector2.from_angle(lane.rotation), way, Vector2.ONE * 0.05, "the lane turns to where it will rush now")
+	slime.global_position = Vector2(5000, 5000)
+	await wait_physics_frames(2)
+	assert_false(lane.visible, "none from the very spot it eyed")
+	slime.global_position = Vector2(5000, 5040)
+	await wait_physics_frames(2)
+	assert_true(lane.visible, "and again once pushed off it")
 
 func test_a_creature_that_strikes_in_place_lays_no_lane() -> void:
 	var player := _add_body_player(Vector2(5000, 5000))

@@ -40,9 +40,10 @@ func aim(spot: Vector2) -> void:
 
 ## Lays its lane again from where it stands now toward the spot it eyed, which
 ## stays where it was: a hit that pushed it without stunning it (a kind with
-## no `stun_seconds`) turns the lane the way it will now rush.
+## no `stun_seconds`) turns the lane the way it will now rush, and one off
+## the very spot, where it showed no way, shows it again.
 func follow_aim() -> void:
-	if _lane != null and _lane.visible:
+	if _lane != null:
 		_lay_lane()
 
 # As wide as its body sweeps across the way it rushes.
