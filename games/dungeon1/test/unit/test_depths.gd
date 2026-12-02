@@ -632,6 +632,19 @@ func test_the_embers_remember_what_the_delver_achieved() -> void:
 	assert_true(heart.can_take())
 	assert_true(RunState.offer_boons(9, "all").has(heart))
 
+func test_a_floor_tells_the_deepest_depth_only_below_it() -> void:
+	DepthRun.start_run()
+	assert_eq(_floor_sign(_enter_floor()), "Depth 1", "the first run's first depth is the deepest yet: it tells only the depth")
+	DepthRun.descend()
+	DepthRun.descend()
+	DepthRun.return_to_camp()
+	DepthRun.start_run()
+	assert_eq(_floor_sign(_enter_floor()), "Depth 1 · Deepest 3", "a later run tells how deep this world went")
+
+# The first line of the sign on `depth_floor`.
+func _floor_sign(depth_floor: DepthFloor) -> String:
+	return (depth_floor.get_node("DepthLabel") as Label).text.get_slice("\n", 0)
+
 func _enter_floor() -> DepthFloor:
 	var depth_floor := DEPTHS_SCENE.instantiate() as DepthFloor
 	add_child_autofree(depth_floor)

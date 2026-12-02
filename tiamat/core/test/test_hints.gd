@@ -4,10 +4,12 @@ extends GutTest
 ## showed before in any save or the player turned hints off, and its text
 ## names each control as the device in use performs it, anew on a line that
 ## shows it when the player picks up another device, and in Chinese a name
-## that is a Chinese word in its marks, without spaces around them.
+## that is a Chinese word in its marks, without spaces around them. A hint
+## of play waits while a menu or a talk holds the controls.
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 const TEST_PATH := "user://test_hints/profile.json"
+const LOCK := &"test_hints"
 
 var _saved_path: String
 var _saved: Dictionary
@@ -26,6 +28,7 @@ func before_each() -> void:
 	ContentFixture.use(self, [_hint(&"fixture_walk", "Walk with {move}, talk with {interact}.")])
 
 func after_each() -> void:
+	InputLock.unlock(LOCK)
 	InputPrompts.call("_set_using_touch", false)
 	GameEvents.hint_requested.disconnect(_on_hint)
 	ContentRegistry.active = ContentDB
@@ -100,6 +103,42 @@ func test_a_waiting_hint_stays_as_long_as_its_text_takes_to_read_when_it_shows()
 	assert_eq(line.text, shown, "the time to read the text it shows, not the one it waited with")
 	line._process(GameText.reading_seconds(shown) - GameText.reading_seconds(queued))
 	assert_eq(line.text, "")
+
+func test_a_hint_of_play_waits_while_a_menu_or_a_talk_holds_the_controls() -> void:
+	var line := StatusLine.new()
+	line.shows_hints = true
+	add_child_autofree(line)
+	line.set_process(false)
+	var hint := HintData.find(&"fixture_walk").get_message()
+	InputLock.lock(LOCK)
+	GameRules.run_actions(PackedStringArray(["SHOW_HINT fixture_walk"]))
+	assert_eq(line.text, "", "a talk holds the controls: the hint of how to walk waits")
+	line.show_message("Fixture toast")
+	assert_eq(line.text, "Fixture toast", "a message that is no hint shows meanwhile")
+	line._process(60.0)
+	assert_eq(line.text, "", "and the hint waits on after it")
+	InputLock.unlock(LOCK)
+	assert_eq(line.text, hint, "play goes on: the hint shows")
+	line._process(1.0)
+	InputLock.lock(LOCK)
+	assert_eq(line.text, "", "a talk that opens over it sends it back to wait")
+	assert_eq(line.get_waiting(), PackedStringArray([hint]))
+	InputLock.unlock(LOCK)
+	assert_eq(line.text, hint, "and once it ends the hint shows again")
+	line._process(maxf(line.seconds_per_hint, GameText.reading_seconds(hint)) - 0.5)
+	assert_eq(line.text, hint, "for as long as it shows at first")
+
+func test_a_hint_about_what_holds_the_controls_shows_there() -> void:
+	HintData.find(&"fixture_walk").waits_for_play = false
+	var line := StatusLine.new()
+	line.shows_hints = true
+	add_child_autofree(line)
+	line.set_process(false)
+	InputLock.lock(LOCK)
+	GameRules.run_actions(PackedStringArray(["SHOW_HINT fixture_walk"]))
+	assert_eq(line.text, HintData.find(&"fixture_walk").get_message())
+	InputLock.unlock(LOCK)
+	assert_eq(line.text, HintData.find(&"fixture_walk").get_message(), "and stays when play goes on")
 
 func test_a_hint_shows_once_across_every_save() -> void:
 	assert_false(GameRules.check("HINT_SHOWN fixture_walk"))

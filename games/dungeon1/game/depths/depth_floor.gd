@@ -230,7 +230,10 @@ func _refresh() -> void:
 		_chest.locked = not cleared
 	altar.refresh()
 	altar.interactable.enabled = altar.interactable.enabled and cleared
-	depth_label.text = tr("Depth %d · Deepest %d") % [DepthRun.get_depth(), DepthRun.get_deepest()]
+	# The deepest depth only where it says more than this one.
+	var depth := DepthRun.get_depth()
+	var deepest := DepthRun.get_deepest()
+	depth_label.text = tr("Depth %d · Deepest %d") % [depth, deepest] if deepest > depth else tr("Depth %d") % depth
 	if cleared and not _enemies.is_empty():
 		depth_label.text += "\n" + tr("The way on is open")
 	for guardian: HostileCreature in _guardians:

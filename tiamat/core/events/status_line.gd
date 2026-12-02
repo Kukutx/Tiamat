@@ -11,7 +11,10 @@ extends Label
 ## a harvest and the achievement it unlocked, are each read. A hint names its controls anew when the player picks up
 ## another device, rebinds them or picks another language, shown or waiting
 ## (`InputPrompts.prompts_changed`), so it never names the keyboard's keys to
-## a player on a gamepad or a touchscreen.
+## a player on a gamepad or a touchscreen. A hint about the controls of play
+## waits while a menu or a talk holds them (`HintData.waits_for_play`), and
+## one on show when they open goes back to wait, at the head of the line, to
+## show in full once play goes on; messages show meanwhile.
 
 ## How long a message stays.
 @export_range(0.1, 30.0, 0.1) var seconds_per_message := 2.5
@@ -28,6 +31,10 @@ extends Label
 ## Whether its text has a dark outline, to read over any ground
 ## (`ReadableText.outline()`).
 @export var outlined := true
+## Whether a message wider than the line wraps onto another below it, to be
+## read in full rather than run past its ends: past the edge of the view, or
+## under the touch control a line draws back from (`TouchClearance`).
+@export var wraps := true
 ## Whether a dark band stands behind its text while it shows a message, so
 ## the message stands apart from the names and signs of the world under it
 ## (`ReadableText.back()`).
@@ -44,6 +51,8 @@ var _hint_id := &""
 
 func _ready() -> void:
 	text = ""
+	if wraps:
+		autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if outlined:
 		ReadableText.outline(self)
 	if backed:
@@ -53,6 +62,7 @@ func _ready() -> void:
 	if shows_hints:
 		GameEvents.hint_requested.connect(_show_hint)
 		InputPrompts.prompts_changed.connect(_rename_hint)
+		InputLock.changed.connect(_on_lock_changed)
 	if shows_saves:
 		SaveManager.save_completed.connect(_show_save_message)
 		SaveManager.load_completed.connect(_show_save_message)
@@ -63,12 +73,7 @@ func _process(delta: float) -> void:
 	_seconds_left -= delta
 	if _seconds_left > 0.0:
 		return
-	if _waiting.is_empty():
-		text = ""
-		_hint_id = &""
-	else:
-		_show(_hint_message(_waiting_hints[0], _waiting[0]), _waiting_seconds[0], _waiting_hints[0])
-		_remove_waiting(0)
+	_show_next()
 
 ## Shows `message` (already translated) now, or after the messages before it,
 ## for `seconds` (`seconds_per_message` when 0). The message on show, said
@@ -91,7 +96,7 @@ func _add(message: String, seconds: float, hint_id: StringName) -> void:
 		return
 	if seconds <= 0.0:
 		seconds = seconds_per_message
-	if _seconds_left <= 0.0 or (message == text and _waiting.is_empty()):
+	if (_seconds_left <= 0.0 and not _waits(hint_id)) or (message == text and _waiting.is_empty()):
 		_show(message, maxf(seconds, _seconds_left) if message == text else seconds, hint_id)
 		return
 	if not _waiting.is_empty() and message == _waiting[-1]:
@@ -106,6 +111,37 @@ func _remove_waiting(index: int) -> void:
 	_waiting.remove_at(index)
 	_waiting_seconds.remove_at(index)
 	_waiting_hints.remove_at(index)
+
+# Shows the first waiting message that may show now (`_waits()`), or nothing.
+func _show_next() -> void:
+	for index: int in _waiting.size():
+		if not _waits(_waiting_hints[index]):
+			_show(_hint_message(_waiting_hints[index], _waiting[index]), _waiting_seconds[index], _waiting_hints[index])
+			_remove_waiting(index)
+			return
+	text = ""
+	_hint_id = &""
+	_seconds_left = 0.0
+
+# Whether hint `hint_id` waits now: a hint of play while a menu or a talk
+# holds the controls. A message that is no hint, or a hint the running game
+# does not hold, never waits.
+func _waits(hint_id: StringName) -> bool:
+	if hint_id.is_empty() or not InputLock.is_locked():
+		return false
+	var hint := HintData.find(hint_id)
+	return hint != null and hint.waits_for_play
+
+# A hint of play on show as a menu or a talk takes the controls goes back to
+# wait at the head of the line, in full; once play goes on, what waited shows.
+func _on_lock_changed() -> void:
+	if _seconds_left > 0.0:
+		if not _waits(_hint_id):
+			return
+		_waiting.insert(0, text)
+		_waiting_seconds.insert(0, seconds_per_hint)
+		_waiting_hints.insert(0, _hint_id)
+	_show_next()
 
 func _show(message: String, seconds: float, hint_id := &"") -> void:
 	text = message
