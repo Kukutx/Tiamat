@@ -183,11 +183,13 @@ func _chase(delta: float) -> void:
 	var distance := offset.length()
 	var shoots := data.shot_speed > 0.0
 	var close_in := maxf(CLOSE_IN, data.keep_away + KEEP_AWAY_BAND) if shoots else CLOSE_IN
-	# Out of sight it makes for where it saw them last (`CreaturePursuit.heading()`).
+	# Out of sight it makes for where it saw them last (`CreaturePursuit.heading()`),
+	# though they stand near: it stops to strike or shoot only where it sees them.
 	var way := _pursuit.heading(player) - global_position
-	if distance > data.attack_range * close_in and way.length() > ARRIVED:
+	var in_sight := distance <= data.attack_range * close_in and _pursuit.in_sight(player)
+	if not in_sight and way.length() > ARRIVED:
 		_walk(way, way)
-	elif shoots and distance < data.attack_range * data.keep_away:
+	elif in_sight and shoots and distance < data.attack_range * data.keep_away:
 		_walk(-offset, offset)
 	else:
 		velocity = Vector2.ZERO

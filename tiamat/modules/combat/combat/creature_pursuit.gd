@@ -7,7 +7,8 @@ extends RefCounted
 ## however far for its `provoked_seconds` once provoked (`provoke()`): by a hit
 ## from the player's side, or by the cry of one of its side hurt within that
 ## one's `call_radius` (`call_pack()`). Out of sight it makes for where it
-## last saw them (`heading()`), round the corner they went round.
+## last saw them (`heading()`), round the corner they went round, however near
+## they stand (`in_sight()`).
 
 var _creature: HostileCreature
 # How long it still goes after the player however far.
@@ -46,6 +47,13 @@ func goes_after(player: Node2D) -> bool:
 ## provoked, as it knows; where it last saw them while it looks for them.
 func heading(player: Node2D) -> Vector2:
 	return player.global_position if _unseen == 0.0 or _left > 0.0 or is_inf(_unseen) else _last_seen
+
+## Whether it sees `player` now: as it looked for them this frame
+## (`advance()`) within its chase radius, with a look of its own beyond it.
+func in_sight(player: Node2D) -> bool:
+	if _is_near(player):
+		return _unseen == 0.0
+	return player != null and sees(player)
 
 func _is_near(player: Node2D) -> bool:
 	return player != null and _creature.global_position.distance_to(player.global_position) <= _creature.data.chase_radius
