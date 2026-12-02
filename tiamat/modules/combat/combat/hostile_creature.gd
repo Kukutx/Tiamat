@@ -5,11 +5,12 @@ extends CharacterBody2D
 ## its `wander_radius` of where it was placed (`CreatureRoam`), chases the
 ## player within its `chase_radius`, or however far for its `provoked_seconds`
 ## after the player's side hurt it (`provoke()`, and so do the creatures of its
-## side within its `call_radius`), and strikes their hurtbox (`Hurtbox`) within
+## side within its `call_radius`, `CreaturePursuit`), and strikes their hurtbox (`Hurtbox`) within
 ## its `attack_range`, or once its body touches theirs (`CreatureStrike`), every
 ## `attack_cooldown`, for its `contact_damage`, pushing them back, or with a
 ## `shot_speed` shoots at them from there (`Projectile`) and backs away from
-## them nearer than its `keep_away`. One with a `windup_seconds` first stands
+## them nearer than its `keep_away`, or with a `charge_speed` rushes at them
+## (`CreatureCharge`). One with a `windup_seconds` first stands
 ## and glows that long, and strikes only if the player is still in reach. Its
 ## own hurtbox takes the player's hits: each flashes it, pushes it back and
 ## stuns it for its kind's `EnemyData.stun_seconds` from that hit. Its strikes and shots lay its
@@ -18,9 +19,9 @@ extends CharacterBody2D
 ## unless its kind is immune to it (`EnemyData.immune_to`). At 0 health it is
 ## defeated, drops its loot, breaks into its kind's brood (`CreatureBrood`)
 ## and comes back after `respawn_days`. A
-## `StateMachine` runs it (idle, chase, windup, hurt, defeated), and with a
-## `persistent_id` its state saves with the world. Chasing the player, winding
-## up or stunned, it hunts them, which makes a fight (`FightState`) and shows
+## `StateMachine` runs it (idle, chase, windup, charge, hurt, defeated), and
+## with a `persistent_id` its state saves with the world (`CreatureSave`).
+## Chasing the player, winding up, charging or stunned, it hunts them, which makes a fight (`FightState`) and shows
 ## its `AlertMark` when it begins. It has the health of its kind times the
 ## player's foe strength (`STRENGTH_OPTION`, which `CombatModule` declares). An
 ## `elite` form makes it stronger, larger and tinted, and worth more.
@@ -41,6 +42,7 @@ const STATE_IDLE := &"idle"
 const STATE_CHASE := &"chase"
 const STATE_HURT := &"hurt"
 const STATE_WINDUP := &"windup"
+const STATE_CHARGE := &"charge"
 const STATE_DEFEATED := &"defeated"
 
 @export var data: EnemyData
@@ -73,12 +75,14 @@ var drop := OverflowDrop.new()
 var _hurt_left := 0.0
 var _windup_left := 0.0
 var _death_time_left := 0.0
-# How long it still goes after the player however far (`provoked_seconds`).
-var _provoked_left := 0.0
+# When it goes after the player (`chase_radius`, `provoked_seconds`).
+var _pursuit := CreaturePursuit.new(self)
 var _player: Node2D
 var _machine := StateMachine.new()
 # Its blows and shots, and the cooldown between them.
 var _strikes := CreatureStrike.new(self)
+# Its rush at the player, for a kind that charges.
+var _charge := CreatureCharge.new(self, _strikes)
 # Where it strolls while idle; made on its first physics frame, so around where
 # it was placed, chase or not.
 var _roam: CreatureRoam
@@ -88,6 +92,7 @@ func _ready() -> void:
 		.add_state(STATE_CHASE, _chase) \
 		.add_state(STATE_HURT, _hurt, _stop) \
 		.add_state(STATE_WINDUP, _windup, _start_windup, _end_windup) \
+		.add_state(STATE_CHARGE, _charging, _begin_charge, _stop) \
 		.add_state(STATE_DEFEATED, _rest, _stop)
 	_machine.state_changed.connect(_on_state_changed)
 	_load_state()
@@ -118,27 +123,27 @@ func _physics_process(delta: float) -> void:
 	if data == null:
 		return
 	_strikes.advance(delta)
-	_provoked_left = maxf(_provoked_left - delta, 0.0)
+	_pursuit.advance(delta)
 	if _roam == null and data.wander_radius > 0.0:
 		_roam = CreatureRoam.new(global_position, data.wander_radius, GameRandom.stream("roam:%s" % get_path()), data.rest_from, data.rest_to)
 	_machine.update(delta)
 
-# Chasing, winding up or stunned, it hunts the player (`FightState`).
+# Chasing, winding up, charging or stunned, it hunts the player (`FightState`).
 func _on_state_changed(_from: StringName, to: StringName) -> void:
-	FightState.set_hunting(self, to in [STATE_CHASE, STATE_WINDUP, STATE_HURT])
+	FightState.set_hunting(self, to in [STATE_CHASE, STATE_WINDUP, STATE_CHARGE, STATE_HURT])
 
 ## Where it strolls around (`EnemyData.wander_radius`): where it first stood.
 func get_home() -> Vector2:
 	return _roam.home if _roam != null else global_position
 
 ## The state its `StateMachine` is in: `STATE_IDLE`, `STATE_CHASE`,
-## `STATE_WINDUP`, `STATE_HURT` or `STATE_DEFEATED`.
+## `STATE_WINDUP`, `STATE_CHARGE`, `STATE_HURT` or `STATE_DEFEATED`.
 func get_state() -> StringName:
 	return _machine.get_state()
 
 func _idle(delta: float) -> void:
 	var player := _find_player()
-	if _goes_after(player):
+	if _pursuit.goes_after(player):
 		_machine.change(STATE_CHASE)
 		return
 	var way := _roam.step(global_position, delta, _speed() * data.roam_pace) if _roam != null else Vector2.ZERO
@@ -150,7 +155,7 @@ func _idle(delta: float) -> void:
 
 func _chase(_delta: float) -> void:
 	var player := _find_player()
-	if not _goes_after(player):
+	if not _pursuit.goes_after(player):
 		_machine.change(STATE_IDLE)
 		return
 	var offset := player.global_position - global_position
@@ -165,15 +170,10 @@ func _chase(_delta: float) -> void:
 		velocity = Vector2.ZERO
 		_set_animation(EnemyData.Pose.IDLE)
 	if _strikes.reaches(player, offset):
-		if data.windup_seconds <= 0.0:
+		if data.windup_seconds <= 0.0 and data.charge_speed <= 0.0:
 			_strikes.strike(player, offset)
 		elif _strikes.is_ready():
 			_machine.change(STATE_WINDUP)
-
-# Whether it goes after `player`: within its `chase_radius`, or however far
-# while they provoked it.
-func _goes_after(player: Node2D) -> bool:
-	return player != null and (_provoked_left > 0.0 or global_position.distance_to(player.global_position) <= data.chase_radius)
 
 # Walks along `direction` at `pace` of its speed, facing along `facing`.
 func _walk(direction: Vector2, facing: Vector2, pace := 1.0) -> void:
@@ -183,26 +183,45 @@ func _walk(direction: Vector2, facing: Vector2, pace := 1.0) -> void:
 	_look.face(facing)
 
 # Its speed: its kind's, an elite form's share of it, slowed by what ails it.
-func _speed() -> float:
-	return data.move_speed * _elite_scale(&"speed_scale") * hurtbox.get_speed_scale()
+func _speed(of := data.move_speed) -> float:
+	return of * _elite_scale(&"speed_scale") * hurtbox.get_speed_scale()
 
 func _start_windup() -> void:
 	velocity = Vector2.ZERO
 	_windup_left = data.windup_seconds
 	_set_animation(EnemyData.Pose.IDLE)
 	_look.set_glow(windup_color)
+	var player := _find_player()
+	if player != null:
+		_charge.aim(player.global_position)
 
-# Once wound up it strikes where the player is then, if still in reach; hit or
-# missed, the next waits for its cooldown.
+# Once wound up it strikes where the player is then, if still in reach, or
+# charges where they stood.
 func _windup(delta: float) -> void:
 	_windup_left -= delta
 	if _windup_left > 0.0:
 		return
+	if data.charge_speed > 0.0:
+		_machine.change(STATE_CHARGE)
+		return
 	var player := _find_player()
 	if player != null and _strikes.reaches(player, player.global_position - global_position):
 		_strikes.strike(player, player.global_position - global_position)
+	_end_strike()
+
+# Hit or missed, the next strike waits for its cooldown.
+func _end_strike() -> void:
 	_strikes.cooldown_left = maxf(_strikes.cooldown_left, data.attack_cooldown)
 	_machine.change(STATE_CHASE)
+
+func _begin_charge() -> void:
+	_charge.begin()
+	_set_animation(EnemyData.Pose.MOVE)
+	_look.face(_charge.direction)
+
+func _charging(delta: float) -> void:
+	if not _charge.run(delta, _speed(data.charge_speed), _find_player()):
+		_end_strike()
 
 func _end_windup() -> void:
 	_look.set_glow(Color.WHITE)
@@ -325,29 +344,17 @@ func _on_hurt(damage: Damage) -> void:
 	take_damage(damage.amount)
 	if not FactionData.are_hostile(damage.faction, FactionData.PLAYER):
 		provoke()
-		_call_pack()
+		_pursuit.call_pack()
 	if not is_defeated and data.stun_seconds > 0.0:
 		# A hit while it is still stunned stuns it again from now.
 		_hurt_left = data.stun_seconds
 		_machine.change(STATE_HURT)
 
 ## Has it go after the player however far they are for its kind's
-## `EnemyData.provoked_seconds`, as a hit from the player's side does.
-func provoke() -> void:
-	if not is_defeated and data != null:
-		_provoked_left = maxf(_provoked_left, data.provoked_seconds)
-
-# Its cry (`EnemyData.call_radius`): the creatures of its side within it go
-# after the player too.
-func _call_pack() -> void:
-	if data.call_radius <= 0.0:
-		return
-	for node: Node in get_tree().get_nodes_in_group(GROUP):
-		var other := node as HostileCreature
-		if other != null and other != self and other.data != null \
-				and not FactionData.are_hostile(data.faction_id, other.data.faction_id) \
-				and global_position.distance_to(other.global_position) <= data.call_radius:
-			other.provoke()
+## `EnemyData.provoked_seconds`, as a hit from the player's side does, or for
+## `seconds` when given.
+func provoke(seconds := -1.0) -> void:
+	_pursuit.provoke(seconds)
 
 # An affliction's tick takes its health, without the stun of a hit.
 func _on_ailed(damage: Damage) -> void:
@@ -359,7 +366,7 @@ func _on_ailed(damage: Damage) -> void:
 func _die() -> void:
 	is_defeated = true
 	defeated_day = WorldClock.day
-	_provoked_left = 0.0
+	_pursuit.calm()
 	collision_layer = 0
 	collision_mask = 0
 	hurtbox.enabled = false
@@ -472,23 +479,7 @@ func _load_state() -> void:
 		_persist()
 
 func _state_key() -> StringName:
-	return state_key_of(persistent_id)
-
-## The `WorldState` key a creature saved under `id` keeps its state at.
-static func state_key_of(id: StringName) -> StringName:
-	return StringName("enemy:%s" % String(id))
-
-## Whether the creature of `data` saved under `id` lies defeated, not back yet
-## (`EnemyData.respawn_days`): a place tells it before its scene loads, as the
-## mine's elevator names the guardians still standing on its stops.
-static func is_down(id: StringName, data: EnemyData) -> bool:
-	if id == &"" or data == null:
-		return false
-	var raw: Variant = WorldState.get_value(state_key_of(id), {})
-	if not raw is Dictionary or not bool((raw as Dictionary).get("defeated", false)):
-		return false
-	var defeated_day := SaveValues.whole_number_or((raw as Dictionary).get("defeated_day", WorldClock.day), WorldClock.day)
-	return WorldClock.day - defeated_day < data.respawn_days
+	return CreatureSave.key_of(persistent_id)
 
 ## The world state the node saves, for `ContentRegistry`'s check that no two
 ## nodes share it.

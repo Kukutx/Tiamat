@@ -268,6 +268,48 @@ func test_a_creature_the_player_hurts_calls_those_of_its_side_nearby() -> void:
 	await wait_physics_frames(3)
 	assert_eq(near.get_state(), HostileCreature.STATE_IDLE, "a kind that fights alone calls none")
 
+func test_a_kind_that_charges_rushes_where_the_player_stood_and_strikes_them() -> void:
+	GameSettings.reduced_motion = true
+	var boar := _charger()
+	var player := _add_body_player(Vector2(5000, 5000))
+	var slime := _add_slime(&"")
+	slime.global_position = player.global_position + Vector2(50, 0)
+	assert_true(await wait_until(func() -> bool: return slime.get_state() == HostileCreature.STATE_WINDUP, 1.0), "within its range it winds up")
+	assert_true(await wait_until(func() -> bool: return not Vitals.is_full(&"fixture_hp"), 1.5), "then rushes into the player who stayed")
+	assert_eq(Vitals.get_value(&"fixture_hp"), 100 - boar.contact_damage, "and strikes them once")
+	assert_lt(slime.global_position.x, 5050.0 - 20.0, "having rushed at them")
+	assert_eq(FightState.get_hunter_count(), 1, "a charge hunts them")
+
+func test_a_step_aside_dodges_a_charge_and_a_wall_stops_one() -> void:
+	GameSettings.reduced_motion = true
+	_charger()
+	var player := _add_body_player(Vector2(5000, 5000))
+	var slime := _add_slime(&"")
+	slime.global_position = player.global_position + Vector2(50, 0)
+	assert_true(await wait_until(func() -> bool: return slime.get_state() == HostileCreature.STATE_WINDUP, 1.0))
+	player.global_position += Vector2(0, 40)
+	assert_true(await wait_until(func() -> bool: return slime.global_position.x < 4970.0, 1.5), "it rushes on past where the player stood")
+	assert_true(Vitals.is_full(&"fixture_hp"), "missing the player who stepped aside")
+	player.global_position = Vector2(5000, 5000)
+	slime.global_position = Vector2(5050, 5000)
+	var wall := StaticBody2D.new()
+	var shape := CollisionShape2D.new()
+	var box := RectangleShape2D.new()
+	box.size = Vector2(4, 200)
+	shape.shape = box
+	wall.add_child(shape)
+	wall.position = Vector2(5025, 5000)
+	add_child_autofree(wall)
+	assert_true(await wait_until(func() -> bool: return slime.get_state() == HostileCreature.STATE_WINDUP, 3.0), "it winds up again")
+	assert_true(await wait_until(func() -> bool: return slime.get_state() == HostileCreature.STATE_CHASE, 1.5))
+	assert_gt(slime.global_position.x, 5025.0, "a wall stops it")
+	assert_true(Vitals.is_full(&"fixture_hp"), "and spares the player behind it")
+
+func test_a_kind_that_charges_and_shoots_is_a_problem() -> void:
+	var boar := _charger()
+	boar.shot_speed = 120.0
+	assert_eq(boar.find_problems(ContentRegistry.active), PackedStringArray(["both charges and shoots"]))
+
 func test_a_kind_that_shrugs_hits_off_presses_on_mid_strike() -> void:
 	var player := CharacterBody2D.new()
 	player.add_to_group(&"player")
@@ -379,6 +421,25 @@ func test_a_kind_that_breaks_up_leaves_its_brood_round_where_it_fell_for_good() 
 	WorldClock.set_time(5, 8 * 60)
 	assert_false(king.is_defeated, "its parent comes back")
 	assert_true(brood[0].is_defeated, "one of its brood does not")
+
+func test_a_brood_goes_after_a_far_player_even_of_a_kind_no_hit_provokes() -> void:
+	EnemyData.find(&"fixture_slime").provoked_seconds = 0.0
+	var player := CharacterBody2D.new()
+	player.add_to_group(&"player")
+	player.add_child(PlayerHurtbox.new())
+	player.global_position = Vector2(-7000, 7000)
+	add_child_autofree(player)
+	var king := HOSTILE_CREATURE_SCENE.instantiate() as HostileCreature
+	king.data = EnemyData.find(&"fixture_king")
+	king.persistent_id = &""
+	king.position = player.global_position + Vector2(king.data.chase_radius + 60.0, 0)
+	add_child_autofree(king)
+	assert_true(king.take_damage(30))
+	await get_tree().process_frame
+	var brood := _brood()
+	assert_eq(brood.size(), 3)
+	var chasing := func() -> bool: return brood.all(func(young: HostileCreature) -> bool: return young.get_state() == HostileCreature.STATE_CHASE)
+	assert_true(await wait_until(chasing, 1.0), "for a while of their own, far as the player is")
 
 func test_a_kind_that_breaks_into_an_unknown_kind_or_into_itself_is_a_problem() -> void:
 	var king := EnemyData.find(&"fixture_king")
@@ -528,6 +589,30 @@ func _brood() -> Array[HostileCreature]:
 		if child is HostileCreature and (child as HostileCreature).is_brood:
 			brood.append(child)
 	return brood
+
+# The slime made a kind that charges from 60 pixels away, 90 pixels on.
+func _charger() -> EnemyData:
+	var boar := EnemyData.find(&"fixture_slime")
+	boar.attack_range = 60.0
+	boar.windup_seconds = 0.2
+	boar.charge_speed = 240.0
+	boar.charge_reach = 1.5
+	return boar
+
+# A player with a body of `radius` at `at`, which a creature runs into.
+func _add_body_player(at: Vector2, radius := 6.0) -> CharacterBody2D:
+	var player := CharacterBody2D.new()
+	player.add_to_group(&"player")
+	player.collision_layer = 2
+	var body := CollisionShape2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = radius
+	body.shape = circle
+	player.add_child(body)
+	player.add_child(PlayerHurtbox.new())
+	player.global_position = at
+	add_child_autofree(player)
+	return player
 
 func _rings() -> Array[BurstRing]:
 	var rings: Array[BurstRing] = []

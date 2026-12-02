@@ -250,7 +250,7 @@ func test_the_guardians_standing_on_a_floor_are_named_until_they_fall() -> void:
 	assert_eq(MineState.get_standing_guardian_names(10), PackedStringArray(["Fixture King"]))
 	assert_eq(MineState.get_standing_guardian_names(11), PackedStringArray())
 	assert_eq(String(MineState.generate_floor_layout(10)["enemies"][0]["persistent_id"]), String(MineRunState.guardian_persistent_id(10, 0)))
-	var key := HostileCreature.state_key_of(MineRunState.guardian_persistent_id(10, 0))
+	var key := CreatureSave.key_of(MineRunState.guardian_persistent_id(10, 0))
 	WorldState.set_value(key, {"health": 0, "defeated": true, "defeated_day": WorldClock.day})
 	assert_eq(MineState.get_standing_guardian_names(10), PackedStringArray(), "a fallen guardian holds the floor no more")
 	WorldState.set_value(key, {"health": 0, "defeated": true, "defeated_day": WorldClock.day - 1})
