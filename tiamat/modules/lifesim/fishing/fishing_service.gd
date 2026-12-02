@@ -7,7 +7,9 @@ extends Node
 ## from the fish (`FishData`) available at that location, day, time and weather.
 ##
 ## Casting costs energy (`LifesimSettings.energy_vital_id`) and holds the player's controls
-## (`InputLock`) until the cast ends; a bite that is not reeled in gets away. A
+## (`InputLock`) until the cast ends; a bite that is not reeled in gets away,
+## and going back (`ui_cancel`: Escape, a pad's back button, the touch
+## controls' corner button over the cast) reels the line in empty. A
 ## bag with room for none of the fish there casts no line, so no energy goes on
 ## a catch it cannot hold (`can_hold_a_catch()`). The wait and the window are the
 ## game's (`LifesimSettings.bite_delay_from`, `bite_delay_to`, `bite_window`)
@@ -53,7 +55,13 @@ func _process(delta: float) -> void:
 		_finish_session(false, tr("The fish got away"))
 
 func _unhandled_input(event: InputEvent) -> void:
-	if cast_state != CastState.BITE or not InputLock.is_top(self) or not event.is_action_pressed("interact"):
+	if cast_state == CastState.IDLE or not InputLock.is_top(self):
+		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		cancel_cast()
+		return
+	if cast_state != CastState.BITE or not event.is_action_pressed("interact"):
 		return
 	get_viewport().set_input_as_handled()
 	if reel_minigame_id == &"":

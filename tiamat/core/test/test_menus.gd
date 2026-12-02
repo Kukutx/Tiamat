@@ -529,8 +529,9 @@ func test_a_list_rebuilt_gives_the_focus_back_to_the_entry_pressed() -> void:
 		button.set_meta(MenuLayer.FOCUS_KEY, key)
 		box.add_child(button)
 		buttons.append(button)
+	# Beside the list, so a list hidden whole leaves it shown.
 	var fallback := Button.new()
-	box.add_child(fallback)
+	add_child_autofree(fallback)
 	MenuLayer.focus_kept(buttons, &"c", fallback)
 	assert_eq(_focus(), buttons[2])
 	assert_eq(MenuLayer.focused_key(box), &"c", "what a menu reads before it rebuilds")
@@ -549,7 +550,7 @@ func test_a_list_rebuilt_gives_the_focus_back_to_the_entry_pressed() -> void:
 	assert_eq(_focus(), buttons[1], "a button the menu hides is not open")
 	box.hide()
 	MenuLayer.focus_kept(buttons, &"b", fallback)
-	assert_eq(_focus(), fallback, "nor one in a row the menu hides")
+	assert_eq(_focus(), fallback, "nor one in a row the menu hides: the fallback beside it, which shows")
 	box.show()
 	for button: Button in buttons:
 		button.disabled = true
