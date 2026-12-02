@@ -165,6 +165,34 @@ func test_a_hidden_tag_shows_again_only_once_the_others_glide_clear() -> void:
 	assert_true(column[2].health_label.visible, "then shows")
 	assert_false(_drawn_rect(column[1], home).intersects(_drawn_rect(column[2], home)), "clear of the one below as it draws")
 
+func test_a_hidden_tag_waits_for_one_still_to_glide_through_its_place() -> void:
+	GameSettings.reduced_motion = true
+	_settings.tag_most_rise = 1000.0
+	var column: Array[HostileCreature] = []
+	for index in 5:
+		column.append(_add_creature(Vector2(6000, 6004 - index)))
+	await wait_physics_frames(2)
+	# Room for the fourth to rise over three others, not the fifth over four.
+	_settings.tag_most_rise = (column[3].tag.get_lift() + column[4].tag.get_lift()) / 2.0
+	await wait_physics_frames(2)
+	assert_true(column[3].health_label.visible, "the fourth rose")
+	assert_false(column[4].health_label.visible, "the last had no room")
+	var home := column[0].health_label.position.y
+	GameSettings.reduced_motion = false
+	_settings.tag_glide_speed = 30.0
+	for index in 3:
+		column[index].global_position.x += 300.0 + index * 300.0
+	await wait_physics_frames(2)
+	assert_lt(_drawn_rect(column[3], home).end.y, column[4].tag.get_home_rect().position.y - 8.0, "the fourth still draws well above where the last would stand")
+	assert_false(column[4].health_label.visible, "the last waits while the fourth glides down through its place")
+	var shown := false
+	for frame in 240:
+		await wait_physics_frames(1)
+		if column[4].health_label.visible:
+			shown = true
+			assert_false(_drawn_rect(column[3], home).intersects(_drawn_rect(column[4], home)), "never over the fourth as it glides")
+	assert_true(shown, "then shows")
+
 func test_tags_in_another_view_are_not_in_the_way() -> void:
 	GameSettings.reduced_motion = true
 	var view := SubViewport.new()
