@@ -8,14 +8,14 @@ script = ExtResource("2_perk")
 level = 5
 description = "Fighter I"
 multipliers = Dictionary[StringName, float]({&"attack_damage": 1.1, &"attack_cost": 0.9})
-bonuses = Dictionary[StringName, float]({&"max_health": 15.0})
+bonuses = Dictionary[StringName, float]({&"max_health": 15.0, &"critical_chance": 5.0})
 
 [sub_resource type="Resource" id="Resource_level10"]
 script = ExtResource("2_perk")
 level = 10
 description = "Fighter II"
 multipliers = Dictionary[StringName, float]({&"attack_damage": 1.25, &"attack_cost": 0.8})
-bonuses = Dictionary[StringName, float]({&"max_health": 40.0})
+bonuses = Dictionary[StringName, float]({&"max_health": 40.0, &"critical_chance": 10.0})
 
 [resource]
 script = ExtResource("1_skill")

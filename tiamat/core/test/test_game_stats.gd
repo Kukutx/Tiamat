@@ -51,6 +51,19 @@ func test_named_stats_read_out_what_changes_them() -> void:
 		"Move speed +5", "Move speed +38%", "Speed +5", "Speed +38%", "Vigor +5", "Vigor +38%",
 	]), "each source's bonuses summed and multipliers multiplied, the core's own stat first")
 
+func test_a_chance_reads_its_changes_in_points_of_it() -> void:
+	var stats := GameStatsService.new()
+	autofree(stats)
+	stats.register_stat(&"luck", "Luck", true)
+	stats.register_stat(&"luck", "Luck")
+	assert_true(stats.is_percent(&"luck"), "registering again keeps it a percent")
+	assert_false(stats.is_percent(&"move_speed"))
+	assert_eq(stats.describe_changes({&"luck": 1.5}, {&"luck": 5.0}), PackedStringArray([
+		"Luck +5%",
+		"Luck ×1.5",
+	]), "a bonus in points of it, a multiplier as times as much")
+	assert_eq(stats.describe_changes({&"luck": 0.75}, {&"luck": -2.5}), PackedStringArray(["Luck -2.5%", "Luck ×0.75"]))
+
 class _StatSource:
 	extends RefCounted
 	var _multiplier: float

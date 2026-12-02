@@ -18,7 +18,7 @@ const BURN_CHANCE_STAT := &"burn_chance"
 
 func install() -> void:
 	RunState.save_block_reason = "Return to camp to save"
-	GameStats.register_stat(BURN_CHANCE_STAT, "Burn chance")
+	GameStats.register_stat(BURN_CHANCE_STAT, "Burn chance", true)
 	SaveManager.register_save_blocker(DepthRun.get_save_block_reason)
 	SaveManager.register_slot_detail(&"deepest_depth", 100, DepthRun.describe_save)
 	ItemSources.register(&"depth_chests", find_item_sources)
