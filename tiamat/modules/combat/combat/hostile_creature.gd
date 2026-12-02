@@ -3,7 +3,7 @@ extends CharacterBody2D
 
 ## A creature that attacks the player (`EnemyData`): it waits, strolling within
 ## its `wander_radius` of where it was placed (`CreatureRoam`), chases the
-## player within its `chase_radius`, or however far for its `provoked_seconds`
+## player it sees within its `chase_radius` (`EnemyData.sight_mask`), or however far for its `provoked_seconds`
 ## after the player's side hurt it (`provoke()`, and so do the creatures of its
 ## side within its `call_radius`, `CreaturePursuit`), and strikes their hurtbox (`Hurtbox`) within
 ## its `attack_range`, or once its body touches theirs (`CreatureStrike`), every

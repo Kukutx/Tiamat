@@ -295,6 +295,8 @@ func test_a_step_aside_dodges_a_charge_and_a_wall_stops_one() -> void:
 	assert_true(Vitals.is_full(&"fixture_hp"), "missing the player who stepped aside")
 	player.global_position = Vector2(5000, 5000)
 	slime.global_position = Vector2(5050, 5000)
+	# One that senses the player through walls, so it charges at them behind one.
+	slime.data.sight_mask = 0
 	var wall := StaticBody2D.new()
 	var shape := CollisionShape2D.new()
 	var box := RectangleShape2D.new()
