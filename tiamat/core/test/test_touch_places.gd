@@ -4,7 +4,8 @@ extends GutTest
 ## (`TouchControlsService`): in a view from a tablet's to a wide phone's, in
 ## all of it or the least of it a notch leaves clear, at each size the player
 ## picks and with the stick on either side, no two controls touch and each
-## lies in the clear part; a tap between two buttons presses the nearer one;
+## lies in the clear part; a tablet's taller view shows more of the game, its
+## controls as large as a 16:9 phone's; a tap between two buttons presses the nearer one;
 ## and a button shows its control's short name (`ControlAction.short_name`)
 ## where it has one, in the player's language.
 
@@ -48,6 +49,15 @@ func test_no_two_controls_touch_in_any_view_at_any_size_on_either_side() -> void
 						var where := "%s in %s, size %d, stick %s, %d buttons" % [view, clear, touch_size, "right" if stick_right else "left", buttons]
 						problems.append_array(_clashes(places, clear, where))
 	assert_eq(problems, PackedStringArray(), "\n".join(problems))
+
+func test_a_tablet_s_taller_view_shows_more_of_the_game_not_larger_controls() -> void:
+	var phone := TouchLayout.place(Vector2(480, 270), Rect2(0, 0, 480, 270), 2)
+	var tablet := TouchLayout.place(Vector2(480, 360), Rect2(0, 0, 480, 360), 2)
+	for index: int in phone.size():
+		assert_almost_eq(tablet[index].size, phone[index].size, Vector2.ONE * 0.01, "control %d as large as on a 16:9 phone as wide" % index)
+	assert_almost_eq(360.0 - tablet[0].end.y, 270.0 - phone[0].end.y, 0.01, "the stick as far from the bottom")
+	assert_eq(TouchLayout.get_unit(Vector2(600, 270)), 270.0, "a wider phone's sizes against its height")
+	assert_eq(TouchLayout.get_unit(Vector2(270, 480)), 480.0, "and so does a view held upright")
 
 func test_a_tap_between_two_buttons_presses_the_nearer() -> void:
 	var view := VIEWS[1]
