@@ -72,6 +72,16 @@ func test_with_reduced_motion_a_shot_s_ring_only_fades_and_a_game_may_show_none(
 	assert_lt(burst.modulate.a, 1.0, "it fades")
 	assert_null(BurstRing.leave(_add_spot(Vector2(6000, 6000)), 5.0, Color.ORANGE, 0.0, _settings.shot_burst_scale), "none")
 
+func test_a_shot_touches_the_hurtboxes_on_the_layers_the_game_names() -> void:
+	_settings.hurtbox_layers = 32
+	var elsewhere := _add_actor(Vector2(6030, 6000), FactionData.MONSTERS)
+	var foe := _add_actor(Vector2(6090, 6000), FactionData.MONSTERS, 32)
+	watch_signals(Hurtbox.of(elsewhere))
+	watch_signals(Hurtbox.of(foe))
+	Projectile.fire(_add_spot(Vector2(6000, 6000)), foe.global_position, 300.0, 200.0, Damage.new(7, FactionData.PLAYER), Color.ORANGE)
+	assert_true(await wait_until(func() -> bool: return get_signal_emit_count(Hurtbox.of(foe), "hurt") > 0, 1.0), "it hits the one on the game's layer")
+	assert_signal_not_emitted(Hurtbox.of(elsewhere), "hurt", "and passes the one on another")
+
 func test_a_shot_spares_its_own_side_and_fades_past_its_reach() -> void:
 	var ally := _add_actor(Vector2(6030, 6000), FactionData.MONSTERS)
 	watch_signals(Hurtbox.of(ally))
