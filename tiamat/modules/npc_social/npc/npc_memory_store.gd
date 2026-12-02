@@ -99,14 +99,14 @@ func load_save_data(data: Dictionary) -> void:
 				if not raw_message is Dictionary:
 					continue
 				var message: Dictionary = (raw_message as Dictionary).duplicate(true)
-				var text := String(message.get("text", "")).strip_edges()
+				var text := SaveValues.text(message.get("text")).strip_edges()
 				if text.is_empty():
 					continue
-				message["role"] = String(message.get("role", ""))
+				message["role"] = SaveValues.text(message.get("role"))
 				message["text"] = text
-				message["day"] = clampi(int(message.get("day", 1)), 1, current_day)
-				message["minute_of_day"] = clampi(int(message.get("minute_of_day", 0)), 0, GameClock.MINUTES_PER_DAY - 1)
-				message["location_id"] = String(message.get("location_id", ""))
+				message["day"] = clampi(SaveValues.whole_number_or(message.get("day"), 1), 1, current_day)
+				message["minute_of_day"] = clampi(SaveValues.whole_number_or(message.get("minute_of_day"), 0), 0, GameClock.MINUTES_PER_DAY - 1)
+				message["location_id"] = SaveValues.text(message.get("location_id"))
 				messages.append(message)
 			while messages.size() > max_recent_messages:
 				messages.pop_front()
@@ -118,18 +118,6 @@ func load_save_data(data: Dictionary) -> void:
 			if raw_facts is Dictionary:
 				_facts[String(raw_key)] = (raw_facts as Dictionary).duplicate(true)
 	memory_changed.emit(&"")
-
-func _prune_all() -> void:
-	for raw_key: Variant in _history.keys():
-		var key := String(raw_key)
-		var raw_messages: Variant = _history[key]
-		if not raw_messages is Array:
-			_history.erase(key)
-			continue
-		var messages: Array = raw_messages
-		while messages.size() > max_recent_messages:
-			messages.pop_front()
-		_history[key] = messages
 
 func _current_location_id() -> StringName:
 	var location := WorldLocationData.find_current(get_tree())

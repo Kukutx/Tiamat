@@ -37,6 +37,15 @@ func test_removed_legacy_hotbar_item_is_cleared_without_touching_inventory_paylo
 	assert_eq(hotbar.get_selected_item_id(), &"")
 	assert_null(hotbar.get_selected_item())
 
+func test_a_slot_saved_as_no_text_loads_empty() -> void:
+	var hotbar := HotbarService.new()
+	add_child_autofree(hotbar)
+	hotbar.load_save_data({
+		"selected_slot": 0,
+		"slots": [null, 5, {"id": "fixture_pick"}, ["fixture_hoe"], "fixture_rod", "", "", "", ""],
+	})
+	assert_eq(hotbar.slots.slice(0, 5), [&"", &"", &"", &"", &"fixture_rod"] as Array[StringName], "a slot a hand edit left no text is empty")
+
 func test_a_game_gives_its_hotbar_as_many_slots_as_it_sets() -> void:
 	var settings := ItemsSettings.new()
 	settings.hotbar_slots = 4

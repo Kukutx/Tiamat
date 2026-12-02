@@ -94,10 +94,9 @@ func _collect_output_internal() -> bool:
 	var item := ItemData.find(pending_output_item_id)
 	if item == null:
 		return false
-	if not InventoryState.can_add_item(item, pending_output_quantity):
+	# All of it or none, so no output is collected twice.
+	if not InventoryState.add_items_atomic({String(item.id): pending_output_quantity}):
 		GameEvents.toast("Make room for the full output")
-		return false
-	if InventoryState.add_item(item, pending_output_quantity) > 0:
 		return false
 	var collected_recipe_id := active_recipe_id
 	var collected_id := item.id
@@ -125,11 +124,11 @@ func get_state_data() -> Dictionary:
 ## Loads a job. A job without a recipe, or whose promised output is not a
 ## current item, is dropped and the station is left idle.
 func load_state_data(data: Dictionary, persist := true) -> void:
-	active_recipe_id = _safe_string_name(data.get("recipe_id", ""))
+	active_recipe_id = SaveValues.id(data.get("recipe_id"))
 	finish_at = SaveValues.count(data.get("finish_at", 0))
 	var raw_ready: Variant = data.get("output_ready", false)
 	output_ready = raw_ready is bool and bool(raw_ready)
-	pending_output_item_id = _safe_string_name(data.get("output_item_id", ""))
+	pending_output_item_id = SaveValues.id(data.get("output_item_id"))
 	pending_output_quantity = SaveValues.count(data.get("output_quantity", 0))
 	var valid := active_recipe_id != &"" and pending_output_quantity > 0 and ItemData.find(pending_output_item_id) != null
 	if not valid:
@@ -277,11 +276,6 @@ func _load_state() -> void:
 
 func _state_key() -> StringName:
 	return StringName("processing:%s" % String(station_id))
-
-func _safe_string_name(value: Variant) -> StringName:
-	if value is String or value is StringName:
-		return StringName(String(value))
-	return &""
 
 ## The world state the station saves, for `ContentRegistry`'s check that no two
 ## nodes share it.

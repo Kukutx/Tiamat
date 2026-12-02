@@ -29,3 +29,13 @@ static func whole_number_or(value: Variant, fallback: int) -> int:
 ## anything else reads as 0.
 static func count(value: Variant) -> int:
 	return maxi(whole_number_or(value, 0), 0)
+
+## `value` as text when it is text (a String or a StringName), otherwise
+## `fallback`. GDScript makes no text of a number, a list or a dictionary
+## with `String()`: it stops the load that tries.
+static func text(value: Variant, fallback := "") -> String:
+	return String(value) if value is String or value is StringName else fallback
+
+## `value` as an id when it is text (see `text`), otherwise none.
+static func id(value: Variant) -> StringName:
+	return StringName(text(value))

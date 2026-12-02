@@ -296,6 +296,11 @@ func test_a_shop_sells_so_many_of_an_item_a_day() -> void:
 	WorldClock.set_time(2, 8 * 60)
 	assert_eq(ShopState.get_left_today(_shop, &"fixture_seeds"), 3, "a new day brings the full count back")
 	assert_eq(ShopState.buy(_shop, &"fixture_seeds", 1), 1)
+	var key := StringName("shop:%s:fixture_seeds" % _shop.id)
+	WorldState.set_value(key, {"day": WorldClock.day, "sold": {"count": 2}})
+	assert_eq(ShopState.get_left_today(_shop, &"fixture_seeds"), 3, "a count a hand edit left no number is none")
+	WorldState.set_value(key, {"day": "today", "sold": 2})
+	assert_eq(ShopState.get_left_today(_shop, &"fixture_seeds"), 3, "nor is one of a day that is no number")
 
 func test_what_is_wrong_with_a_shop_s_listings() -> void:
 	_shop.seasonal_stock = {}

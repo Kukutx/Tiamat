@@ -147,6 +147,17 @@ func test_a_creature_that_stops_fleeing_is_cornered_no_more() -> void:
 	hare.take_damage(10)
 	assert_false(hare.flight.is_cornered(), "nor at once when it flees again")
 
+func test_a_creature_loaded_whole_and_hurt_again_starts_its_flight_uncornered() -> void:
+	_add_player()
+	var hare := _add_hare(AT + Vector2(12, 0))
+	_add_wall(AT + Vector2(24, 0))
+	hare.take_damage(10)
+	assert_true(await wait_until(func() -> bool: return hare.flight.is_cornered(), 1.5))
+	# Nothing asks after its flight between the load and the hit.
+	hare.load_state_data({}, false)
+	hare.take_damage(10)
+	assert_false(hare.flight.is_cornered(), "its flight starts uncornered")
+
 func _add_wall(at: Vector2) -> void:
 	var wall := StaticBody2D.new()
 	var shape := CollisionShape2D.new()

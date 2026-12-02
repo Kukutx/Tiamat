@@ -33,6 +33,11 @@ func is_fleeing() -> bool:
 		_stuck = 0.0
 	return fleeing
 
+## Forgets that it was cornered, as its health is set anew
+## (`CreatureSave.load_data()`), so a flight after it starts uncornered.
+func calm() -> void:
+	_stuck = 0.0
+
 ## Whether it is cornered: it flees and got no farther away for
 ## `CORNERED_AFTER` seconds.
 func is_cornered() -> bool:

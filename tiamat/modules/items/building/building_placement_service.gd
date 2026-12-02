@@ -286,7 +286,7 @@ func _next_unique_serial() -> int:
 			continue
 		for raw_record: Variant in raw_records:
 			if raw_record is Dictionary:
-				var placement_id := String((raw_record as Dictionary).get("id", ""))
+				var placement_id := SaveValues.text((raw_record as Dictionary).get("id"))
 				if not placement_id.is_empty():
 					used_ids[placement_id] = true
 	var serial := maxi(SaveValues.whole_number_or(WorldState.get_value(SERIAL_KEY, 0), 0) + 1, 1)

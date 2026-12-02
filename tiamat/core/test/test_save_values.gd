@@ -1,0 +1,25 @@
+extends GutTest
+
+## Reading values back from player data in the shape they were written in
+## (`SaveValues`).
+
+func test_a_whole_number_comes_back_from_an_int_or_a_float_json_gave() -> void:
+	assert_eq(SaveValues.whole_number(3), 3)
+	assert_eq(SaveValues.whole_number(3.0), 3)
+	assert_null(SaveValues.whole_number(3.5))
+	assert_null(SaveValues.whole_number("3"))
+	assert_null(SaveValues.whole_number(INF))
+	assert_eq(SaveValues.whole_number_or([3], 7), 7)
+	assert_eq(SaveValues.count(-2), 0, "a count is never below 0")
+
+func test_text_comes_back_only_from_text() -> void:
+	assert_eq(SaveValues.text("seed"), "seed")
+	assert_eq(SaveValues.text(&"seed"), "seed")
+	for other: Variant in [null, 5, 2.5, true, ["seed"], {"id": "seed"}, Vector2.ONE]:
+		assert_eq(SaveValues.text(other), "", "not from %s" % type_string(typeof(other)))
+	assert_eq(SaveValues.text(5, "none"), "none", "else its fallback")
+
+func test_an_id_comes_back_only_from_text() -> void:
+	assert_eq(SaveValues.id("fixture_radish"), &"fixture_radish")
+	assert_eq(SaveValues.id({"id": "fixture_radish"}), &"")
+	assert_eq(SaveValues.id(null), &"")

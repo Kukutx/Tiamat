@@ -52,6 +52,26 @@ func test_npc_memory_load_sanitizes_malformed_history_without_crashing() -> void
 	assert_true(memory.get_facts(&"broken").is_empty())
 	assert_eq(String(memory.get_facts(&"fixture_npc").get("favorite_weather", "")), "Rain")
 
+func test_npc_memory_load_takes_a_message_s_values_only_in_their_shape() -> void:
+	var memory := NpcMemoryStore.new()
+	add_child_autofree(memory)
+	watch_signals(memory)
+	memory.load_save_data({
+		"history": {
+			"fixture_npc": [
+				{"role": {}, "text": "one", "day": {"at": 2}, "minute_of_day": [12], "location_id": 7},
+				{"role": "npc", "text": {"said": "two"}, "day": 1},
+				{"role": "npc", "text": "three", "day": 1.5, "minute_of_day": "30"},
+			],
+		},
+	})
+	assert_signal_emitted_with_parameters(memory, "memory_changed", [&""])
+	var messages := memory.get_recent_messages(&"fixture_npc")
+	assert_eq(messages.size(), 2, "a message whose text is no text is dropped")
+	assert_eq(messages[0], {"role": "", "text": "one", "day": 1, "minute_of_day": 0, "location_id": ""}, "the rest of it read in its shape")
+	assert_eq(messages[1]["day"], 1, "a day no whole number reads as the first")
+	assert_eq(messages[1]["minute_of_day"], 0, "a minute in words reads as none")
+
 func test_npc_context_contains_stable_world_and_profile_data() -> void:
 	var profile := NpcProfileData.new()
 	profile.id = &"fixture_npc"

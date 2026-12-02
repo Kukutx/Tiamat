@@ -119,6 +119,13 @@ func test_seasonal_crop_catchup_stops_simulating_after_crop_dies() -> void:
 	assert_eq(plot.crop_id, &"")
 	assert_eq(plot.growth_days, 0)
 
+func test_a_crop_saved_as_no_text_loads_as_none() -> void:
+	var plot := _add_plot()
+	plot.load_state_data({"tilled": true, "crop_id": {"id": "fixture_radish"}, "growth_days": 1}, false)
+	assert_true(plot.tilled, "the rest of the plot loads")
+	assert_eq(plot.crop_id, &"")
+	assert_eq(plot.growth_days, 0)
+
 func test_unknown_legacy_crop_does_not_block_replanting() -> void:
 	var plot := _add_plot()
 	plot.load_state_data({
