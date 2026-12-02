@@ -73,6 +73,12 @@ extends ModuleSettings
 ## back down, in pixels of the world a second (`CreatureTag`); 0: at once, as
 ## with reduced motion.
 @export_range(0.0, 1000.0, 1.0) var tag_glide_speed := 120.0
+## How far above its own place a tag may rise to stand clear of those in front
+## of it, in pixels of the world (`CreatureTag`): one that would rise further
+## hides until there is room, so a crowd shows the tags of those in front
+## rather than a tower of them; 0: none rises, and each that would cover
+## another hides.
+@export_range(0.0, 1000.0, 1.0) var tag_most_rise := 32.0
 
 ## The running game's combat settings.
 static func current() -> CombatSettings:
