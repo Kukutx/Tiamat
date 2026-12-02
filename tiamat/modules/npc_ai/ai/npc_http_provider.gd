@@ -5,8 +5,9 @@ extends NpcAiProvider
 ## one POST per line, in the chat format of the endpoint (`FORMAT_OPENAI`, a
 ## chat completions endpoint, or `FORMAT_ANTHROPIC`, a messages endpoint), with
 ## the instructions and messages of `NpcAiPrompt`. Any failure (no answer in
-## time, a status other than 2xx, a body it cannot read) gives an empty line,
-## and `NpcAi` falls back to the rules.
+## time, a status other than 2xx, a body it cannot read, a field of another
+## kind than the format gives it) gives an empty line, and `NpcAi` falls back
+## to the rules at once.
 ##
 ## The key, if the endpoint needs one, comes from the environment variable the
 ## settings name, and only in a debug build, never from the game's files; a
@@ -78,10 +79,13 @@ static func read_reply(body: String, format: StringName) -> String:
 		var blocks: Variant = data.get("content", [])
 		if blocks is Array:
 			for block: Variant in blocks:
-				if block is Dictionary and (block as Dictionary).get("type", "") == "text":
-					parts.append(String((block as Dictionary).get("text", "")))
-		var text := "".join(parts)
-		return NpcAiText.whole_sentences(text) if data.get("stop_reason", "") == "max_tokens" else text
+				if not block is Dictionary:
+					continue
+				var text: Variant = (block as Dictionary).get("text")
+				if _says((block as Dictionary).get("type"), "text") and text is String:
+					parts.append(text)
+		var joined := "".join(parts)
+		return NpcAiText.whole_sentences(joined) if _says(data.get("stop_reason"), "max_tokens") else joined
 	var choices: Variant = data.get("choices", [])
 	if not choices is Array or (choices as Array).is_empty() or not (choices as Array)[0] is Dictionary:
 		return ""
@@ -90,7 +94,13 @@ static func read_reply(body: String, format: StringName) -> String:
 	var content: Variant = (message as Dictionary).get("content", "") if message is Dictionary else ""
 	if not content is String:
 		return ""
-	return NpcAiText.whole_sentences(content) if choice.get("finish_reason", "") == "length" else content
+	return NpcAiText.whole_sentences(content) if _says(choice.get("finish_reason"), "length") else content
+
+# Whether `value`, a field of a reply, is the text `word`: a field of another
+# kind (a number where the endpoint should name a reason) is not, rather than
+# a comparison that cannot be made.
+static func _says(value: Variant, word: String) -> bool:
+	return value is String and value == word
 
 func _post(url: String, headers: PackedStringArray, body: String) -> Dictionary:
 	if host == null or not host.is_inside_tree():

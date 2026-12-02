@@ -56,7 +56,9 @@ func _check_records(location_id: StringName, raw: Variant) -> Array[Dictionary]:
 			var record := (value as Dictionary).duplicate(true)
 			var placement_id := SaveValues.id(record.get("id"))
 			var placeable_id := SaveValues.id(record.get("placeable_id"))
-			var record_location := SaveValues.id(record.get("location_id"))
+			# A record without a location is of the location it is kept under.
+			var raw_location: Variant = record.get("location_id", "")
+			var record_location := SaveValues.id(raw_location)
 			var raw_x: Variant = record.get("x", null)
 			var raw_y: Variant = record.get("y", null)
 			# Malformed records and placeables that are not content are dropped, so
@@ -65,7 +67,7 @@ func _check_records(location_id: StringName, raw: Variant) -> Array[Dictionary]:
 				continue
 			if placeable_id == &"" or PlaceableData.find(placeable_id) == null:
 				continue
-			if record_location != &"" and record_location != location_id:
+			if not (raw_location is String or raw_location is StringName) or (record_location != &"" and record_location != location_id):
 				continue
 			if not _is_numeric(raw_x) or not _is_numeric(raw_y):
 				continue
