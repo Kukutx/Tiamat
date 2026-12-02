@@ -18,6 +18,9 @@
 // gamepad, so the prompts name its buttons (pad-<style>-<W>x<H>-*.png);
 // --locale <locale> shows the game in that language;
 // --seconds <n> waits longer after the game arrives in its first place (3).
+// Each wait in a place prints what its frames cost there (its nodes' own work
+// each frame and physics step, on average and at worst; not the drawing), so a
+// slow place shows.
 // It imports the game first, every time (a few seconds), so scripts and
 // classes added since its last import (a pull, another branch) are known to
 // the run; on Linux without a display it runs Godot under xvfb-run. The game's saves and the
