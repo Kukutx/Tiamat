@@ -45,6 +45,27 @@ func test_the_first_hunter_starts_a_fight_with_its_music_and_the_last_to_stop_en
 	FightState.set_hunting(second, false)
 	assert_signal_emit_count(CombatEvents, "fight_ended", 1, "a creature that hunts no more ends nothing")
 
+func test_who_hunts_the_player_is_told_as_it_changes() -> void:
+	watch_signals(FightState)
+	var first: Node = autofree(Node.new())
+	var second: Node = autofree(Node.new())
+	var gone := Node.new()
+	FightState.set_hunting(first, true)
+	FightState.set_hunting(second, true)
+	FightState.set_hunting(gone, true)
+	FightState.set_hunting(first, true)
+	assert_signal_emit_count(FightState, "hunters_changed", 3, "one that keeps on hunting changes nothing")
+	gone.free()
+	assert_eq(FightState.get_hunters(), [first, second] as Array[Node], "those that began first first, and none freed")
+	FightState.set_hunting(first, false)
+	FightState.set_hunting(first, false)
+	assert_signal_emit_count(FightState, "hunters_changed", 4, "nor one that stopped already")
+	assert_eq(FightState.get_hunters(), [second] as Array[Node])
+	FightState.end_fight()
+	FightState.end_fight()
+	assert_signal_emit_count(FightState, "hunters_changed", 5, "all stopping at once is told once")
+	assert_eq(FightState.get_hunters(), [] as Array[Node])
+
 func test_a_fight_calms_down_after_its_seconds_unless_a_hunter_comes_back() -> void:
 	_settings.fight_calm_seconds = 0.1
 	var hunter: Node = autofree(Node.new())

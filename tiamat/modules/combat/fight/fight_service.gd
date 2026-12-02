@@ -14,10 +14,14 @@ extends Node
 ## While it lasts, the game's fight music (`CombatSettings.fight_music_cue_id`)
 ## plays over the location's (`GameAudio.push_music()`, layer `MUSIC_LAYER`),
 ## which then comes back where it stopped. The calm waits while the world is
-## paused. The service saves nothing.
+## paused. Who hunts the player now (`get_hunters()`, told by
+## `hunters_changed`) lets the HUD follow a boss among them (`BossLine`). The
+## service saves nothing.
 
 ## `hunter` began to hunt the player: it noticed them, or their hit woke it.
 signal hunter_alerted(hunter: Node)
+## A creature began or stopped hunting the player, or all stopped at once.
+signal hunters_changed
 
 ## The music layer a fight's music plays on.
 const MUSIC_LAYER := &"fight"
@@ -39,6 +43,15 @@ func is_fighting() -> bool:
 func get_hunter_count() -> int:
 	return _hunters.size()
 
+## The creatures that hunt the player, those that began first first.
+func get_hunters() -> Array[Node]:
+	var hunters: Array[Node] = []
+	for id: int in _hunters:
+		var hunter := instance_from_id(id) as Node
+		if hunter != null:
+			hunters.append(hunter)
+	return hunters
+
 ## `hunter` hunts the player, or no longer does (it gave up, fell or left).
 func set_hunting(hunter: Node, hunting: bool) -> void:
 	var id := hunter.get_instance_id()
@@ -46,19 +59,24 @@ func set_hunting(hunter: Node, hunting: bool) -> void:
 		if not _hunters.has(id):
 			_hunters[id] = true
 			_alert(hunter)
+			hunters_changed.emit()
 		set_process(false)
 		if not _fighting:
 			_start()
-	elif _hunters.erase(id) and _hunters.is_empty() and _fighting:
-		_calm_left = CombatSettings.current().fight_calm_seconds
-		if _calm_left > 0.0:
-			set_process(true)
-		else:
-			_end()
+	elif _hunters.erase(id):
+		hunters_changed.emit()
+		if _hunters.is_empty() and _fighting:
+			_calm_left = CombatSettings.current().fight_calm_seconds
+			if _calm_left > 0.0:
+				set_process(true)
+			else:
+				_end()
 
 ## Ends the fight at once and forgets its hunters.
 func end_fight() -> void:
-	_hunters.clear()
+	if not _hunters.is_empty():
+		_hunters.clear()
+		hunters_changed.emit()
 	set_process(false)
 	if _fighting:
 		_end()

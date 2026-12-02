@@ -26,4 +26,5 @@ drop_quantity = 2
 enrage_below = 0.35
 enrage_speed_scale = 1.25
 enrage_cooldown_scale = 0.65
+boss = true
 combat_xp = 90

@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://game/world/world_hud.gd" id="1_hud"]
 [ext_resource type="PackedScene" path="res://game/ui/game_menu.tscn" id="2_menu"]
@@ -19,6 +19,7 @@
 [ext_resource type="Script" path="res://tiamat/modules/combat/combat/affliction_line.gd" id="17_affliction_line"]
 [ext_resource type="PackedScene" path="res://tiamat/modules/lifesim/economy/shipping_menu.tscn" id="18_shipping_menu"]
 [ext_resource type="PackedScene" path="res://tiamat/modules/npc_social/npc/gift_menu.tscn" id="19_gift_menu"]
+[ext_resource type="Script" path="res://tiamat/modules/combat/combat/boss_line.gd" id="20_boss_line"]
 
 [node name="WorldHud" type="CanvasLayer"]
 layer = 5
@@ -145,6 +146,24 @@ theme_override_font_sizes/font_size = 12
 text = ""
 horizontal_alignment = 1
 
+[node name="Boss" type="Label" parent="."]
+visible = false
+script = ExtResource("20_boss_line")
+anchor_left = 0.25
+anchor_top = 1.0
+anchor_right = 0.75
+anchor_bottom = 1.0
+offset_top = -94.0
+offset_bottom = -74.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.98, 0.86, 0.8, 1)
+theme_override_font_sizes/font_size = 9
+text = ""
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
 [node name="Hotbar" type="Label" parent="."]
 script = ExtResource("13_hotbar_line")
 anchor_top = 1.0
@@ -218,6 +237,9 @@ hidden_pages = Array[StringName]([&"calendar", &"collections", &"items", &"quest
 [node name="AnimalManagementMenu" parent="." instance=ExtResource("8_animal_menu")]
 
 [node name="TownProjectMenu" parent="." instance=ExtResource("9_project_menu")]
+
+[node name="TouchClearance" type="Node" parent="Boss"]
+script = ExtResource("15_touch_clearance")
 
 [node name="TouchClearance" type="Node" parent="Hotbar"]
 script = ExtResource("15_touch_clearance")

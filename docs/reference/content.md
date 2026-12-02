@@ -261,6 +261,7 @@ The kinds of content the core and the modules define. An entry is a `.tres` reso
 | `enrage_speed_scale` | `float`, 1 to 3 | `1.3` | With `enrage_below`, above. |
 | `enrage_cooldown_scale` | `float`, 0.2 to 1 | `0.6` | With `enrage_below`, above. |
 | `enrage_tint` | `Color` | `Color(1.0, 0.6, 0.55)` | With `enrage_below`, above. |
+| `boss` | `bool` | `false` | Whether it is a boss: while it hunts the player, the HUD shows its name and the health it has left as a bar (`BossLine`). |
 | `respawn_days` | `int`, 1 to 28 | `1` | How many days after its defeat it comes back. |
 | `combat_xp` | `int`, 0 to 9999 | `20` | Combat experience a defeat is worth, which `CombatEvents.enemy_defeated` passes on for the game to award (0: none). |
 

@@ -31,6 +31,7 @@ visual_scale = 2.4
 summon_id = &"void_slime"
 summon_every = 10.0
 summon_most = 2
+boss = true
 drop_item_id = &"iridium_ore"
 drop_quantity = 4
 respawn_days = 7

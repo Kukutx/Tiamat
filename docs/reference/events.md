@@ -85,6 +85,7 @@ The signals of the foundation's autoloads. A trigger or a quest objective names 
 ## FightState (combat)
 
 - `FightState.hunter_alerted(hunter: Node)`: `hunter` began to hunt the player: it noticed them, or their hit woke it.
+- `FightState.hunters_changed()`: A creature began or stopped hunting the player, or all stopped at once.
 
 ## Dialogue (dialogue)
 

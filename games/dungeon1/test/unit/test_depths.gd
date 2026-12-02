@@ -244,6 +244,21 @@ func test_a_worn_down_warden_rages_and_the_delver_is_told_how_to_meet_it() -> vo
 	assert_eq(get_signal_parameters(GameEvents, "hint_requested")[1], &"warden_rage", "and the delver is told how to meet it")
 	GameSettings.hints = hints
 
+func test_a_warden_that_hunts_the_delver_shows_its_health_on_the_hud() -> void:
+	DepthRun.start_run()
+	DepthRun.track.set_depth(5)
+	var depth_floor := _enter_floor()
+	var warden := depth_floor.get_guardians()[0]
+	var line := depth_floor.get_node("Player/HUD/Boss") as BossLine
+	warden.provoke()
+	await wait_physics_frames(2)
+	await get_tree().process_frame
+	assert_true(line.visible, "a warden is a boss")
+	assert_eq(line.text, "%s %d/%d" % [warden.get_display_name(), warden.health.current, warden.health.maximum])
+	warden.take_damage(warden.get_max_health())
+	await get_tree().process_frame
+	assert_false(line.visible, "gone as it falls")
+
 func test_the_same_run_and_depth_lay_out_the_same_floor() -> void:
 	DepthRun.start_run()
 	var first := _layout(_enter_floor())
