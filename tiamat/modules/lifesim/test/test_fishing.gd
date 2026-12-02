@@ -136,6 +136,8 @@ func test_going_back_reels_the_line_in_empty() -> void:
 	add_child_autofree(service)
 	_quick_bites()
 	assert_true(service.start_cast(&"fixture_river", 0))
+	var line := service.get_status_text()
+	assert_true(line.ends_with(" reels in") and not line.contains("{"), "the line names the control that goes back: %s" % line)
 	var back := InputEventAction.new()
 	back.action = &"ui_cancel"
 	back.pressed = true
