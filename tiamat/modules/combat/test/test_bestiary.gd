@@ -82,6 +82,9 @@ func test_the_bestiary_lists_the_kinds_met_weakest_first() -> void:
 	assert_string_contains("\n".join(Bestiary.describe()), "· Rages at 25% health", "and when it rages")
 	EnemyData.find(&"fixture_king").flee_below = 0.25
 	assert_false("\n".join(Bestiary.describe()).contains("Flees"), "raging there, it does not flee")
+	EnemyData.find(&"fixture_king").flee_below = 0.5
+	assert_string_contains("\n".join(Bestiary.describe()), "· Rages at 25% health · Flees at 50% health", "fleeing before it rages, it does both")
+	EnemyData.find(&"fixture_king").flee_below = 0.25
 	EnemyData.find(&"fixture_king").enrage_below = 0.0
 	assert_string_contains("\n".join(Bestiary.describe()), "· Flees at 25% health", "or when it flees")
 	EnemyData.find(&"fixture_king").flee_below = 0.0

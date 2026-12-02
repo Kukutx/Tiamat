@@ -99,7 +99,8 @@ static func describe() -> PackedStringArray:
 			parts.append(TranslationServer.translate("Summons %s") % TranslationServer.translate(summoned.display_name))
 		if enemy.enrage_below > 0.0:
 			parts.append(TranslationServer.translate("Rages at %d%% health") % roundi(enemy.enrage_below * 100.0))
-		elif enemy.flee_below > 0.0:
+		# It flees above the health it rages at.
+		if enemy.flee_below > enemy.enrage_below:
 			parts.append(TranslationServer.translate("Flees at %d%% health") % roundi(enemy.flee_below * 100.0))
 		lines.append("  " + " · ".join(parts))
 		for elite: EliteData in EliteData.find_all():

@@ -318,6 +318,9 @@ func take_damage(amount: int) -> bool:
 	if health.is_depleted():
 		_die()
 	_check_rage(true)
+	# Fleeing, it strikes no more, not even with a strike or a rush begun.
+	if is_fleeing() and get_state() in [STATE_WINDUP, STATE_CHARGE]:
+		_machine.change(STATE_CHASE)
 	return true
 
 ## Its full health: its kind's at the player's foe strength, and its elite

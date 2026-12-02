@@ -7,11 +7,18 @@ const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 const HOSTILE_CREATURE_SCENE := preload("res://tiamat/modules/combat/combat/hostile_creature.tscn")
 ## Where the player stands, away from the other tests' creatures.
 const AT := Vector2(-6000, 6000)
+## Where the profile a defeat counts in (`Bestiary`) is kept meanwhile.
+const PROFILE_PATH := "user://test_creature_flight/profile.json"
 
 var _vitals_snapshot: Dictionary
 var _reduced_motion := false
+var _profile_path: String
+var _profile: Dictionary
 
 func before_each() -> void:
+	_profile_path = GameProfile.profile_path
+	_profile = GameProfile.to_save_data()
+	GameProfile.profile_path = PROFILE_PATH
 	_reduced_motion = GameSettings.reduced_motion
 	GameSettings.reduced_motion = true
 	_vitals_snapshot = Vitals.to_save_data()
@@ -31,6 +38,11 @@ func after_each() -> void:
 	# GUT frees the fixture content only after this hook.
 	ContentRegistry.active = ContentDB
 	Vitals.load_save_data(_vitals_snapshot)
+	GameProfile.load_save_data(_profile)
+	GameProfile.profile_path = _profile_path
+	for path: String in [PROFILE_PATH, PROFILE_PATH + ".tmp"]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	GameSettings.reduced_motion = _reduced_motion
 	# The creatures the test left go after this hook; their fight goes now.
 	FightState.end_fight()
@@ -54,6 +66,17 @@ func test_a_creature_hurt_to_its_kind_s_share_runs_and_strikes_no_more() -> void
 	assert_almost_eq(hare.global_position.y, AT.y, 0.5)
 	assert_eq(Vitals.get_value(&"fixture_hp"), 100, "striking no more")
 	assert_eq(hare.get_state(), HostileCreature.STATE_CHASE, "still after them, as a fight")
+
+func test_a_creature_hurt_to_its_share_as_it_winds_up_strikes_no_more() -> void:
+	EnemyData.find(&"fixture_hare").windup_seconds = 0.5
+	_add_player()
+	var hare := _add_hare(AT + Vector2(12, 0))
+	assert_true(await wait_until(func() -> bool: return hare.get_state() == HostileCreature.STATE_WINDUP, 1.0), "it winds up a strike")
+	hare.take_damage(10)
+	assert_eq(hare.get_state(), HostileCreature.STATE_CHASE, "it lets the strike go")
+	await wait_seconds(1.0)
+	assert_eq(Vitals.get_value(&"fixture_hp"), 100, "and strikes no more")
+	assert_gt(hare.global_position.x, AT.x + 20.0, "running from the player")
 
 func test_a_creature_that_rages_there_rages_rather_than_runs() -> void:
 	EnemyData.find(&"fixture_hare").enrage_below = 0.5
