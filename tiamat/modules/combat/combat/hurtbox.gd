@@ -38,6 +38,8 @@ signal slowed(speed_scale: float)
 const GENTLE_FLASH := 0.25
 ## How long a hit's knockback pushes, fading out.
 const KNOCKBACK_SECONDS := 0.16
+## How many hits `foes_in()` with no limit first asks the space for.
+const UNLIMITED_ROOM := 32
 
 ## The actor's faction.
 @export var faction: StringName
@@ -84,9 +86,10 @@ static func of(actor: Node) -> Hurtbox:
 
 ## The hurtboxes that are on, of a side hostile to `faction`
 ## (`FactionData.are_hostile()`), on the layers of `mask` and touching
-## `shape` placed at `at` in `space`, `most` of them at most: what a swing
-## reaches (`MeleeAttack`) or a shot is aimed among (`RangedAttack`), asked
-## at once rather than after the next physics frame.
+## `shape` placed at `at` in `space`, among the first `most` the space finds,
+## or every one with `most` 0: what a swing reaches (`MeleeAttack`, every
+## one) or a shot is aimed among (`RangedAttack`), asked at once rather than
+## after the next physics frame.
 static func foes_in(space: PhysicsDirectSpaceState2D, shape: Shape2D, at: Transform2D, mask: int, faction: StringName, most := 32) -> Array[Hurtbox]:
 	var query := PhysicsShapeQueryParameters2D.new()
 	query.shape = shape
@@ -94,8 +97,15 @@ static func foes_in(space: PhysicsDirectSpaceState2D, shape: Shape2D, at: Transf
 	query.collision_mask = mask
 	query.collide_with_areas = true
 	query.collide_with_bodies = false
+	# With no limit, asked again with room for twice as many while the space
+	# fills what it was given.
+	var room := most if most > 0 else UNLIMITED_ROOM
+	var hits := space.intersect_shape(query, room)
+	while most <= 0 and hits.size() >= room:
+		room *= 2
+		hits = space.intersect_shape(query, room)
 	var foes: Array[Hurtbox] = []
-	for hit: Dictionary in space.intersect_shape(query, most):
+	for hit: Dictionary in hits:
 		var hurtbox := hit["collider"] as Hurtbox
 		if hurtbox != null and hurtbox.enabled and FactionData.are_hostile(faction, hurtbox.faction) and not foes.has(hurtbox):
 			foes.append(hurtbox)

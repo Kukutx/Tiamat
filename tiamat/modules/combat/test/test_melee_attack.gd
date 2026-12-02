@@ -270,6 +270,23 @@ func test_a_swing_turns_no_further_than_its_turn_degrees() -> void:
 	assert_true(player.facing.is_equal_approx(Vector2.LEFT))
 	assert_eq(attack.get_foes_in_reach(), [behind] as Array[Hurtbox])
 
+func test_a_swing_turns_only_to_a_foe_it_would_reach() -> void:
+	var attack := _add_player(Vector2.RIGHT)
+	var player := attack.get_parent() as TopDownPlayer
+	var beyond := _target(FactionData.MONSTERS, FAR + Vector2(0, -50))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_false(attack.turn_to_foe(), "a foe just past the swing's reach")
+	assert_true(player.facing.is_equal_approx(Vector2.RIGHT), "turned back")
+	(beyond.get_child(0) as CollisionShape2D).shape = _circle(1.0)
+	beyond.position = FAR + Vector2(0, -42)
+	var large := _target(FactionData.MONSTERS, FAR + Vector2(0, 50))
+	(large.get_child(0) as CollisionShape2D).shape = _circle(20.0)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_true(attack.turn_to_foe(), "the nearest it reaches, past a nearer one it does not")
+	assert_true(player.facing.is_equal_approx(Vector2.DOWN))
+
 func test_a_foe_in_reach_ahead_keeps_the_swing_that_way() -> void:
 	var attack := _add_player(Vector2.RIGHT)
 	var player := attack.get_parent() as TopDownPlayer
@@ -410,6 +427,11 @@ func _held_attack() -> MeleeAttack:
 	attack.action = HOLD
 	attack.cooldown_seconds = 0.05
 	return attack
+
+static func _circle(radius: float) -> CircleShape2D:
+	var circle := CircleShape2D.new()
+	circle.radius = radius
+	return circle
 
 func _attack() -> MeleeAttack:
 	var attack := MeleeAttack.new()

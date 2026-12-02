@@ -488,16 +488,24 @@ func test_a_kind_that_breaks_up_leaves_its_brood_round_where_it_fell_for_good() 
 	king.persistent_id = &""
 	king.position = player.global_position + Vector2(king.data.chase_radius + 60.0, 0)
 	add_child_autofree(king)
+	# Where each young one comes into the world, before a physics frame that
+	# may come first moves it after the player.
+	var placed := {}
+	var note := func(node: Node) -> void:
+		if node is HostileCreature:
+			placed[node] = (node as HostileCreature).global_position
+	get_tree().node_added.connect(note)
 	assert_true(king.take_damage(30))
 	assert_eq(_brood().size(), 0, "it breaks up once the frame's queries are done")
 	await get_tree().process_frame
+	get_tree().node_added.disconnect(note)
 	var brood := _brood()
 	assert_eq(brood.size(), 3, "into as many as its kind says")
 	if brood.size() != 3:
 		return
 	for young: HostileCreature in brood:
 		assert_eq(young.data.id, &"fixture_slime")
-		assert_almost_eq(young.global_position.distance_to(king.global_position), Vector2(24, 18).length() * 0.5, 0.01, "round where it fell")
+		assert_almost_eq((placed.get(young, Vector2.INF) as Vector2).distance_to(king.global_position), Vector2(24, 18).length() * 0.5, 0.01, "round where it fell")
 		assert_eq(young.persistent_id, &"", "not saved")
 	var chasing := func() -> bool: return brood.all(func(young: HostileCreature) -> bool: return young.get_state() == HostileCreature.STATE_CHASE)
 	assert_true(await wait_until(chasing, 1.0), "they go after the player at once, far as they are")

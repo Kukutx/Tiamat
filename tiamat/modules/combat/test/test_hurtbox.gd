@@ -220,6 +220,34 @@ func test_turning_a_hurtbox_off_stops_its_push() -> void:
 	assert_eq((hurtbox.get_parent() as Node2D).position, Vector2.ZERO)
 
 # A body of `faction` with a hurtbox, at the origin.
+func test_the_foes_a_shape_touches_are_every_hostile_hurtbox_that_is_on() -> void:
+	var at := Vector2(-6000, -6000)
+	var foes: Array[Hurtbox] = []
+	for index in 40:
+		foes.append(_placed(FactionData.MONSTERS, at))
+	_placed(FactionData.PLAYER, at)
+	_placed(FactionData.MONSTERS, at).enabled = false
+	_placed(FactionData.MONSTERS, at + Vector2(200, 0))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var space := get_viewport().world_2d.direct_space_state
+	var circle := CircleShape2D.new()
+	var found := Hurtbox.foes_in(space, circle, Transform2D(0.0, at), 1, FactionData.PLAYER, 0)
+	assert_eq(found.size(), 40, "every one, past the first room asked for")
+	assert_true(found.all(func(hurtbox: Hurtbox) -> bool: return foes.has(hurtbox)), "none of the player's side, off or out of touch")
+	assert_lte(Hurtbox.foes_in(space, circle, Transform2D(0.0, at), 1, FactionData.PLAYER, 32).size(), 32, "a limit keeps to it")
+
+# A hurtbox of `faction` on its own, at `at`.
+func _placed(faction: StringName, at: Vector2) -> Hurtbox:
+	var hurtbox := Hurtbox.new()
+	hurtbox.faction = faction
+	hurtbox.position = at
+	var shape := CollisionShape2D.new()
+	shape.shape = CircleShape2D.new()
+	hurtbox.add_child(shape)
+	add_child_autofree(hurtbox)
+	return hurtbox
+
 func _actor(faction: StringName) -> Hurtbox:
 	var body := CharacterBody2D.new()
 	var shape := CollisionShape2D.new()
