@@ -14,10 +14,15 @@ extends Node
 ## controls it would sit under instead, keeping its width: above those its
 ## text lies on, so a label as wide as the screen with its text in the middle
 ## (a hotbar) rises above the button under its text, not above a taller
-## column of buttons beside it.
+## column of buttons beside it. A line it would raise out of the view (one at
+## the top, under the corner button a menu or a talk shows) draws back
+## instead, its text cut or shrunk where the line does that
+## (`HudLine.shrinks_to_fit`).
 ##
-## Add one as the child of each HUD line near the bottom of the screen; it
-## does nothing while the player plays with keys, a mouse or a gamepad. It
+## Add one as the child of each HUD line near the bottom of the screen, and of
+## each at the top whose end the corner button reaches (the time at the top
+## right); it does nothing while the player plays with keys, a mouse or a
+## gamepad. It
 ## moves the line by how much it draws back, so the line may be moved by
 ## others meanwhile (`HudSafeArea`), who call `refresh()` after.
 
@@ -80,19 +85,16 @@ func _update() -> void:
 	var factor := _view_factor()
 	if factor <= 0.0:
 		return
+	_up = 0.0
 	if right - left < _parent.get_combined_minimum_size().x * factor - 0.5:
-		var text := rect
-		var label := _parent as Label
-		if label != null:
-			var alignment := label.horizontal_alignment
-			if label.is_layout_rtl() and alignment != HORIZONTAL_ALIGNMENT_CENTER and alignment != HORIZONTAL_ALIGNMENT_FILL:
-				alignment = HORIZONTAL_ALIGNMENT_RIGHT if alignment == HORIZONTAL_ALIGNMENT_LEFT else HORIZONTAL_ALIGNMENT_LEFT
-			text = text_rect(rect, label.get_combined_minimum_size().x * factor, alignment)
-		_up = (rect.end.y - rise_above(text, TouchControls.get_covered_rects())) / factor
+		var up := rect.end.y - rise_above(_text_rect(rect, factor), TouchControls.get_covered_rects())
+		# Risen out of the top of the view, it would show nothing.
+		if rect.position.y - up >= 0.0:
+			_up = up / factor
+	if _up > 0.0:
 		_left = 0.0
 		_right = 0.0
 	else:
-		_up = 0.0
 		_left = (left - rect.position.x) / factor
 		_right = (rect.end.x - right) / factor
 	_drawn_back = true
@@ -153,10 +155,27 @@ static func text_rect(rect: Rect2, width: float, alignment: HorizontalAlignment)
 	return Rect2(left, rect.position.y, width, rect.size.y)
 
 # Text that needs another width (an "Autosaved" that shows) may now fit between
-# the controls, or no longer: measure the line again.
+# the controls, or no longer: measure the line again. A line drawn back whose
+# text still fits stays: its own shrinking to the room left (a line that
+# shrinks to fit) would otherwise measure it again and again.
 func _on_minimum_size_changed() -> void:
-	if _drawn_back:
-		_update.call_deferred()
+	if not _drawn_back:
+		return
+	if _up == 0.0 and _parent.get_combined_minimum_size().x <= _parent.size.x + 0.01:
+		return
+	_update.call_deferred()
+
+# Where `rect`, the line in the view, has its text, `factor` view pixels to
+# each unit of the line's own: all of it but for a label whose text is
+# narrower than it, there where its alignment sets the text.
+func _text_rect(rect: Rect2, factor: float) -> Rect2:
+	var label := _parent as Label
+	if label == null:
+		return rect
+	var alignment := label.horizontal_alignment
+	if label.is_layout_rtl() and alignment != HORIZONTAL_ALIGNMENT_CENTER and alignment != HORIZONTAL_ALIGNMENT_FILL:
+		alignment = HORIZONTAL_ALIGNMENT_RIGHT if alignment == HORIZONTAL_ALIGNMENT_LEFT else HORIZONTAL_ALIGNMENT_LEFT
+	return text_rect(rect, label.get_combined_minimum_size().x * factor, alignment)
 
 # The parent's rect in the view, as the touch controls' are.
 func _view_rect() -> Rect2:
