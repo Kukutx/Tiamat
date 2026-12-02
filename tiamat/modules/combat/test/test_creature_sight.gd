@@ -113,6 +113,22 @@ func test_a_crowd_before_a_wall_does_not_let_it_see_through() -> void:
 	await wait_physics_frames(10)
 	assert_eq(slime.get_state(), HostileCreature.STATE_IDLE, "the wall behind them still hides the player")
 
+func test_out_of_sight_it_makes_for_where_it_last_saw_the_player() -> void:
+	EnemyData.find(&"fixture_slime").lose_sight_seconds = 1.0
+	var player := _add_player()
+	var slime := _add_slime()
+	assert_true(await wait_until(func() -> bool: return slime.get_state() == HostileCreature.STATE_CHASE, 0.5))
+	var from := slime.global_position
+	# The player slips round a corner: a wall hides where they went, not where
+	# they were.
+	var corner := _add_wall(AT + Vector2(15, 30))
+	(corner.get_child(0).shape as RectangleShape2D).size = Vector2(70, 4)
+	player.global_position = AT + Vector2(0, 80)
+	await wait_seconds(0.5)
+	assert_eq(slime.get_state(), HostileCreature.STATE_CHASE, "it looks for them")
+	assert_lt(slime.global_position.x, from.x - 5.0, "toward where it saw them")
+	assert_almost_eq(slime.global_position.y, from.y, 1.0, "not through the wall toward where they are")
+
 func test_a_kind_without_a_sight_mask_senses_the_player_through_walls() -> void:
 	EnemyData.find(&"fixture_slime").sight_mask = 0
 	_add_player()

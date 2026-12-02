@@ -32,6 +32,8 @@ extends CharacterBody2D
 ## so it stands in a band and does not dither on the line it backs off from.
 const CLOSE_IN := 0.65
 const KEEP_AWAY_BAND := 0.15
+## How near where it last saw the player it stops to look for them, in pixels.
+const ARRIVED := 2.0
 
 ## The player's option of how strong the creatures are: each choice gives
 ## them its number's share of their kinds' health (`GameOption.choice_scales`);
@@ -93,6 +95,8 @@ var _strikes := CreatureStrike.new(self)
 var _charge := CreatureCharge.new(self, _strikes)
 var _summons := CreatureSummons.new(self)
 var _loot := CreatureLoot.new(self)
+# Its state in the world's, with a `persistent_id`.
+var _save := CreatureSave.new(self)
 # Where it strolls while idle; made on its first physics frame, so around where
 # it was placed, chase or not.
 var _roam: CreatureRoam
@@ -109,7 +113,7 @@ func _ready() -> void:
 	_apply_data()
 	hurtbox.hurt.connect(_on_hurt)
 	hurtbox.ailed.connect(_on_ailed)
-	drop.changed.connect(_persist)
+	drop.changed.connect(_save.persist)
 	WorldClock.day_changed.connect(_on_day_changed)
 	GameSettings.locale_changed.connect(tag.refresh.unbind(1))
 	if is_defeated:
@@ -179,8 +183,10 @@ func _chase(delta: float) -> void:
 	var distance := offset.length()
 	var shoots := data.shot_speed > 0.0
 	var close_in := maxf(CLOSE_IN, data.keep_away + KEEP_AWAY_BAND) if shoots else CLOSE_IN
-	if distance > data.attack_range * close_in:
-		_walk(offset, offset)
+	# Out of sight it makes for where it saw them last (`CreaturePursuit.heading()`).
+	var way := _pursuit.heading(player) - global_position
+	if distance > data.attack_range * close_in and way.length() > ARRIVED:
+		_walk(way, way)
 	elif shoots and distance < data.attack_range * data.keep_away:
 		_walk(-offset, offset)
 	else:
@@ -272,7 +278,7 @@ func _find_player() -> Node2D:
 func take_damage(amount: int) -> bool:
 	if is_defeated or data == null or health.take(amount) <= 0:
 		return false
-	_persist()
+	_save.persist()
 	tag.refresh()
 	if health.is_depleted():
 		_die()
@@ -300,29 +306,14 @@ func _elite_scale(field: StringName) -> float:
 static func max_health_of(enemy: EnemyData) -> int:
 	return maxi(1, roundi(enemy.max_health * GameSettings.options.scale_of(STRENGTH_OPTION)))
 
+## The state it saves with the world (`CreatureSave.get_data()`).
 func get_state_data() -> Dictionary:
-	return {
-		"health": health.current,
-		"defeated": is_defeated,
-		"defeated_day": defeated_day,
-		"pending_drop_quantity": drop.quantity,
-	}
+	return _save.get_data()
 
+## Takes up `state` as saved (`CreatureSave.load_data()`), and saves it so
+## when `persist`.
 func load_state_data(state: Dictionary, persist := true) -> void:
-	var max_health := get_max_health()
-	var current_day := maxi(WorldClock.day, 1)
-	health.reset(max_health)
-	health.current = clampi(SaveValues.whole_number_or(state.get("health", max_health), max_health), 0, max_health)
-	var raw_defeated: Variant = state.get("defeated", false)
-	is_defeated = raw_defeated is bool and bool(raw_defeated)
-	if is_defeated:
-		defeated_day = clampi(SaveValues.whole_number_or(state.get("defeated_day", current_day), current_day), 1, current_day)
-		health.current = 0
-	else:
-		defeated_day = 0
-		if health.is_depleted():
-			health.reset(max_health)
-	drop.load_count(state.get("pending_drop_quantity", 0))
+	_save.load_data(state)
 	_check_rage()
 	# `_ready` sets up a creature that loads as it enters the tree.
 	if is_node_ready():
@@ -334,7 +325,7 @@ func load_state_data(state: Dictionary, persist := true) -> void:
 		_machine.change(STATE_DEFEATED if is_defeated else STATE_IDLE)
 		set_physics_process(not is_defeated)
 	if persist:
-		_persist()
+		_save.persist()
 	tag.refresh()
 
 func _apply_data() -> void:
@@ -402,7 +393,7 @@ func _die() -> void:
 	collision_layer = 0
 	collision_mask = 0
 	hurtbox.enabled = false
-	_persist()
+	_save.persist()
 	if spoils:
 		_loot.give()
 	CombatEvents.enemy_defeated.emit(data.id, roundi(data.combat_xp * _elite_scale(&"xp_scale")) if spoils else 0, global_position)
@@ -440,7 +431,7 @@ func _on_day_changed(day: int) -> void:
 	_set_alive_visual()
 	_machine.change(STATE_IDLE)
 	set_physics_process(true)
-	_persist()
+	_save.persist()
 	tag.refresh()
 
 func _set_defeated_visual() -> void:
@@ -465,23 +456,16 @@ func _advance_animation(delta: float) -> void:
 	if not (is_defeated and _death_time_left <= 0.0):
 		_look.advance(delta)
 
-func _persist() -> void:
-	if persistent_id == &"":
-		return
-	WorldState.set_value(_state_key(), get_state_data())
-
 func _load_state() -> void:
 	if data == null:
 		return
 	health.reset(get_max_health())
-	if persistent_id == &"":
-		return
-	var raw: Variant = WorldState.get_value(_state_key(), {})
-	if raw is Dictionary and not raw.is_empty():
-		load_state_data(raw, false)
+	var saved := _save.read()
+	if not saved.is_empty():
+		load_state_data(saved, false)
 	if is_defeated and CreatureSave.is_back(data, defeated_day, WorldClock.day):
 		_come_back()
-		_persist()
+		_save.persist()
 
 # Back from its defeat, at full health.
 func _come_back() -> void:
@@ -489,10 +473,7 @@ func _come_back() -> void:
 	defeated_day = 0
 	health.reset(get_max_health())
 
-func _state_key() -> StringName:
-	return CreatureSave.key_of(persistent_id)
-
 ## The world state the node saves, for `ContentRegistry`'s check that no two
 ## nodes share it.
 func get_persistent_keys() -> PackedStringArray:
-	return PackedStringArray([String(_state_key())]) if persistent_id != &"" else PackedStringArray()
+	return _save.get_keys()
