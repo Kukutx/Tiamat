@@ -34,6 +34,8 @@ func _ready() -> void:
 	Skills.skill_xp_changed.connect(_on_skill_changed)
 	BuffState.buffs_changed.connect(_refresh_buffs)
 	FishingState.cast_state_changed.connect(_on_fishing_state_changed)
+	# The fishing line names controls, which follow the device in use.
+	InputPrompts.prompts_changed.connect(_refresh_fishing)
 	SaveManager.load_completed.connect(_on_load_completed)
 	GameSettings.locale_changed.connect(_on_locale_changed)
 	stats_label.resized.connect(_refresh_stats)

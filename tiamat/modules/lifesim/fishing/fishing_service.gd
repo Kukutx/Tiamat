@@ -218,7 +218,9 @@ func get_effective_bite_window() -> float:
 func get_status_text() -> String:
 	match cast_state:
 		CastState.WAITING:
-			return tr("Fishing · Waiting...")
+			# Going back reels the line in (`_unhandled_input()`): the line
+			# says so, as the touch controls' corner button shows it.
+			return InputPrompts.name_controls(tr("Fishing · Waiting... {ui_cancel} reels in"))
 		CastState.BITE:
 			return InputPrompts.name_controls(tr("Fishing · BITE!  Press {interact}"))
 		_:

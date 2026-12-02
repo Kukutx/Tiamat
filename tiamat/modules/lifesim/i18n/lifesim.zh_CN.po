@@ -16,8 +16,8 @@ msgstr "上钩了！按 {interact} 收线"
 msgid "BITE! Press {interact}"
 msgstr "上钩了！按 {interact}"
 
-msgid "Fishing · Waiting..."
-msgstr "钓鱼 · 等待鱼咬钩……"
+msgid "Fishing · Waiting... {ui_cancel} reels in"
+msgstr "钓鱼 · 等待鱼咬钩…… 按 {ui_cancel} 收竿"
 
 msgid "Fishing · BITE!  Press {interact}"
 msgstr "钓鱼 · 上钩！按 {interact}"
