@@ -372,6 +372,8 @@ func test_a_line_with_no_room_left_between_the_controls_rises_above_them() -> vo
 	line.size = Vector2(button.size.x + 4.0, 16.0)
 	clearance.refresh()
 	assert_eq(clearance.get_risen(), 0.0, "with no text it needs no room, and keeps its place")
+	# Settled first: the text that comes later is all that measures it again.
+	await get_tree().process_frame
 	line.text = "Autosaved, and a good deal more besides"
 	await get_tree().process_frame
 	var rect := line.get_global_rect()

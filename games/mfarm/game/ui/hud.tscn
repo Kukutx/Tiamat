@@ -67,6 +67,10 @@ script = ExtResource("11_touch_clearance")
 [node name="TimePanel" type="Control" parent="."]
 script = ExtResource("5_time_panel")
 
+[node name="TouchClearance" type="Node" parent="TimePanel"]
+script = ExtResource("11_touch_clearance")
+keeps_size = true
+
 [node name="BagMenu" type="Control" parent="."]
 script = ExtResource("4_bag_menu")
 

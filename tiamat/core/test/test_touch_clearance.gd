@@ -4,7 +4,8 @@ extends GutTest
 ## (`TouchClearance`): the corner button a menu or a talk shows sits at the top
 ## right, over the end of the time there; the line draws back from it, never
 ## rises out of the view, and a line that shrinks to fit settles in the room
-## left instead of measuring itself again each frame.
+## left instead of measuring itself again each frame. Art there (a clock's
+## dial) moves aside whole instead.
 
 const LOCK := &"test_touch_clearance"
 
@@ -70,6 +71,42 @@ func test_a_line_that_shrinks_to_fit_settles_in_the_room_left() -> void:
 		await get_tree().process_frame
 	assert_eq(sizes, [] as Array[Vector2], "once drawn back it stays, its text shrunk to the room")
 	assert_almost_eq(line.get_global_rect().end.x, _corner().position.x, 0.5)
+
+func test_art_that_keeps_its_size_moves_aside_whole() -> void:
+	# A dial in the top right corner, as wide as a third of the view.
+	var dial := Control.new()
+	dial.anchor_left = 0.7
+	dial.anchor_right = 1.0
+	dial.anchor_bottom = 0.3
+	_hud.add_child(dial)
+	var clearance := TouchClearance.new()
+	clearance.keeps_size = true
+	dial.add_child(clearance)
+	var laid_out := dial.get_global_rect()
+	_open_something()
+	var corner := _corner()
+	assert_true(corner.intersects(laid_out), "the corner button sits on the dial")
+	var rect := dial.get_global_rect()
+	assert_eq(rect.size, laid_out.size, "it keeps its size")
+	assert_almost_eq(rect.end.x, corner.position.x, 0.5, "moved aside, to the button's left")
+	assert_eq(rect.position.y, laid_out.position.y, "at the same height")
+	assert_almost_eq(clearance.get_drawn_back().x, -clearance.get_drawn_back().y, 0.01)
+	InputLock.unlock(LOCK)
+	TouchControls._process(0.0)
+	assert_eq(dial.get_global_rect(), laid_out, "the button gone, it goes back")
+
+func test_art_moves_toward_the_middle_of_the_view_past_each_control_it_meets() -> void:
+	var controls: Array[Rect2] = [Rect2(0, 0, 40, 40), Rect2(45, 10, 30, 30)]
+	assert_eq(TouchClearance.move_aside(Rect2(10, 5, 20, 20), controls, 400.0), 65.0,
+		"in the left half it moves right, clear of the first and then of the second it meets")
+	var corner: Array[Rect2] = [Rect2(380, 0, 20, 20)]
+	assert_eq(TouchClearance.move_aside(Rect2(370, 5, 20, 20), corner, 400.0), -10.0,
+		"in the right half it moves left")
+	assert_eq(TouchClearance.move_aside(Rect2(200, 100, 20, 20), corner, 400.0), 0.0, "clear, it stays")
+	# Set at the control's left, its right edge rounds a hair over it: the
+	# search ends there rather than move it to the same place again and again.
+	var hair: Array[Rect2] = [Rect2(400.000030517578125, 0, 20, 20)]
+	assert_almost_eq(TouchClearance.move_aside(Rect2(390, 0, 24.0000457763671875, 20), hair, 800.0), -14.0, 0.01)
 
 # A line along the top of the view, right-aligned as the time is, kept clear
 # of the touch controls.
