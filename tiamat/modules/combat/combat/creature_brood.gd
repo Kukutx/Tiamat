@@ -26,8 +26,9 @@ static func hatch(creature: HostileCreature) -> Array[HostileCreature]:
 
 ## Makes `count` of `kind` in a ring `spread` pixels round `creature`, of its
 ## scene, beside it in the world, named after it with `label`, going after the
-## player at once and not saved (`HostileCreature.is_brood`); them, empty for
-## no kind or a creature out of the world.
+## player at once and not saved (`HostileCreature.is_brood`), with its spoils
+## or none as it has (`HostileCreature.spoils`); them, empty for no kind or a
+## creature out of the world.
 static func spawn(creature: HostileCreature, kind: EnemyData, count: int, label: String, spread: float) -> Array[HostileCreature]:
 	var made: Array[HostileCreature] = []
 	var parent := creature.get_parent()
@@ -39,6 +40,8 @@ static func spawn(creature: HostileCreature, kind: EnemyData, count: int, label:
 		young.data = kind
 		young.persistent_id = &""
 		young.is_brood = true
+		# The brood of one that drops nothing drops nothing either.
+		young.spoils = creature.spoils
 		young.name = "%s%s%d" % [creature.name, label, index + 1]
 		young.position = creature.position + Vector2.RIGHT.rotated(TAU * index / count) * spread
 		parent.add_child(young, true)

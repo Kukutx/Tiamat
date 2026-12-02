@@ -568,6 +568,22 @@ func test_one_called_to_a_side_drops_nothing_and_is_worth_no_experience() -> voi
 	assert_eq(InventoryState.get_quantity(&"fixture_gel"), 0, "no drop")
 	assert_signal_emitted_with_parameters(CombatEvents, "enemy_defeated", [&"fixture_slime", 0, one.global_position])
 
+func test_the_brood_of_one_called_to_a_side_drops_nothing_either() -> void:
+	EnemyData.find(&"fixture_slime").split_into_id = &"fixture_king"
+	EnemyData.find(&"fixture_king").max_health = 10
+	_summoner()
+	assert_true(await wait_until(func() -> bool: return not _summoned().is_empty(), 2.0))
+	var one := _summoned()[0] if not _summoned().is_empty() else null
+	if one == null:
+		return
+	var before := _brood().size()
+	assert_true(one.take_damage(30))
+	await get_tree().process_frame
+	var hatched := _brood().slice(before)
+	assert_false(hatched.is_empty(), "it breaks up")
+	for young: HostileCreature in hatched:
+		assert_false(young.spoils, "and its brood drops nothing")
+
 func test_a_kind_that_summons_an_unknown_kind_or_one_that_summons_is_a_problem() -> void:
 	var king := EnemyData.find(&"fixture_king")
 	var slime := EnemyData.find(&"fixture_slime")
@@ -579,6 +595,11 @@ func test_a_kind_that_summons_an_unknown_kind_or_one_that_summons_is_a_problem()
 	assert_eq(king.find_problems(ContentRegistry.active), PackedStringArray(["summons 'fixture_slime', which summons in turn"]))
 	slime.summon_id = slime.id
 	assert_eq(slime.find_problems(ContentRegistry.active), PackedStringArray(["summons 'fixture_slime', which summons in turn"]))
+	slime.summon_id = &""
+	king.split_into_id = &""
+	slime.split_into_id = king.id
+	assert_eq(king.find_problems(ContentRegistry.active), PackedStringArray(["summons 'fixture_slime', whose kind in the end calls or hatches its own again, without end"]), "one it calls breaks into its own kind")
+	assert_eq(slime.find_problems(ContentRegistry.active), PackedStringArray(), "the slime alone ends")
 
 func test_a_creature_that_came_back_while_away_loads_alive() -> void:
 	WorldClock.set_time(5, 8 * 60)

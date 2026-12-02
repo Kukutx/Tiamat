@@ -237,6 +237,8 @@ func find_problems(registry: ContentRegistry) -> PackedStringArray:
 			problems.append("summons unknown enemy '%s'" % summon_id)
 		elif summoned.summon_id != &"":
 			problems.append("summons '%s', which summons in turn" % summon_id)
+		elif _calls_back_its_own(registry):
+			problems.append("summons '%s', whose kind in the end calls or hatches its own again, without end" % summon_id)
 	if faction_id == &"":
 		problems.append("has no faction")
 	elif not FactionData.are_hostile(faction_id, FactionData.PLAYER):
@@ -254,4 +256,21 @@ func _breaks_into_itself(registry: ContentRegistry) -> bool:
 		seen[next] = true
 		var kind := registry.get_entry(KIND, next) as EnemyData
 		next = kind.split_into_id if kind != null else &""
+	return false
+
+# Whether the kinds it summons or breaks into, or theirs in turn, come back
+# to its own kind: a fight that would grow without end, whatever each limit.
+func _calls_back_its_own(registry: ContentRegistry) -> bool:
+	var seen := {}
+	var ahead: Array[StringName] = [summon_id, split_into_id]
+	while not ahead.is_empty():
+		var next: StringName = ahead.pop_back()
+		if next == id:
+			return true
+		if next == &"" or seen.has(next):
+			continue
+		seen[next] = true
+		var kind := registry.get_entry(KIND, next) as EnemyData
+		if kind != null:
+			ahead.append_array([kind.summon_id, kind.split_into_id])
 	return false
