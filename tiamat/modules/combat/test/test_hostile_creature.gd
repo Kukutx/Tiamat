@@ -430,6 +430,22 @@ func test_a_defeated_creature_rests_until_it_comes_back() -> void:
 	assert_false(slime.is_defeated)
 	assert_true(slime.is_physics_processing())
 
+func test_a_creature_stands_on_its_scene_s_layers_and_comes_back_on_them() -> void:
+	WorldClock.set_time(3, 8 * 60)
+	var slime := HOSTILE_CREATURE_SCENE.instantiate() as HostileCreature
+	slime.data = EnemyData.find(&"fixture_slime")
+	# A game whose creatures stand on a layer of their own and meet only walls.
+	slime.collision_layer = 32
+	slime.collision_mask = 1
+	add_child_autofree(slime)
+	slime.global_position = Vector2(10000, 10000)
+	assert_eq([slime.collision_layer, slime.collision_mask], [32, 1], "its scene's layers")
+	assert_true(slime.take_damage(30))
+	assert_eq([slime.collision_layer, slime.collision_mask], [0, 0], "fallen, nothing meets it")
+	WorldClock.set_time(4, 8 * 60)
+	assert_false(slime.is_defeated)
+	assert_eq([slime.collision_layer, slime.collision_mask], [32, 1], "back, on its scene's layers again")
+
 func test_a_creature_leaves_a_ring_where_it_falls_as_large_as_it_and_in_its_colour() -> void:
 	GameSettings.reduced_motion = false
 	var settings := CombatSettings.current()

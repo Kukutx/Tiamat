@@ -58,6 +58,28 @@ func test_creatures_standing_on_one_spot_by_the_player_step_apart() -> void:
 	assert_lt(first.global_position.distance_to(AT), 30.0, "still at the player")
 	assert_lt(second.global_position.distance_to(AT), 30.0, "still at the player")
 
+func test_creatures_on_one_spot_under_different_parents_part_too() -> void:
+	_add_player()
+	# Each the first of its parent's children, so their places among their
+	# siblings are the same.
+	var first := _add_slime(AT + Vector2(120, 0), _add_parent())
+	var second := _add_slime(AT + Vector2(120, 0), _add_parent())
+	assert_true(await wait_until(func() -> bool: return first.get_state() == HostileCreature.STATE_CHASE, 0.5))
+	await wait_seconds(1.0)
+	assert_lt(first.global_position.x, AT.x + 105.0, "one comes on")
+	assert_lt(second.global_position.x, AT.x + 105.0, "and so does the other")
+	assert_gt(first.global_position.distance_to(second.global_position), 12.0, "side by side")
+
+func test_a_wider_spacing_keeps_them_further_apart() -> void:
+	EnemyData.find(&"fixture_slime").spacing = 2.0
+	_add_player()
+	# One behind the other, their bodies apart but within twice their sizes.
+	var first := _add_slime(AT + Vector2(120, 0))
+	var second := _add_slime(AT + Vector2(148, 0))
+	assert_true(await wait_until(func() -> bool: return first.get_state() == HostileCreature.STATE_CHASE, 0.5))
+	await wait_seconds(1.0)
+	assert_gt(first.global_position.distance_to(second.global_position), 29.5, "the one behind falls back")
+
 func test_a_kind_with_no_spacing_walks_over_the_others() -> void:
 	EnemyData.find(&"fixture_slime").spacing = 0.0
 	_add_player()
@@ -83,9 +105,18 @@ func _add_player() -> CharacterBody2D:
 	add_child_autofree(player)
 	return player
 
-func _add_slime(at: Vector2) -> HostileCreature:
+func _add_parent() -> Node2D:
+	var parent := Node2D.new()
+	add_child_autofree(parent)
+	return parent
+
+# A slime `at` that place, under `parent` or the test.
+func _add_slime(at: Vector2, parent: Node = null) -> HostileCreature:
 	var slime := HOSTILE_CREATURE_SCENE.instantiate() as HostileCreature
 	slime.data = EnemyData.find(&"fixture_slime")
-	add_child_autofree(slime)
+	if parent == null:
+		add_child_autofree(slime)
+	else:
+		parent.add_child(slime)
 	slime.global_position = at
 	return slime
