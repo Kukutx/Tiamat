@@ -27,7 +27,14 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## player's own file says (the touch controls' size and side, a key bound
 ## anew), keeps its saves and settings apart and deletes them, and the
 ## player's stay as they were. `--size=<W>x<H>` sets the window's size.
+## While it waits in a place it measures what each frame costs there, and
+## prints it (`_play_for()`): a place that costs more than its share shows in
+## the run's output.
 
+const FrameCostProbe := preload("res://tiamat/core/test/frame_cost_probe.gd")
+# The locations' kind (`WorldLocationData`), loaded once the game runs: a
+# script run with `-s` is compiled before the game's classes are known.
+const LOCATIONS := "res://tiamat/core/world/world_location_data.gd"
 const PHONE_WIDTH := "display/window/size/viewport_width.mobile"
 const PHONE_HEIGHT := "display/window/size/viewport_height.mobile"
 # The pause menu's group (`PauseMenu.MENU_ID`), and how often pause is
@@ -99,7 +106,8 @@ func _run() -> void:
 			arrived = true
 			break
 	_check(arrived, "The game did not arrive in its first place: the pictures show what it shows instead.")
-	await create_timer(float(_options.get("seconds", "3"))).timeout
+	var first := _location()
+	await _play_for(float(_options.get("seconds", "3")), String(first.get("id")) if first != null else _scene_name())
 	_save(out.path_join("%s-play.png" % prefix))
 	if get_nodes_in_group(PAUSE_MENU).is_empty():
 		print("The game has no pause menu to show.")
@@ -108,7 +116,7 @@ func _run() -> void:
 	if _options.has("use"):
 		await _tour_uses(out, prefix)
 	if _options.has("places"):
-		await _tour_places(out, prefix)
+		await _tour_places(out, prefix, first)
 
 # The pause menu, and with `--pages` its pages.
 func _tour_pause(out: String, prefix: String) -> void:
@@ -218,19 +226,18 @@ func _tour_uses(out: String, prefix: String) -> void:
 # the order of their ids), travelled to as a portal takes the player there, at
 # its default spawn point: saved `--seconds` after the player arrives as
 # `<prefix>-place-<location>.png`, and with `--use` its things used as the
-# first place's are (`_tour_uses()`). A place the game does not let the player
-# travel to, or a travel that does not end, fails the tour.
-func _tour_places(out: String, prefix: String) -> void:
+# first place's are (`_tour_uses()`). `first` is where the game began (its
+# picture is the play one), left out even when a use took the player away. A
+# place the game does not let the player travel to, or a travel that does not
+# end, fails the tour.
+func _tour_places(out: String, prefix: String, first: Resource) -> void:
 	for menu: Node in get_nodes_in_group(PAUSE_MENU):
 		menu.call("close")
 	await create_timer(0.3).timeout
 	var travel := root.get_node("WorldTravel")
-	var first := current_scene.scene_file_path if current_scene != null else ""
-	var places: Array = (root.get_node("ContentDB").call("get_entries", &"location") as Array).duplicate()
-	places.sort_custom(func(a: Resource, b: Resource) -> bool: return String(a.get("id")) < String(b.get("id")))
-	for place: Resource in places:
+	for place: Resource in load(LOCATIONS).call(&"find_all"):
 		var id := String(place.get("id"))
-		if String(place.get("scene_path")) == first:
+		if place == first:
 			continue
 		if not bool(travel.call("can_travel_to", StringName(id))) or not bool(travel.call("travel_to", StringName(id))):
 			_fail("The tour could not travel to %s." % id)
@@ -238,10 +245,28 @@ func _tour_places(out: String, prefix: String) -> void:
 		if not await _settled():
 			_fail("The travel to %s did not end: the tour ends there." % id)
 			return
-		await create_timer(float(_options.get("seconds", "3"))).timeout
+		await _play_for(float(_options.get("seconds", "3")), id)
 		_save(out.path_join("%s-place-%s.png" % [prefix, id.validate_filename()]))
 		if _options.has("use"):
 			await _tour_uses(out, "%s-%s" % [prefix, id.validate_filename()])
+
+# Lets the game play for `seconds` and prints what its frames cost in `where`
+# (`frame_cost_probe.gd`): the time of its nodes' own work each frame and
+# each physics step, on average and at worst.
+func _play_for(seconds: float, where: String) -> void:
+	var probe: Node = FrameCostProbe.new()
+	root.add_child(probe)
+	await create_timer(seconds).timeout
+	print("Frame cost in %s: %s." % [where, probe.call(&"describe")])
+	probe.queue_free()
+
+# The location the game shows (`WorldLocationData.find_current()`), or null.
+func _location() -> Resource:
+	return load(LOCATIONS).call(&"find_current", self)
+
+# The name of the scene the game shows, for a place that is no location.
+func _scene_name() -> String:
+	return String(current_scene.name) if current_scene != null else "no scene"
 
 # Whether `node`, or the node it belongs to (a portal's `Interactable`), leads
 # to another place.

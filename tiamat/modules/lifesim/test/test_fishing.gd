@@ -139,7 +139,8 @@ func test_going_back_reels_the_line_in_empty() -> void:
 	var back := InputEventAction.new()
 	back.action = &"ui_cancel"
 	back.pressed = true
-	service._unhandled_input(back)
+	Input.parse_input_event(back)
+	Input.flush_buffered_events()
 	assert_false(service.is_active(), "the back button, which the touch controls' corner button over a cast presses, ends it")
 	assert_false(InputLock.is_held(&"fishing_cast"), "and gives the controls back")
 	assert_eq(InventoryState.get_quantity(&"fixture_trout") + InventoryState.get_quantity(&"fixture_carp"), 0, "with no fish")
