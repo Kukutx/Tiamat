@@ -54,7 +54,8 @@ enum Pose {
 ## `lose_sight_seconds`. None: it senses the player through anything.
 @export_flags_2d_physics var sight_mask := 1
 ## How long it keeps after the player it lost sight of within its
-## `chase_radius`, in seconds; then it gives up.
+## `chase_radius`, in seconds, making for where it saw them last; then it
+## gives up.
 @export_range(0.0, 10.0, 0.1, "suffix:s") var lose_sight_seconds := 1.5
 ## How long after the player's side hurts it that it goes after the player
 ## however far they are, in seconds: shot from beyond its `chase_radius`, it
