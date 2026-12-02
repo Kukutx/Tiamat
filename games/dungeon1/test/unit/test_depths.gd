@@ -228,6 +228,22 @@ func test_every_fifth_depth_an_ember_warden_guards_the_way_on() -> void:
 	DepthRun.track.set_depth(10)
 	assert_eq(_enter_floor().get_guardians().size(), 1, "and again at the tenth")
 
+func test_a_worn_down_warden_rages_and_the_delver_is_told_how_to_meet_it() -> void:
+	var hints := GameSettings.hints
+	GameSettings.hints = true
+	DepthRun.start_run()
+	DepthRun.track.set_depth(5)
+	var warden := _enter_floor().get_guardians()[0]
+	watch_signals(GameEvents)
+	warden.take_damage(roundi(warden.get_max_health() * 0.5))
+	assert_false(warden.rage.is_raging(), "half worn down it keeps calm")
+	assert_signal_not_emitted(GameEvents, "hint_requested")
+	warden.take_damage(roundi(warden.get_max_health() * 0.2))
+	assert_true(warden.rage.is_raging(), "at a third of its health it rages")
+	assert_signal_emit_count(GameEvents, "hint_requested", 1)
+	assert_eq(get_signal_parameters(GameEvents, "hint_requested")[1], &"warden_rage", "and the delver is told how to meet it")
+	GameSettings.hints = hints
+
 func test_the_same_run_and_depth_lay_out_the_same_floor() -> void:
 	DepthRun.start_run()
 	var first := _layout(_enter_floor())
