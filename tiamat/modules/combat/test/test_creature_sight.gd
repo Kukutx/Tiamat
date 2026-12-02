@@ -129,6 +129,33 @@ func test_out_of_sight_it_makes_for_where_it_last_saw_the_player() -> void:
 	assert_lt(slime.global_position.x, from.x - 5.0, "toward where it saw them")
 	assert_almost_eq(slime.global_position.y, from.y, 1.0, "not through the wall toward where they are")
 
+func test_a_shooter_goes_to_look_for_the_player_it_lost_sight_of_near_it() -> void:
+	var archer := EnemyData.find(&"fixture_slime")
+	archer.shot_speed = 200.0
+	archer.attack_range = 120.0
+	archer.lose_sight_seconds = 3.0
+	var player := _add_player()
+	var slime := _add_slime()
+	assert_true(await wait_until(func() -> bool: return slime.get_state() == HostileCreature.STATE_CHASE, 0.5))
+	var from := slime.global_position
+	# The player steps behind a wall, still within its reach, where it would
+	# stand to shoot them if it saw them.
+	var cover := _add_wall(AT + Vector2(35, 25))
+	(cover.get_child(0).shape as RectangleShape2D).size = Vector2(60, 4)
+	player.global_position = AT + Vector2(0, 45)
+	await get_tree().physics_frame
+	var shots: Array[Projectile] = []
+	var count := func(node: Node) -> void:
+		if node is Projectile:
+			shots.append(node)
+	get_tree().node_added.connect(count)
+	await wait_seconds(0.5)
+	assert_eq(slime.get_state(), HostileCreature.STATE_CHASE, "it looks for them")
+	assert_lt(slime.global_position.x, from.x - 5.0, "toward where it saw them, not standing at the wall")
+	assert_eq(shots.size(), 0, "it does not shoot into the wall")
+	assert_true(await wait_until(func() -> bool: return not shots.is_empty(), 2.0), "round the wall, it sees them and shoots")
+	get_tree().node_added.disconnect(count)
+
 func test_a_kind_without_a_sight_mask_senses_the_player_through_walls() -> void:
 	EnemyData.find(&"fixture_slime").sight_mask = 0
 	_add_player()
