@@ -22,7 +22,8 @@ func get_facts() -> Dictionary:
 	return {"skills": skills}
 
 ## How far each skill is, for the pause menu's Skills: its level and the
-## experience toward the next, then its perk or the level of its next.
+## experience toward the next, then its perk and the next, with what each
+## gives (`SkillManager.describe_perks()`).
 static func describe_skills() -> PackedStringArray:
 	var lines := PackedStringArray()
 	for skill: SkillData in SkillData.find_all():
@@ -32,7 +33,6 @@ static func describe_skills() -> PackedStringArray:
 			lines.append(TranslationServer.translate("%s Lv %d (max)") % [skill_name, level])
 		else:
 			lines.append(TranslationServer.translate("%s Lv %d · %d/%d XP") % [skill_name, level, Skills.get_xp(skill.id), skill.level_xp[level - 1]])
-		var perk := Skills.get_perk_summary(skill.id)
-		if not perk.is_empty():
+		for perk: String in Skills.describe_perks(skill.id):
 			lines.append("  " + perk)
 	return lines

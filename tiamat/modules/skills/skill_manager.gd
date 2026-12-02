@@ -62,16 +62,38 @@ func get_stat_bonus(stat: StringName) -> float:
 		result += perk.bonuses.get(stat, 0.0)
 	return result
 
-## The skill's active perk as the player reads it, or the level of its next.
+## The skill's active perk as the player reads it (`SkillPerk.describe()`),
+## or before its first, the next (`get_next_perk_summary()`).
 func get_perk_summary(skill: StringName) -> String:
 	var data := SkillData.find(skill)
 	if data == null:
 		return ""
 	var perk := data.get_perk_at(get_level(skill))
+	return perk.describe() if perk != null else get_next_perk_summary(skill)
+
+## The perk the skill grants next, at the level that unlocks it and what it
+## changes ("Next at Lv10: Fighter II · Attack +25%"); "" once it has its
+## last.
+func get_next_perk_summary(skill: StringName) -> String:
+	var data := SkillData.find(skill)
+	var next := data.get_next_perk(get_level(skill)) if data != null else null
+	return tr("Next at Lv%d: %s") % [next.level, next.describe()] if next != null else ""
+
+## What the skill's perks give, as the player reads them, each a line: the one
+## it has now, then the next and the level that unlocks it, so the player
+## knows what to train it for.
+func describe_perks(skill: StringName) -> PackedStringArray:
+	var lines := PackedStringArray()
+	var data := SkillData.find(skill)
+	if data == null:
+		return lines
+	var perk := data.get_perk_at(get_level(skill))
 	if perk != null:
-		return perk.describe()
-	var next := data.get_next_perk(get_level(skill))
-	return tr("Next passive at Lv%d") % next.level if next != null else ""
+		lines.append(perk.describe())
+	var next := get_next_perk_summary(skill)
+	if not next.is_empty():
+		lines.append(next)
+	return lines
 
 ## Every skill's short name and level on one line.
 func get_summary() -> String:

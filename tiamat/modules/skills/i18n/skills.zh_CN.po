@@ -10,8 +10,8 @@ msgstr ""
 msgid "%s reached level %d"
 msgstr "%s 提升到 %d 级"
 
-msgid "Next passive at Lv%d"
-msgstr "Lv%d 解锁下一个被动效果"
+msgid "Next at Lv%d: %s"
+msgstr "Lv%d 解锁：%s"
 
 msgid "Skills"
 msgstr "技能"

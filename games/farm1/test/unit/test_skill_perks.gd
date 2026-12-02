@@ -36,7 +36,7 @@ func test_skill_perks_unlock_at_levels_five_and_ten() -> void:
 	var farming := SkillData.find(&"farming")
 	assert_null(Skills.get_active_perk(&"farming"))
 	assert_eq(GameStats.get_multiplier(&"farming_energy"), 1.0)
-	assert_eq(Skills.get_perk_summary(&"farming"), "Next passive at Lv5")
+	assert_eq(Skills.get_perk_summary(&"farming"), "Next at Lv5: Field Efficiency I · Farming energy cost -10% · Max energy +15")
 	Skills.add_xp(&"farming", 700)
 	assert_eq(Skills.get_level(&"farming"), 5)
 	assert_eq(Skills.get_active_perk(&"farming"), farming.perks[0])
