@@ -149,19 +149,21 @@ func test_only_a_bow_shoots_for_its_cost_and_the_next_waits() -> void:
 	assert_true(bow.shoot_selected_weapon())
 
 func test_holding_the_control_shoots_again_as_each_shot_cools_down() -> void:
-	var bow := _add_player(Vector2(9000, -7000), Vector2.DOWN)
 	InputMap.add_action(HOLD)
-	Input.action_press(HOLD)
-	Vitals.set_value(STAMINA, 100)
-	bow.action = HOLD
-	bow.cooldown_seconds = 0.05
 	watch_signals(CombatEvents)
-	assert_true(bow.shoot_selected_weapon())
-	await wait_physics_frames(8)
-	assert_gt(get_signal_emit_count(CombatEvents, "attack_swung"), 2, "held, it shoots again each time it cools down")
-	Input.action_release(HOLD)
-	await wait_physics_frames(8)
-	assert_false(bow.is_physics_processing(), "let go, it waits for the next press")
+	for cooldown: float in [0.05, 0.0]:
+		var bow := _add_player(Vector2(9000, -7000), Vector2.DOWN)
+		Input.action_press(HOLD)
+		Vitals.set_value(STAMINA, 100)
+		bow.action = HOLD
+		bow.cooldown_seconds = cooldown
+		var shot: int = get_signal_emit_count(CombatEvents, "attack_swung")
+		assert_true(bow.shoot_selected_weapon())
+		await wait_physics_frames(8)
+		assert_gt(get_signal_emit_count(CombatEvents, "attack_swung") - shot, 2, "held, it shoots again each time it cools down (%.2fs)" % cooldown)
+		Input.action_release(HOLD)
+		await wait_physics_frames(8)
+		assert_false(bow.is_physics_processing(), "let go, it waits for the next press")
 
 func _add_player(at: Vector2, facing: Vector2) -> RangedAttack:
 	var player := TopDownPlayer.new()
