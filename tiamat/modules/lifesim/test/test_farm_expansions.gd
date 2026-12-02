@@ -60,8 +60,8 @@ func test_a_housing_with_no_expansion_left_offers_none_and_its_row_gives_way() -
 	var coop := menu.expansion_row.get_child(0) as Button
 	var barn := menu.expansion_row.get_child(1) as Button
 	assert_true(coop.visible and barn.visible and menu.expansion_row.visible, "each housing offers its next expansion")
-	assert_true(coop.disabled, "the big coop waits for its world flag")
 	assert_eq(FarmExpansionState.get_next_expansion_for_housing(&"fixture_coop").id, &"fixture_big_coop", "an expansion not offered yet is still the coop's next")
+	assert_eq(coop.text, "Fixture Big Coop · Locked", "the big coop waits for its world flag")
 	WorldState.set_value(&"fixture_garden_restored", true)
 	WorldState.set_value(&"fixture_workshop_built", true)
 	InventoryState.add_item_by_id(&"fixture_timber", 180)
@@ -75,6 +75,35 @@ func test_a_housing_with_no_expansion_left_offers_none_and_its_row_gives_way() -
 	for expansion_id: StringName in [&"fixture_big_barn", &"fixture_deluxe_barn"]:
 		assert_true(FarmExpansionState.purchase(expansion_id), String(expansion_id))
 	assert_false(menu.expansion_row.visible, "no housing offers one: the row leaves the animal's lines the room")
+	assert_gt(AnimalState.sell_animal(&"fixture_hen_01"), 0, "the hen is sold")
+	menu.open(&"fixture_farm")
+	assert_eq(get_viewport().gui_get_focus_owner(), menu.close_button, "no animal, nothing to feed and no expansion left: a pad lands on Close, not on a hidden button")
+	menu.close()
+
+func test_a_press_on_an_expansion_not_bought_yet_tells_what_it_still_needs() -> void:
+	var menu := (load("res://tiamat/modules/lifesim/animals/animal_management_menu.tscn") as PackedScene).instantiate() as AnimalManagementMenu
+	add_child_autofree(menu)
+	menu.open(&"fixture_farm")
+	var coop := menu.expansion_row.get_child(0) as Button
+	var told: Array[String] = []
+	var tell := func(message: String) -> void: told.append(message)
+	GameEvents.toast_requested.connect(tell)
+	var condition := GameRules.describe("WORLD_FLAG fixture_garden_restored")
+	assert_eq(menu.get_still_needed(&"fixture_coop"), condition + PackedStringArray(["Timber x30", "Rock Chunk x10"]), "its condition, then the materials short; the money is there")
+	assert_false(coop.disabled, "a touchscreen shows no tooltip: the press tells")
+	coop.pressed.emit()
+	assert_eq(told, ["Fixture Big Coop still needs %s" % GameText.list(menu.get_still_needed(&"fixture_coop"))])
+	assert_eq(AnimalState.get_housing_capacity(&"fixture_coop"), 4, "nothing was bought")
+	WorldState.set_value(&"fixture_garden_restored", true)
+	InventoryState.add_item_by_id(&"fixture_timber", 30)
+	InventoryState.add_item_by_id(&"fixture_rock_chunk", 10)
+	assert_eq(menu.get_still_needed(&"fixture_coop"), PackedStringArray())
+	menu.open(&"fixture_farm")
+	coop = menu.expansion_row.get_child(0) as Button
+	assert_eq(coop.text, "Fixture Big Coop · 2000g", "opened again, it is offered")
+	coop.pressed.emit()
+	GameEvents.toast_requested.disconnect(tell)
+	assert_eq(AnimalState.get_housing_capacity(&"fixture_coop"), 8, "the press bought it")
 	menu.close()
 
 func test_the_ledger_reads_an_animal_a_hand_edited_save_spoiled_as_the_animals_do() -> void:
