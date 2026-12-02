@@ -94,7 +94,8 @@ func shoot_selected_weapon() -> bool:
 	if not paid:
 		return false
 	_cooldown_left = cooldown_seconds
-	set_physics_process(_cooldown_left > 0.0)
+	# Held, the next shot comes even with no cooldown, a frame on.
+	set_physics_process(_cooldown_left > 0.0 or repeat_while_held)
 	var way := aim()
 	WeaponUse.play_attack(actor)
 	var hit := Damage.new(WeaponUse.damage_of(bow), faction, actor, way * knockback)
@@ -146,15 +147,4 @@ func aim() -> Vector2:
 func _foes_in_reach(space: PhysicsDirectSpaceState2D, from: Vector2) -> Array[Hurtbox]:
 	var circle := CircleShape2D.new()
 	circle.radius = distance
-	var query := PhysicsShapeQueryParameters2D.new()
-	query.shape = circle
-	query.transform = Transform2D(0.0, from)
-	query.collision_mask = aim_mask
-	query.collide_with_areas = true
-	query.collide_with_bodies = false
-	var foes: Array[Hurtbox] = []
-	for hit: Dictionary in space.intersect_shape(query, MAX_AIMED):
-		var hurtbox := hit["collider"] as Hurtbox
-		if hurtbox != null and hurtbox.enabled and FactionData.are_hostile(faction, hurtbox.faction):
-			foes.append(hurtbox)
-	return foes
+	return Hurtbox.foes_in(space, circle, Transform2D(0.0, from), aim_mask, faction, MAX_AIMED)

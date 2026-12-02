@@ -82,6 +82,25 @@ static func of(actor: Node) -> Hurtbox:
 			return child
 	return null
 
+## The hurtboxes that are on, of a side hostile to `faction`
+## (`FactionData.are_hostile()`), on the layers of `mask` and touching
+## `shape` placed at `at` in `space`, `most` of them at most: what a swing
+## reaches (`MeleeAttack`) or a shot is aimed among (`RangedAttack`), asked
+## at once rather than after the next physics frame.
+static func foes_in(space: PhysicsDirectSpaceState2D, shape: Shape2D, at: Transform2D, mask: int, faction: StringName, most := 32) -> Array[Hurtbox]:
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = shape
+	query.transform = at
+	query.collision_mask = mask
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	var foes: Array[Hurtbox] = []
+	for hit: Dictionary in space.intersect_shape(query, most):
+		var hurtbox := hit["collider"] as Hurtbox
+		if hurtbox != null and hurtbox.enabled and FactionData.are_hostile(faction, hurtbox.faction) and not foes.has(hurtbox):
+			foes.append(hurtbox)
+	return foes
+
 ## Takes `damage`: false when it does not hurt (see `can_be_hurt_by()`).
 func receive(damage: Damage) -> bool:
 	if not can_be_hurt_by(damage):

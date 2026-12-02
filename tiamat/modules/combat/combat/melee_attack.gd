@@ -12,7 +12,9 @@ extends Area2D
 ## away by `knockback`, costs `cost` of the game's attack vital
 ## (`CombatSettings.attack_vital_id`) changed by the `attack_cost` stat and
 ## swings again only after `cooldown_seconds`, at once then while the player
-## holds `action` (`repeat_while_held`). A swing draws its arc
+## holds `action` (`repeat_while_held`). With no foe in reach the way the
+## player faces, a swing first turns them to the nearest foe it can reach
+## within `turn_degrees` of that way (`turn_to_foe()`). A swing draws its arc
 ## (`swing_scene`, a `SwingEffect`), is announced as
 ## `CombatEvents.attack_swung`, and a swing that lands shakes the screen a
 ## little (`shake_strength`, `GameCamera.shake_view()`) and holds the game a
@@ -37,6 +39,12 @@ const SWING_SCENE := preload("res://tiamat/modules/combat/combat/swing_effect.ts
 ## (`InputLock.is_player_holding()`), so a fight on a touchscreen needs no tap
 ## for every blow; off, each swing takes a press of its own.
 @export var repeat_while_held := true
+## How far round from the way the player faces a swing turns them to the
+## nearest foe it can reach, when none stands in its reach that way
+## (`turn_to_foe()`), in degrees: 180 all round, 0 never (a swing goes only
+## the way they face). A phone's stick points the player only roughly, and
+## this keeps a swing from missing a foe just off that way.
+@export_range(0.0, 180.0, 1.0) var turn_degrees := 90.0
 ## How hard a swing pushes what it hits, in pixels a second.
 @export_range(0.0, 600.0, 1.0) var knockback := 140.0
 ## The arc a swing draws where it reaches: a scene whose root is a
@@ -104,7 +112,11 @@ func _attack(weapon: ItemData) -> bool:
 	if not WeaponUse.pay(weapon, cost):
 		return false
 	_cooldown_left = cooldown_seconds
-	set_physics_process(_cooldown_left > 0.0)
+	# Held, the next swing comes even with no cooldown, a frame on.
+	set_physics_process(_cooldown_left > 0.0 or repeat_while_held)
+	var foes := get_foes_in_reach()
+	if foes.is_empty() and turn_to_foe():
+		foes = get_foes_in_reach()
 	WeaponUse.play_attack(get_parent())
 	_show_swing()
 	CombatEvents.attack_swung.emit(weapon.id)
@@ -113,10 +125,7 @@ func _attack(weapon: ItemData) -> bool:
 		_rolls = WeaponUse.rolls_of(self)
 	var affliction := WeaponUse.affliction_of(weapon, _rolls)
 	var critical := WeaponUse.rolls_critical(_rolls)
-	for area: Area2D in get_overlapping_areas():
-		var hurtbox := area as Hurtbox
-		if hurtbox == null:
-			continue
+	for hurtbox: Hurtbox in foes:
 		var hit := Damage.new(get_attack_damage(weapon), faction, get_parent(), _push_toward(hurtbox))
 		hit.affliction_id = affliction.id if affliction != null else &""
 		if critical:
@@ -127,6 +136,58 @@ func _attack(weapon: ItemData) -> bool:
 		GameCamera.shake_view(self, shake_strength, shake_seconds)
 		HitStop.hold(self, hit_stop_seconds)
 	return true
+
+## The hurtboxes of the sides hostile to `faction` that a swing reaches now:
+## on the layers of its collision mask, touching its shapes where they stand
+## (`Hurtbox.foes_in()`).
+func get_foes_in_reach() -> Array[Hurtbox]:
+	var foes: Array[Hurtbox] = []
+	if not is_inside_tree():
+		return foes
+	var space := get_world_2d().direct_space_state
+	for child: Node in get_children():
+		var shape := child as CollisionShape2D
+		if shape == null or shape.disabled or shape.shape == null:
+			continue
+		for hurtbox: Hurtbox in Hurtbox.foes_in(space, shape.shape, shape.global_transform, collision_mask, faction):
+			if not foes.has(hurtbox):
+				foes.append(hurtbox)
+	return foes
+
+## Turns the player (a `TopDownPlayer`, this node's parent) to the nearest
+## foe within `turn_degrees` of the way they face that a swing could reach
+## turned that way, when none stands in its reach now; false when it did not
+## turn them. The swing reaches as far from the player as it stands in front
+## of them and its shapes reach round it.
+func turn_to_foe() -> bool:
+	var player := get_parent() as TopDownPlayer
+	if player == null or turn_degrees <= 0.0 or not is_inside_tree() or not get_foes_in_reach().is_empty():
+		return false
+	var around := CircleShape2D.new()
+	around.radius = position.length() + _get_extent()
+	var from := player.global_position
+	var way := Vector2.ZERO
+	var nearest := INF
+	for hurtbox: Hurtbox in Hurtbox.foes_in(get_world_2d().direct_space_state, around, Transform2D(0.0, from), collision_mask, faction):
+		var to := hurtbox.global_position - from
+		# Snapped, so a foe square to the side counts at 90 degrees.
+		if to.is_zero_approx() or to.length() >= nearest or snappedf(absf(rad_to_deg(player.facing.angle_to(to))), 0.01) > turn_degrees:
+			continue
+		nearest = to.length()
+		way = to
+	if way == Vector2.ZERO:
+		return false
+	player.face(way)
+	return true
+
+# How far the swing's shapes reach round this node.
+func _get_extent() -> float:
+	var extent := 0.0
+	for child: Node in get_children():
+		var shape := child as CollisionShape2D
+		if shape != null and not shape.disabled and shape.shape != null:
+			extent = maxf(extent, shape.position.length() + shape.shape.get_rect().size.length() / 2.0)
+	return extent
 
 # The knockback of a hit on `hurtbox`: away from the swing's actor.
 func _push_toward(hurtbox: Hurtbox) -> Vector2:

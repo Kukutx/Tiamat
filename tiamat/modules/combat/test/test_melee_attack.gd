@@ -2,7 +2,8 @@ extends GutTest
 
 ## The player's melee attack (`MeleeAttack`): which item swings, what a swing
 ## costs, what it hits, when it lands critical, how soon it swings again and
-## that it does so while its control is held, the arc it draws and how hard a swing that lands shakes the screen and how long
+## that it does so while its control is held, how it turns the player to a
+## foe just off the way they face, the arc it draws and how hard a swing that lands shakes the screen and how long
 ## it holds the game.
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
@@ -12,6 +13,8 @@ const STAMINA := &"fixture_stamina"
 const HOLD := &"fixture_swing"
 ## The lock a menu would take.
 const MENU := &"fixture_menu"
+## Where a player stands, away from the other tests' targets.
+const FAR := Vector2(4000, 4000)
 
 ## A hurtbox that counts the damage it takes, and keeps each hit.
 class Target extends Hurtbox:
@@ -233,6 +236,52 @@ func test_a_swing_that_lands_holds_the_game_a_moment() -> void:
 	assert_eq(target.taken, 14, "out of reach")
 	assert_false(HitStop.is_holding(), "a swing at nothing holds nothing")
 
+func test_a_swing_with_no_foe_ahead_turns_the_player_to_the_nearest_it_reaches() -> void:
+	var attack := _add_player(Vector2.RIGHT)
+	var player := attack.get_parent() as TopDownPlayer
+	var friend := _target(FactionData.PLAYER, FAR + Vector2(30, 0))
+	var near := _target(FactionData.MONSTERS, FAR + Vector2(0, -30))
+	var farther := _target(FactionData.MONSTERS, FAR + Vector2(0, 38))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_true(attack.get_foes_in_reach().is_empty(), "only a friend stands the way the player faces")
+	assert_true(attack.attack_selected_weapon())
+	assert_true(player.facing.is_equal_approx(Vector2.UP), "turned to the nearest foe")
+	assert_eq(near.taken, 7, "and hit it")
+	assert_eq(farther.taken, 0)
+	assert_eq(friend.taken, 0)
+
+func test_a_swing_turns_no_further_than_its_turn_degrees() -> void:
+	var attack := _add_player(Vector2.RIGHT)
+	var player := attack.get_parent() as TopDownPlayer
+	attack.cooldown_seconds = 0.0
+	var behind := _target(FactionData.MONSTERS, FAR + Vector2(-30, 0))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_false(attack.turn_to_foe(), "a foe behind is past 90 degrees")
+	assert_true(attack.attack_selected_weapon())
+	assert_eq(behind.taken, 0, "the swing goes the way the player faces")
+	assert_true(player.facing.is_equal_approx(Vector2.RIGHT))
+	attack.turn_degrees = 0.0
+	player.face(Vector2.UP)
+	assert_false(attack.turn_to_foe(), "0 never turns")
+	attack.turn_degrees = 180.0
+	assert_true(attack.turn_to_foe(), "180 turns all round")
+	assert_true(player.facing.is_equal_approx(Vector2.LEFT))
+	assert_eq(attack.get_foes_in_reach(), [behind] as Array[Hurtbox])
+
+func test_a_foe_in_reach_ahead_keeps_the_swing_that_way() -> void:
+	var attack := _add_player(Vector2.RIGHT)
+	var player := attack.get_parent() as TopDownPlayer
+	var ahead := _target(FactionData.MONSTERS, FAR + Vector2(34, 0))
+	var nearer := _target(FactionData.MONSTERS, FAR + Vector2(0, -31))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_true(attack.attack_selected_weapon())
+	assert_true(player.facing.is_equal_approx(Vector2.RIGHT), "no turn while a foe stands in reach")
+	assert_eq(ahead.taken, 7)
+	assert_eq(nearer.taken, 0, "out of the swing's reach the way the player faces")
+
 func test_the_next_swing_waits_for_the_cooldown() -> void:
 	var attack := _attack()
 	attack.cooldown_seconds = 0.05
@@ -256,6 +305,24 @@ func test_holding_the_control_swings_again_as_each_swing_cools_down() -> void:
 	swung = get_signal_emit_count(CombatEvents, "attack_swung") - swung
 	assert_lt(swung, 2, "let go, it stops")
 	assert_false(attack.is_physics_processing(), "and waits for the next press")
+
+func test_holding_the_control_swings_again_with_no_cooldown_too() -> void:
+	var attack := _held_attack()
+	attack.cooldown_seconds = 0.0
+	watch_signals(CombatEvents)
+	assert_true(attack.attack_selected_weapon())
+	await wait_physics_frames(4)
+	assert_gt(get_signal_emit_count(CombatEvents, "attack_swung"), 2, "held, it swings again a frame on")
+	Input.action_release(HOLD)
+	await wait_physics_frames(2)
+	assert_false(attack.is_physics_processing(), "let go, it waits for the next press")
+	attack.repeat_while_held = false
+	Input.action_press(HOLD)
+	var swung: int = get_signal_emit_count(CombatEvents, "attack_swung")
+	assert_true(attack.attack_selected_weapon())
+	assert_false(attack.is_physics_processing(), "with repeating off and no cooldown, nothing waits")
+	await wait_physics_frames(4)
+	assert_eq(get_signal_emit_count(CombatEvents, "attack_swung") - swung, 1, "one swing a press")
 
 func test_a_held_control_swings_once_with_repeating_off_or_a_menu_open() -> void:
 	var attack := _held_attack()
@@ -313,6 +380,25 @@ func _target(faction: StringName, at: Vector2) -> Target:
 	target.add_child(shape)
 	add_child_autofree(target)
 	return target
+
+# An attack swung by a player (`TopDownPlayer`) at `FAR` facing `facing`,
+# which keeps it `reach` in front of them.
+func _add_player(facing: Vector2) -> MeleeAttack:
+	var player := TopDownPlayer.new()
+	player.global_position = FAR
+	var attack := MeleeAttack.new()
+	attack.name = "MeleeAttack"
+	var shape := CollisionShape2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = 20.0
+	shape.shape = circle
+	attack.add_child(shape)
+	player.add_child(attack)
+	player.reach_nodes = [NodePath("MeleeAttack")] as Array[NodePath]
+	add_child_autofree(player)
+	player.face(facing)
+	Vitals.set_value(STAMINA, 50)
+	return attack
 
 # An attack on `HOLD`, which the player holds down, cooling down in three
 # physics frames.
