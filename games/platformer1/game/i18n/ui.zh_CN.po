@@ -31,6 +31,9 @@ msgstr "按住 {move_down} 再按 {jump}，就能穿过木板落下。"
 msgid "Hold {move_up} on a ladder to climb, or take the spring."
 msgstr "在梯子旁按住 {move_up} 就能攀爬，也可以踩弹簧。"
 
+msgid "Press {jump} against a wall to leap off it."
+msgstr "贴着墙按 {jump}，就能蹬墙跳起。"
+
 msgid "To the Windy Ledges"
 msgstr "前往风之岩架"
 
@@ -100,8 +103,8 @@ msgstr "羽毛"
 msgid "Feather Finder"
 msgstr "寻羽人"
 
-msgid "Find all six feathers."
-msgstr "找到全部六根羽毛。"
+msgid "Find all seven feathers."
+msgstr "找到全部七根羽毛。"
 
 msgid "Fastest Climb"
 msgstr "最快登顶"

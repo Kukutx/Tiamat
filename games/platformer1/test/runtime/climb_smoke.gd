@@ -74,7 +74,7 @@ func _run() -> void:
 		_fail("Touching a feather did not take it")
 	await process_frame
 	var feathers := current_scene.get_node("Player/HUD/Feathers") as Label
-	_check(feathers.visible and feathers.text == "Feathers 1/6", "The HUD does not count the feather: '%s'" % feathers.text)
+	_check(feathers.visible and feathers.text == "Feathers 1/7", "The HUD does not count the feather: '%s'" % feathers.text)
 
 	var problem: String = save_manager.write_save()
 	_check(problem.is_empty(), "Save failed: %s" % problem)

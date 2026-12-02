@@ -6,5 +6,5 @@
 script = ExtResource("1_trigger")
 id = &"achievement_feather_finder"
 event = &"WorldState.changed"
-condition = "FLAG_AT_LEAST feathers 6"
+condition = "FLAG_AT_LEAST feathers 7"
 actions = PackedStringArray("UNLOCK_ACHIEVEMENT feather_finder")

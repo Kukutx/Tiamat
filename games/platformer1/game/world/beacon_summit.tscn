@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://tiamat/modules/platformer/side_view/respawn_zone.gd" id="7_respawn"]
 [ext_resource type="Script" path="res://tiamat/modules/platformer/side_view/moving_platform.gd" id="8_platform"]
 [ext_resource type="Script" path="res://tiamat/core/world/collectible.gd" id="12_collectible"]
+[ext_resource type="Script" path="res://tiamat/core/ui/controls_label.gd" id="13_controls_label"]
 
 [sub_resource type="RectangleShape2D" id="Rect_12x86"]
 size = Vector2(12, 86)
@@ -18,6 +19,9 @@ size = Vector2(1360, 40)
 
 [sub_resource type="RectangleShape2D" id="Rect_16x16"]
 size = Vector2(16, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_16x100"]
+size = Vector2(16, 100)
 
 [sub_resource type="RectangleShape2D" id="Rect_16x30"]
 size = Vector2(16, 30)
@@ -257,6 +261,51 @@ color = Color(0.96, 0.97, 1.0, 1.0)
 polygon = PackedVector2Array(-4, 7, -3, 6, 2, -5, 3, -5, -3, 7)
 color = Color(0.55, 0.7, 0.85, 1.0)
 
+[node name="Cleft" type="StaticBody2D" parent="."]
+collision_layer = 64
+collision_mask = 0
+
+[node name="LeftSide" type="CollisionShape2D" parent="Cleft"]
+position = Vector2(648, -294)
+shape = SubResource("Rect_16x100")
+
+[node name="RightSide" type="CollisionShape2D" parent="Cleft"]
+position = Vector2(688, -294)
+shape = SubResource("Rect_16x100")
+
+[node name="Art" type="Polygon2D" parent="Cleft"]
+polygon = PackedVector2Array(640, -344, 656, -344, 656, -244, 640, -244, 680, -344, 696, -344, 696, -244, 680, -244)
+polygons = [PackedInt32Array(0, 1, 2, 3), PackedInt32Array(4, 5, 6, 7)]
+color = Color(0.38, 0.36, 0.38, 1.0)
+
+[node name="Frost" type="Polygon2D" parent="Cleft"]
+polygon = PackedVector2Array(640, -344, 656, -344, 656, -340, 640, -340, 653, -340, 656, -340, 656, -244, 653, -244, 680, -344, 696, -344, 696, -340, 680, -340, 680, -340, 683, -340, 683, -244, 680, -244)
+polygons = [PackedInt32Array(0, 1, 2, 3), PackedInt32Array(4, 5, 6, 7), PackedInt32Array(8, 9, 10, 11), PackedInt32Array(12, 13, 14, 15)]
+color = Color(0.86, 0.89, 0.94, 1.0)
+
+[node name="Feather3" type="Area2D" parent="."]
+position = Vector2(668, -356)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("12_collectible")
+count_flag = &"feathers"
+world_flag = &"feather:summit_cleft"
+
+[node name="Shape" type="CollisionShape2D" parent="Feather3"]
+shape = SubResource("Rect_16x16")
+
+[node name="Glow" type="Polygon2D" parent="Feather3"]
+polygon = PackedVector2Array(0, -9, 6, -4, 6, 4, 0, 9, -6, 4, -6, -4)
+color = Color(1.0, 0.95, 0.7, 0.35)
+
+[node name="Vane" type="Polygon2D" parent="Feather3"]
+polygon = PackedVector2Array(-3, 6, -4, 1, -2, -4, 2, -7, 4, -5, 3, 0, 0, 4)
+color = Color(0.96, 0.97, 1.0, 1.0)
+
+[node name="Quill" type="Polygon2D" parent="Feather3"]
+polygon = PackedVector2Array(-4, 7, -3, 6, 2, -5, 3, -5, -3, 7)
+color = Color(0.55, 0.7, 0.85, 1.0)
+
 [node name="Ladder1" type="Area2D" parent="."]
 position = Vector2(584, -179)
 collision_layer = 0
@@ -409,12 +458,25 @@ text = "Down to the Cliff Foot"
 horizontal_alignment = 1
 autowrap_mode = 3
 
+[node name="Sign6" type="Label" parent="."]
+script = ExtResource("13_controls_label")
+offset_left = 506
+offset_top = -280
+offset_right = 636
+offset_bottom = -244
+theme_override_colors/font_outline_color = Color(0.05, 0.05, 0.08, 1.0)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 9
+text = "Press {jump} against a wall to leap off it."
+horizontal_alignment = 1
+autowrap_mode = 3
+
 [node name="Player" parent="." instance=ExtResource("1_player")]
 position = Vector2(40, -9)
 
 [node name="CameraBounds" type="ReferenceRect" parent="."]
 offset_left = 0.0
-offset_top = -320
+offset_top = -400
 offset_right = 960
 offset_bottom = 48.0
 script = ExtResource("4_bounds")

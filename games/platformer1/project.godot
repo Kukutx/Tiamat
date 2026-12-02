@@ -143,6 +143,7 @@ locale/translations=PackedStringArray("res://tiamat/core/i18n/core.zh_CN.po", "r
 2d_physics/layer_4="Navigation Obstacle"
 2d_physics/layer_5="Interactable"
 2d_physics/layer_6="Platform"
+2d_physics/layer_7="Climbing Wall"
 
 [navigation]
 

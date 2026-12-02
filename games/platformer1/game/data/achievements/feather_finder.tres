@@ -7,4 +7,4 @@ script = ExtResource("1_achievement")
 id = &"feather_finder"
 order = 40
 display_name = "Feather Finder"
-description = "Find all six feathers."
+description = "Find all seven feathers."
