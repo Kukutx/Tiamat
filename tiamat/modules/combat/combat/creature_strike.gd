@@ -64,7 +64,7 @@ func strike(player: Node2D, offset: Vector2) -> void:
 		return
 	var data := _creature.data
 	var elite := _creature.elite
-	var power := data.contact_damage * (elite.damage_scale if elite != null else 1.0)
+	var power := data.contact_damage * _creature.form.scale_of(&"damage_scale")
 	var hit := Damage.new(roundi(power), data.faction_id, _creature, offset.normalized() * data.knockback)
 	hit.affliction_id = elite.affliction_id if elite != null and elite.affliction_id != &"" else data.affliction_id
 	if data.shot_speed > 0.0:

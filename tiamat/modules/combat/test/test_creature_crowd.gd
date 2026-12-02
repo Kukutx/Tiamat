@@ -99,15 +99,25 @@ func test_a_creature_keeps_from_the_nearest_though_more_stand_further_off() -> v
 	# And, put down last, one well within it, below.
 	_add_slime(AT + Vector2(0, 10))
 	await wait_physics_frames(2)
-	var crowd := CreatureCrowd.new(first)
-	var away := Vector2.ZERO
-	for i in CreatureCrowd.LOOK_EVERY:
-		away = crowd.push()
-		if not away.is_zero_approx():
-			break
-		await wait_physics_frames(1)
+	var away := await _push_on(first)
 	assert_almost_eq(away.y, -0.375, 0.01, "it is pushed up, off the near one")
 	assert_almost_eq(away.x, 0.0, 0.01, "and by nothing else")
+
+func test_a_creature_keeps_from_only_the_nearest_of_those_it_stands_among() -> void:
+	var first := _add_slime(AT)
+	# More than it keeps from, each within its room, each further off, all
+	# to its right but the furthest, to its left.
+	for i in CreatureCrowd.MOST:
+		_add_slime(AT + Vector2(i + 1, 0))
+	_add_slime(AT + Vector2(-(CreatureCrowd.MOST + 1), 0))
+	await wait_physics_frames(2)
+	var away := await _push_on(first)
+	# 16 px apart is its room: the eight nearest push it left, the furthest
+	# would push it back.
+	var expected := 0.0
+	for i in CreatureCrowd.MOST:
+		expected -= 1.0 - (i + 1) / 16.0
+	assert_almost_eq(away.x, expected, 0.01, "pushed by the nearest it keeps from, not the one past them")
 
 func test_a_creature_alone_walks_straight_at_the_player() -> void:
 	_add_player()
@@ -115,6 +125,18 @@ func test_a_creature_alone_walks_straight_at_the_player() -> void:
 	assert_true(await wait_until(func() -> bool: return slime.get_state() == HostileCreature.STATE_CHASE, 0.5))
 	await wait_seconds(0.5)
 	assert_almost_eq(slime.global_position.y, AT.y, 0.5, "nothing turns it aside")
+
+# How the creatures round `creature` push it, at the first look of a crowd of
+# its own.
+func _push_on(creature: HostileCreature) -> Vector2:
+	var crowd := CreatureCrowd.new(creature)
+	var away := Vector2.ZERO
+	for i in CreatureCrowd.LOOK_EVERY:
+		away = crowd.push()
+		if not away.is_zero_approx():
+			break
+		await wait_physics_frames(1)
+	return away
 
 func _add_player() -> CharacterBody2D:
 	var player := CharacterBody2D.new()
