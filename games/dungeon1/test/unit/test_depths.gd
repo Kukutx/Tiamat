@@ -416,6 +416,19 @@ func test_a_run_tells_the_depth_it_reached_and_the_creatures_it_defeated() -> vo
 	GameProfile.set_flag(&"most_creatures_in_a_run", 15)
 	assert_true(GameProfile.is_unlocked(&"ember_rampage"))
 
+func test_the_camp_s_line_tells_the_deepest_depth_once_the_delver_has_been_down() -> void:
+	var line := DepthLine.new()
+	line.shows_place = false
+	line.shows_time = false
+	add_child_autofree(line)
+	await get_tree().process_frame
+	assert_eq(line.text, "", "a new world's camp tells no deepest depth")
+	DepthRun.start_run()
+	DepthRun.descend()
+	DepthRun.return_to_camp()
+	await get_tree().process_frame
+	assert_eq(line.text, "Deepest 2", "once down, it tells the deepest depth reached")
+
 func test_what_the_player_gets_goes_to_the_hotbar() -> void:
 	InventoryState.clear()
 	Hotbar.load_save_data({})
