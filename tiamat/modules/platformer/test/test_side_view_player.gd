@@ -238,6 +238,29 @@ func test_a_jump_off_a_wall_throws_the_player_up_and_away_spending_no_air_jump()
 	await _frames(edge, 1)
 	assert_signal_not_emitted(edge, "jumped", "nor jumps off")
 
+func test_a_wall_jump_needs_no_grace_and_leaves_an_air_jump_for_later() -> void:
+	var player := _by_wall(Vector2(-9000, FLOOR_Y - 200.0))
+	player.wall_jump_push = 150.0
+	player.coyote_seconds = 0.0
+	player.air_jumps = 1
+	watch_signals(player)
+	Input.action_press(&"move_right")
+	assert_true(await _frames_until(player, func() -> bool: return player.is_on_wall_only() and player.velocity.y > 0.0, 60))
+	player.press_jump()
+	await _frames(player, 1)
+	assert_signal_emit_count(player, "jumped", 1)
+	assert_eq(player.velocity.x, -150.0, "a wall pressed against now counts with no grace: off it, not an air jump")
+	Input.action_release(&"move_right")
+	player.release_jump()
+	await _frames(player, 10)
+	player.press_jump()
+	await _frames(player, 1)
+	assert_signal_emit_count(player, "jumped", 2, "clear of the wall, its air jump is still there")
+	player.release_jump()
+	player.press_jump()
+	await _frames(player, 1)
+	assert_signal_emit_count(player, "jumped", 2, "and only the one")
+
 func test_held_controls_stop_the_run_and_the_jump_but_not_the_fall() -> void:
 	var player := _player(Vector2(-9000, FLOOR_Y - 200.0))
 	player.velocity.x = 100.0
