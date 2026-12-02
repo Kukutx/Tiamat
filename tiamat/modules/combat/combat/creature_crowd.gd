@@ -11,9 +11,11 @@ extends RefCounted
 
 ## How fast it steps aside where it stands, in its speed.
 const ASIDE_PACE := 0.5
-## The most creatures it keeps out of the way of at once, the nearest
-## first found.
+## The most creatures it keeps out of the way of at once: those nearest it.
 const MOST := 8
+## The most bodies it looks over to find them, more than stand round it in a
+## crowd, so that those further off do not hide the nearest.
+const LOOKS_OVER := 32
 ## How often it looks round for the creatures in its way, in physics frames,
 ## each on a frame of its own among its siblings: between looks it keeps to
 ## the way it last found, so a crowd costs a share of the looks.
@@ -62,8 +64,9 @@ func _look(spacing: float) -> Vector2:
 	_reach.radius = (radius + widest) * spacing
 	_query.transform = body.global_transform
 	_query.collision_mask = _creature.collision_layer
-	var away := Vector2.ZERO
-	for hit: Dictionary in _creature.get_world_2d().direct_space_state.intersect_shape(_query, MOST):
+	# Each in its room: the way it pushes, how far off it stands, how hard.
+	var near: Array[Vector4] = []
+	for hit: Dictionary in _creature.get_world_2d().direct_space_state.intersect_shape(_query, LOOKS_OVER):
 		var other := hit["collider"] as HostileCreature
 		if other == null or other.is_defeated or other.data == null:
 			continue
@@ -73,7 +76,13 @@ func _look(spacing: float) -> Vector2:
 		if apart >= room:
 			continue
 		var way := gap / apart if apart > 0.01 else _split_from(other)
-		away += way * (1.0 - apart / room)
+		near.append(Vector4(way.x, way.y, apart, 1.0 - apart / room))
+	if near.size() > MOST:
+		near.sort_custom(func(a: Vector4, b: Vector4) -> bool: return a.z < b.z)
+		near.resize(MOST)
+	var away := Vector2.ZERO
+	for one in near:
+		away += Vector2(one.x, one.y) * one.w
 	return away
 
 # The way it steps off the spot it shares with `other`: along a line the two
