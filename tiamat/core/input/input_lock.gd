@@ -59,6 +59,13 @@ func is_locked() -> bool:
 func is_player_press(event: InputEvent, action: StringName) -> bool:
 	return ControlAction.is_press(event, action) and not is_locked()
 
+## Whether the player holds `action` down now and may act on it: the input
+## map has the action, it is pressed (a touch button's too) and no reason
+## holds a lock. What repeats while held (a weapon swung again as it cools
+## down) asks this each time, so a menu opened meanwhile stops it.
+func is_player_holding(action: StringName) -> bool:
+	return InputMap.has_action(action) and Input.is_action_pressed(action) and not is_locked()
+
 func is_held(reason: StringName) -> bool:
 	return _locks.has(reason)
 

@@ -11,7 +11,8 @@ extends Area2D
 ## player's chance (`WeaponUse.rolls_critical()`, once a swing), pushes what it hits
 ## away by `knockback`, costs `cost` of the game's attack vital
 ## (`CombatSettings.attack_vital_id`) changed by the `attack_cost` stat and
-## swings again only after `cooldown_seconds`. A swing draws its arc
+## swings again only after `cooldown_seconds`, at once then while the player
+## holds `action` (`repeat_while_held`). A swing draws its arc
 ## (`swing_scene`, a `SwingEffect`), is announced as
 ## `CombatEvents.attack_swung`, and a swing that lands shakes the screen a
 ## little (`shake_strength`, `GameCamera.shake_view()`) and holds the game a
@@ -32,6 +33,10 @@ const SWING_SCENE := preload("res://tiamat/modules/combat/combat/swing_effect.ts
 @export var faction: StringName = FactionData.PLAYER
 ## Seconds before the next swing.
 @export_range(0.0, 3.0, 0.05) var cooldown_seconds := 0.35
+## Whether holding `action` swings again each time the last swing cools down
+## (`InputLock.is_player_holding()`), so a fight on a touchscreen needs no tap
+## for every blow; off, each swing takes a press of its own.
+@export var repeat_while_held := true
 ## How hard a swing pushes what it hits, in pixels a second.
 @export_range(0.0, 600.0, 1.0) var knockback := 140.0
 ## The arc a swing draws where it reaches: a scene whose root is a
@@ -65,7 +70,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	_cooldown_left = maxf(_cooldown_left - delta, 0.0)
-	if _cooldown_left <= 0.0:
+	if _cooldown_left > 0.0:
+		return
+	if not (repeat_while_held and InputLock.is_player_holding(action) and attack_selected_weapon()):
 		set_physics_process(false)
 
 ## Swings the weapon selected in the hotbar. False when no weapon is selected,
