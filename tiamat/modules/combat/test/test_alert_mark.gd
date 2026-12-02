@@ -3,10 +3,12 @@ extends GutTest
 ## A creature noticing the player (`FightState.hunter_alerted`,
 ## `CombatEvents.enemy_alerted`, `AlertMark`): once as it begins to hunt them,
 ## not again while it keeps on, winding up its strikes included, and its mark
-## pops up over it alone.
+## pops up over it alone, above its tag however high that rose.
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 const HOSTILE_CREATURE_SCENE := preload("res://tiamat/modules/combat/combat/hostile_creature.tscn")
+# How far below where it stands the mark's dot reaches, outline and all.
+const MARK_BOTTOM := 7.1
 
 var _settings: CombatSettings
 var _reduced_motion := false
@@ -70,6 +72,26 @@ func test_a_game_sets_how_long_the_mark_stays() -> void:
 	await get_tree().create_timer(0.9).timeout
 	assert_false(mark.visible, "gone once its own time is up")
 
+func test_a_mark_rides_above_its_creature_s_tag_as_that_rises() -> void:
+	GameSettings.reduced_motion = true
+	var front := _add_creature(&"fixture_lurker", Vector2(5000, 5004))
+	var behind := _add_creature(&"fixture_lurker", Vector2(5000, 5000))
+	await wait_physics_frames(2)
+	assert_gt(behind.tag.get_lift(), 0.0, "the tag behind rose above the other")
+	var mark := behind.get_node("AlertMark") as AlertMark
+	var home_y := (front.get_node("AlertMark") as AlertMark).position.y
+	mark.pop()
+	assert_almost_eq(mark.get_rise(), behind.tag.get_lift(), 0.01, "as high as its tag rose")
+	assert_lt(mark.global_position.y + MARK_BOTTOM, behind.health_label.global_position.y, "clear above its tag")
+	assert_true(mark.z_index > 0 and mark.z_as_relative, "drawn over the creatures' tags")
+	front.global_position.x += 300.0
+	await wait_physics_frames(2)
+	assert_eq(mark.position.y, home_y, "and back down with it")
+	front.global_position.x -= 300.0
+	behind.tag.shown_elsewhere = true
+	await wait_physics_frames(2)
+	assert_eq(mark.position.y, home_y, "its own place while its tag hides")
+
 func test_a_creature_winding_up_its_strikes_keeps_the_fight_and_notices_once() -> void:
 	watch_signals(CombatEvents)
 	var player := _add_player(Vector2(5000, 5000))
@@ -106,6 +128,7 @@ func _add_creature(kind: StringName, at: Vector2) -> HostileCreature:
 func _fixture_content() -> Array:
 	var lurker := EnemyData.new()
 	lurker.id = &"fixture_lurker"
+	lurker.display_name = "Lurker"
 	var brute := EnemyData.new()
 	brute.id = &"fixture_brute"
 	brute.attack_range = 40.0

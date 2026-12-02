@@ -5,8 +5,10 @@ extends Node2D
 ## (`FightState.hunter_alerted` of its parent): an exclamation mark that pops
 ## up, stays `show_seconds` and fades, so the player sees what has turned on
 ## them before it reaches them. With reduced motion it shows and fades without
-## the pop. A child of `hostile_creature.tscn`, drawn in shapes, so no font or
-## language changes it.
+## the pop. It rides as high over its creature's tag as it stood at first
+## (`above`), so a tag risen above another's (`CreatureTag`) never covers it,
+## and draws over the creatures' tags. A child of `hostile_creature.tscn`,
+## drawn in shapes, so no font or language changes it.
 
 ## How far it grows past its size as it pops up.
 const POP_OVERSHOOT := 1.25
@@ -19,12 +21,25 @@ const POP_OVERSHOOT := 1.25
 @export_range(0.0, 1.0, 0.01) var pop_seconds := 0.12
 @export_range(0.0, 5.0, 0.05) var show_seconds := 0.6
 @export_range(0.0, 2.0, 0.05) var fade_seconds := 0.2
+## What it stays above as that rises while it shows (its creature's tag);
+## none, or hidden, and it keeps its own place.
+@export var above: Control
 
 var _tween: Tween
+# Where it stands, and where what it stays above stood, before either moved.
+var _home_y := 0.0
+var _above_home_y := 0.0
 
 func _ready() -> void:
 	visible = false
+	_home_y = position.y
+	if above != null:
+		_above_home_y = above.position.y
+	set_process(false)
 	FightState.hunter_alerted.connect(_on_hunter_alerted)
+
+func _process(_delta: float) -> void:
+	_follow()
 
 func _on_hunter_alerted(hunter: Node) -> void:
 	if hunter == get_parent():
@@ -37,6 +52,8 @@ func pop() -> void:
 	visible = true
 	modulate.a = 1.0
 	scale = Vector2.ONE
+	_follow()
+	set_process(true)
 	_tween = create_tween()
 	if not GameSettings.reduced_motion:
 		scale = Vector2.ONE * 0.4
@@ -44,7 +61,21 @@ func pop() -> void:
 		_tween.tween_property(self, "scale", Vector2.ONE, pop_seconds * 0.4)
 	_tween.tween_interval(show_seconds)
 	_tween.tween_property(self, "modulate:a", 0.0, fade_seconds)
-	_tween.tween_callback(hide)
+	_tween.tween_callback(_finish)
+
+## How far what it stays above has risen from where it stood, in pixels; 0
+## while that hides.
+func get_rise() -> float:
+	if above == null or not above.is_visible_in_tree():
+		return 0.0
+	return _above_home_y - above.position.y
+
+func _follow() -> void:
+	position.y = _home_y - get_rise()
+
+func _finish() -> void:
+	hide()
+	set_process(false)
 
 # A bar narrowing downward and a dot under it, each outlined.
 func _draw() -> void:

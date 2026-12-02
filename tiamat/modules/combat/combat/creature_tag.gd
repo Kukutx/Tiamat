@@ -14,8 +14,8 @@ extends RefCounted
 ## part (`CombatSettings.tag_glide_speed`; at once with reduced motion). One
 ## that would rise further than `CombatSettings.tag_most_rise` hides until
 ## there is room, so a crowd shows the tags of those in front rather than a
-## tower of them: room to spare on every side, and clear of where the others
-## draw as they glide to their places. The first creature of a view to move
+## tower of them: room to spare on every side, and clear of all the others
+## pass over as they glide to their places. The first creature of a view to move
 ## in a physics frame lays out every tag of that view (`advance()`).
 
 # Where a view keeps the physics frame its tags were last laid out in.

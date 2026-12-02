@@ -36,9 +36,11 @@ theme_override_font_sizes/font_size = 9
 text = ""
 horizontal_alignment = 1
 
-[node name="AlertMark" type="Node2D" parent="."]
+[node name="AlertMark" type="Node2D" parent="." node_paths=PackedStringArray("above")]
+z_index = 1
 position = Vector2(0, -36)
 script = ExtResource("3_alert")
+above = NodePath("../HealthLabel")
 
 [node name="Hurtbox" type="Area2D" parent="."]
 collision_layer = 4
