@@ -14,8 +14,8 @@ extends Area2D
 ## streak behind it as long as its `trail`, so the player sees which way it
 ## flies, or as a game's own scene turned the way it flies (`show_look()`: an
 ## arrow's sprite), and leaves a ring where it ends (`BurstRing`). Its
-## collision mask names the hurtboxes it touches: the
-## games' layers 2 and 3 (the player's and the creatures').
+## collision mask names the hurtboxes it touches: the game's
+## `CombatSettings.hurtbox_layers`.
 
 ## The radius of a shot no one sized.
 const RADIUS := 3.5
@@ -66,7 +66,7 @@ var _circle := CircleShape2D.new()
 
 func _init() -> void:
 	collision_layer = 0
-	collision_mask = 2 | 4
+	collision_mask = CombatSettings.current().hurtbox_layers
 	monitorable = false
 	z_index = 9
 	var shape := CollisionShape2D.new()

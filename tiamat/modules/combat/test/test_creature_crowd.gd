@@ -90,6 +90,25 @@ func test_a_kind_with_no_spacing_walks_over_the_others() -> void:
 	assert_lt(first.global_position.x, AT.x + 100.0, "they come on")
 	assert_lt(first.global_position.distance_to(second.global_position), 1.0, "one over the other, as a swarm")
 
+func test_a_creature_keeps_from_the_nearest_though_more_stand_further_off() -> void:
+	# With no player about, they stand where they are put.
+	var first := _add_slime(AT)
+	# A ring of them round it, near enough to be looked over, out of its room.
+	for i in CreatureCrowd.MOST * 2:
+		_add_slime(AT + Vector2.from_angle(TAU * i / (CreatureCrowd.MOST * 2)) * 19.0)
+	# And, put down last, one well within it, below.
+	_add_slime(AT + Vector2(0, 10))
+	await wait_physics_frames(2)
+	var crowd := CreatureCrowd.new(first)
+	var away := Vector2.ZERO
+	for i in CreatureCrowd.LOOK_EVERY:
+		away = crowd.push()
+		if not away.is_zero_approx():
+			break
+		await wait_physics_frames(1)
+	assert_almost_eq(away.y, -0.375, 0.01, "it is pushed up, off the near one")
+	assert_almost_eq(away.x, 0.0, 0.01, "and by nothing else")
+
 func test_a_creature_alone_walks_straight_at_the_player() -> void:
 	_add_player()
 	var slime := _add_slime(AT + Vector2(120, 0))

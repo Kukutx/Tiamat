@@ -3,6 +3,8 @@ extends GutTest
 ## Ground that flares (`Hazard`): its cycle and warning, how it glows as it
 ## warns, whom a flare hurts, how often, and which way it pushes.
 
+const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
+
 var _reduced_motion := false
 
 func before_each() -> void:
@@ -25,6 +27,18 @@ class Target extends Hurtbox:
 		hurt.connect(func(damage: Damage) -> void:
 			taken += damage.amount
 			pushed = damage.knockback)
+
+func test_a_hazard_of_no_scene_touches_the_hurtboxes_on_the_layers_the_game_names() -> void:
+	var settings := CombatSettings.new()
+	settings.hurtbox_layers = 32
+	ContentFixture.use_settings(self, [settings])
+	var hazard := _hazard(Vector2(7000, 7000))
+	hazard.rest_seconds = 0.0
+	add_child_autofree(hazard)
+	var player := _target(2, FactionData.PLAYER, Vector2(7000, 7000))
+	var foe := _target(32, FactionData.MONSTERS, Vector2(7000, 7000))
+	assert_true(await wait_until(func() -> bool: return foe.taken > 0, 1.0), "it burns the one on the game's layer")
+	assert_eq(player.taken, 0, "not the one on another")
 
 func test_it_rests_glows_to_warn_then_flares_on_its_cycle() -> void:
 	var hazard := _hazard(Vector2(7000, 7000))

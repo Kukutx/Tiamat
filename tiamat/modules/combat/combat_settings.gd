@@ -6,14 +6,20 @@ extends ModuleSettings
 ## fight, how hard a critical hit lands, how the numbers a hit pops up look
 ## (`DamageNumbers`) and the rings a
 ## shot leaves where it ends and a creature where it falls (`BurstRing`), the
-## lane a creature winding up a charge lays (`ChargeLane`) and when a
-## creature's name and health show over it (`CreatureTag`).
+## lane a creature winding up a charge lays (`ChargeLane`), when a
+## creature's name and health show over it (`CreatureTag`) and the layers of
+## the hurtboxes its shots and hazards touch.
 
 ## The vital hits take (`PlayerHurtbox`); the player is defeated when it runs
 ## out (`PlayerDefeat`). Empty: hits hurt nothing.
 @export var health_vital_id: StringName
 ## The vital a swing spends (`MeleeAttack.cost`); empty: swings are free.
 @export var attack_vital_id: StringName
+## The physics layers of the hurtboxes a shot (`Projectile`) or a hazard the
+## module makes itself (`Hazard`, unless its scene says otherwise) touches: by
+## default the games' layers 2 and 3, the player's and the creatures'. A game
+## whose creatures stand on layers of their own names theirs.
+@export_flags_2d_physics var hurtbox_layers := 2 | 4
 ## How much of their money, in percent, a defeated player loses (`Wallet`).
 @export_range(0, 100) var defeat_money_loss_percent := 0
 ## The music a fight plays over the location's (`FightState`); empty: the
