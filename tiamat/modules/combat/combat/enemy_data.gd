@@ -44,6 +44,12 @@ enum Pose {
 @export_range(1, 999, 1) var max_health := 30
 ## How fast it moves, in pixels a second.
 @export_range(1.0, 300.0, 1.0) var move_speed := 36.0
+## How far apart it keeps from the other creatures, though their bodies pass
+## through each other (`CreatureCrowd`), in their bodies' sizes: 1 turns it
+## aside from one its body would overlap and steps it aside from one it stands
+## on, so a pack round the player spreads round them and a brood fans out; 0
+## walks through and over them, as a swarm does.
+@export_range(0.0, 3.0, 0.05) var spacing := 1.0
 ## How near the player must come, where it sees them (`sight_mask`), for it
 ## to chase them; farther, it gives up, unless they hurt it
 ## (`provoked_seconds`).

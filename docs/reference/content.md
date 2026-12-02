@@ -218,6 +218,7 @@ The kinds of content the core and the modules define. An entry is a `.tres` reso
 | `death_to` | `int`, 0 to 999 | `0` | With `idle_from`, above. |
 | `max_health` | `int`, 1 to 999 | `30` | Its health, before the player's foe strength scales it. |
 | `move_speed` | `float`, 1 to 300 | `36.0` | How fast it moves, in pixels a second. |
+| `spacing` | `float`, 0 to 3 | `1.0` | How far apart it keeps from the other creatures, though their bodies pass through each other (`CreatureCrowd`), in their bodies' sizes: 1 turns it aside from one its body would overlap and steps it aside from one it stands on, so a pack round the player spreads round them and a brood fans out; 0 walks through and over them, as a swarm does. |
 | `chase_radius` | `float`, 8 to 400 | `110.0` | How near the player must come, where it sees them (`sight_mask`), for it to chase them; farther, it gives up, unless they hurt it (`provoked_seconds`). |
 | `sight_mask` | `int` | `1` | The layers of the bodies it cannot see through: the games' walls (layer 1). Within its `chase_radius` it notices the player only where none of them stands between them, and chasing them it keeps on round a corner for its `lose_sight_seconds`. None: it senses the player through anything. |
 | `lose_sight_seconds` | `float`, 0 to 10 s | `1.5` | How long it keeps after the player it lost sight of within its `chase_radius`, in seconds, making for where it saw them last; then it gives up. |

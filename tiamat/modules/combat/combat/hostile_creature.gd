@@ -94,6 +94,8 @@ var _strikes := CreatureStrike.new(self)
 # Its rush at the player, for a kind that charges.
 var _charge := CreatureCharge.new(self, _strikes)
 var _summons := CreatureSummons.new(self)
+# How it keeps out of the other creatures' way.
+var _crowd := CreatureCrowd.new(self)
 var _loot := CreatureLoot.new(self)
 # Its state in the world's, with a `persistent_id`.
 var _save := CreatureSave.new(self)
@@ -192,17 +194,30 @@ func _chase(delta: float) -> void:
 	elif in_sight and shoots and distance < data.attack_range * data.keep_away:
 		_walk(-offset, offset)
 	else:
-		velocity = Vector2.ZERO
-		_set_animation(EnemyData.Pose.IDLE)
+		_stand(offset)
 	if _strikes.reaches(player, offset):
 		if data.windup_seconds <= 0.0 and data.charge_speed <= 0.0:
 			_strikes.strike(player, offset)
 		elif _strikes.is_ready():
 			_machine.change(STATE_WINDUP)
 
-# Walks along `direction` at `pace` of its speed, facing along `facing`.
+# Walks along `direction` at `pace` of its speed, facing along `facing`,
+# turning aside from the creatures in its way (`CreatureCrowd`).
 func _walk(direction: Vector2, facing: Vector2, pace := 1.0) -> void:
-	velocity = direction.normalized() * _speed() * pace
+	_step((direction.normalized() + _crowd.push()).limit_length(1.0) * pace, facing)
+
+# Stands facing along `facing`, stepping aside from the creatures it stands on.
+func _stand(facing: Vector2) -> void:
+	var aside := _crowd.push()
+	if aside.is_zero_approx():
+		velocity = Vector2.ZERO
+		_set_animation(EnemyData.Pose.IDLE)
+	else:
+		_step(aside.limit_length(1.0) * CreatureCrowd.ASIDE_PACE, facing)
+
+# Moves `way` times its speed, facing along `facing`.
+func _step(way: Vector2, facing: Vector2) -> void:
+	velocity = way * _speed()
 	move_and_slide()
 	_set_animation(EnemyData.Pose.MOVE)
 	_look.face(facing)
