@@ -149,6 +149,7 @@ func test_the_fit_names_what_reaches_outside_but_not_what_scrolls_or_is_clear() 
 	rows.custom_minimum_size = Vector2(40, 400)
 	scroll.add_child(rows)
 	var waiting := Control.new()
+	waiting.name = "Waiting"
 	waiting.position = Vector2(-50, 0)
 	waiting.size = Vector2(20, 20)
 	waiting.modulate.a = 0.0
@@ -157,8 +158,32 @@ func test_the_fit_names_what_reaches_outside_but_not_what_scrolls_or_is_clear() 
 	var problems := MenuFit.find_overflow(host, view)
 	assert_eq(problems.size(), 1, "only the part out of the view: %s" % [problems])
 	assert_string_contains(problems[0], "Out")
+	var apart := Node.new()
+	waiting.add_child(apart)
+	var drawn := Control.new()
+	drawn.name = "Drawn"
+	drawn.position = Vector2(0, 120)
+	drawn.size = Vector2(20, 20)
+	apart.add_child(drawn)
+	var hidden := Control.new()
+	hidden.visible = false
+	hidden.position = Vector2(200, 0)
+	host.add_child(hidden)
+	var shown := Node.new()
+	hidden.add_child(shown)
+	var below := Control.new()
+	below.name = "Below"
+	below.position = Vector2(0, 150)
+	below.size = Vector2(20, 20)
+	shown.add_child(below)
+	problems = MenuFit.find_overflow(host, view)
+	assert_eq(problems.size(), 3, "a control below a plain node draws on its own: %s" % [problems])
+	assert_string_contains(", ".join(problems), "Drawn")
+	assert_string_contains(", ".join(problems), "Below")
 	waiting.modulate.a = 0.5
-	assert_eq(MenuFit.find_overflow(host, view).size(), 2, "a picture that fades in is seen")
+	problems = MenuFit.find_overflow(host, view)
+	assert_eq(problems.size(), 3, "a picture that fades in is seen, as the outermost of its branch: %s" % [problems])
+	assert_string_contains(", ".join(problems), "Waiting")
 
 func test_a_thing_of_the_world_takes_the_games_menu_or_adds_one_of_its_own() -> void:
 	var host := Node2D.new()

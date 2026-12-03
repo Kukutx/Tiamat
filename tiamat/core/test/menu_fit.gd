@@ -14,9 +14,11 @@ static func show_view(tree: SceneTree, size := Vector2.ZERO) -> void:
 
 ## The visible controls under `root` that reach outside `view`, each with its
 ## rect; only the outermost one of a branch is named. What a ScrollContainer
-## holds may scroll; the container itself must fit. What is drawn wholly
-## clear (`modulate` alpha 0: a picture waiting to fade in) is not seen, nor
-## what it holds. A dialog is a window of its own (`find_window_overflow`).
+## holds may scroll; the container itself must fit. What is hidden, or drawn
+## wholly clear (`modulate` alpha 0, its own or a canvas item's above it: a
+## picture waiting to fade in), is not seen; a control it holds below a plain
+## `Node`, which passes neither on, is. A dialog is a window of its own
+## (`find_window_overflow`).
 static func find_overflow(root: Node, view: Rect2) -> PackedStringArray:
 	var problems := PackedStringArray()
 	_check(root, view.grow(0.5), problems)
@@ -125,9 +127,9 @@ static func _usable(control: Control) -> bool:
 	return not (control is BaseButton and (control as BaseButton).disabled)
 
 static func _check(node: Node, view: Rect2, problems: PackedStringArray) -> void:
-	if node is Window or (node is CanvasItem and (not (node as CanvasItem).is_visible_in_tree() or (node as CanvasItem).modulate.a <= 0.0)):
+	if node is Window:
 		return
-	if node is Control:
+	if node is Control and _seen(node as Control):
 		var rect := (node as Control).get_global_rect()
 		if not view.encloses(rect):
 			problems.append("%s %s" % [node.name if not node.is_inside_tree() else String(node.get_path()), rect])
@@ -136,3 +138,15 @@ static func _check(node: Node, view: Rect2, problems: PackedStringArray) -> void
 			return
 	for child: Node in node.get_children():
 		_check(child, view, problems)
+
+# Whether `control` is drawn to be seen: it shows, and neither it nor a canvas
+# item above it, up to the first node that is none, is drawn wholly clear.
+static func _seen(control: Control) -> bool:
+	if not control.is_visible_in_tree():
+		return false
+	var item: Node = control
+	while item is CanvasItem:
+		if (item as CanvasItem).modulate.a <= 0.0:
+			return false
+		item = item.get_parent()
+	return true
