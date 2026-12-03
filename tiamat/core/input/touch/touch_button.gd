@@ -5,7 +5,11 @@ extends Control
 ## a finger is on it, as a key would: the press and the release reach the game
 ## as `InputEventAction`s, so a handler that reads `event.is_action_pressed()`
 ## and one that polls `Input.is_action_pressed()` both see it. It shows the
-## control's name, or a sign for the pause and back buttons.
+## control's name, or a sign for the pause and back buttons. The name is as
+## large as fits the button's width, never smaller than its view reads on a
+## phone (`ReadableText.min_font_size()`): a name still too wide then takes
+## two lines, split at the space nearest its middle, and a word too wide even
+## so is cut with an ellipsis (`get_label_lines()`).
 
 ## What the button shows.
 enum Sign { NAME, PAUSE, BACK }
@@ -13,6 +17,12 @@ enum Sign { NAME, PAUSE, BACK }
 ## How far from its center a finger still presses the button, in its radius:
 ## a little beyond its edge, as a fingertip lands.
 const REACH := 1.15
+## How wide the name may be, in the button's radius, and how large it draws
+## while it fits.
+const LABEL_ROOM := 1.7
+const LABEL_SCALE := 0.55
+## The smallest the name draws, out of a view to read the smallest from.
+const LABEL_SMALLEST := 6
 
 ## The action it presses.
 var action: StringName = &""
@@ -113,16 +123,61 @@ func _draw() -> void:
 		_:
 			_draw_label(center, ink)
 
-# The label, as large as fits the button's width, centered.
+## The lines the name shows in, and their font size: as large as fits the
+## button's width (`LABEL_ROOM` of its radius), down to what its view reads
+## on a phone; two lines where one does not fit then, each cut with an
+## ellipsis where a word alone is wider still.
+func get_label_lines(font: Font) -> Dictionary:
+	var room := radius * LABEL_ROOM
+	var smallest := ReadableText.min_font_size(get_viewport_rect().size) if is_inside_tree() else LABEL_SMALLEST
+	var largest := maxi(roundi(radius * LABEL_SCALE), smallest)
+	var font_size := largest
+	while font_size > smallest and _width(font, label, font_size) > room:
+		font_size -= 1
+	var lines := PackedStringArray([label])
+	if _width(font, label, font_size) > room and label.contains(" "):
+		lines = _halves(label)
+		# Two lines take the larger size they fit at, up to the one-line size.
+		font_size = largest
+		while font_size > smallest and maxf(_width(font, lines[0], font_size), _width(font, lines[1], font_size)) > room:
+			font_size -= 1
+	for index: int in lines.size():
+		lines[index] = _cut(font, lines[index], font_size, room)
+	return {"lines": lines, "font_size": font_size}
+
+# The label centered, in its lines.
 func _draw_label(center: Vector2, ink: Color) -> void:
 	if label.is_empty():
 		return
 	var font := get_theme_default_font()
-	var font_size := maxi(roundi(radius * 0.55), 6)
-	var room := radius * 1.7
-	while font_size > 6 and font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > room:
-		font_size -= 1
-	var text_size := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
-	var baseline := center + Vector2(-text_size.x * 0.5, font.get_ascent(font_size) - text_size.y * 0.5)
-	draw_string_outline(font, baseline, label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, maxi(floori(font_size / 6.0), 1), Color(0, 0, 0, 0.6))
-	draw_string(font, baseline, label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, ink)
+	var laid := get_label_lines(font)
+	var lines: PackedStringArray = laid["lines"]
+	var font_size: int = laid["font_size"]
+	var height := font.get_height(font_size)
+	var top := center.y - height * lines.size() * 0.5
+	for index: int in lines.size():
+		var width := _width(font, lines[index], font_size)
+		var baseline := Vector2(center.x - width * 0.5, top + height * index + font.get_ascent(font_size))
+		draw_string_outline(font, baseline, lines[index], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, maxi(floori(font_size / 6.0), 1), Color(0, 0, 0, 0.6))
+		draw_string(font, baseline, lines[index], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, ink)
+
+static func _width(font: Font, text: String, font_size: int) -> float:
+	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+
+# `text` split in two at the space nearest its middle.
+static func _halves(text: String) -> PackedStringArray:
+	var middle := text.length() / 2.0
+	var at := -1
+	for index: int in text.length():
+		if text[index] == " " and (at < 0 or absf(index - middle) < absf(at - middle)):
+			at = index
+	return PackedStringArray([text.substr(0, at).strip_edges(), text.substr(at + 1).strip_edges()])
+
+# `text`, cut with an ellipsis to `room` where it is wider.
+static func _cut(font: Font, text: String, font_size: int, room: float) -> String:
+	if _width(font, text, font_size) <= room:
+		return text
+	var kept := text
+	while kept.length() > 1 and _width(font, kept + "…", font_size) > room:
+		kept = kept.left(-1)
+	return kept + "…"
