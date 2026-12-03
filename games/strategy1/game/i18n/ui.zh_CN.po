@@ -121,7 +121,7 @@ msgstr "奥迪斯队长"
 
 msgctxt "dialogue"
 msgid "Welcome to camp. Raiders hold the ford and the hill pass, and we take both back."
-msgstr "欢迎来到营地。掠夺者占着渡口和山口，我们要把两处都夺回来。"
+msgstr "欢迎来到营地。劫掠者占着渡口和山口，我们要把两处都夺回来。"
 
 msgctxt "dialogue"
 msgid "How do we fight at the ford?"
@@ -149,7 +149,7 @@ msgstr "祝你好运。"
 
 msgctxt "dialogue"
 msgid "The ford and the pass are ours again. The raiders will not forget it, and neither will I."
-msgstr "渡口和山口又回到我们手里了。掠夺者不会忘记这一仗，我也不会。"
+msgstr "渡口和山口又回到我们手里了。劫掠者不会忘记这一仗，我也不会。"
 
 msgctxt "dialogue"
 msgid "What now?"
@@ -179,7 +179,7 @@ msgid "Veteran"
 msgstr "老兵"
 
 msgid "Defeat 50 raiders, counting every battle."
-msgstr "击败 50 名敌人，所有战斗累计。"
+msgstr "击败 50 名劫掠者，所有战斗累计。"
 
 msgid "Banner Bearer"
 msgstr "执旗者"
@@ -191,7 +191,7 @@ msgid "Battles Won"
 msgstr "赢下的战斗"
 
 msgid "Raiders Defeated"
-msgstr "击败的敌人"
+msgstr "击败的劫掠者"
 
 msgid "Against the Odds"
 msgstr "以寡敌众"
