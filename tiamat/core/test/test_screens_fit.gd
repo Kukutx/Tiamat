@@ -128,6 +128,7 @@ func test_a_line_hidden_until_it_is_needed_is_held_to_the_view() -> void:
 	assert_string_starts_with(drift[0] if not drift.is_empty() else "", "Prompt:")
 	assert_string_contains(drift[0] if not drift.is_empty() else "", "reaches outside the view")
 	assert_eq(await ScreenFit.find_drift(self, scene, Vector2(640, 360)), PackedStringArray(), "inside the view it was laid out for")
+	assert_eq(await ScreenFit.find_outside(self, scene, Vector2(480, 270)), drift, "the same in a view that keeps its shape")
 
 func test_every_hud_line_under_the_touch_controls_draws_back_from_them() -> void:
 	var screens := ScreenFit.find_screens(["res://game", "res://tiamat"])
@@ -186,6 +187,33 @@ func test_a_hud_line_under_the_touch_controls_is_found_unless_it_draws_back() ->
 	title.pack(menu)
 	menu.free()
 	assert_eq(await ScreenFit.find_under_touch(self, title, Vector2(480, 270), 1), PackedStringArray(), "a screen out of play shows no controls")
+
+func test_the_rows_a_scroll_keeps_out_of_sight_lie_inside_the_view() -> void:
+	assert_eq(await ScreenFit.find_outside(self, _hud_with_rows(true), Vector2(480, 270)), PackedStringArray())
+	var outside := await ScreenFit.find_outside(self, _hud_with_rows(false), Vector2(480, 270))
+	assert_eq(outside.size(), 1, str(outside))
+	assert_string_starts_with(outside[0] if not outside.is_empty() else "", "Scroll: ")
+
+# A HUD with a scroll 100 high in the view's top left that holds rows 600
+# high, which it clips, as a scroll does, or shows in full.
+func _hud_with_rows(clips: bool) -> PackedScene:
+	var hud := CanvasLayer.new()
+	var scroll := ScrollContainer.new()
+	scroll.name = "Scroll"
+	scroll.position = Vector2(20, 20)
+	scroll.size = Vector2(200, 100)
+	scroll.clip_contents = clips
+	hud.add_child(scroll)
+	scroll.owner = hud
+	var rows := Control.new()
+	rows.name = "Rows"
+	rows.custom_minimum_size = Vector2(180, 600)
+	scroll.add_child(rows)
+	rows.owner = hud
+	var scene := PackedScene.new()
+	scene.pack(hud)
+	hud.free()
+	return scene
 
 func test_a_hidden_line_inside_a_part_is_held_too() -> void:
 	# Below its holder, under the stick.

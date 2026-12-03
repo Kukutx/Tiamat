@@ -86,6 +86,15 @@ func _walk_into(portal: Node2D) -> void:
 		await process_frame
 	(get_first_node_in_group("player") as Node2D).global_position = portal.global_position
 
+## Loads the player's own save in the active slot, as the load menu does for
+## it: true when it loaded. A travel after the save may write an autosave a
+## few seconds of real time later (`AutoSaveService.MIN_SAVE_GAP_MSEC`), on a
+## slow run, and a load of the latest would take that one instead.
+func _load_own_save() -> bool:
+	var save_manager := root.get_node("SaveManager")
+	var kinds: Dictionary = (save_manager.get_script() as Script).get_script_constant_map()["SaveKind"]
+	return bool(await save_manager.load_game(kinds["MANUAL"]))
+
 ## Uses `interactable` as the player does.
 func _use(interactable: Node) -> void:
 	interactable.call("interact", get_first_node_in_group("player"))

@@ -83,7 +83,7 @@ func _run() -> void:
 		return
 	world_state.set_value(BEACON_FLAG, false)
 	world_state.set_value(FEATHERS, 0)
-	var loaded: bool = await save_manager.load_game()
+	var loaded: bool = await _load_own_save()
 	_check(loaded, "Load failed")
 	if not await _arrive(SUMMIT_SCENE):
 		return

@@ -67,7 +67,7 @@ func _run() -> void:
 	_use(current_scene.get_node("DepthEntrance/Interactable"))
 	_make_pact(&"no_pact")
 	await _arrive(DEPTHS_SCENE)
-	var loaded: bool = await save_manager.load_game()
+	var loaded: bool = await _load_own_save()
 	_check(loaded, "Load failed")
 	await _arrive(CAMP_SCENE)
 	_check(int(wallet.money) == 30, "Loading did not restore the money (got %d)" % wallet.money)
