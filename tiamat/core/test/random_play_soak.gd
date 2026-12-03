@@ -20,8 +20,12 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## frames, and at the end, it checks that Back (`TouchControls.back_step()`,
 ## the corner button of a phone), pressed again and again, brings the game
 ## back to play from whatever is open: a menu, a talk, a minigame, a dialog
-## window. A player is never stuck. A failure tells what holds the game and
-## the latest presses; a run that passes, the places it played in.
+## window. A player is never stuck. It times the game's own work the while
+## (`frame_cost_probe.gd`), in each place it plays in, travels left out: a
+## place whose work cost more than `FRAME_BUDGET_MS` a frame, on average, in
+## whatever the run did there (a crowd of creatures, a menu, a minigame),
+## fails it. A failure tells what holds the game and the latest presses; a run
+## that passes, the places it played in and what a frame cost in each.
 
 ## How often it checks that Back brings play back, in physics frames.
 const CHECK_EVERY := 600
@@ -61,6 +65,14 @@ var _played := 0
 var _pressed: PackedStringArray = []
 # The places it played in, by scene path: true.
 var _places: Dictionary[String, bool] = {}
+# Times the game's own work each frame, from the start of the run.
+var _probe: Node
+# What the game's own work cost in each place, by scene path: the
+# milliseconds of its frames' process work and of its physics steps, and how
+# many frames and steps it timed there.
+var _costs: Dictionary[String, PackedFloat64Array] = {}
+# The place of the frames it timed last.
+var _timed_place := ""
 
 func _run() -> void:
 	var asked := OS.get_environment(SEED_VARIABLE)
@@ -68,6 +80,8 @@ func _run() -> void:
 		play_seed = asked.to_int()
 	_random.seed = play_seed
 	_seed_new_games()
+	_probe = FrameCostProbe.new()
+	root.add_child(_probe)
 	if not await _start_play():
 		return
 	var actions := _actions()
@@ -81,6 +95,43 @@ func _run() -> void:
 				return
 	if await _back_to_play():
 		print("%s: played %d frames in %s" % [smoke_name, _played, ", ".join(_places.keys().map(func(place: String) -> String: return place.get_file().get_basename()))])
+		_check_costs()
+
+# Books the frames the probe timed since it last asked to the place the
+# player is in, but leaves out those of a travel and the first in a place:
+# the work of loading and setting up a place is no frame of play there.
+func _tally_costs() -> void:
+	var place := _scene_name()
+	var process: PackedFloat64Array = _probe.get(&"process_ms")
+	var physics: PackedFloat64Array = _probe.get(&"physics_ms")
+	_probe.set(&"process_ms", PackedFloat64Array())
+	_probe.set(&"physics_ms", PackedFloat64Array())
+	var settled := place == _timed_place and current_scene != null and not bool(root.get_node("WorldTravel").call("is_traveling"))
+	_timed_place = place
+	if not settled:
+		return
+	_places[place] = true
+	var cost: PackedFloat64Array = _costs.get(place, PackedFloat64Array([0.0, 0.0, 0.0, 0.0]))
+	for ms: float in process:
+		cost[0] += ms
+	for ms: float in physics:
+		cost[1] += ms
+	cost[2] += process.size()
+	cost[3] += physics.size()
+	_costs[place] = cost
+
+# Prints what a frame cost in each place, and fails the run where the game's
+# own work cost more than `FRAME_BUDGET_MS` a frame on average.
+func _check_costs() -> void:
+	_tally_costs()
+	for place: String in _costs:
+		var cost := _costs[place]
+		var where := place.get_file().get_basename()
+		var process_ms := cost[0] / maxf(cost[2], 1.0)
+		var physics_ms := cost[1] / maxf(cost[3], 1.0)
+		print("Frame cost in %s: process %.2f ms, physics %.2f ms, over %d frames of play." % [where, process_ms, physics_ms, int(cost[2])])
+		_check(process_ms <= FRAME_BUDGET_MS, "The game's own process work in %s cost %.2f ms a frame in play, over the budget of %.1f ms" % [where, process_ms, FRAME_BUDGET_MS])
+		_check(physics_ms <= FRAME_BUDGET_MS, "The game's own physics work in %s cost %.2f ms a step in play, over the budget of %.1f ms" % [where, physics_ms, FRAME_BUDGET_MS])
 
 # Starts a new game and waits until the player is in play there.
 func _start_play() -> bool:
@@ -260,3 +311,4 @@ func _frames(count: int) -> void:
 	for _frame: int in count:
 		await physics_frame
 		_played += 1
+		_tally_costs()
