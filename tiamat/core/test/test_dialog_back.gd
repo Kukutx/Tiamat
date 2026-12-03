@@ -5,8 +5,14 @@ extends GutTest
 ## Escape does, once; a dialog that tells closes, and one that keeps open at
 ## Escape stays.
 
+var _using_touch := false
+
 func before_each() -> void:
+	_using_touch = InputPrompts.using_touch
 	InputPrompts.call("_set_using_touch", false)
+
+func after_each() -> void:
+	InputPrompts.call("_set_using_touch", _using_touch)
 
 func test_the_corner_button_cancels_a_question() -> void:
 	var dialog := await _open(ConfirmationDialog.new())

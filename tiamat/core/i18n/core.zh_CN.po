@@ -592,8 +592,8 @@ msgstr "%s — 已获胜 %d 次"
 msgid "%s — not won yet"
 msgstr "%s — 尚未获胜"
 
-msgid "%s — needs %s"
-msgstr "%s — 需要：%s"
+msgid "%s — locked: %s"
+msgstr "%s — 未解锁：%s"
 
 msgid "%s — locked"
 msgstr "%s — 未解锁"
