@@ -52,7 +52,7 @@ const AUTO_TIME_PER_CHARACTER := 0.02
 
 @onready var _panel: Control = %Panel
 @onready var _name_label: Label = %NameLabel
-@onready var _line_label: DialogueLabel = %LineLabel
+@onready var _line_label: DialogueLineLabel = %LineLabel
 @onready var _responses: DialogueResponsesMenu = %Responses
 @onready var _more: Control = %More
 
@@ -72,8 +72,6 @@ var _skipping := false
 # skip runs on from that line once it comes, so no line is asked for twice.
 var _fetching := false
 var _skip_asked := false
-# The line on show types out, or waits within for a `[do …]` it runs.
-var _typing := false
 # Ends a line with a `time`; hides the panel while a mutation runs; shows that
 # the next line is on its way. Children, so nothing waits on the balloon once
 # it is gone, made once it is ready, so a balloon that never shows leaves none.
@@ -142,8 +140,8 @@ func skip() -> void:
 		return
 	elif _line.responses.is_empty():
 		_run_on(_line)
-	elif _line_label.is_typing:
-		_line_label.skip_typing()
+	elif _line_label.is_typing_out():
+		_line_label.show_whole()
 	else:
 		_end()
 
@@ -159,50 +157,32 @@ func _run_on(line: DialogueLine) -> void:
 	_line_timer.stop()
 	_pending_timer.stop()
 	_more.hide()
-	if line != null and line == _line:
-		# A `[do …]` the line waits for within it runs to its end first, so
-		# what follows reads what it did; the rest of the line then does what
-		# it does at once, as at a press that shows it whole.
-		while _typing and not _line_label.is_typing:
-			await get_tree().process_frame
-			if asked != _asked:
-				_skipping = false
-				return
-		if _line_label.is_typing:
-			_line_label.skip_typing()
-	elif not await _run_inline(line, asked):
-		return
+	var on_show := _line
+	if line != null and line == on_show:
+		# What the line on show does within it is done first, each to its
+		# end, so what follows reads it.
+		await _line_label.show_whole()
+		if asked != _asked:
+			_skipping = false
+			return
 	_panel.hide()
 	for _line_run: int in SKIP_MOST:
 		if line == null or not line.responses.is_empty():
 			break
+		if line != on_show:
+			# So is what a line read past does within it, as it would typing.
+			await DialogueLineLabel.run_effects(line.inline_mutations, line.extra_game_states)
+			if asked != _asked:
+				_skipping = false
+				return
 		line = await _next_line.call(line.next_id)
-		if asked != _asked or not await _run_inline(line, asked):
+		if asked != _asked:
 			_skipping = false
 			return
 	_skipping = false
 	_show_line(line)
-	if line != null and _line_label.is_typing:
-		_line_label.skip_typing()
-
-# Does what `line`, run through unread, does within it (`[do …]`), in order,
-# each to its end, as it would typing out; its pauses (`[wait=…]`) it leaves
-# out, and a question does it all as it shows. False, with the skip ended,
-# when a newer request took over meanwhile.
-func _run_inline(line: DialogueLine, asked: int) -> bool:
-	if line == null or not line.responses.is_empty():
-		return true
-	for inline_mutation: Array in line.inline_mutations:
-		var mutation: Dictionary = inline_mutation[1]
-		var head: Dictionary = mutation.expression[0]
-		if head.type == DMConstants.TOKEN_FUNCTION and String(head.function).to_lower() == "wait":
-			continue
-		# The label's own way to run one, as it types.
-		await DialogueManager._mutate(mutation, line.extra_game_states, true)
-		if asked != _asked:
-			_skipping = false
-			return false
-	return true
+	if line != null and _line_label.is_typing_out():
+		_line_label.show_whole()
 
 # A press anywhere but on the panel, which reads its own clicks; the focused
 # response takes accept itself.
@@ -253,12 +233,9 @@ func _show_line(line: DialogueLine) -> void:
 	_line_label.dialogue_line = line
 	_panel.show()
 	var shown := _asked
-	_typing = not line.text.is_empty()
-	if _typing:
+	if not line.text.is_empty():
 		_line_label.type_out()
 		await _line_label.finished_typing
-		if _line == line:
-			_typing = false
 	# A skip, or a line asked for since, has taken over: it times nothing.
 	if _line != line or _asked != shown or _skipping:
 		return
@@ -295,6 +272,11 @@ func _go_to(next_id: String) -> void:
 	var asked := _asked
 	_pending_timer.start(PENDING_SECONDS)
 	_fetching = true
+	# What the line on show does within it ends first: the next line may read
+	# it (an effect at a line's end, or one a press started with the rest).
+	await _line_label.wait_for_effects()
+	if asked != _asked:
+		return
 	var line: DialogueLine = await _next_line.call(next_id)
 	if asked != _asked:
 		return

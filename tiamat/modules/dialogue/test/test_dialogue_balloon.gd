@@ -62,6 +62,34 @@ else
 		Fixture: Hm.
 => END
 
+~ late
+Fixture: Here.[do give_later()]
+if given_later > 0
+	Fixture: Got it?
+	- Yes
+		Fixture: Good.
+else
+	Fixture: Too soon?
+	- Yes
+		Fixture: Hm.
+=> END
+
+~ twice
+Fixture: Hi, [do give_later()]take [do give_later()]this.
+if given_later > 1
+	Fixture: Got both?
+	- Yes
+		Fixture: Good.
+else
+	Fixture: Too soon?
+	- Yes
+		Fixture: Hm.
+=> END
+
+~ round
+Fixture: Again, [do give()]and again.
+=> round
+
 ~ choose
 Fixture: Pick one.
 - Slow
@@ -306,6 +334,52 @@ func test_back_waits_for_what_a_line_does_within_it_and_what_follows_reads_it() 
 	assert_eq(balloon.get_line().text, "Got it?", "the question that follows reads the gift given")
 	assert_eq(gifts.given_later, 1)
 	assert_eq(gifts.given, 1, "the rest of the line gives its gift, once")
+
+func test_back_before_what_a_line_does_within_it_starts_waits_for_it_too() -> void:
+	GameSettings.text_speed = GameSettingsService.TextSpeed.SLOW
+	var gifts := Gifts.new()
+	var balloon := await _start("blocking", "", [gifts])
+	assert_false(gifts.giving, "the line has not typed to its gift yet")
+	balloon.skip()
+	await wait_until(func() -> bool: return balloon.get_node("%Responses").visible, 2.0)
+	assert_eq(balloon.get_line().text, "Got it?", "the question that follows reads the gift given")
+	assert_eq(gifts.given_later, 1)
+	assert_eq(gifts.given, 1)
+
+func test_back_waits_for_a_second_slow_effect_after_the_one_running() -> void:
+	GameSettings.text_speed = GameSettingsService.TextSpeed.SLOW
+	var gifts := Gifts.new()
+	var balloon := await _start("twice", "", [gifts])
+	await wait_until(func() -> bool: return gifts.giving, 1.0)
+	balloon.skip()
+	await wait_until(func() -> bool: return balloon.get_node("%Responses").visible, 2.0)
+	assert_eq(balloon.get_line().text, "Got both?", "the question reads both gifts given")
+	assert_eq(gifts.given_later, 2, "each given once")
+
+func test_what_follows_a_line_reads_an_effect_at_its_end() -> void:
+	for skips: bool in [false, true]:
+		GameSettings.text_speed = GameSettingsService.TextSpeed.INSTANT
+		var gifts := Gifts.new()
+		var balloon := await _start("late", "", [gifts])
+		await wait_until(func() -> bool: return balloon.get_node("%More").visible, 1.0)
+		assert_true(gifts.giving, "the line has typed out while its last effect still runs")
+		if skips:
+			balloon.skip()
+		else:
+			balloon.advance()
+		await wait_until(func() -> bool: return balloon.get_node("%Responses").visible, 2.0)
+		assert_eq(balloon.get_line().text, "Got it?", "the question reads the gift given (%s)" % ("Back" if skips else "a press"))
+		assert_eq(gifts.given_later, 1)
+
+func test_back_in_a_talk_that_goes_round_stops_and_does_each_line_once() -> void:
+	GameSettings.text_speed = GameSettingsService.TextSpeed.SLOW
+	var gifts := Gifts.new()
+	var balloon := await _start("round", "", [gifts])
+	balloon.skip()
+	await wait_until(func() -> bool: return balloon.get_node("%More").visible, 10.0)
+	assert_true(balloon.get_node("%More").visible, "it stops at a line, which waits for a press")
+	# The line on show, every line read past, and the line it stops at.
+	assert_eq(gifts.given, DialogueBalloon.SKIP_MOST + 1, "each line's gift is given once")
 
 func test_back_while_the_next_line_is_on_its_way_runs_on_from_it() -> void:
 	GameSettings.text_speed = GameSettingsService.TextSpeed.INSTANT
