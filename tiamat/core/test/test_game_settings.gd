@@ -117,6 +117,11 @@ func test_text_speed_sets_how_long_each_character_shows() -> void:
 	assert_gt(settings.get_seconds_per_character(), 0.0)
 	settings.set_text_speed(GameSettingsService.TextSpeed.INSTANT)
 	assert_eq(settings.get_seconds_per_character(), 0.0, "a whole line at once")
+	# A line typed over a time of its own takes that time at the normal speed.
+	for speed: Array in [[GameSettingsService.TextSpeed.SLOW, 2.0], [GameSettingsService.TextSpeed.NORMAL, 1.0],
+			[GameSettingsService.TextSpeed.FAST, 0.5], [GameSettingsService.TextSpeed.INSTANT, 0.0]]:
+		settings.set_text_speed(speed[0])
+		assert_almost_eq(settings.get_text_time_scale(), float(speed[1]), 0.0001)
 
 	var file := FileAccess.open(TEST_PATH, FileAccess.WRITE)
 	file.store_string(JSON.stringify({"settings_version": GameSettingsService.SETTINGS_VERSION, "gameplay": {"text_speed": "warp"}}))

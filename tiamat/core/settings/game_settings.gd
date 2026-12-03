@@ -247,6 +247,12 @@ func get_seconds_per_character() -> float:
 	var per_second := _CHARACTERS_PER_SECOND[text_speed]
 	return 1.0 / per_second if per_second > 0.0 else 0.0
 
+## How long a line takes at the player's text speed, as a share of its time
+## at the normal one: 2 slow, 0.5 fast, 0 instant. For a game that types a
+## line over a time of its own (an old game's second a line).
+func get_text_time_scale() -> float:
+	return get_seconds_per_character() * _CHARACTERS_PER_SECOND[TextSpeed.NORMAL]
+
 func set_touch_size(value: TouchSize) -> void:
 	touch_size = clampi(value, 0, TouchSize.size() - 1) as TouchSize
 	_save_and_emit()

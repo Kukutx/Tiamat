@@ -4,9 +4,10 @@ extends GutTest
 ## and talk of a new game, a place heard alone before its music and at the
 ## old mixer's levels, weeds that
 ## sway, a harvest held up, boxes opened with the right mouse button and the
-## time keys; and the notes of the comic and the talk name what goes on on the
-## device in use, the close button of a touchscreen ending either, unless a
-## menu opened over them has the keys.
+## time keys; a talk's line typed out over the old game's second at the
+## player's text speed; and the notes of the comic and the talk name what goes
+## on on the device in use, the close button of a touchscreen ending either,
+## unless a menu opened over them has the keys.
 
 const IntroScene := preload("res://game/ui/intro.tscn")
 const PlayerScene := preload("res://game/player/player.tscn")
@@ -16,12 +17,14 @@ const MINUTES_PER_DAY := 24 * 60
 var _state: Dictionary
 var _day := 0
 var _minute := 0
+var _text_speed: GameSettingsService.TextSpeed
 
 func before_each() -> void:
 	_state = WorldState.to_save_data()
 	WorldState.clear()
 	_day = WorldClock.day
 	_minute = WorldClock.minute_of_day
+	_text_speed = GameSettings.text_speed
 
 func after_each() -> void:
 	InputPrompts.call("_set_using_touch", false)
@@ -31,6 +34,7 @@ func after_each() -> void:
 	WorldClock.set_time(_day, _minute)
 	GameAudio.stop_music()
 	WorldState.load_save_data(_state)
+	GameSettings.text_speed = _text_speed
 
 func test_the_intro_holds_the_player_and_the_clock_until_it_is_skipped() -> void:
 	var intro := IntroScene.instantiate() as MFarmIntro
@@ -68,6 +72,35 @@ func test_the_notes_name_how_to_go_on_with_the_device_in_use() -> void:
 	assert_eq(skip.text, tr("Tap × to skip"), "the close button skips on a touchscreen")
 	assert_eq(box.get_continue_text(), tr("Tap to continue"))
 	intro.skip()
+
+func test_a_talk_types_its_line_over_the_old_second_at_the_player_s_text_speed() -> void:
+	var box := MFarmDialogueBox.new()
+	add_child_autofree(box)
+	var line := MFarmDialogueLine.new()
+	line.text = "Hello, I am Mike."
+	var lines: Array[MFarmDialogueLine] = [line, line]
+	var text := box.get("_text") as Label
+	var go_on := box.get("_continue") as Control
+	GameSettings.text_speed = GameSettingsService.TextSpeed.NORMAL
+	box.play(lines)
+	var typing := box.get("_typing") as Tween
+	typing.custom_step(MFarmDialogueBox.TYPE_SECONDS * 0.5)
+	assert_almost_eq(text.visible_ratio, 0.5, 0.01, "half the line in half the old game's second")
+	assert_false(go_on.visible)
+	typing.custom_step(MFarmDialogueBox.TYPE_SECONDS * 0.5)
+	assert_eq(text.visible_ratio, 1.0)
+	assert_true(go_on.visible, "then the note says how to go on")
+	box.stop()
+	GameSettings.text_speed = GameSettingsService.TextSpeed.SLOW
+	box.play(lines)
+	(box.get("_typing") as Tween).custom_step(MFarmDialogueBox.TYPE_SECONDS)
+	assert_almost_eq(text.visible_ratio, 0.5, 0.01, "half of it in that second at the slow speed")
+	box.stop()
+	GameSettings.text_speed = GameSettingsService.TextSpeed.INSTANT
+	box.play(lines)
+	assert_eq(text.visible_ratio, 1.0, "the whole line at once at the instant speed")
+	assert_true(go_on.visible)
+	box.stop()
 
 func test_going_back_ends_a_talk() -> void:
 	var box := MFarmDialogueBox.new()
