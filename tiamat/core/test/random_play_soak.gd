@@ -17,25 +17,26 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## must lie inside the view, as a phone shows it whole or not at all: what
 ## holds the player (a menu, a talk's balloon, a minigame's screen;
 ## `InputLock.get_top_owner()`) and each dialog window, a list's rows that
-## scroll aside. Played with keys, a menu on top must hold the focus on a
-## control of its own that is not disabled, as a gamepad needs (`menu_fit.gd`),
-## whatever the run did in it. Its choices come from a stream of its own seed,
-## so a run that fails plays the same again (another seed plays another run:
-## `TIAMAT_PLAY_SEED=7` in the environment), and so does the world of each new
-## game where the game rolls a fresh one; up to its first travel, since a place
-## loads in the background, for as many frames as the machine takes, and the
-## run goes on from wherever play stands by then. An error the game prints
-## fails it, as in every smoke. It accepts nothing in a dialog window (a quit,
-## a return to the title), so it plays on to its end, and every `CHECK_EVERY`
-## frames, and at the end, it checks that Back (`TouchControls.back_step()`,
-## the corner button of a phone), pressed again and again, brings the game back
-## to play from whatever is open: a menu, a talk, a minigame, a dialog window.
-## A player is never stuck. It times the game's own work the while
-## (`frame_cost_probe.gd`), in each place it plays in, travels left out: a
-## place whose work cost more than `FRAME_BUDGET_MS` a frame, on average, in
-## whatever the run did there (a crowd of creatures, a menu, a minigame), fails
-## it. A failure tells what holds the game and the latest presses; a run that
-## passes, the places it played in and what a frame cost in each.
+## scroll aside. Played with keys, what holds the player and has controls to
+## use (a menu, a talk's answers) must hold the focus on one of its own that is
+## not disabled, as a gamepad needs (`menu_fit.gd`), whatever the run did in
+## it. Its choices come from a stream of its own seed, so a run that fails
+## plays the same again (another seed plays another run: `TIAMAT_PLAY_SEED=7`
+## in the environment), and so does the world of each new game where the game
+## rolls a fresh one; up to its first travel, since a place loads in the
+## background, for as many frames as the machine takes, and the run goes on
+## from wherever play stands by then. An error the game prints fails it, as in
+## every smoke. It accepts nothing in a dialog window (a quit, a return to the
+## title), so it plays on to its end, and every `CHECK_EVERY` frames, and at
+## the end, it checks that Back (`TouchControls.back_step()`, the corner button
+## of a phone), pressed again and again, brings the game back to play from
+## whatever is open: a menu, a talk, a minigame, a dialog window. A player is
+## never stuck. It times the game's own work the while (`frame_cost_probe.gd`),
+## in each place it plays in, travels left out: a place whose work cost more
+## than `FRAME_BUDGET_MS` a frame, on average, in whatever the run did there (a
+## crowd of creatures, a menu, a minigame), fails it. A failure tells what
+## holds the game and the latest presses; a run that passes, the places it
+## played in and what a frame cost in each.
 
 ## How often it checks that Back brings play back, in physics frames.
 const CHECK_EVERY := 600
@@ -191,6 +192,15 @@ func _seed_world() -> void:
 	if int(definition.get("world_seed")) == 0:
 		root.get_node("GameRandom").call("set_seed", _random.randi_range(1, 0x7fffffff))
 
+# Whether `holder` holds a control the player could focus and use: one that
+# shows, takes the focus and is not a disabled button.
+func _has_open_control(holder: Node) -> bool:
+	for node: Node in holder.find_children("*", "Control", true, false):
+		var control := node as Control
+		if control.is_visible_in_tree() and control.focus_mode == Control.FOCUS_ALL and not (control is BaseButton and (control as BaseButton).disabled):
+			return true
+	return false
+
 # The game's actions it presses: its own (none a developer's, `debug_`), and
 # the menus'.
 func _actions() -> Array[StringName]:
@@ -240,8 +250,9 @@ func _open_is_sound() -> bool:
 # What is wrong with what is open: the parts of what holds the player (a
 # menu, a talk's balloon, a minigame's screen) and the dialog windows that
 # reach outside the view, each with its rect (a list's rows that scroll are
-# none); and, played with keys, a menu on top (`MenuLayer`) without a
-# control of its own in focus, or with a disabled one, as a gamepad needs.
+# none); and, played with keys, what holds the player with controls to use
+# (a menu, a talk's answers) without one of its own in focus, or with a
+# disabled one, as a gamepad needs.
 func _open_problems() -> PackedStringArray:
 	var menu_fit: GDScript = load(MENU_FIT)
 	var view := root.get_visible_rect()
@@ -250,8 +261,8 @@ func _open_problems() -> PackedStringArray:
 	if holder is Control or holder is CanvasLayer:
 		for part: String in menu_fit.call("find_overflow", holder, view):
 			problems.append("%s reaches outside the view" % part)
-		# A dialog window over the menu holds the focus meanwhile.
-		if not _by_touch and holder.has_method(&"show_menu") and not _has_window():
+		# A dialog window over it holds the focus meanwhile.
+		if not _by_touch and not _has_window() and _has_open_control(holder):
 			var focus: String = menu_fit.call("find_focus_problem", holder)
 			if not focus.is_empty():
 				problems.append(focus)
