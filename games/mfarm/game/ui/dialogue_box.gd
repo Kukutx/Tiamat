@@ -3,7 +3,9 @@ extends Control
 
 ## A conversation, line by line, as the old game showed it: the talk box low
 ## in the middle of the screen, the speaker's face and name on their side,
-## the words typed out over a second, then a note that says how to go on.
+## the words typed out over a second at the normal text speed (the player's
+## speed scales it, an instant one shows them whole), then a note that says
+## how to go on.
 ## Space (or a click, or a tap) finishes the line being typed, or goes on to
 ## the next; Esc, Android's back button or the close button on a touchscreen
 ## ends the conversation, while nothing opened over it has the keys
@@ -23,6 +25,8 @@ var _name_plates: Array[Control] = []
 var _continue: Control
 var _continue_label: Label
 var _typing: Tween
+# How long the line being typed takes.
+var _type_seconds := TYPE_SECONDS
 var _lines: Array[MFarmDialogueLine] = []
 var _index := -1
 
@@ -104,13 +108,16 @@ func _next() -> void:
 		_faces[side].texture = line.portrait
 		_name_plates[side].visible = shown and not line.speaker.is_empty()
 		_names[side].text = tr(line.speaker)
-	_continue.visible = false
 	_text.text = tr(line.text)
-	_text.visible_ratio = 0.0
 	if _typing != null and _typing.is_valid():
 		_typing.kill()
+	_type_seconds = TYPE_SECONDS * GameSettings.get_text_time_scale()
+	_text.visible_ratio = 0.0 if _type_seconds > 0.0 else 1.0
+	_continue.visible = _type_seconds <= 0.0
+	if _type_seconds <= 0.0:
+		return
 	_typing = create_tween()
-	_typing.tween_property(_text, ^"visible_ratio", 1.0, TYPE_SECONDS)
+	_typing.tween_property(_text, ^"visible_ratio", 1.0, _type_seconds)
 	_typing.finished.connect(func() -> void: _continue.visible = true)
 
 ## Ends the conversation at once; `finished` follows.
@@ -137,6 +144,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	if _typing != null and _typing.is_running():
-		_typing.custom_step(TYPE_SECONDS)
+		_typing.custom_step(_type_seconds)
 	else:
 		_next()
