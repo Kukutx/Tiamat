@@ -8,7 +8,9 @@ extends Node
 ##
 ## One travel runs at a time, and it holds the player's controls (`InputLock`,
 ## reason `travel`) until the new scene is in place; a portal (`ScenePortal`)
-## does not take the player again for a moment after they arrive. A travel to an
+## does not take the player again for a moment of play after they arrive,
+## counted in physics frames, so a first frame that takes long (a phone
+## preparing the new place) does not use it up. A travel to an
 ## unknown location or spawn fails with `travel_failed` and a toast.
 ## `travel_finished` fires on arrival, which `AutoSave` follows. The service
 ## saves nothing; the save records the location itself.
@@ -36,20 +38,22 @@ var _params: Dictionary = {}
 var _arrived_params: Dictionary = {}
 var _region_id: StringName = &""
 var _traveling := false
-var _portal_grace_until_msec := 0
+var _portal_grace_until_frame := 0
 # Travels that started, and that ended, so far; `go_to` waits for its own.
 var _travels_started := 0
 var _travels_ended := 0
 var _last_arrived := false
 
-const ARRIVAL_PORTAL_GRACE_MSEC := 450
+## How long, in seconds of play, a portal leaves the player be after they
+## arrive.
+const ARRIVAL_PORTAL_GRACE_SECONDS := 0.45
 
 func _ready() -> void:
 	get_tree().scene_changed.connect(_on_scene_changed)
 	Transition.scene_change_failed.connect(_on_scene_change_failed)
 
 func can_enter_portal() -> bool:
-	return not _traveling and Time.get_ticks_msec() >= _portal_grace_until_msec
+	return not _traveling and Engine.get_physics_frames() >= _portal_grace_until_frame
 
 func is_traveling() -> bool:
 	return _traveling
@@ -160,7 +164,7 @@ func _on_scene_changed() -> void:
 	_pending_scene_path = ""
 	_pending_spawn_id = &""
 	_traveling = false
-	_portal_grace_until_msec = Time.get_ticks_msec() + ARRIVAL_PORTAL_GRACE_MSEC
+	_portal_grace_until_frame = Engine.get_physics_frames() + ceili(ARRIVAL_PORTAL_GRACE_SECONDS * Engine.physics_ticks_per_second)
 	_arrived_params = _params
 	_end_travel(true)
 	_enter_region()
