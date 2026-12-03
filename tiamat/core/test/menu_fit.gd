@@ -14,8 +14,9 @@ static func show_view(tree: SceneTree, size := Vector2.ZERO) -> void:
 
 ## The visible controls under `root` that reach outside `view`, each with its
 ## rect; only the outermost one of a branch is named. What a ScrollContainer
-## holds may scroll; the container itself must fit. A dialog is a window of
-## its own (`find_window_overflow`).
+## holds may scroll; the container itself must fit. What is drawn wholly
+## clear (`modulate` alpha 0: a picture waiting to fade in) is not seen, nor
+## what it holds. A dialog is a window of its own (`find_window_overflow`).
 static func find_overflow(root: Node, view: Rect2) -> PackedStringArray:
 	var problems := PackedStringArray()
 	_check(root, view.grow(0.5), problems)
@@ -124,7 +125,7 @@ static func _usable(control: Control) -> bool:
 	return not (control is BaseButton and (control as BaseButton).disabled)
 
 static func _check(node: Node, view: Rect2, problems: PackedStringArray) -> void:
-	if node is Window or (node is CanvasItem and not (node as CanvasItem).is_visible_in_tree()):
+	if node is Window or (node is CanvasItem and (not (node as CanvasItem).is_visible_in_tree() or (node as CanvasItem).modulate.a <= 0.0)):
 		return
 	if node is Control:
 		var rect := (node as Control).get_global_rect()
