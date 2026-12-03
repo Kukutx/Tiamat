@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://tiamat/modules/dialogue/dialogue_balloon.gd" id="1_balloon"]
 [ext_resource type="PackedScene" path="res://addons/dialogue_manager/nodes/dialogue_label/dialogue_label.tscn" id="2_label"]
 [ext_resource type="Script" path="res://addons/dialogue_manager/nodes/responses_menu/dialogue_responses_menu.gd" id="3_responses"]
+[ext_resource type="Script" path="res://tiamat/modules/dialogue/dialogue_line_label.gd" id="4_line_label"]
 
 [node name="DialogueBalloon" type="CanvasLayer"]
 layer = 50
@@ -44,6 +45,7 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
+script = ExtResource("4_line_label")
 
 [node name="Responses" type="VBoxContainer" parent="Panel/Margin/Layout/Rows"]
 unique_name_in_owner = true

@@ -3,8 +3,9 @@ extends GutTest
 ## The box a conversation shows in (`DialogueBalloon`): it types a line out at
 ## the player's text speed, shows the rest of it and then the next line at a
 ## press or a click, offers the responses and takes one pick of them, moves on
-## by itself when the player turns on auto-advance, fits the game's view and
-## frees itself at the end.
+## by itself when the player turns on auto-advance, skips to the next question
+## at Back and ends at Back there, fits the game's view and frees itself at the
+## end.
 
 const MenuFit := preload("res://tiamat/core/test/menu_fit.gd")
 const DIALOGUE_TEXT := """~ start
@@ -20,6 +21,75 @@ Fixture: Will you help me?
 Fixture: %s
 => END
 
+~ gift
+Fixture: Here, take this.
+do give()
+do wait(0.2)
+Fixture: Use it well.
+=> END
+
+~ timed
+Fixture: Hi. [next=0.05]
+do wait(0.4)
+do give()
+Fixture: Use it well.
+=> END
+
+~ asks_later
+do wait(0.2)
+Fixture: Ready?
+- Yes
+	Fixture: Good.
+=> END
+
+~ inline
+Fixture: Hi, [do give()]take this.
+Fixture: And [wait=5][do give()]this.
+Fixture: Anything else?
+- No
+	Fixture: Bye.
+=> END
+
+~ blocking
+Fixture: Hi, [do give_later()]take this[do give()].
+if given_later > 0
+	Fixture: Got it?
+	- Yes
+		Fixture: Good.
+else
+	Fixture: Too soon?
+	- Yes
+		Fixture: Hm.
+=> END
+
+~ late
+Fixture: Here.[do give_later()]
+if given_later > 0
+	Fixture: Got it?
+	- Yes
+		Fixture: Good.
+else
+	Fixture: Too soon?
+	- Yes
+		Fixture: Hm.
+=> END
+
+~ twice
+Fixture: Hi, [do give_later()]take [do give_later()]this.
+if given_later > 1
+	Fixture: Got both?
+	- Yes
+		Fixture: Good.
+else
+	Fixture: Too soon?
+	- Yes
+		Fixture: Hm.
+=> END
+
+~ round
+Fixture: Again, [do give()]and again.
+=> round
+
 ~ choose
 Fixture: Pick one.
 - Slow
@@ -32,6 +102,22 @@ Fixture: Pick one.
 
 # A menu that opens over the conversation.
 const MENU_LOCK := &"test_menu_over_dialogue"
+
+# What the fixture's lines change: `do give()`, and `give_later()`, a gift
+# that takes a moment.
+class Gifts extends RefCounted:
+	var given := 0
+	var given_later := 0
+	var giving := false
+
+	func give() -> void:
+		given += 1
+
+	func give_later() -> void:
+		giving = true
+		await (Engine.get_main_loop() as SceneTree).create_timer(0.2).timeout
+		given_later += 1
+		giving = false
 
 var _text_speed: GameSettingsService.TextSpeed
 
@@ -190,6 +276,164 @@ func test_a_press_before_auto_advance_moves_on_once() -> void:
 	balloon.advance()
 	assert_true(timer.is_stopped(), "the press ends the line's reading time, so it does not move on twice")
 
+func test_back_runs_on_to_the_next_question_and_shows_it_whole() -> void:
+	GameSettings.text_speed = GameSettingsService.TextSpeed.SLOW
+	var balloon := await _start("start")
+	InputLock.lock(DialogueService.LOCK, false, balloon)
+	assert_true(balloon.is_typing(), "the first line, still typing")
+	_back()
+	await wait_until(func() -> bool: return balloon.get_node("%Responses").visible, 1.0)
+	assert_eq(balloon.get_line().text, "Will you help me?", "on to the question")
+	assert_false(balloon.is_typing(), "shown whole, slow text or not")
+	assert_true(balloon.get_node("%Responses").visible, "its responses offered")
+
+func test_back_at_a_question_ends_the_conversation_unanswered() -> void:
+	GameSettings.text_speed = GameSettingsService.TextSpeed.INSTANT
+	var balloon := await _start("choose")
+	await wait_until(func() -> bool: return balloon.get_node("%Responses").visible, 1.0)
+	InputLock.lock(DialogueService.LOCK, false, balloon)
+	var gone := [false]
+	balloon.tree_exited.connect(func() -> void: gone[0] = true)
+	_back()
+	await wait_until(func() -> bool: return gone[0], 1.0)
+	assert_true(gone[0], "the conversation ends, its question unanswered")
+
+func test_back_with_no_question_ahead_runs_every_line_through_and_ends() -> void:
+	GameSettings.text_speed = GameSettingsService.TextSpeed.SLOW
+	var gifts := Gifts.new()
+	var balloon := await _start("gift", "", [gifts])
+	InputLock.lock(DialogueService.LOCK, false, balloon)
+	var gone := [false]
+	balloon.tree_exited.connect(func() -> void: gone[0] = true)
+	balloon.skip()
+	# Pressed again while it runs through, it starts over nothing.
+	balloon.skip()
+	balloon.advance()
+	await wait_until(func() -> bool: return gone[0], 1.0)
+	assert_true(gone[0], "the conversation ends")
+	assert_eq(gifts.given, 1, "what its lines do happened, once")
+
+func test_back_does_what_the_lines_it_runs_through_do_within_them() -> void:
+	GameSettings.text_speed = GameSettingsService.TextSpeed.SLOW
+	var gifts := Gifts.new()
+	var balloon := await _start("inline", "", [gifts])
+	assert_eq(gifts.given, 0, "the first line has not typed to its gift yet")
+	balloon.skip()
+	await wait_until(func() -> bool: return balloon.get_line() != null and balloon.get_line().text == "Anything else?", 1.0)
+	assert_eq(balloon.get_line().text, "Anything else?", "on to the question, past a pause within a line")
+	assert_eq(gifts.given, 2, "the gifts within the line on show and the line run through are given, once each")
+
+func test_back_waits_for_what_a_line_does_within_it_and_what_follows_reads_it() -> void:
+	GameSettings.text_speed = GameSettingsService.TextSpeed.SLOW
+	var gifts := Gifts.new()
+	var balloon := await _start("blocking", "", [gifts])
+	await wait_until(func() -> bool: return gifts.giving, 1.0)
+	assert_true(gifts.giving, "the line waits within it for its gift")
+	balloon.skip()
+	await wait_until(func() -> bool: return balloon.get_node("%Responses").visible, 2.0)
+	assert_eq(balloon.get_line().text, "Got it?", "the question that follows reads the gift given")
+	assert_eq(gifts.given_later, 1)
+	assert_eq(gifts.given, 1, "the rest of the line gives its gift, once")
+
+func test_back_before_what_a_line_does_within_it_starts_waits_for_it_too() -> void:
+	GameSettings.text_speed = GameSettingsService.TextSpeed.SLOW
+	var gifts := Gifts.new()
+	var balloon := await _start("blocking", "", [gifts])
+	assert_false(gifts.giving, "the line has not typed to its gift yet")
+	balloon.skip()
+	await wait_until(func() -> bool: return balloon.get_node("%Responses").visible, 2.0)
+	assert_eq(balloon.get_line().text, "Got it?", "the question that follows reads the gift given")
+	assert_eq(gifts.given_later, 1)
+	assert_eq(gifts.given, 1)
+
+func test_back_waits_for_a_second_slow_effect_after_the_one_running() -> void:
+	GameSettings.text_speed = GameSettingsService.TextSpeed.SLOW
+	var gifts := Gifts.new()
+	var balloon := await _start("twice", "", [gifts])
+	await wait_until(func() -> bool: return gifts.giving, 1.0)
+	balloon.skip()
+	await wait_until(func() -> bool: return balloon.get_node("%Responses").visible, 2.0)
+	assert_eq(balloon.get_line().text, "Got both?", "the question reads both gifts given")
+	assert_eq(gifts.given_later, 2, "each given once")
+
+func test_what_follows_a_line_reads_an_effect_at_its_end() -> void:
+	for skips: bool in [false, true]:
+		GameSettings.text_speed = GameSettingsService.TextSpeed.INSTANT
+		var gifts := Gifts.new()
+		var balloon := await _start("late", "", [gifts])
+		await wait_until(func() -> bool: return balloon.get_node("%More").visible, 1.0)
+		assert_true(gifts.giving, "the line has typed out while its last effect still runs")
+		if skips:
+			balloon.skip()
+		else:
+			balloon.advance()
+		await wait_until(func() -> bool: return balloon.get_node("%Responses").visible, 2.0)
+		assert_eq(balloon.get_line().text, "Got it?", "the question reads the gift given (%s)" % ("Back" if skips else "a press"))
+		assert_eq(gifts.given_later, 1)
+
+func test_back_in_a_talk_that_goes_round_stops_and_does_each_line_once() -> void:
+	GameSettings.text_speed = GameSettingsService.TextSpeed.SLOW
+	var gifts := Gifts.new()
+	var balloon := await _start("round", "", [gifts])
+	balloon.skip()
+	await wait_until(func() -> bool: return balloon.get_node("%More").visible, 10.0)
+	assert_true(balloon.get_node("%More").visible, "it stops at a line, which waits for a press")
+	# The line on show, every line read past, and the line it stops at.
+	assert_eq(gifts.given, DialogueBalloon.SKIP_MOST + 1, "each line's gift is given once")
+
+func test_back_while_the_next_line_is_on_its_way_runs_on_from_it() -> void:
+	GameSettings.text_speed = GameSettingsService.TextSpeed.INSTANT
+	var gifts := Gifts.new()
+	var balloon := await _start("gift", "", [gifts])
+	await wait_until(func() -> bool: return balloon.get_node("%More").visible, 1.0)
+	var gone := [false]
+	balloon.tree_exited.connect(func() -> void: gone[0] = true)
+	balloon.advance()
+	# The gift is given and the next line waits a moment to come: Back then
+	# runs on from it rather than ask for it again.
+	await wait_until(func() -> bool: return gifts.given == 1, 1.0)
+	balloon.skip()
+	await wait_until(func() -> bool: return gone[0], 1.0)
+	assert_true(gone[0], "the conversation ends")
+	assert_eq(gifts.given, 1, "the gift is given once")
+
+func test_back_on_a_line_that_moves_on_by_itself_runs_on_once() -> void:
+	GameSettings.text_speed = GameSettingsService.TextSpeed.SLOW
+	var gifts := Gifts.new()
+	var balloon := await _start("timed", "", [gifts])
+	assert_true(balloon.is_typing(), "the timed line still types")
+	var gone := [false]
+	balloon.tree_exited.connect(func() -> void: gone[0] = true)
+	balloon.skip()
+	# The line types to its end while the skip waits for the next: its own
+	# timer must not ask for that line again.
+	await wait_until(func() -> bool: return gone[0], 2.0)
+	assert_true(gone[0], "the conversation ends, nothing left stuck")
+	assert_eq(gifts.given, 1, "the gift is given once")
+
+func test_back_while_the_first_line_is_on_its_way_shows_its_question_whole() -> void:
+	GameSettings.text_speed = GameSettingsService.TextSpeed.SLOW
+	var resource := DialogueManager.create_resource_from_text(DIALOGUE_TEXT % "") as DialogueResource
+	var balloon := DialogueService.BALLOON_SCENE.instantiate() as DialogueBalloon
+	add_child_autofree(balloon)
+	InputLock.lock(DialogueService.LOCK, false, balloon)
+	balloon.start(resource, "asks_later", [])
+	assert_null(balloon.get_line(), "the first line is on its way")
+	_back()
+	await wait_until(func() -> bool: return balloon.get_line() != null, 1.0)
+	assert_eq(balloon.get_line().text, "Ready?")
+	assert_false(balloon.is_typing(), "Back, pressed before it came, shows it whole as it comes")
+	assert_true(balloon.get_node("%Responses").visible, "its responses offered")
+
+func test_back_on_a_question_still_typing_shows_it_whole_and_stays_on_it() -> void:
+	GameSettings.text_speed = GameSettingsService.TextSpeed.SLOW
+	var balloon := await _start("choose")
+	assert_true(balloon.is_typing())
+	balloon.skip()
+	assert_false(balloon.is_typing(), "Back shows the question whole")
+	await wait_until(func() -> bool: return balloon.get_node("%Responses").visible, 1.0)
+	assert_eq(balloon.get_line().text, "Pick one.", "and stays on it, to be answered or left")
+
 func test_the_balloon_fits_the_view_and_grows_upwards_for_a_long_line() -> void:
 	GameSettings.text_speed = GameSettingsService.TextSpeed.INSTANT
 	var view := get_viewport().get_visible_rect()
@@ -218,11 +462,25 @@ func test_a_dialogue_that_ran_is_freed_once_nothing_holds_it() -> void:
 	await wait_process_frames(1)
 	assert_null(held.get_ref(), "its lines do not hold it (the addon's get_line works on a copy of the line data)")
 
-# A balloon showing the fixture dialogue from `cue`, once its first line shows.
-func _start(cue: String, long_line := "") -> DialogueBalloon:
+# A balloon showing the fixture dialogue from `cue`, once its first line shows;
+# its lines read and change `states`.
+func _start(cue: String, long_line := "", states: Array = []) -> DialogueBalloon:
 	var resource := DialogueManager.create_resource_from_text(DIALOGUE_TEXT % long_line) as DialogueResource
 	var balloon := DialogueService.BALLOON_SCENE.instantiate() as DialogueBalloon
 	add_child_autofree(balloon)
-	balloon.start(resource, cue, [])
+	balloon.start(resource, cue, states)
 	await wait_until(func() -> bool: return balloon.get_line() != null, 1.0)
 	return balloon
+
+# Presses and lets go of Back as a device does.
+static func _back() -> void:
+	Input.parse_input_event(_press(DialogueBalloon.SKIP_ACTION))
+	var release := _press(DialogueBalloon.SKIP_ACTION)
+	release.pressed = false
+	Input.parse_input_event(release)
+
+static func _press(action: StringName) -> InputEventAction:
+	var press := InputEventAction.new()
+	press.action = action
+	press.pressed = true
+	return press

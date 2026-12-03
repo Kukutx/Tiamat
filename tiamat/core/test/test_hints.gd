@@ -5,7 +5,8 @@ extends GutTest
 ## names each control as the device in use performs it, anew on a line that
 ## shows it when the player picks up another device, and in Chinese a name
 ## that is a Chinese word in its marks, without spaces around them. A hint
-## of play waits while a menu or a talk holds the controls.
+## of play waits while a menu or a talk holds the controls, and goes when the
+## player turns hints off there, to show another time.
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 const TEST_PATH := "user://test_hints/profile.json"
@@ -127,6 +128,43 @@ func test_a_hint_of_play_waits_while_a_menu_or_a_talk_holds_the_controls() -> vo
 	assert_eq(line.text, hint, "and once it ends the hint shows again")
 	line._process(maxf(line.seconds_per_hint, GameText.reading_seconds(hint)) - 0.5)
 	assert_eq(line.text, hint, "for as long as it shows at first")
+
+func test_hints_turned_off_go_and_one_never_read_shows_another_time() -> void:
+	var line := StatusLine.new()
+	line.shows_hints = true
+	add_child_autofree(line)
+	line.set_process(false)
+	var hint := HintData.find(&"fixture_walk").get_message()
+	InputLock.lock(LOCK)
+	GameRules.run_actions(PackedStringArray(["SHOW_HINT fixture_walk"]))
+	line.show_message("Fixture toast")
+	assert_eq(line.get_waiting(), PackedStringArray([hint]), "the hint of play waits under the menu")
+	# Turned off in that menu.
+	GameSettings.hints = false
+	GameSettings.changed.emit()
+	assert_eq(line.get_waiting(), PackedStringArray(), "the hint no longer waits")
+	assert_eq(line.text, "Fixture toast", "what is no hint stays")
+	InputLock.unlock(LOCK)
+	line._process(60.0)
+	assert_eq(line.text, "", "no hint shows once play goes on")
+	assert_false(GameRules.check("HINT_SHOWN fixture_walk"), "never read, it counts as not shown")
+	GameSettings.hints = true
+	GameRules.run_actions(PackedStringArray(["SHOW_HINT fixture_walk"]))
+	assert_eq(line.text, hint, "and shows the next time it is asked for")
+
+func test_a_hint_on_show_goes_when_hints_are_turned_off() -> void:
+	HintData.find(&"fixture_walk").waits_for_play = false
+	var line := StatusLine.new()
+	line.shows_hints = true
+	add_child_autofree(line)
+	line.set_process(false)
+	GameRules.run_actions(PackedStringArray(["SHOW_HINT fixture_walk"]))
+	line.show_message("Fixture toast")
+	assert_eq(line.text, HintData.find(&"fixture_walk").get_message())
+	GameSettings.hints = false
+	GameSettings.changed.emit()
+	assert_eq(line.text, "Fixture toast", "the message after it shows in its place")
+	assert_true(GameRules.check("HINT_SHOWN fixture_walk"), "read, it stays shown")
 
 func test_a_hint_about_what_holds_the_controls_shows_there() -> void:
 	HintData.find(&"fixture_walk").waits_for_play = false
