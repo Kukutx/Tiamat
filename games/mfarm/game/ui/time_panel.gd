@@ -11,6 +11,8 @@ const SIZE := Vector2(75, 74)
 const SEASONS: Array[String] = ["ui_time_12", "ui_time_13", "ui_time_14", "ui_time_15"]
 const BLOCKS := 6
 const DATE_COLOR := Color(0.95, 0.88, 0.72)
+## The date's font size while it fits its plank.
+const DATE_FONT_SIZE := 8
 ## The year the old game's calendar starts in.
 const START_YEAR := 2023
 const DAYS_PER_MONTH := 30
@@ -36,8 +38,10 @@ func _ready() -> void:
 		var block := MFarmUiArt.image(MFarmUiArt.texture("ui_time_%02d" % (5 + index)), Vector2(33, 33))
 		_blocks.append(MFarmUiArt.place(self, block, Vector2(30, 12)) as TextureRect)
 	# The old game's date was 6 points high; 8 reads on a phone, and
-	# 2023年01月01日 still fits the plank.
-	_date = MFarmUiArt.label("", 8, DATE_COLOR)
+	# 2023年01月01日 still fits the plank. A date longer still (another
+	# translation's) shrinks to the plank, and past what a phone reads is cut
+	# there, rather than run off the screen's edge (`_tell_date()`).
+	_date = MFarmUiArt.label("", DATE_FONT_SIZE, DATE_COLOR)
 	_date.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_date.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_date.size = Vector2(60, 10)
@@ -79,13 +83,17 @@ static func lit_blocks(hour: int) -> int:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and _date != null:
-		_date.text = date_text(WorldClock.day, tr("%d.%02d.%02d"))
+		_tell_date(WorldClock.day)
+
+func _tell_date(day: int) -> void:
+	_date.text = date_text(day, tr("%d.%02d.%02d"))
+	ReadableText.fit_width(_date, DATE_FONT_SIZE)
 
 func _on_minute_changed(_day: int, minute_of_day: int) -> void:
 	_time.text = "%02d:%02d" % [minute_of_day / 60, minute_of_day % 60]
 
 func _on_hour_changed(day: int, hour: int) -> void:
-	_date.text = date_text(day, tr("%d.%02d.%02d"))
+	_tell_date(day)
 	_season.texture = MFarmUiArt.texture(SEASONS[clampi(WorldClock.get_season_index(), 0, SEASONS.size() - 1)])
 	var lit := lit_blocks(hour)
 	for index: int in _blocks.size():

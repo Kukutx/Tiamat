@@ -7,7 +7,10 @@ extends HudLine
 ## (`interact`), `move`, actions pressed as one (`quick_save/quick_load`) or a
 ## prompt a module names (`InputPrompts.get_prompt()`); one the player cannot
 ## press right now is left out. On a touchscreen the line has nothing to tell,
-## as the `TouchControls` show the controls.
+## as the `TouchControls` show the controls. A line that stretches across its
+## place (anchored to both sides, out of a container) is held to its width: a
+## control past it is left out, the last first, so a long translation or a
+## narrow view tells fewer controls rather than run off the screen.
 
 ## Control -> what it does, in the order shown.
 @export var hints: Dictionary[StringName, String] = {
@@ -17,8 +20,17 @@ extends HudLine
 	&"quick_load": "load",
 }
 
+func _ready() -> void:
+	# Its width is its place's, not its text's, so a text too long for it
+	# is cut rather than widen it past the screen.
+	if stretches():
+		clip_text = true
+		text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	super()
+
 func _watch() -> void:
 	watch(InputPrompts.prompts_changed)
+	watch(resized)
 
 func _get_parts() -> PackedStringArray:
 	var parts := PackedStringArray()
@@ -29,4 +41,14 @@ func _get_parts() -> PackedStringArray:
 		var prompt := InputPrompts.get_prompt(control)
 		if not prompt.is_empty():
 			parts.append(GameText.close_cjk_spaces("%s %s" % [GameText.control(prompt), tr(hints[control])]))
+	if stretches() and size.x > 0.0:
+		var font := get_theme_font(&"font")
+		var font_size := get_theme_font_size(&"font_size")
+		while parts.size() > 1 and font.get_string_size(separator.join(parts), HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x > size.x:
+			parts.remove_at(parts.size() - 1)
 	return parts
+
+## Whether the line takes its width from its place, anchored to both sides
+## out of a container, rather than from its text: so held to it.
+func stretches() -> bool:
+	return not get_parent() is Container and not is_equal_approx(anchor_left, anchor_right)
