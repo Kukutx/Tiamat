@@ -10,9 +10,14 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## developer's, `debug_`), and now and then walks to a thing of the place (a
 ## way elsewhere, something to use) and uses it, so it goes from place to
 ## place. The last part of the run (`TOUCH_SHARE`) it plays as a phone player
-## does, by touch: it holds the stick, presses the game's buttons and the
-## corner one, and taps the buttons of what is open (a menu, a talk), none of
-## a dialog window's. Its choices come from a stream of its own seed, so a run that fails
+## does, by touch, in the view a phone held sideways shows the game (the size
+## it names for phones, as wide as a phone where a wider screen widens it): it
+## holds the stick, presses the game's buttons and the corner one, and taps
+## the buttons of what is open (a menu, a talk), none of a dialog window's.
+## Whatever is open, in either part, must lie inside the view, as a phone
+## shows it whole or not at all: what holds the player (a menu, a talk's
+## balloon, a minigame's screen; `InputLock.get_top_owner()`) and each dialog
+## window, a list's rows that scroll aside. Its choices come from a stream of its own seed, so a run that fails
 ## plays the same again (another seed plays another run:
 ## `TIAMAT_PLAY_SEED=7` in the environment), and so does the world of each new
 ## game where the game rolls a fresh one; up to its first travel, since a
@@ -59,6 +64,12 @@ const TOUCH_SHARE := 0.5
 ## mouse of the first finger alone), and the finger on a touch button.
 const STICK_FINGER := 0
 const BUTTON_FINGER := 1
+## The physics frames a layout that reaches outside the view is given to
+## settle (a list just rebuilt, a line that wraps) before the run fails.
+const SETTLE_FRAMES := 3
+## The checks of the game's screens whose measures it shares.
+const SCREEN_FIT := "res://tiamat/core/test/screen_fit.gd"
+const MENU_FIT := "res://tiamat/core/test/menu_fit.gd"
 ## The actions of the menus it presses besides the game's own.
 const MENU_ACTIONS: Array[StringName] = [&"ui_accept", &"ui_cancel", &"ui_up", &"ui_down", &"ui_left", &"ui_right"]
 
@@ -101,8 +112,10 @@ func _run() -> void:
 	print("%s: seed %d, %d frames, actions %s" % [smoke_name, play_seed, frames, ", ".join(actions)])
 	var next_check := CHECK_EVERY
 	while _played < frames:
-		if not _by_touch and _played >= frames - int(frames * TOUCH_SHARE):
+		if not _by_touch and _played >= frames - int(frames * TOUCH_SHARE) and _in_play():
 			_play_by_touch()
+		if not await _shown_fits():
+			return
 		await _press_some(actions)
 		if _played >= next_check:
 			next_check += CHECK_EVERY
@@ -191,12 +204,47 @@ func _actions() -> Array[StringName]:
 			actions.append(action)
 	return actions
 
-# Plays on as a phone player does: the touch controls show.
+# Plays on as a phone player does: the touch controls show, in the view a
+# phone held sideways shows (from play, so no dialog window stays where the
+# view it opened in had its middle).
 func _play_by_touch() -> void:
 	_release_all()
 	_by_touch = true
 	root.get_node("InputPrompts").call("_set_using_touch", true)
-	print("%s: plays by touch from frame %d" % [smoke_name, _played])
+	var screen_fit: GDScript = load(SCREEN_FIT)
+	var phone: Vector2 = screen_fit.call("phone_size")
+	if bool(screen_fit.call("widens")):
+		phone.x = maxf(phone.x, roundf(phone.y * float(screen_fit.get(&"PHONE_ASPECT"))))
+	root.content_scale_size = Vector2i(phone)
+	print("%s: plays by touch in a view of %s from frame %d" % [smoke_name, root.content_scale_size, _played])
+
+# Whether what is open lies inside the view (`_overflow()`), given a few
+# frames to settle; false, with a failure, when it does not.
+func _shown_fits() -> bool:
+	if _overflow().is_empty():
+		return true
+	await _frames(SETTLE_FRAMES)
+	var problems := _overflow()
+	if problems.is_empty():
+		return true
+	_fail("After %d frames, what is open reaches outside the view %s: %s; %s" % [_played, root.get_visible_rect().size, ", ".join(problems), _describe()])
+	return false
+
+# The parts of what holds the player (a menu, a talk's balloon, a minigame's
+# screen) and the dialog windows that reach outside the view, each with its
+# rect; a list's rows that scroll are none.
+func _overflow() -> PackedStringArray:
+	var menu_fit: GDScript = load(MENU_FIT)
+	var view := root.get_visible_rect()
+	var problems := PackedStringArray()
+	var holder := root.get_node("InputLock").call("get_top_owner") as Node
+	if holder is Control or holder is CanvasLayer:
+		problems.append_array(menu_fit.call("find_overflow", holder, view))
+	for window: Window in root.get_embedded_subwindows():
+		var line: String = menu_fit.call("find_window_overflow", window, view)
+		if not line.is_empty():
+			problems.append(line)
+	return problems
 
 # Holds one or two actions for a moment, then lets go.
 func _press_some(actions: Array[StringName]) -> void:
