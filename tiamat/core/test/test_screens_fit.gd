@@ -12,11 +12,18 @@ extends GutTest
 ## no two parts of a screen lie over each other, and no part spills out of
 ## the panel that holds it. A HUD's line under the touch controls in play,
 ## or under the corner button a menu or a talk shows, draws back from them
-## (`TouchClearance`). All of that holds with the English a third longer too,
+## (`TouchClearance`), and no text or button of a menu lies under that
+## corner button. All of that holds with the English a third longer too,
 ## as a translation into German or French often runs (`MenuFit.show_text()`).
 
 const ScreenFit := preload("res://tiamat/core/test/screen_fit.gd")
 const MenuFit := preload("res://tiamat/core/test/menu_fit.gd")
+
+class FixtureMenu:
+	extends MenuLayer
+
+	func _init() -> void:
+		super(&"fixture_menu")
 
 func test_every_screen_keeps_to_the_edges_of_a_wide_phone() -> void:
 	if not ScreenFit.widens():
@@ -84,6 +91,7 @@ func test_every_screen_keeps_to_the_view_in_text_a_third_longer() -> void:
 			var scene := load(path) as PackedScene
 			var found := await ScreenFit.find_overlaps(self, scene, size)
 			found.append_array(await ScreenFit.find_spills(self, scene, size))
+			found.append_array(await ScreenFit.find_under_corner(self, scene, size))
 			# Drift starts with what reaches outside the view: one or the other.
 			if ScreenFit.widens():
 				found.append_array(await ScreenFit.find_drift(self, scene, size))
@@ -142,6 +150,15 @@ func test_every_hud_line_under_the_touch_controls_draws_back_from_them() -> void
 			under.append("%s %s" % [path, line])
 	assert_eq(under, PackedStringArray(), "in the view a phone shows, %s, with the game's %d buttons" % [ScreenFit.phone_size(), buttons])
 
+func test_no_menu_s_text_or_button_lies_under_the_corner_button() -> void:
+	var screens := ScreenFit.find_screens(["res://game", "res://tiamat"])
+	var under := PackedStringArray()
+	for size: Vector2 in ScreenFit.view_sizes():
+		for path: String in screens:
+			for line: String in await ScreenFit.find_under_corner(self, load(path) as PackedScene, size):
+				under.append("%s at %s %s" % [path, size, line])
+	assert_eq(under, PackedStringArray())
+
 func test_a_hud_line_under_the_touch_controls_is_found_unless_it_draws_back() -> void:
 	var hud := CanvasLayer.new()
 	var safe_area := HudSafeArea.new()
@@ -190,6 +207,49 @@ func test_a_hud_line_under_the_touch_controls_is_found_unless_it_draws_back() ->
 	title.pack(menu)
 	menu.free()
 	assert_eq(await ScreenFit.find_under_touch(self, title, Vector2(480, 270), 1), PackedStringArray(), "a screen out of play shows no controls")
+
+func test_a_menu_s_button_under_the_corner_button_is_found() -> void:
+	var hud := CanvasLayer.new()
+	# The HUD's time at the top right draws back itself (`TouchClearance`).
+	_add_at(hud, Label.new(), "Time", Rect2(400, 8, 72, 20), hud)
+	var menu := FixtureMenu.new()
+	menu.name = "Menu"
+	hud.add_child(menu)
+	menu.owner = hud
+	# A tab at the top right, under the corner button; a title across the
+	# panel, its word in the middle; a row a clipping list holds out of
+	# sight there; a dialog window's line, laid out in the window.
+	_add_at(menu, Button.new(), "Tab", Rect2(420, 8, 52, 28), hud)
+	_add_at(menu, Label.new(), "Title", Rect2(20, 12, 440, 24), hud).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var list := _add_at(menu, Control.new(), "List", Rect2(300, 60, 160, 100), hud)
+	list.clip_contents = true
+	_add_at(list, Button.new(), "Row", Rect2(120, -52, 40, 28), hud)
+	var window := Window.new()
+	window.name = "Dialog"
+	window.visible = false
+	menu.add_child(window)
+	window.owner = hud
+	_add_at(window, Label.new(), "Line", Rect2(420, 8, 52, 28), hud)
+	var scene := PackedScene.new()
+	scene.pack(hud)
+	hud.free()
+	var under := await ScreenFit.find_under_corner(self, scene, Vector2(480, 270))
+	assert_eq(under.size(), 1, str(under))
+	assert_string_starts_with(under[0] if not under.is_empty() else "", "Menu/Tab ")
+
+# Adds `control` to `holder` as `name`, at `box`, with a word of text if
+# it shows one; owned by `owner`.
+func _add_at(holder: Node, control: Control, name: String, box: Rect2, owner: Node) -> Control:
+	control.name = name
+	if control is Label:
+		(control as Label).text = "Shop"
+	elif control is Button:
+		(control as Button).text = "Tab"
+	control.position = box.position
+	control.size = box.size
+	holder.add_child(control)
+	control.owner = owner
+	return control
 
 func test_the_rows_a_scroll_keeps_out_of_sight_lie_inside_the_view() -> void:
 	assert_eq(await ScreenFit.find_outside(self, _hud_with_rows(true), Vector2(480, 270)), PackedStringArray())

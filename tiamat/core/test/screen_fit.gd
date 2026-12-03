@@ -391,6 +391,59 @@ static func find_under_touch(test: Node, scene: PackedScene, size: Vector2, butt
 	view.free()
 	return problems
 
+## The texts and buttons of the menus of the screen `scene`, shown in a view
+## of `size`, that the corner button covers: it shows at the top right while
+## a menu is open (`TouchControls.back_action()`), so a tab, a title or a
+## button there lies under the thumb that goes back. A line counts by the
+## text it draws (a title across the panel, its words in the middle, does
+## not), a button by all of it, which a tap there would press. A closed menu
+## counts, as it opens; its panel's frame does not, nor what a list scrolls
+## out of sight, nor a dialog window, which opens in the middle of the view.
+## Each named with its box and the button's.
+static func find_under_corner(test: Node, scene: PackedScene, size: Vector2) -> PackedStringArray:
+	var view := await _host(test, scene, size)
+	var screen := view.get_child(0)
+	if _open_closed_layers(screen):
+		await test.get_tree().process_frame
+		await test.get_tree().process_frame
+	var back := TouchLayout.place(size, Rect2(Vector2.ZERO, size), 0, false)[1]
+	var problems := PackedStringArray()
+	for node: Node in screen.find_children("*", "Control", true, false):
+		var control := node as Control
+		if not (_has_text(control) or control is BaseButton) or not _in_menu(control, screen) or not _shows_once_open(control, screen):
+			continue
+		var box := _shown_box(control)
+		if _first_under(box, [back]).has_area():
+			problems.append("%s %s lies under the corner button a menu shows at %s" % [screen.get_path_to(control), box, back])
+	view.free()
+	return problems
+
+# Whether `control` belongs to a menu of `screen` (`MenuLayer`), which the
+# corner button shows over, and not to a dialog window of it.
+static func _in_menu(control: Control, screen: Node) -> bool:
+	var node: Node = control
+	while node != null:
+		if node is MenuLayer:
+			return true
+		if node == screen or node is Window:
+			return false
+		node = node.get_parent()
+	return false
+
+# The part of `control` that shows: a line's text where it draws it, else
+# its box; cut to each control above it that clips what it holds (a list's
+# scroll).
+static func _shown_box(control: Control) -> Rect2:
+	var box := control.get_global_rect()
+	if control is Label:
+		box = control.get_global_transform() * ReadableText.text_rect(control as Label)
+	var holder := control.get_parent() as Control
+	while holder != null:
+		if holder.clip_contents:
+			box = box.intersection(holder.get_global_rect())
+		holder = holder.get_parent() as Control
+	return box
+
 # The first of `controls` that covers more than a sliver of `box`; an empty
 # rect where none does.
 static func _first_under(box: Rect2, controls: Array[Rect2]) -> Rect2:
