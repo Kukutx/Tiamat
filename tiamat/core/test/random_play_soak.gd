@@ -1,0 +1,241 @@
+extends "res://tiamat/core/test/runtime_smoke.gd"
+
+## Plays a game at random for a while, as a player who presses everything
+## would: the soak of each game that extends this file by its path
+## (`test/runtime/random_play_soak.gd`, setting `smoke_name`,
+## `save_directory`, and `frames` or `play_seed` if it likes, in `_init()`).
+## From a new game it holds one or two of the game's actions at a time for a
+## moment each (its moves more often, while the player is in play; its uses,
+## its attacks, its menus, and their arrows, accept and cancel; none a
+## developer's, `debug_`), and now and then walks to a thing of the place (a
+## way elsewhere, something to use) and uses it, so it goes from place to
+## place. Its choices come from a stream of its own seed, so a run that fails
+## plays the same again (another seed plays another run:
+## `TIAMAT_PLAY_SEED=7` in the environment). An error the game prints fails
+## it, as in every smoke. It accepts nothing in a dialog window (a quit, a
+## return to the title), so it plays on to its end, and every `CHECK_EVERY`
+## frames, and at the end, it checks that Back (`TouchControls.back_step()`,
+## the corner button of a phone), pressed again and again, brings the game
+## back to play from whatever is open: a menu, a talk, a minigame, a dialog
+## window. A player is never stuck. A failure tells what holds the game and
+## the latest presses; a run that passes, the places it played in.
+
+## How often it checks that Back brings play back, in physics frames.
+const CHECK_EVERY := 600
+## The most presses of Back that may take.
+const BACK_MOST := 12
+## The physics frames it waits after a press of Back, for what it closes to
+## go (a fade, a travel).
+const BACK_WAIT := 30
+## How many of the latest presses a failure tells.
+const PRESSES_TOLD := 24
+## The longest a new game may take to reach play, in physics frames.
+const START_MOST := 600
+## The actions that move the player, which it holds more often in play.
+const MOVES: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
+## The share of its choices in play that walk to a thing of the place.
+const WALK_SHARE := 0.3
+## The longest it walks to one, in physics frames.
+const WALK_MOST := 300
+## How close to a thing counts as there, in the world's pixels.
+const ARRIVED := 12.0
+## The environment variable that plays another seed than `play_seed`.
+const SEED_VARIABLE := "TIAMAT_PLAY_SEED"
+## The actions of the menus it presses besides the game's own.
+const MENU_ACTIONS: Array[StringName] = [&"ui_accept", &"ui_cancel", &"ui_up", &"ui_down", &"ui_left", &"ui_right"]
+
+## How many physics frames it plays (60 a second).
+var frames := 3600
+## The seed of the stream its choices come from.
+var play_seed := 1
+
+var _random := RandomNumberGenerator.new()
+var _held: Array[StringName] = []
+var _played := 0
+# The latest presses, for a failure: "<frame> <action>".
+var _pressed: PackedStringArray = []
+# The places it played in, by scene path: true.
+var _places: Dictionary[String, bool] = {}
+
+func _run() -> void:
+	var asked := OS.get_environment(SEED_VARIABLE)
+	if asked.is_valid_int():
+		play_seed = asked.to_int()
+	_random.seed = play_seed
+	if not await _start_play():
+		return
+	var actions := _actions()
+	print("%s: seed %d, %d frames, actions %s" % [smoke_name, play_seed, frames, ", ".join(actions)])
+	var next_check := CHECK_EVERY
+	while _played < frames:
+		await _press_some(actions)
+		if _played >= next_check:
+			next_check += CHECK_EVERY
+			if not await _back_to_play():
+				return
+	if await _back_to_play():
+		print("%s: played %d frames in %s" % [smoke_name, _played, ", ".join(_places.keys().map(func(place: String) -> String: return place.get_file().get_basename()))])
+
+# Starts a new game and waits until the player is in play there.
+func _start_play() -> bool:
+	if not bool(root.get_node("GameSession").call("start_new_game")):
+		_fail("No new game started")
+		return false
+	for _frame: int in START_MOST:
+		await physics_frame
+		if _has_player() and not root.get_node("WorldTravel").call("is_traveling"):
+			return await _back_to_play()
+	_fail("The new game reached no place with a player in %d frames" % START_MOST)
+	return false
+
+# The game's actions it presses: its own (none a developer's, `debug_`), and
+# the menus'.
+func _actions() -> Array[StringName]:
+	var actions: Array[StringName] = []
+	for action: StringName in InputMap.get_actions():
+		var name := String(action)
+		if not name.begins_with("ui_") and not name.begins_with("debug_"):
+			actions.append(action)
+	actions.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	for action: StringName in MENU_ACTIONS:
+		if InputMap.has_action(action):
+			actions.append(action)
+	return actions
+
+# Holds one or two actions for a moment, then lets go.
+func _press_some(actions: Array[StringName]) -> void:
+	var in_play := _in_play()
+	if in_play:
+		_places[_scene_name()] = true
+		if _random.randf() < WALK_SHARE:
+			await _walk_to_something()
+			return
+	var chosen: Array[StringName] = []
+	for _choice: int in (1 if _random.randf() < 0.7 else 2):
+		var action := _choose(actions, in_play)
+		if not chosen.has(action):
+			chosen.append(action)
+	# A dialog window asks before what cannot be undone: a quit, a return to
+	# the title. Its cancel and its arrows are pressed, never its accept.
+	if _has_window():
+		chosen.erase(&"ui_accept")
+	for action: StringName in chosen:
+		_press(action, true)
+	var hold := _random.randi_range(10, 60) if in_play else _random.randi_range(2, 8)
+	await _frames(hold)
+	_release_all()
+	await _frames(2)
+
+# Walks the player toward a thing of the place (something to use, a way
+# elsewhere), jumping now and then where it is higher, then uses what it
+# reached: so the run goes from place to place and opens what they hold.
+func _walk_to_something() -> void:
+	var player := get_first_node_in_group(&"player") as Node2D
+	var things := _things()
+	if player == null or things.is_empty():
+		return
+	var thing := things[_random.randi_range(0, things.size() - 1)]
+	for _step: int in WALK_MOST / 6:
+		if not _in_play() or not is_instance_valid(thing) or not is_instance_valid(player):
+			break
+		var to := thing.global_position - player.global_position
+		if to.length() < ARRIVED:
+			break
+		_release_all()
+		if absf(to.x) > ARRIVED / 2.0:
+			_press(&"move_right" if to.x > 0.0 else &"move_left", true)
+		if absf(to.y) > ARRIVED / 2.0:
+			_press(&"move_down" if to.y > 0.0 else &"move_up", true)
+			if to.y < 0.0 and InputMap.has_action(&"jump") and _random.randf() < 0.3:
+				_press(&"jump", true)
+		await _frames(6)
+	_release_all()
+	if _in_play() and InputMap.has_action(&"interact"):
+		_press(&"interact", true)
+		await _frames(3)
+		_release_all()
+
+# The things of the place the player may walk to: what they use (an
+# `Interactable`) and the ways elsewhere (a `ScenePortal`), told apart by what
+# they have, since a main loop names no class.
+func _things() -> Array[Node2D]:
+	var things: Array[Node2D] = []
+	if current_scene == null:
+		return things
+	for node: Node in current_scene.find_children("*", "Area2D", true, false):
+		var area := node as Area2D
+		if area.is_visible_in_tree() and (area.has_signal(&"interacted") or &"target_location_id" in area):
+			things.append(area)
+	return things
+
+func _choose(actions: Array[StringName], in_play: bool) -> StringName:
+	if in_play and _random.randf() < 0.5:
+		var moves := MOVES.filter(func(action: StringName) -> bool: return InputMap.has_action(action))
+		if not moves.is_empty():
+			return moves[_random.randi_range(0, moves.size() - 1)]
+	return actions[_random.randi_range(0, actions.size() - 1)]
+
+# Presses Back until play goes on, as a player stuck in something would; a
+# scene of the game's own with no player (a title, an ending) starts a new
+# game. False, with a failure, when play does not come back.
+func _back_to_play() -> bool:
+	_release_all()
+	var touch := root.get_node("TouchControls")
+	for _press_count: int in BACK_MOST:
+		await _frames(BACK_WAIT)
+		if _in_play():
+			return true
+		if not _has_player() and String(touch.call("back_action")).is_empty():
+			print("%s: left play for %s after %d frames; a new game starts" % [smoke_name, _scene_name(), _played])
+			return await _start_play()
+		touch.call("back_step")
+	_fail("After %d frames, %d presses of Back left the game out of play: %s" % [_played, BACK_MOST, _describe()])
+	return false
+
+# What holds the game out of play, for a failure: the locks, the dialog
+# windows open, the focus and the scene.
+func _describe() -> String:
+	var windows: PackedStringArray = []
+	for window: Window in root.get_embedded_subwindows():
+		windows.append("%s '%s'" % [window.get_path(), window.title])
+	var focus := root.gui_get_focus_owner()
+	return "locks %s, windows [%s], focus %s, in %s; the latest presses: %s" % [
+		root.get_node("InputLock").call("get_reasons"), ", ".join(windows),
+		focus.get_path() if focus != null else "none", _scene_name(), ", ".join(_pressed)]
+
+# Whether the player plays: in a place, nothing holding the controls, no
+# dialog window open.
+func _in_play() -> bool:
+	return _has_player() and not bool(root.get_node("InputLock").call("is_locked")) and not _has_window() and not bool(root.get_node("WorldTravel").call("is_traveling"))
+
+func _has_player() -> bool:
+	return get_first_node_in_group(&"player") != null
+
+func _has_window() -> bool:
+	return not root.get_embedded_subwindows().is_empty()
+
+func _scene_name() -> String:
+	return current_scene.scene_file_path if current_scene != null else "no scene"
+
+func _press(action: StringName, pressed: bool) -> void:
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = pressed
+	event.strength = 1.0 if pressed else 0.0
+	Input.parse_input_event(event)
+	if pressed:
+		_held.append(action)
+		_pressed.append("%d %s%s" % [_played, action, " (window)" if _has_window() else ""])
+		if _pressed.size() > PRESSES_TOLD:
+			_pressed.remove_at(0)
+
+func _release_all() -> void:
+	var held := _held.duplicate()
+	_held.clear()
+	for action: StringName in held:
+		_press(action, false)
+
+func _frames(count: int) -> void:
+	for _frame: int in count:
+		await physics_frame
+		_played += 1
