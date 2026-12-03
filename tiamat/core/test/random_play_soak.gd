@@ -8,14 +8,15 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## moves more often, while the player is in play; its uses, its attacks, its
 ## menus, and their arrows, accept and cancel; none a developer's, `debug_`),
 ## and now and then walks to a thing of the place (a way elsewhere, something
-## to use) and uses it, so it goes from place to place. The last part of the
-## run (`TOUCH_SHARE`) it plays as a phone player does, by touch, in the view a
-## phone held sideways shows the game (the size it names for phones, as wide as
-## a phone where a wider screen widens it), in the next language the game
-## speaks (`GameLocales.supported()`), switched to as a player does in the
-## settings: it holds the stick, presses the game's buttons and the corner one,
-## and taps the buttons of what is open (a menu, a talk), none of a dialog
-## window's. Whatever is open, in either part, must lie inside the view, as a
+## to use) and uses it, so it goes from place to place, with each line of the
+## game's English a third longer, as a long translation has it
+## (`menu_fit.gd`). The last part of the run (`TOUCH_SHARE`) it plays as a
+## phone player does, by touch, in the view a phone held sideways shows the
+## game (the size it names for phones, as wide as a phone where a wider screen
+## widens it), in the game's next language after its English
+## (`GameLocales.supported()`), switched to as a player does in the settings:
+## it holds the stick, presses the game's buttons and the corner one, and taps
+## the buttons of what is open (a menu, a talk), none of a dialog window's. Whatever is open, in either part, must lie inside the view, as a
 ## phone shows it whole or not at all: what holds the player (a menu, a talk's
 ## balloon, a minigame's screen; `InputLock.get_top_owner()`) and each dialog
 ## window, a list's rows that scroll aside. Played with keys, what holds the
@@ -63,8 +64,8 @@ const ARRIVED := 12.0
 const SEED_VARIABLE := "TIAMAT_PLAY_SEED"
 ## The script of the game's definition, whose `world_seed` it reads.
 const GAME_DEFINITION := "res://tiamat/core/session/game_definition.gd"
-## The script of the languages a game speaks, the next of which the touch
-## part plays in.
+## The script of the languages a game speaks: the keys play in its English,
+## lengthened, and the touch part in the next.
 const GAME_LOCALES := "res://tiamat/core/settings/game_locales.gd"
 ## The share of the run, at its end, it plays by touch.
 const TOUCH_SHARE := 0.5
@@ -113,6 +114,7 @@ func _run() -> void:
 	_seed_new_games()
 	_probe = FrameCostProbe.new()
 	root.add_child(_probe)
+	load(MENU_FIT).call("show_text", self, load(GAME_LOCALES).get("SOURCE"), true)
 	if not await _start_play():
 		return
 	var actions := _actions()
@@ -222,7 +224,8 @@ func _actions() -> Array[StringName]:
 
 # Plays on as a phone player does: the touch controls show, in the view a
 # phone held sideways shows (from play, so no dialog window stays where the
-# view it opened in had its middle), in the next language the game speaks.
+# view it opened in had its middle), in the game's next language after its
+# English, at its own length.
 func _play_by_touch() -> void:
 	_release_all()
 	_by_touch = true
@@ -232,11 +235,12 @@ func _play_by_touch() -> void:
 	if bool(screen_fit.call("widens")):
 		phone.x = maxf(phone.x, roundf(phone.y * float(screen_fit.get(&"PHONE_ASPECT"))))
 	root.content_scale_size = Vector2i(phone)
-	# As a player picks it in the settings: what shows changes its words then.
+	# As a player picks it in the settings, what shows changes its words then;
+	# the player's own settings, on the machine that runs it, stay as they are.
 	var locales: PackedStringArray = load(GAME_LOCALES).call("supported")
 	var settings := root.get_node("GameSettings")
-	var locale := String(settings.get("locale"))
-	settings.call("set_locale", locales[(locales.find(locale) + 1) % locales.size()])
+	settings.set("locale", locales[1 % locales.size()])
+	load(MENU_FIT).call("show_text", self, settings.get("locale"))
 	print("%s: plays by touch in a view of %s, in %s, from frame %d" % [smoke_name, root.content_scale_size, settings.get("locale"), _played])
 
 # Whether nothing is wrong with what is open (`_open_problems()`) for long:

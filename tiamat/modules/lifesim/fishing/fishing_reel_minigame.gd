@@ -122,7 +122,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _build() -> void:
 	var panel := PanelContainer.new()
+	# In the middle of the view, growing as much each way as its lines need:
+	# a position set once held it where the view's middle was then, half off
+	# the screen's corner where the view had no size yet or changed after.
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	add_child(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
@@ -144,7 +149,6 @@ func _build() -> void:
 	_status = Label.new()
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_status)
-	panel.position = -panel.get_combined_minimum_size() * 0.5
 
 func _refresh() -> void:
 	if _zone_rect == null:

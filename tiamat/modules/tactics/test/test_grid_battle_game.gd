@@ -18,6 +18,7 @@ extends GutTest
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 const TacticsFixture := preload("res://tiamat/modules/tactics/test/tactics_fixture.gd")
 const SCENE := preload("res://tiamat/modules/tactics/view/grid_battle_game.tscn")
+const MenuFit := preload("res://tiamat/core/test/menu_fit.gd")
 const MINIGAME := &"fixture_battle"
 
 var _ended: Array = []
@@ -75,6 +76,12 @@ func test_the_player_moves_strikes_and_wins() -> void:
 	assert_eq(result.data, {"map": &"fixture_field"})
 	assert_eq(_ended, [[&"fixture_field", true]])
 	assert_false(get_tree().paused)
+
+func test_the_battle_fits_each_view_in_longer_text_too() -> void:
+	(func() -> void: await MiniGameHost.run(MINIGAME)).call()
+	var game := _game()
+	assert_true(await _until(func() -> bool: return game.get_mode() == GridBattleGame.Mode.COMMAND), "the knight's turn comes")
+	assert_eq(await MenuFit.find_overflow_in_views(game), PackedStringArray())
 
 func test_once_moved_the_move_command_takes_the_move_back() -> void:
 	(func() -> void: await MiniGameHost.run(MINIGAME)).call()

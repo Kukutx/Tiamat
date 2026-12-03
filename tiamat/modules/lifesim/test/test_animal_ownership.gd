@@ -516,7 +516,7 @@ func test_animal_name_typed_by_the_player_is_shown_as_plain_text() -> void:
 	for index: int in select.item_count:
 		listed.append(select.get_item_text(index))
 	assert_true(Array(listed).any(func(text: String) -> bool: return text.begins_with("[i]Bessie[/i] · ")), "the list names it as typed: %s" % [listed])
-	assert_false((menu.get_node("Panel/VBox/Details") as RichTextLabel).bbcode_enabled, "the lines under it read no markup")
+	assert_false((menu.get_node("Panel/VBox/Scroll/Lines/Details") as RichTextLabel).bbcode_enabled, "the lines under it read no markup")
 
 func test_the_ledger_numbers_the_animals_of_a_kind_with_no_name() -> void:
 	AnimalState.grant_animal(&"fixture_hen_02", &"fixture_hen", &"fixture_farm", &"fixture_coop", 1)
@@ -544,7 +544,7 @@ func test_the_ledger_numbers_the_animals_of_a_kind_with_no_name() -> void:
 	select.select(at)
 	select.item_selected.emit(at)
 	assert_eq((menu.get_node("Panel/VBox/Actions/Sell") as Button).text, tr("Sell %s · %dg") % [second, int(round(hen.purchase_price * 0.5))], "the sale names the one picked")
-	assert_eq((menu.get_node("Panel/VBox/RenameRow/Name") as LineEdit).text, "", "an animal with no name has none to change")
+	assert_eq((menu.get_node("Panel/VBox/Scroll/Lines/RenameRow/Name") as LineEdit).text, "", "an animal with no name has none to change")
 
 func test_the_animal_ledger_holds_the_focus_and_fits_the_view() -> void:
 	var menu := MENU_SCENE.instantiate()

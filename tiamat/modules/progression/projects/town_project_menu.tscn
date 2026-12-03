@@ -38,6 +38,7 @@ theme_override_constants/separation = 8
 theme_override_font_sizes/font_size = 18
 text = "Town Projects"
 horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="Scroll" type="ScrollContainer" parent="Panel/Layout"]
 custom_minimum_size = Vector2(0, 166)

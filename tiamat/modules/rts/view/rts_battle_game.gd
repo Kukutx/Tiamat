@@ -437,8 +437,10 @@ func _build() -> void:
 			order(point))
 	rows.add_child(_field)
 	# The clock and the commands share a row; what is selected, or what to do,
-	# takes the whole of the next, so the buttons never cut it short.
-	var bar := HBoxContainer.new()
+	# takes the whole of the next, so the buttons never cut it short. Where
+	# they need more than the view's width (a phone's, a long translation),
+	# the commands go on in a row of their own.
+	var bar := HFlowContainer.new()
 	rows.add_child(bar)
 	_clock = Label.new()
 	_clock.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -20,6 +20,7 @@ extends GutTest
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 const RtsFixture := preload("res://tiamat/modules/rts/test/rts_fixture.gd")
 const SCENE := preload("res://tiamat/modules/rts/view/rts_battle_game.tscn")
+const MenuFit := preload("res://tiamat/core/test/menu_fit.gd")
 const MINIGAME := &"fixture_command"
 
 var _ended: Array = []
@@ -134,6 +135,17 @@ func test_what_to_do_shows_whole_beside_the_clock_and_the_commands() -> void:
 	assert_gte(info.size.x, width, "the line has room for all it says")
 	for button: Button in game.get("_buttons"):
 		assert_true(button.is_visible_in_tree(), "%s stays in view" % button.text)
+
+func test_the_battle_fits_each_view_in_longer_text_too() -> void:
+	# The commands beside the clock reached past the view in a translation a
+	# third longer than the English.
+	var map := RtsMapData.find(&"fixture_meadow")
+	map.time_limit = 30.0
+	map.time_faction_id = FactionData.MONSTERS
+	(func() -> void: await MiniGameHost.run(MINIGAME)).call()
+	var game := _game()
+	await get_tree().process_frame
+	assert_eq(await MenuFit.find_overflow_in_views(game), PackedStringArray())
 
 func test_what_to_do_follows_the_device_in_use() -> void:
 	# A finger read "Click or drag a box", and a gamepad, which drags no box.

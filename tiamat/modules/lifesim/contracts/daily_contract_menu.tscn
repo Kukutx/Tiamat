@@ -39,6 +39,7 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 17
 text = "Town Notice Board"
 horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="BodyScroll" type="ScrollContainer" parent="Panel/Layout"]
 layout_mode = 2

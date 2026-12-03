@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://tiamat/modules/lifesim/animals/animal_management_menu.gd" id="1_menu"]
+[ext_resource type="Script" path="res://tiamat/core/ui/menu_height.gd" id="menu_height"]
 
 [node name="AnimalManagementMenu" type="CanvasLayer"]
 layer = 80
@@ -29,6 +30,7 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "Animal Ledger"
 horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="Summary" type="Label" parent="Panel/VBox"]
 layout_mode = 2
@@ -39,30 +41,42 @@ horizontal_alignment = 1
 [node name="AnimalSelect" type="OptionButton" parent="Panel/VBox"]
 layout_mode = 2
 
-[node name="Details" type="RichTextLabel" parent="Panel/VBox"]
+[node name="Scroll" type="ScrollContainer" parent="Panel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Lines" type="VBoxContainer" parent="Panel/VBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="Details" type="RichTextLabel" parent="Panel/VBox/Scroll/Lines"]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 size_flags_vertical = 3
-fit_content = false
+fit_content = true
 text = ""
 
-[node name="RenameRow" type="HBoxContainer" parent="Panel/VBox"]
+[node name="RenameRow" type="HBoxContainer" parent="Panel/VBox/Scroll/Lines"]
 layout_mode = 2
 
-[node name="Name" type="LineEdit" parent="Panel/VBox/RenameRow"]
+[node name="Name" type="LineEdit" parent="Panel/VBox/Scroll/Lines/RenameRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 max_length = 20
 placeholder_text = "Animal name"
 
-[node name="Rename" type="Button" parent="Panel/VBox/RenameRow"]
+[node name="Rename" type="Button" parent="Panel/VBox/Scroll/Lines/RenameRow"]
 layout_mode = 2
 text = "Rename"
 
-[node name="FeedRow" type="HBoxContainer" parent="Panel/VBox"]
+[node name="FeedRow" type="HBoxContainer" parent="Panel/VBox/Scroll/Lines"]
 layout_mode = 2
 
-[node name="ExpansionRow" type="HBoxContainer" parent="Panel/VBox"]
+[node name="ExpansionRow" type="HBoxContainer" parent="Panel/VBox/Scroll/Lines"]
 layout_mode = 2
 
 [node name="Actions" type="HBoxContainer" parent="Panel/VBox"]
@@ -77,6 +91,9 @@ text = "Sell Animal"
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Close"
+
+[node name="MenuHeight" type="Node" parent="Panel"]
+script = ExtResource("menu_height")
 
 [node name="ConfirmSell" type="ConfirmationDialog" parent="."]
 size = Vector2i(300, 100)
