@@ -66,7 +66,8 @@ static func raise(root: Node) -> void:
 ## phone (`min_font_size()`); a text still too long past that is cut at the
 ## edge with an ellipsis rather than run over what stands beside it. A HUD
 ## line that grows with what it tells (money, a deep floor) keeps clear of its
-## neighbour this way (`HudLine.shrinks_to_fit`).
+## neighbour this way (`HudLine.shrinks_to_fit`). It measures the text the
+## label draws, the translation of its own.
 static func fit_width(label: Label, size: int) -> void:
 	label.clip_text = true
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -76,7 +77,8 @@ static func fit_width(label: Label, size: int) -> void:
 		smallest = mini(size, readable)
 	var font := label.get_theme_font(&"font")
 	var fitted := size
-	while fitted > smallest and font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fitted).x > label.size.x:
+	var shown := _shown_text(label)
+	while fitted > smallest and font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, fitted).x > label.size.x:
 		fitted -= 1
 	label.add_theme_font_size_override(&"font_size", fitted)
 
@@ -106,7 +108,7 @@ static func back(label: Label) -> void:
 ## Where `label` draws its text, in its own coordinates, as its alignment
 ## places it; an empty rect while it shows none.
 static func text_rect(label: Label) -> Rect2:
-	var shown := label.atr(label.text) if label.can_auto_translate() else label.text
+	var shown := _shown_text(label)
 	if shown.is_empty():
 		return Rect2()
 	var font := label.get_theme_font(&"font")
@@ -130,6 +132,12 @@ static func text_rect(label: Label) -> Rect2:
 		VERTICAL_ALIGNMENT_BOTTOM:
 			top += room.y - size.y
 	return Rect2(left, top, size.x, size.y)
+
+# The text `label` draws: its translation while it translates its own (the
+# source text stays, for the next language), in capitals if it shows them.
+static func _shown_text(label: Label) -> String:
+	var shown := label.atr(label.text) if label.can_auto_translate() else label.text
+	return shown.to_upper() if label.uppercase else shown
 
 # The theme font size `control` draws its text with, or empty for one that
 # draws none.

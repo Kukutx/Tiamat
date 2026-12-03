@@ -138,19 +138,13 @@ static func find_drift(test: Node, scene: PackedScene, base := Vector2.ZERO, axi
 	var inner := {}
 	var at_base := await _boxes(test, scene, base, shown, waiting, inner)
 	var at_wide := await _boxes(test, scene, wide, {})
-	var problems := PackedStringArray()
-	# A line inside a part keeps to the part, which is measured below: it
-	# must only lie inside the view.
-	for line: String in inner:
-		if not Rect2(Vector2.ZERO, base).grow(TOLERANCE).encloses(inner[line]):
-			problems.append("%s: %s reaches outside the view %s" % [line, inner[line], base])
+	var problems := _outside(base, at_base, shown, waiting, inner)
 	for part: String in at_base:
 		if not at_wide.has(part):
 			continue
 		var before: Rect2 = at_base[part]
 		var after: Rect2 = at_wide[part]
-		if (shown.has(part) or waiting.has(part)) and not Rect2(Vector2.ZERO, base).grow(TOLERANCE).encloses(before):
-			problems.append("%s: %s reaches outside the view %s" % [part, before, base])
+		if (shown.has(part) or waiting.has(part)) and not _inside(before, base):
 			continue
 		# Longer than the view (a closed menu's rows), it has no side to keep
 		# to before it lays itself out to fit.
@@ -164,6 +158,34 @@ static func find_drift(test: Node, scene: PackedScene, base := Vector2.ZERO, axi
 		if not fits:
 			problems.append("%s: %s in %s, %s in %s (wanted from %s %.0f to %.0f)" % [part, before, base, after, wide, "xy"[axis], wanted[0].x, wanted[0].y])
 	return problems
+
+## The parts of the screen `scene` (see `find_drift()`), laid out in a view
+## of `size` under `test`, that reach outside it: a part that shows, or a
+## line of text the screen hides until it is needed. The check
+## `find_drift()` starts with, for a game whose view keeps its shape.
+static func find_outside(test: Node, scene: PackedScene, size: Vector2) -> PackedStringArray:
+	var shown := {}
+	var waiting := {}
+	var inner := {}
+	var boxes := await _boxes(test, scene, size, shown, waiting, inner)
+	return _outside(size, boxes, shown, waiting, inner)
+
+# The parts among `boxes` that show or wait (`shown`, `waiting`), and the
+# lines inside them (`inner`), that reach outside a view of `size`.
+static func _outside(size: Vector2, boxes: Dictionary, shown: Dictionary, waiting: Dictionary, inner: Dictionary) -> PackedStringArray:
+	var problems := PackedStringArray()
+	# A line inside a part keeps to the part, which is measured too: it must
+	# only lie inside the view.
+	for line: String in inner:
+		if not _inside(inner[line], size):
+			problems.append("%s: %s reaches outside the view %s" % [line, inner[line], size])
+	for part: String in boxes:
+		if (shown.has(part) or waiting.has(part)) and not _inside(boxes[part], size):
+			problems.append("%s: %s reaches outside the view %s" % [part, boxes[part], size])
+	return problems
+
+static func _inside(box: Rect2, size: Vector2) -> bool:
+	return Rect2(Vector2.ZERO, size).grow(TOLERANCE).encloses(box)
 
 # Where, from one side to the other along an axis, a part that sat from
 # `start` to `end` in a view `base` long may sit in a view `wide` long, now
@@ -274,13 +296,18 @@ static func _waiting_lines(screen: Node, parts: Dictionary) -> Dictionary:
 			lines[path] = (node as Control).get_global_rect()
 	return lines
 
-# The box around `control` and every control it holds and shows, in the view.
+# The box around `control` and every control it holds and shows, in the view;
+# what a control that clips its contents holds (the rows of a scroll) only as
+# far as it shows them.
 static func _box(control: Control) -> Rect2:
-	var box := control.get_global_rect()
+	var own := control.get_global_rect()
+	var box := own
 	var found := box.has_area()
 	for child: Node in control.get_children():
 		if child is Control and (child as Control).visible and not (child as Control).top_level:
 			var inner := _box(child)
+			if control.clip_contents:
+				inner = inner.intersection(own)
 			if inner.has_area():
 				box = inner if not found else box.merge(inner)
 				found = true

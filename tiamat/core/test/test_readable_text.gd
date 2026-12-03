@@ -71,6 +71,27 @@ func test_a_line_too_long_for_its_width_shrinks_but_never_below_what_a_phone_rea
 	ReadableText.fit_width(label, 12)
 	assert_eq(label.get_theme_font_size(&"font_size"), 12, "and grows back once it fits again")
 
+func test_a_line_fits_the_translation_it_shows() -> void:
+	var view := SubViewport.new()
+	view.size = Vector2i(480, 270)
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child_autofree(view)
+	var label := Label.new()
+	view.add_child(label)
+	label.text = "Fit test title"
+	label.size = Vector2(label.get_theme_font(&"font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 2.0, 20)
+	var translation := Translation.new()
+	translation.locale = "eo"
+	translation.add_message("Fit test title", "Titolo de la provo por la larĝo")
+	TranslationServer.add_translation(translation)
+	var locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("eo")
+	ReadableText.fit_width(label, 12)
+	TranslationServer.set_locale(locale)
+	TranslationServer.remove_translation(translation)
+	assert_lt(label.get_theme_font_size(&"font_size"), 12, "it shrinks for the longer text it draws")
+	assert_eq(label.text, "Fit test title", "and keeps its own, for the next language")
+
 func test_an_outline_lets_text_read_over_any_ground() -> void:
 	var label := Label.new()
 	autofree(label)
