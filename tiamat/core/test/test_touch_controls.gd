@@ -156,6 +156,31 @@ func test_a_button_holds_its_action_while_the_finger_is_on_it() -> void:
 	Input.flush_buffered_events()
 	assert_false(Input.is_action_pressed(&"interact"))
 
+func test_a_button_s_name_never_draws_smaller_than_a_phone_reads() -> void:
+	var button := TouchButton.new()
+	button.radius = 30.0
+	add_child_autofree(button)
+	var font := button.get_theme_default_font()
+	var smallest := ReadableText.min_font_size(button.get_viewport_rect().size)
+	var room := button.radius * TouchButton.LABEL_ROOM
+	var width := func(text: String, font_size: int) -> float: return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	button.label = "Use"
+	var short := button.get_label_lines(font)
+	assert_eq(short["lines"], PackedStringArray(["Use"]))
+	assert_gt(short["font_size"], smallest, "a short name draws large")
+	button.label = "Pick up them all"
+	assert_gt(width.call(button.label, smallest), room, "too wide for one line a phone reads")
+	var two := button.get_label_lines(font)
+	assert_eq(two["lines"], PackedStringArray(["Pick up", "them all"]), "split at the space nearest its middle")
+	assert_gte(two["font_size"], smallest)
+	for line: String in two["lines"]:
+		assert_lte(width.call(line, two["font_size"]), room, "each line keeps inside the button")
+	button.label = "Interagierenden"
+	var word := button.get_label_lines(font)
+	var cut: String = (word["lines"] as PackedStringArray)[0]
+	assert_eq(word["font_size"], smallest, "a word too wide draws at what a phone reads")
+	assert_true(cut.ends_with("…") and width.call(cut, smallest) <= room, "and is cut to the button with an ellipsis")
+
 func test_a_finger_on_a_button_that_goes_lets_go_and_lifts_on_nothing() -> void:
 	_play()
 	_use_touch()
