@@ -12,9 +12,11 @@ extends GutTest
 ## no two parts of a screen lie over each other, and no part spills out of
 ## the panel that holds it. A HUD's line under the touch controls in play,
 ## or under the corner button a menu or a talk shows, draws back from them
-## (`TouchClearance`).
+## (`TouchClearance`). All of that holds with the English a third longer too,
+## as a translation into German or French often runs (`MenuFit.show_text()`).
 
 const ScreenFit := preload("res://tiamat/core/test/screen_fit.gd")
+const MenuFit := preload("res://tiamat/core/test/menu_fit.gd")
 
 func test_every_screen_keeps_to_the_edges_of_a_wide_phone() -> void:
 	if not ScreenFit.widens():
@@ -71,6 +73,23 @@ func test_no_part_spills_out_of_its_panel() -> void:
 			for line: String in await ScreenFit.find_spills(self, load(path) as PackedScene, size):
 				spills.append("%s at %s %s" % [path, size, line])
 	assert_eq(spills, PackedStringArray())
+
+func test_every_screen_keeps_to_the_view_in_text_a_third_longer() -> void:
+	var screens := ScreenFit.find_screens(["res://game", "res://tiamat"])
+	var locale := TranslationServer.get_locale()
+	MenuFit.show_text(get_tree(), MenuFit.Locales.SOURCE, true)
+	var problems := PackedStringArray()
+	for size: Vector2 in ScreenFit.view_sizes():
+		for path: String in screens:
+			var scene := load(path) as PackedScene
+			var found := await ScreenFit.find_overlaps(self, scene, size)
+			found.append_array(await ScreenFit.find_spills(self, scene, size))
+			if ScreenFit.widens():
+				found.append_array(await ScreenFit.find_drift(self, scene, size))
+			for line: String in found:
+				problems.append("%s at %s %s" % [path, size, line])
+	MenuFit.show_text(get_tree(), locale)
+	assert_eq(problems, PackedStringArray())
 
 func test_a_line_hidden_until_it_is_needed_is_held_to_the_view() -> void:
 	var hud := CanvasLayer.new()

@@ -8,7 +8,17 @@ extends GameTitleBase
 ## game, the settings, the achievements (in a game that has any) and
 ## quitting, in rows as full as each other (`EvenRows`). Like every menu it
 ## takes the project's theme (`gui/theme/custom`). What it does with a slot is
-## GameTitleBase's; this is how it looks.
+## GameTitleBase's; this is how it looks. Its column takes the view's width
+## less a margin each side, between `COLUMN_WIDTH`'s narrowest and widest, so
+## the description and a slot's lines wrap onto few lines in a phone's short
+## view, and a long translation still fits it; a long name shrinks to it on
+## one line.
+
+## The narrowest and the widest the column is.
+const COLUMN_WIDTH := Vector2(300, 420)
+## The room the column leaves each side of it, in a view too narrow for its
+## widest.
+const COLUMN_MARGIN := 24.0
 
 @onready var title_label: Label = $Center/Menu/Title
 @onready var subtitle_label: Label = $Center/Menu/Subtitle
@@ -22,10 +32,18 @@ extends GameTitleBase
 @onready var achievements_button: Button = $Center/Menu/Actions/Achievements
 @onready var quit_button: Button = $Center/Menu/Actions/Quit
 @onready var status_label: Label = $Center/Menu/Footer/Status
+@onready var column: VBoxContainer = $Center/Menu
 
 func _ready() -> void:
 	super()
+	_fit_column()
+	get_viewport().size_changed.connect(_fit_column)
 	title_label.text = String(ProjectSettings.get_setting("application/config/name", ""))
+	# Held to the column from the first layout, not widening it first.
+	title_label.clip_text = true
+	title_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var name_size := title_label.get_theme_font_size(&"font_size")
+	title_label.resized.connect(func() -> void: ReadableText.fit_width(title_label, name_size))
 	subtitle_label.text = String(ProjectSettings.get_setting("application/config/description", ""))
 	subtitle_label.visible = not subtitle_label.text.is_empty()
 	version_label.text = GameDiagnosticsService.version_text()
@@ -43,6 +61,9 @@ func _ready() -> void:
 	# Its small print reads on a phone, in a narrow view as in a wide one.
 	ReadableText.raise(self)
 	(new_game_button if continue_button.disabled else continue_button).grab_focus()
+
+func _fit_column() -> void:
+	column.custom_minimum_size.x = clampf(get_viewport_rect().size.x - COLUMN_MARGIN * 2.0, COLUMN_WIDTH.x, COLUMN_WIDTH.y)
 
 func _build_slot_selector() -> void:
 	slot_select.clear()

@@ -145,6 +145,35 @@ func test_the_controls_line_names_each_control_the_game_has_on_the_device_in_use
 	GameSettings.locale_changed.emit(locale)
 	InputPrompts.using_gamepad = false
 
+func test_a_controls_line_across_its_place_leaves_out_the_controls_past_its_width() -> void:
+	InputPrompts.using_gamepad = false
+	var place := Control.new()
+	place.size = Vector2(1000, 20)
+	add_child_autofree(place)
+	var line := ControlsLine.new()
+	var hints: Dictionary[StringName, String] = {&"move": "move", &"interact": "use", &"fixture_prompt": "pick"}
+	line.hints = hints
+	var prompt := func() -> String: return "1-9"
+	InputPrompts.register_prompt(&"fixture_prompt", prompt)
+	line.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	place.add_child(line)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var all := line.text
+	assert_eq(all, "%s move · %s use · 1-9 pick" % [InputPrompts.get_prompt(&"move"), InputPrompts.get_prompt(&"interact")], "all fit a wide place")
+	var font := line.get_theme_font(&"font")
+	var two := "%s move · %s use" % [InputPrompts.get_prompt(&"move"), InputPrompts.get_prompt(&"interact")]
+	place.size.x = font.get_string_size(two, HORIZONTAL_ALIGNMENT_LEFT, -1.0, line.get_theme_font_size(&"font_size")).x + 4.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_eq(line.text, two, "the last that does not fit is left out, never cut")
+	assert_lte(line.size.x, place.size.x, "and the line keeps to its place")
+	place.size.x = 1000.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_eq(line.text, all, "a wider place tells it again")
+	InputPrompts.unregister_prompt(&"fixture_prompt", prompt)
+
 func test_the_controls_line_names_a_module_s_control_while_the_module_names_it() -> void:
 	InputPrompts.using_gamepad = false
 	var line := ControlsLine.new()
