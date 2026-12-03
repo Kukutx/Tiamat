@@ -34,6 +34,7 @@ func _ready() -> void:
 	panel.close_requested.connect(_set_panel_open.bind(false))
 	panel.settings_requested.connect(_open_settings)
 	panel.pat_requested.connect(_pat)
+	panel.height_changed.connect(func() -> void: _layout.call_deferred())
 	pet.clicked.connect(_on_pet_clicked)
 	pet.dragged.connect(_on_pet_dragged)
 	pet.drag_started.connect(func() -> void: pet.say(_held_line(), 2.0))

@@ -9,10 +9,12 @@ signal close_requested
 signal settings_requested
 ## The player patted the hero from the panel.
 signal pat_requested
+## A line outside the pages came or went, so the panel needs laying out again.
+signal height_changed
 
 const WIDTH := 336.0
 const PAGE_HEIGHT := 210.0
-const MIN_PAGE_HEIGHT := 110.0
+const MIN_PAGE_HEIGHT := 72.0
 
 var desk_window: JianghuDeskWindow:
 	set(value):
@@ -32,6 +34,11 @@ var _tabs: Array[Button] = []
 var _pages: Array[Control] = []
 var _options: JianghuOptionsPage
 var _scroll: ScrollContainer
+# The height the desk gives the panel, 0 until it gives one.
+var _budget := 0.0
+var _refit_queued := false
+# What showed outside the pages at the last refresh.
+var _shown_lines := ""
 
 func _ready() -> void:
 	theme = JianghuStyle.make_theme()
@@ -59,8 +66,6 @@ func _ready() -> void:
 	actions.add_child(_pat)
 	layout.add_child(actions)
 	_gate = JianghuStyle.label("", 11, JianghuStyle.SEAL)
-	_gate.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	layout.add_child(_gate)
 	layout.add_child(_tab_row())
 	var scroll := ScrollContainer.new()
 	_scroll = scroll
@@ -69,6 +74,9 @@ func _ready() -> void:
 	var pages := VBoxContainer.new()
 	pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(pages)
+	# What bars the next realm heads the pages, which scroll, so it never
+	# pushes the panel down over the hero.
+	pages.add_child(_gate)
 	layout.add_child(scroll)
 	var arts := JianghuArtsPage.new()
 	var roam := JianghuRoamPage.new()
@@ -86,18 +94,31 @@ func _ready() -> void:
 	timer.timeout.connect(refresh)
 	add_child(timer)
 	Cultivation.changed.connect(refresh)
+	minimum_size_changed.connect(_on_minimum_size_changed)
 	GameSettings.locale_changed.connect(func(_locale: String) -> void: _retitle())
 	refresh()
 
 ## Shortens the pages, which scroll, so the whole panel is at most `height`
 ## tall; never below a few lines.
 func fit_height(height: float) -> void:
-	_scroll.custom_minimum_size.y = PAGE_HEIGHT
-	reset_size()
-	var over := size.y - height
-	if over > 0.0:
-		_scroll.custom_minimum_size.y = maxf(PAGE_HEIGHT - over, MIN_PAGE_HEIGHT)
+	_budget = height
+	# Twice: the lines that wrap settle their height once the width is known.
+	for _pass: int in 2:
+		var rest := get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y
+		_scroll.custom_minimum_size.y = clampf(height - rest, MIN_PAGE_HEIGHT, PAGE_HEIGHT)
 		reset_size()
+
+# A wrapped line found its height after the panel was fitted: fit it again
+# to the same height, once the layout has settled.
+func _on_minimum_size_changed() -> void:
+	if _budget > 0.0 and not _refit_queued:
+		_refit_queued = true
+		_refit.call_deferred()
+
+func _refit() -> void:
+	_refit_queued = false
+	fit_height(_budget)
+	height_changed.emit()
 
 func show_page(index: int) -> void:
 	for i: int in _pages.size():
@@ -139,6 +160,10 @@ func refresh() -> void:
 	for page: Control in _pages:
 		if page.visible:
 			(page as Variant).refresh()
+	var shown := "%s%s" % [_break.visible, _gate.visible]
+	if shown != _shown_lines:
+		_shown_lines = shown
+		height_changed.emit()
 
 func _header() -> Control:
 	var header := HBoxContainer.new()
