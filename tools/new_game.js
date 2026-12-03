@@ -10,7 +10,8 @@
 // preset for every target (tools/lib/targets.js), a game definition, the
 // game's own empty GameSetup module (game/game_setup.gd), a player and HUD,
 // two locations joined by portals, a first hint and achievement with the
-// triggers that show and unlock them, a unit test and a new-game smoke script.
+// triggers that show and unlock them, a unit test, a new-game smoke script
+// and a random-play soak (a third of a minute of play at random).
 // It names the project, its log, its catalog and its description (the title
 // screen's line under the name, with its catalog entry, which keeps the
 // English text until it is translated), writes games/<id>/game.json with the
