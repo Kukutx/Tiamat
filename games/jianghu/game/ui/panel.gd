@@ -12,6 +12,7 @@ signal pat_requested
 
 const WIDTH := 336.0
 const PAGE_HEIGHT := 210.0
+const MIN_PAGE_HEIGHT := 110.0
 
 var desk_window: JianghuDeskWindow:
 	set(value):
@@ -30,6 +31,7 @@ var _pat: Button
 var _tabs: Array[Button] = []
 var _pages: Array[Control] = []
 var _options: JianghuOptionsPage
+var _scroll: ScrollContainer
 
 func _ready() -> void:
 	theme = JianghuStyle.make_theme()
@@ -47,10 +49,10 @@ func _ready() -> void:
 	layout.add_child(_rates)
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 6)
-	_break = Button.new()
+	_break = JianghuStyle.wrap(Button.new())
 	_break.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_break.pressed.connect(_on_break_through)
-	_pat = Button.new()
+	_pat = JianghuStyle.wrap(Button.new())
 	_pat.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_pat.pressed.connect(pat_requested.emit)
 	actions.add_child(_break)
@@ -61,6 +63,7 @@ func _ready() -> void:
 	layout.add_child(_gate)
 	layout.add_child(_tab_row())
 	var scroll := ScrollContainer.new()
+	_scroll = scroll
 	scroll.custom_minimum_size = Vector2(0, PAGE_HEIGHT)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var pages := VBoxContainer.new()
@@ -85,6 +88,16 @@ func _ready() -> void:
 	Cultivation.changed.connect(refresh)
 	GameSettings.locale_changed.connect(func(_locale: String) -> void: _retitle())
 	refresh()
+
+## Shortens the pages, which scroll, so the whole panel is at most `height`
+## tall; never below a few lines.
+func fit_height(height: float) -> void:
+	_scroll.custom_minimum_size.y = PAGE_HEIGHT
+	reset_size()
+	var over := size.y - height
+	if over > 0.0:
+		_scroll.custom_minimum_size.y = maxf(PAGE_HEIGHT - over, MIN_PAGE_HEIGHT)
+		reset_size()
 
 func show_page(index: int) -> void:
 	for i: int in _pages.size():
@@ -134,6 +147,7 @@ func _header() -> Control:
 	header.add_child(_seal)
 	var names := VBoxContainer.new()
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	names.custom_minimum_size = Vector2(1, 0)
 	names.add_theme_constant_override("separation", 0)
 	_realm = JianghuStyle.label("", 18)
 	_layer = JianghuStyle.label("", 12, JianghuStyle.INK_SOFT)
@@ -151,7 +165,7 @@ func _tab_row() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
 	for i: int in 3:
-		var tab := Button.new()
+		var tab := JianghuStyle.wrap(Button.new())
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		JianghuStyle.style_tab(tab)
 		tab.pressed.connect(show_page.bind(i))

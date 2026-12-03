@@ -74,4 +74,11 @@ static func label(text: String, size := 13, color := INK) -> Label:
 	result.text = text
 	result.add_theme_font_size_override("font_size", size)
 	result.add_theme_color_override("font_color", color)
+	# Lines wrap inside the panel's width, in any language and any length.
+	result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return result
+
+## A button whose text wraps instead of widening its row.
+static func wrap(button: Button) -> Button:
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return button

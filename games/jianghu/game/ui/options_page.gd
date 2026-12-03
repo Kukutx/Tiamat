@@ -14,7 +14,7 @@ var _record: Label
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 8)
-	_pet_mode = CheckButton.new()
+	_pet_mode = JianghuStyle.wrap(CheckButton.new()) as CheckButton
 	_pet_mode.text = tr("Live on the desktop")
 	_pet_mode.disabled = not JianghuDeskWindow.is_supported()
 	_pet_mode.toggled.connect(_on_pet_mode_toggled)
@@ -22,12 +22,12 @@ func _ready() -> void:
 	var hint := JianghuStyle.label(tr("On the desktop the hero stands on the taskbar and clicks pass through. Drag the hero to move them.") if JianghuDeskWindow.is_supported() else tr("This device shows the hero in a window."), 11, JianghuStyle.INK_SOFT)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(hint)
-	var settings := Button.new()
+	var settings := JianghuStyle.wrap(Button.new())
 	settings.text = tr("Sound, language and more")
 	settings.pressed.connect(settings_requested.emit)
 	add_child(settings)
 	if OS.has_feature("pc") and not OS.has_feature("web"):
-		var quit := Button.new()
+		var quit := JianghuStyle.wrap(Button.new())
 		quit.text = tr("Rest for today (quit)")
 		quit.pressed.connect(_on_quit)
 		add_child(quit)

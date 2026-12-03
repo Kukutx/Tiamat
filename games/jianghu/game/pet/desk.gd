@@ -11,6 +11,8 @@ const SETTINGS_MENU := preload("res://tiamat/core/ui/settings_menu.tscn")
 ## How far above the bottom the hero stands on the desktop and on the ledge.
 const PET_FOOT := 10.0
 const LEDGE := 56.0
+## How far the hero's head reaches above their feet.
+const PET_HEAD := 100.0
 const FLOATER_SECONDS := 1.8
 const MAX_FLOATERS := 5
 ## Wide views put the panel beside the hero instead of above.
@@ -40,6 +42,7 @@ func _ready() -> void:
 	report.closed.connect(_update_clickable)
 	desk_window.mode_changed.connect(func(_on: bool) -> void: _layout())
 	resized.connect(_layout)
+	GameSettings.locale_changed.connect(func(_locale: String) -> void: _layout.call_deferred())
 	Cultivation.fought.connect(_on_fought)
 	Cultivation.advanced.connect(_on_advanced)
 	Cultivation.art_learned.connect(_on_art_learned)
@@ -78,11 +81,14 @@ func _layout() -> void:
 	var view := size
 	scenery.visible = not desk_window.pet_mode
 	pet.position = _pet_spot()
-	panel.reset_size()
 	if not desk_window.pet_mode and view.x >= WIDE:
+		panel.fit_height(view.y - 8.0)
 		panel.position = Vector2(view.x - panel.size.x - 24.0, (view.y - panel.size.y) / 2.0)
 	else:
-		panel.position = Vector2((view.x - panel.size.x) / 2.0, maxf(pet.position.y - 104.0 - panel.size.y, 4.0))
+		# Above the hero's head, however long the text runs.
+		var room := pet.position.y - PET_HEAD - 8.0
+		panel.fit_height(room)
+		panel.position = Vector2((view.x - panel.size.x) / 2.0, maxf(room - panel.size.y + 4.0, 4.0))
 	report.position = (view - report.size) / 2.0
 	_update_clickable()
 
@@ -212,6 +218,8 @@ func _float_text(text: String, color: Color) -> void:
 	if floaters.get_child_count() >= MAX_FLOATERS:
 		floaters.get_child(0).queue_free()
 	var label := JianghuStyle.label(text, 13, color)
+	# A short line floating free, sized to its text.
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	label.add_theme_color_override("font_outline_color", Color(1, 0.98, 0.94))
 	label.add_theme_constant_override("font_outline_size", 4)
 	floaters.add_child(label)
