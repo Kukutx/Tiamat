@@ -204,6 +204,17 @@ func get_covered_rects() -> Array[Rect2]:
 func get_stick() -> TouchStick:
 	return _stick
 
+## The button that shows for `action`, a game's or the corner's (by the action
+## it sends now: `back_action()`), for a test that presses it; null while none
+## shows.
+func get_button(action: StringName) -> TouchButton:
+	if not is_showing():
+		return null
+	for button: TouchButton in [_corner] + _buttons:
+		if button.visible and button.action == action:
+			return button
+	return null
+
 ## The controls of the running game that have a button on a touchscreen.
 static func game_touch_actions() -> Array[StringName]:
 	var result: Array[StringName] = []

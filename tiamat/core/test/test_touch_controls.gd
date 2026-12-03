@@ -100,6 +100,9 @@ func test_in_play_the_stick_walks_and_the_game_s_buttons_show() -> void:
 	assert_true(view.encloses(TouchControls.safe_rect()), "the clear part of the screen lies in the view")
 	for control: Control in [TouchControls.get_stick(), TouchControls.get_node("Back"), TouchControls.get_node("Button_interact")]:
 		assert_true(view.encloses(control.get_rect()), "%s lies in the view" % control.name)
+	assert_eq(TouchControls.get_button(&"interact"), TouchControls.get_node("Button_interact"), "a game's button, by its action")
+	assert_eq(TouchControls.get_button(&"pause"), TouchControls.get_node("Back"), "the corner's, by the action it sends")
+	assert_null(TouchControls.get_button(&"move_up"), "the stick's moves have none")
 	var stick := TouchControls.get_stick()
 	assert_true(stick.visible, "something walks, so the stick shows")
 	var center := stick.get_center()

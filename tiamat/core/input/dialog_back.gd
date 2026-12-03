@@ -10,6 +10,12 @@ extends RefCounted
 ## dialog that asks (a `ConfirmationDialog`, as its Cancel button does) and
 ## closes one that tells, unless the dialog keeps open at Escape too
 ## (`dialog_close_on_escape` off).
+##
+## A finger that touches the screen beside a dialog that blocks the rest
+## (`exclusive`, as a question is) takes the focus from it in the engine,
+## and with it every key, pad button and Back after: Android's back button
+## and the corner button then left it open. A dialog takes the focus back
+## while it shows and no other window of its view holds it.
 
 ## The action that closes a dialog window.
 const BACK_ACTION := &"ui_cancel"
@@ -34,10 +40,23 @@ static func adopt(dialog: AcceptDialog) -> void:
 		return
 	dialog.set_meta(WATCHED, true)
 	dialog.window_input.connect(_on_dialog_input.bind(dialog))
+	dialog.focus_exited.connect(_keep_focus.bind(dialog))
 
 static func _on_node_added(node: Node) -> void:
 	if node is AcceptDialog:
 		adopt(node as AcceptDialog)
+
+# Takes the focus back, once the event that took it is done, for `dialog`
+# that blocks the rest of its view, while it shows and no other window of the
+# view (a dialog over it) has the focus.
+static func _keep_focus(dialog: AcceptDialog) -> void:
+	await dialog.get_tree().process_frame
+	if not is_instance_valid(dialog) or not dialog.visible or not dialog.exclusive or not dialog.is_inside_tree():
+		return
+	for window: Window in dialog.get_parent().get_viewport().get_embedded_subwindows():
+		if window.has_focus():
+			return
+	dialog.grab_focus()
 
 # A key is the engine's to read: it closes the dialog at Escape itself.
 static func _on_dialog_input(event: InputEvent, dialog: AcceptDialog) -> void:
