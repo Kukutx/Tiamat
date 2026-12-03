@@ -518,6 +518,34 @@ func test_animal_name_typed_by_the_player_is_shown_as_plain_text() -> void:
 	assert_true(Array(listed).any(func(text: String) -> bool: return text.begins_with("[i]Bessie[/i] · ")), "the list names it as typed: %s" % [listed])
 	assert_false((menu.get_node("Panel/VBox/Details") as RichTextLabel).bbcode_enabled, "the lines under it read no markup")
 
+func test_the_ledger_numbers_the_animals_of_a_kind_with_no_name() -> void:
+	AnimalState.grant_animal(&"fixture_hen_02", &"fixture_hen", &"fixture_farm", &"fixture_coop", 1)
+	AnimalState.grant_animal(&"fixture_hen_03", &"fixture_hen", &"fixture_farm", &"fixture_coop", 2)
+	assert_true(AnimalState.rename_animal(&"fixture_hen_02", "Bessie"))
+	var menu := MENU_SCENE.instantiate()
+	add_child_autofree(menu)
+	await get_tree().process_frame
+	menu.open(&"fixture_farm")
+	InputLock.clear()
+	var hen := FarmAnimalData.find(&"fixture_hen")
+	var hens := tr(hen.display_name)
+	var second := "%s 2" % hens
+	var select := menu.get_node("Panel/VBox/AnimalSelect") as OptionButton
+	var listed: Array[String] = []
+	var at := -1
+	for index: int in select.item_count:
+		listed.append(select.get_item_text(index))
+		if listed[index] == second:
+			at = index
+	var expected: Array[String] = ["%s 1" % hens, "Bessie · %s" % hens, second, tr(FarmAnimalData.find(&"fixture_cow").display_name)]
+	listed.sort()
+	expected.sort()
+	assert_eq(listed, expected, "the one cow by its kind alone, the hens with no name numbered")
+	select.select(at)
+	select.item_selected.emit(at)
+	assert_eq((menu.get_node("Panel/VBox/Actions/Sell") as Button).text, tr("Sell %s · %dg") % [second, int(round(hen.purchase_price * 0.5))], "the sale names the one picked")
+	assert_eq((menu.get_node("Panel/VBox/RenameRow/Name") as LineEdit).text, "", "an animal with no name has none to change")
+
 func test_the_animal_ledger_holds_the_focus_and_fits_the_view() -> void:
 	var menu := MENU_SCENE.instantiate()
 	add_child_autofree(menu)

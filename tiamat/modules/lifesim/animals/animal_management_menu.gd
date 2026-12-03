@@ -1,7 +1,9 @@
 class_name AnimalManagementMenu
 extends MenuLayer
 
-## An animal ledger's menu: the animals of a farm, one at a time, with its
+## An animal ledger's menu: the animals of a farm, one at a time, each by the
+## name the player gave it and its kind ("Bessie · Chicken"), or by its kind
+## alone, numbered where several of a kind have no name ("Chicken 2"), with its
 ## lines (home, happiness, fed, product), its name to change and a sale,
 ## and for each housing a feed button and its next expansion
 ## (`FarmExpansionService.get_next_expansion_for_housing()`): its price once it
@@ -32,6 +34,9 @@ var _selected_instance_id: StringName
 ## The feed and expansion button of each housing at the open location.
 var _feed_buttons: Dictionary[StringName, Button] = {}
 var _expansion_buttons: Dictionary[StringName, Button] = {}
+# What the menu calls each animal listed, by its instance id: the name the
+# player gave it, or its kind's, numbered where several of a kind have none.
+var _names: Dictionary[StringName, String] = {}
 
 func _init() -> void:
 	super(MENU_ID)
@@ -58,15 +63,30 @@ func open(location_id: StringName) -> void:
 func _rebuild() -> void:
 	var previous := _selected_instance_id
 	animal_select.clear()
-	var records := AnimalState.get_owned(_location_id)
-	for record: Dictionary in records:
-		var instance_id := StringName(String(record.get("instance_id", "")))
+	_names.clear()
+	var listed: Array[Dictionary] = []
+	# How many of each kind have no name, and how many of them are listed.
+	var unnamed: Dictionary[StringName, int] = {}
+	var numbered: Dictionary[StringName, int] = {}
+	for record: Dictionary in AnimalState.get_owned(_location_id):
 		var data := FarmAnimalData.find(StringName(String(record.get("animal_id", ""))))
-		if instance_id == &"" or data == null:
+		if String(record.get("instance_id", "")).is_empty() or data == null:
 			continue
+		listed.append(record)
+		if String(record.get("custom_name", "")).is_empty():
+			unnamed[data.id] = unnamed.get(data.id, 0) + 1
+	for record: Dictionary in listed:
+		var instance_id := StringName(String(record["instance_id"]))
+		var data := FarmAnimalData.find(StringName(String(record.get("animal_id", ""))))
+		var kind := tr(data.display_name)
 		var custom_name := String(record.get("custom_name", ""))
-		var display_name := custom_name if not custom_name.is_empty() else tr(data.display_name)
-		animal_select.add_item("%s · %s" % [display_name, tr(data.display_name)])
+		if not custom_name.is_empty():
+			_names[instance_id] = custom_name
+			animal_select.add_item("%s · %s" % [custom_name, kind])
+		else:
+			numbered[data.id] = numbered.get(data.id, 0) + 1
+			_names[instance_id] = kind if unnamed[data.id] < 2 else "%s %d" % [kind, numbered[data.id]]
+			animal_select.add_item(_names[instance_id])
 		animal_select.set_item_metadata(animal_select.item_count - 1, String(instance_id))
 		if instance_id == previous:
 			animal_select.select(animal_select.item_count - 1)
@@ -141,9 +161,9 @@ func _refresh_selected() -> void:
 	var data := FarmAnimalData.find(StringName(String(record.get("animal_id", ""))))
 	if data == null:
 		return
-	var custom_name := String(record.get("custom_name", ""))
-	var display_name := custom_name if not custom_name.is_empty() else tr(data.display_name)
-	name_edit.text = display_name
+	var display_name: String = _names.get(_selected_instance_id, tr(data.display_name))
+	# The name the player gave it, to change; empty, the field asks for one.
+	name_edit.text = String(record.get("custom_name", ""))
 	var state := AnimalState.get_animal_state(_selected_instance_id)
 	var happiness := int(state.get("happiness", 50))
 	var fed_today := int(state.get("last_fed_day", 0)) >= WorldClock.day
@@ -183,9 +203,7 @@ func _request_sell() -> void:
 	var data := FarmAnimalData.find(StringName(String(record.get("animal_id", ""))))
 	if data == null:
 		return
-	var display_name := String(record.get("custom_name", ""))
-	if display_name.is_empty():
-		display_name = tr(data.display_name)
+	var display_name: String = _names.get(_selected_instance_id, tr(data.display_name))
 	confirm_sell.dialog_text = tr("Sell %s for %dg? This cannot be undone.") % [display_name, int(round(float(data.purchase_price) * 0.5))]
 	confirm_sell.popup_centered()
 
