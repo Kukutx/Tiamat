@@ -396,7 +396,8 @@ static func find_under_touch(test: Node, scene: PackedScene, size: Vector2, butt
 ## a menu is open (`TouchControls.back_action()`), so a tab, a title or a
 ## button there lies under the thumb that goes back. A line counts by the
 ## text it draws (a title across the panel, its words in the middle, does
-## not), a button by all of it, which a tap there would press. A closed menu
+## not; a rich text's paragraph that aligns itself, by all its width), a
+## button by all of it, which a tap there would press. A closed menu
 ## counts, as it opens; its panel's frame does not, nor what a list scrolls
 ## out of sight, nor a dialog window, which opens in the middle of the view.
 ## Each named with its box and the button's.
@@ -437,12 +438,42 @@ static func _shown_box(control: Control) -> Rect2:
 	var box := control.get_global_rect()
 	if control is Label:
 		box = control.get_global_transform() * ReadableText.text_rect(control as Label)
+	elif control is RichTextLabel:
+		box = control.get_global_transform() * _rich_text_rect(control as RichTextLabel)
 	var holder := control.get_parent() as Control
 	while holder != null:
 		if holder.clip_contents:
 			box = box.intersection(holder.get_global_rect())
 		holder = holder.get_parent() as Control
 	return box
+
+# Where `text` draws its lines, in its own coordinates: as wide as its
+# widest line and placed by its alignment, or across all its width where its
+# BBCode aligns a paragraph itself ([center], [right], [fill]), whose place
+# it does not tell; an empty rect while it shows none.
+static func _rich_text_rect(text: RichTextLabel) -> Rect2:
+	if text.get_parsed_text().strip_edges().is_empty():
+		return Rect2()
+	var box := text.get_theme_stylebox(&"normal")
+	var room := text.size - box.get_minimum_size()
+	var size := Vector2(minf(text.get_content_width(), room.x), minf(text.get_content_height(), room.y))
+	var left := box.get_margin(SIDE_LEFT)
+	var source := text.text.to_lower()
+	if text.bbcode_enabled and (source.contains("[center") or source.contains("[right") or source.contains("[fill")):
+		size.x = room.x
+	else:
+		match text.horizontal_alignment:
+			HORIZONTAL_ALIGNMENT_CENTER:
+				left += (room.x - size.x) / 2.0
+			HORIZONTAL_ALIGNMENT_RIGHT:
+				left += room.x - size.x
+	var top := box.get_margin(SIDE_TOP)
+	match text.vertical_alignment:
+		VERTICAL_ALIGNMENT_CENTER:
+			top += (room.y - size.y) / 2.0
+		VERTICAL_ALIGNMENT_BOTTOM:
+			top += room.y - size.y
+	return Rect2(left, top, size.x, size.y)
 
 # The first of `controls` that covers more than a sliver of `box`; an empty
 # rect where none does.

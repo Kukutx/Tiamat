@@ -217,10 +217,13 @@ func test_a_menu_s_button_under_the_corner_button_is_found() -> void:
 	hud.add_child(menu)
 	menu.owner = hud
 	# A tab at the top right, under the corner button; a title across the
-	# panel, its word in the middle; a row a clipping list holds out of
-	# sight there; a dialog window's line, laid out in the window.
+	# panel, its word in the middle; a rich text's short line at its left,
+	# and one its BBCode sets at the right; a row a clipping list holds out
+	# of sight there; a dialog window's line, laid out in the window.
 	_add_at(menu, Button.new(), "Tab", Rect2(420, 8, 52, 28), hud)
 	_add_at(menu, Label.new(), "Title", Rect2(20, 12, 440, 24), hud).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_add_at(menu, RichTextLabel.new(), "Note", Rect2(20, 8, 440, 24), hud)
+	(_add_at(menu, RichTextLabel.new(), "Sign", Rect2(20, 8, 440, 24), hud) as RichTextLabel).text = "[right]Shop[/right]"
 	var list := _add_at(menu, Control.new(), "List", Rect2(300, 60, 160, 100), hud)
 	list.clip_contents = true
 	_add_at(list, Button.new(), "Row", Rect2(120, -52, 40, 28), hud)
@@ -234,8 +237,9 @@ func test_a_menu_s_button_under_the_corner_button_is_found() -> void:
 	scene.pack(hud)
 	hud.free()
 	var under := await ScreenFit.find_under_corner(self, scene, Vector2(480, 270))
-	assert_eq(under.size(), 1, str(under))
+	assert_eq(under.size(), 2, str(under))
 	assert_string_starts_with(under[0] if not under.is_empty() else "", "Menu/Tab ")
+	assert_string_starts_with(under[1] if under.size() > 1 else "", "Menu/Sign ")
 
 # Adds `control` to `holder` as `name`, at `box`, with a word of text if
 # it shows one; owned by `owner`.
@@ -243,6 +247,9 @@ func _add_at(holder: Node, control: Control, name: String, box: Rect2, owner: No
 	control.name = name
 	if control is Label:
 		(control as Label).text = "Shop"
+	elif control is RichTextLabel:
+		(control as RichTextLabel).bbcode_enabled = true
+		(control as RichTextLabel).text = "Shop"
 	elif control is Button:
 		(control as Button).text = "Tab"
 	control.position = box.position
