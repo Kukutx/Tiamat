@@ -46,7 +46,7 @@ const AUTO_ADVANCE_OPTION := &"auto_advance_dialogue"
 ## read it (`GameText.reading_seconds()`, a Chinese character as several
 ## letters).
 const AUTO_ADVANCE_PAUSE := 1.0
-## How long a line marked `[#time=auto]` stays for each letter it reads as
+## How long a line marked `[next=auto]` stays for each letter it reads as
 ## (`GameText.reading_length()`), as Dialogue Manager times one.
 const AUTO_TIME_PER_CHARACTER := 0.02
 
@@ -131,10 +131,12 @@ func advance() -> void:
 ## read (their mutations run as they would) and that question shows in full,
 ## its responses offered. A conversation with no question ahead ends.
 func skip() -> void:
-	if _line == null or _skipping:
+	if _skipping:
 		return
 	if _fetching:
 		_skip_asked = true
+	elif _line == null:
+		return
 	elif _line.responses.is_empty():
 		_run_on(_line)
 	elif _line_label.is_typing:
@@ -160,6 +162,7 @@ func _run_on(line: DialogueLine) -> void:
 			break
 		line = await _next_line.call(line.next_id)
 		if asked != _asked:
+			_skipping = false
 			return
 	_skipping = false
 	_show_line(line)
@@ -169,13 +172,14 @@ func _run_on(line: DialogueLine) -> void:
 # A press anywhere but on the panel, which reads its own clicks; the focused
 # response takes accept itself.
 func _unhandled_input(event: InputEvent) -> void:
-	if _line == null or not InputLock.is_top(self):
+	if not InputLock.is_top(self):
 		return
+	# Back counts while the first line is on its way, too.
 	if event.is_action_pressed(SKIP_ACTION):
 		get_viewport().set_input_as_handled()
 		skip()
 		return
-	if not _is_advance_press(event):
+	if _line == null or not _is_advance_press(event):
 		return
 	get_viewport().set_input_as_handled()
 	var focused := get_viewport().gui_get_focus_owner()
@@ -213,10 +217,12 @@ func _show_line(line: DialogueLine) -> void:
 	_line_label.seconds_per_step = GameSettings.get_seconds_per_character()
 	_line_label.dialogue_line = line
 	_panel.show()
+	var shown := _asked
 	if not line.text.is_empty():
 		_line_label.type_out()
 		await _line_label.finished_typing
-	if _line != line:
+	# A skip, or a line asked for since, has taken over: it times nothing.
+	if _line != line or _asked != shown or _skipping:
 		return
 	if not line.responses.is_empty():
 		_responses.show()
@@ -235,6 +241,8 @@ static func auto_advance_seconds(text: String) -> float:
 # A line moves on when its time is up; one the player waits on (auto-advance)
 # waits while a menu over the conversation takes the input.
 func _on_line_timer() -> void:
+	if _skipping or _line == null:
+		return
 	if _waiting and not InputLock.is_top(self):
 		_line_timer.start(AUTO_ADVANCE_PAUSE)
 		return

@@ -28,6 +28,20 @@ do wait(0.2)
 Fixture: Use it well.
 => END
 
+~ timed
+Fixture: Hi. [next=0.05]
+do wait(0.4)
+do give()
+Fixture: Use it well.
+=> END
+
+~ asks_later
+do wait(0.2)
+Fixture: Ready?
+- Yes
+	Fixture: Good.
+=> END
+
 ~ choose
 Fixture: Pick one.
 - Slow
@@ -257,6 +271,34 @@ func test_back_while_the_next_line_is_on_its_way_runs_on_from_it() -> void:
 	await wait_until(func() -> bool: return gone[0], 1.0)
 	assert_true(gone[0], "the conversation ends")
 	assert_eq(gifts.given, 1, "the gift is given once")
+
+func test_back_on_a_line_that_moves_on_by_itself_runs_on_once() -> void:
+	GameSettings.text_speed = GameSettingsService.TextSpeed.SLOW
+	var gifts := Gifts.new()
+	var balloon := await _start("timed", "", [gifts])
+	assert_true(balloon.is_typing(), "the timed line still types")
+	var gone := [false]
+	balloon.tree_exited.connect(func() -> void: gone[0] = true)
+	balloon.skip()
+	# The line types to its end while the skip waits for the next: its own
+	# timer must not ask for that line again.
+	await wait_until(func() -> bool: return gone[0], 2.0)
+	assert_true(gone[0], "the conversation ends, nothing left stuck")
+	assert_eq(gifts.given, 1, "the gift is given once")
+
+func test_back_while_the_first_line_is_on_its_way_shows_its_question_whole() -> void:
+	GameSettings.text_speed = GameSettingsService.TextSpeed.SLOW
+	var resource := DialogueManager.create_resource_from_text(DIALOGUE_TEXT % "") as DialogueResource
+	var balloon := DialogueService.BALLOON_SCENE.instantiate() as DialogueBalloon
+	add_child_autofree(balloon)
+	InputLock.lock(DialogueService.LOCK, false, balloon)
+	balloon.start(resource, "asks_later", [])
+	assert_null(balloon.get_line(), "the first line is on its way")
+	balloon._unhandled_input(_press(DialogueBalloon.SKIP_ACTION))
+	await wait_until(func() -> bool: return balloon.get_line() != null, 1.0)
+	assert_eq(balloon.get_line().text, "Ready?")
+	assert_false(balloon.is_typing(), "Back, pressed before it came, shows it whole as it comes")
+	assert_true(balloon.get_node("%Responses").visible, "its responses offered")
 
 func test_back_on_a_question_still_typing_shows_it_whole_and_stays_on_it() -> void:
 	GameSettings.text_speed = GameSettingsService.TextSpeed.SLOW
