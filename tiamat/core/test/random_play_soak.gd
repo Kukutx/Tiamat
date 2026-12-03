@@ -11,32 +11,34 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## to use) and uses it, so it goes from place to place. The last part of the
 ## run (`TOUCH_SHARE`) it plays as a phone player does, by touch, in the view a
 ## phone held sideways shows the game (the size it names for phones, as wide as
-## a phone where a wider screen widens it): it holds the stick, presses the
-## game's buttons and the corner one, and taps the buttons of what is open (a
-## menu, a talk), none of a dialog window's. Whatever is open, in either part,
-## must lie inside the view, as a phone shows it whole or not at all: what
-## holds the player (a menu, a talk's balloon, a minigame's screen;
-## `InputLock.get_top_owner()`) and each dialog window, a list's rows that
-## scroll aside. Played with keys, what holds the player and has controls to
-## use (a menu, a talk's answers) must hold the focus on one of its own that is
-## not disabled, as a gamepad needs (`menu_fit.gd`), whatever the run did in
-## it. Its choices come from a stream of its own seed, so a run that fails
-## plays the same again (another seed plays another run: `TIAMAT_PLAY_SEED=7`
-## in the environment), and so does the world of each new game where the game
-## rolls a fresh one; up to its first travel, since a place loads in the
-## background, for as many frames as the machine takes, and the run goes on
-## from wherever play stands by then. An error the game prints fails it, as in
-## every smoke. It accepts nothing in a dialog window (a quit, a return to the
-## title), so it plays on to its end, and every `CHECK_EVERY` frames, and at
-## the end, it checks that Back (`TouchControls.back_step()`, the corner button
-## of a phone), pressed again and again, brings the game back to play from
-## whatever is open: a menu, a talk, a minigame, a dialog window. A player is
-## never stuck. It times the game's own work the while (`frame_cost_probe.gd`),
-## in each place it plays in, travels left out: a place whose work cost more
-## than `FRAME_BUDGET_MS` a frame, on average, in whatever the run did there (a
-## crowd of creatures, a menu, a minigame), fails it. A failure tells what
-## holds the game and the latest presses; a run that passes, the places it
-## played in and what a frame cost in each.
+## a phone where a wider screen widens it), in the next language the game
+## speaks (`GameLocales.supported()`), switched to as a player does in the
+## settings: it holds the stick, presses the game's buttons and the corner one,
+## and taps the buttons of what is open (a menu, a talk), none of a dialog
+## window's. Whatever is open, in either part, must lie inside the view, as a
+## phone shows it whole or not at all: what holds the player (a menu, a talk's
+## balloon, a minigame's screen; `InputLock.get_top_owner()`) and each dialog
+## window, a list's rows that scroll aside. Played with keys, what holds the
+## player and has controls to use (a menu, a talk's answers) must hold the
+## focus on one of its own that is not disabled, as a gamepad needs
+## (`menu_fit.gd`), whatever the run did in it. Its choices come from a stream
+## of its own seed, so a run that fails plays the same again (another seed
+## plays another run: `TIAMAT_PLAY_SEED=7` in the environment), and so does the
+## world of each new game where the game rolls a fresh one; up to its first
+## travel, since a place loads in the background, for as many frames as the
+## machine takes, and the run goes on from wherever play stands by then. An
+## error the game prints fails it, as in every smoke. It accepts nothing in a
+## dialog window (a quit, a return to the title), so it plays on to its end,
+## and every `CHECK_EVERY` frames, and at the end, it checks that Back
+## (`TouchControls.back_step()`, the corner button of a phone), pressed again
+## and again, brings the game back to play from whatever is open: a menu, a
+## talk, a minigame, a dialog window. A player is never stuck. It times the
+## game's own work the while (`frame_cost_probe.gd`), in each place it plays
+## in, travels left out: a place whose work cost more than `FRAME_BUDGET_MS` a
+## frame, on average, in whatever the run did there (a crowd of creatures, a
+## menu, a minigame), fails it. A failure tells what holds the game and the
+## latest presses; a run that passes, the places it played in and what a frame
+## cost in each.
 
 ## How often it checks that Back brings play back, in physics frames.
 const CHECK_EVERY := 600
@@ -61,6 +63,9 @@ const ARRIVED := 12.0
 const SEED_VARIABLE := "TIAMAT_PLAY_SEED"
 ## The script of the game's definition, whose `world_seed` it reads.
 const GAME_DEFINITION := "res://tiamat/core/session/game_definition.gd"
+## The script of the languages a game speaks, the next of which the touch
+## part plays in.
+const GAME_LOCALES := "res://tiamat/core/settings/game_locales.gd"
 ## The share of the run, at its end, it plays by touch.
 const TOUCH_SHARE := 0.5
 ## The physics frames a layout that reaches outside the view is given to
@@ -217,7 +222,7 @@ func _actions() -> Array[StringName]:
 
 # Plays on as a phone player does: the touch controls show, in the view a
 # phone held sideways shows (from play, so no dialog window stays where the
-# view it opened in had its middle).
+# view it opened in had its middle), in the next language the game speaks.
 func _play_by_touch() -> void:
 	_release_all()
 	_by_touch = true
@@ -227,7 +232,12 @@ func _play_by_touch() -> void:
 	if bool(screen_fit.call("widens")):
 		phone.x = maxf(phone.x, roundf(phone.y * float(screen_fit.get(&"PHONE_ASPECT"))))
 	root.content_scale_size = Vector2i(phone)
-	print("%s: plays by touch in a view of %s from frame %d" % [smoke_name, root.content_scale_size, _played])
+	# As a player picks it in the settings: what shows changes its words then.
+	var locales: PackedStringArray = load(GAME_LOCALES).call("supported")
+	var settings := root.get_node("GameSettings")
+	var locale := String(settings.get("locale"))
+	settings.call("set_locale", locales[(locales.find(locale) + 1) % locales.size()])
+	print("%s: plays by touch in a view of %s, in %s, from frame %d" % [smoke_name, root.content_scale_size, settings.get("locale"), _played])
 
 # Whether nothing is wrong with what is open (`_open_problems()`) for long:
 # a problem the same a few frames later fails the run; one that changed
