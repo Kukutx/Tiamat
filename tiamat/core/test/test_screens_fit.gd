@@ -84,8 +84,11 @@ func test_every_screen_keeps_to_the_view_in_text_a_third_longer() -> void:
 			var scene := load(path) as PackedScene
 			var found := await ScreenFit.find_overlaps(self, scene, size)
 			found.append_array(await ScreenFit.find_spills(self, scene, size))
+			# Drift starts with what reaches outside the view: one or the other.
 			if ScreenFit.widens():
 				found.append_array(await ScreenFit.find_drift(self, scene, size))
+			else:
+				found.append_array(await ScreenFit.find_outside(self, scene, size))
 			for line: String in found:
 				problems.append("%s at %s %s" % [path, size, line])
 	MenuFit.show_text(get_tree(), locale)
