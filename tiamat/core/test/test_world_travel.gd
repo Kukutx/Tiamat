@@ -119,6 +119,27 @@ func test_going_to_a_location_waits_until_the_player_stands_in_it() -> void:
 	assert_false(await travel.go_to(&"removed_future_location"), "a travel that cannot start")
 	assert_eq(ended, [true], "only a travel that started ends")
 
+func test_a_portal_leaves_the_player_be_for_frames_of_play_after_an_arrival() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SCENE_DIRECTORY))
+	assert_eq(ResourceSaver.save(_location_scene(), _scene_path), OK)
+	var location := WorldLocationData.new()
+	location.id = LOCATION
+	location.display_name = "Cellar"
+	location.scene_path = _scene_path
+	location.default_spawn_id = ENTRY
+	ContentFixture.use(self, [location]).find_problems()
+	var travel := WorldTravelService.new()
+	add_child_autofree(travel)
+	assert_true(await travel.go_to(LOCATION))
+	assert_false(travel.can_enter_portal(), "not on arrival")
+	var frames := ceili(WorldTravelService.ARRIVAL_PORTAL_GRACE_SECONDS * Engine.physics_ticks_per_second)
+	# A first frame longer than the grace, as a phone preparing the place has.
+	OS.delay_msec(ceili(WorldTravelService.ARRIVAL_PORTAL_GRACE_SECONDS * 1000.0) + 100)
+	assert_false(travel.can_enter_portal(), "nor after a hitch longer than the grace")
+	for _frame: int in frames:
+		await get_tree().physics_frame
+	assert_true(travel.can_enter_portal(), "but once its frames of play have passed")
+
 func test_a_travel_carries_its_parameters_and_enters_the_region() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SCENE_DIRECTORY))
 	assert_eq(ResourceSaver.save(_location_scene(), _scene_path), OK)
