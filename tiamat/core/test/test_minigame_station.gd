@@ -146,7 +146,7 @@ func test_the_pause_menu_s_challenges_tell_how_far_the_player_is() -> void:
 	assert_eq(MiniGameDefinition.describe_challenges(), PackedStringArray([
 		"Won 0 of 2",
 		"First Battle — not won yet",
-		"Second Battle — needs Win First Battle",
+		"Second Battle — locked: Win First Battle",
 	]))
 	WorldState.add_int(MiniGameDefinition.wins_key(FIRST), 2)
 	GameProfile.set_flag(MiniGameDefinition.best_score_key(FIRST), 4)

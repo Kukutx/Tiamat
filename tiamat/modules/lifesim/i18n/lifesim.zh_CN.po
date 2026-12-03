@@ -758,3 +758,6 @@ msgstr " · 今年已参加"
 
 msgid "%s — %s, %02d:%02d"
 msgstr "%s — %s，%02d:%02d"
+
+msgid "%s — needs %s"
+msgstr "%s — 需要：%s"

@@ -11,7 +11,8 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## way elsewhere, something to use) and uses it, so it goes from place to
 ## place. Its choices come from a stream of its own seed, so a run that fails
 ## plays the same again (another seed plays another run:
-## `TIAMAT_PLAY_SEED=7` in the environment). An error the game prints fails
+## `TIAMAT_PLAY_SEED=7` in the environment), and so does the world of each new
+## game where the game rolls a fresh one. An error the game prints fails
 ## it, as in every smoke. It accepts nothing in a dialog window (a quit, a
 ## return to the title), so it plays on to its end, and every `CHECK_EVERY`
 ## frames, and at the end, it checks that Back (`TouchControls.back_step()`,
@@ -41,6 +42,8 @@ const WALK_MOST := 300
 const ARRIVED := 12.0
 ## The environment variable that plays another seed than `play_seed`.
 const SEED_VARIABLE := "TIAMAT_PLAY_SEED"
+## The script of the game's definition, whose `world_seed` it reads.
+const GAME_DEFINITION := "res://tiamat/core/session/game_definition.gd"
 ## The actions of the menus it presses besides the game's own.
 const MENU_ACTIONS: Array[StringName] = [&"ui_accept", &"ui_cancel", &"ui_up", &"ui_down", &"ui_left", &"ui_right"]
 
@@ -62,6 +65,7 @@ func _run() -> void:
 	if asked.is_valid_int():
 		play_seed = asked.to_int()
 	_random.seed = play_seed
+	_seed_new_games()
 	if not await _start_play():
 		return
 	var actions := _actions()
@@ -87,6 +91,20 @@ func _start_play() -> bool:
 			return await _back_to_play()
 	_fail("The new game reached no place with a player in %d frames" % START_MOST)
 	return false
+
+# Has each new game of the run seed its world from the run's stream where the
+# game fixes no world seed (`GameDefinition.world_seed` 0) and would roll a
+# fresh one: so a run plays the same again in a game whose world differs from
+# game to game. A game that fixes one keeps it.
+func _seed_new_games() -> void:
+	var session := root.get_node("GameSession")
+	var after_random := int(session.get_script().get_script_constant_map()["NEW_GAME_ORDER_RANDOM"]) + 1
+	session.call("register_new_game_step", &"play_seed", after_random, _seed_world)
+
+func _seed_world() -> void:
+	var definition := load(GAME_DEFINITION).call("current") as Resource
+	if int(definition.get("world_seed")) == 0:
+		root.get_node("GameRandom").call("set_seed", _random.randi_range(1, 0x7fffffff))
 
 # The game's actions it presses: its own (none a developer's, `debug_`), and
 # the menus'.
@@ -156,15 +174,16 @@ func _walk_to_something() -> void:
 		_release_all()
 
 # The things of the place the player may walk to: what they use (an
-# `Interactable`) and the ways elsewhere (a `ScenePortal`), told apart by what
-# they have, since a main loop names no class.
+# `Interactable`) and the ways elsewhere (a `ScenePortal`, or the trigger of a
+# doorway that names where it goes, as a game's imported one does), told
+# apart by what they have, since a main loop names no class.
 func _things() -> Array[Node2D]:
 	var things: Array[Node2D] = []
 	if current_scene == null:
 		return things
 	for node: Node in current_scene.find_children("*", "Area2D", true, false):
 		var area := node as Area2D
-		if area.is_visible_in_tree() and (area.has_signal(&"interacted") or &"target_location_id" in area):
+		if area.is_visible_in_tree() and (area.has_signal(&"interacted") or &"target_location_id" in area or &"target_location_id" in area.get_parent()):
 			things.append(area)
 	return things
 
