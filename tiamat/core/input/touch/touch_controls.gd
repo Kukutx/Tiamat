@@ -45,7 +45,9 @@ extends CanvasLayer
 ##
 ## On a device played by touch, a button smaller than a fingertip takes the
 ## taps that land just beside it (`TouchTarget`), and a list scrolls under a
-## finger that drags it from one of its buttons (`TouchScroll`).
+## finger that drags it from one of its buttons (`TouchScroll`). On any
+## device, a dialog window closes at Back, the corner button's or a pad's, as
+## at Escape (`DialogBack`).
 
 ## The controls that show, or where they sit, changed.
 signal layout_changed
@@ -108,6 +110,7 @@ func _ready() -> void:
 	# The player's size, side and opacity of the controls.
 	GameSettings.changed.connect(_layout)
 	_show({})
+	DialogBack.watch(get_tree())
 	# A button smaller than a fingertip takes the taps beside it, and a list
 	# scrolls under a finger that drags it from a button.
 	if DisplayServer.is_touchscreen_available() or InputPromptService.starts_on_touch():
