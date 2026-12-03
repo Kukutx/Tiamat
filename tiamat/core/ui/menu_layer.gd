@@ -14,6 +14,13 @@ extends CanvasLayer
 ##
 ## A menu passes its id to the constructor (`super(&"shop_menu")` in its
 ## `_init()`), opens with arguments of its own and then calls `show_menu()`.
+##
+## While it shows, a button of it that is disabled with the focus on it (a
+## purchase made with it that the player can no longer afford) gives the
+## focus on (`focus_past()`), and while it is on top with nothing in focus (a
+## question over it just closed, a tap beside its buttons), the control of it
+## that had the focus last takes it back, or its first open one: so a gamepad
+## never rests on a button that does nothing, nor has nothing to move from.
 
 ## Emitted when the menu closes.
 signal closed
@@ -37,6 +44,9 @@ const NOTE_COLOR := Color(0.78, 0.78, 0.84)
 
 ## The menu's name: its group and the reason of its lock.
 var menu_id: StringName
+
+# The control of the menu that had the focus last.
+var _last_focus: Control
 
 func _init(id: StringName) -> void:
 	menu_id = id
@@ -129,6 +139,22 @@ static func focus_kept(buttons: Array[Button], key: Variant, fallback: Control) 
 			return
 	focus(fallback)
 
+## Gives the focus on from `button`, a button of a list just disabled: to the
+## next button of its list (its parent) that is open (shown, not disabled,
+## taking the focus), else the nearest open one before it; with none, to
+## `fallback`, if any.
+static func focus_past(button: BaseButton, fallback: Control = null) -> void:
+	var list := button.get_parent()
+	var at := button.get_index()
+	var order: Array = range(at + 1, list.get_child_count()) + range(at - 1, -1, -1)
+	for index: int in order:
+		var next := list.get_child(index) as BaseButton
+		if next != null and next.is_visible_in_tree() and not next.disabled and next.focus_mode != Control.FOCUS_NONE:
+			focus(next)
+			return
+	if fallback != null:
+		focus(fallback)
+
 ## Has the arrows go through `controls` in their order: down from each to the
 ## next and up back, or right and left when `across`. The layout alone sends
 ## an arrow to the nearest control that way, which skips one where another
@@ -201,6 +227,10 @@ func show_menu() -> void:
 	var opened := not visible
 	visible = true
 	InputLock.lock(menu_id, true, self)
+	# Each frame, whatever the menu does in its own: one that extends it may
+	# have a `_process()` of its own.
+	if is_inside_tree() and not get_tree().process_frame.is_connected(_keep_focus_open):
+		get_tree().process_frame.connect(_keep_focus_open)
 	if opened:
 		GameEvents.menu_opened.emit(menu_id)
 
@@ -210,8 +240,49 @@ func close() -> void:
 		return
 	visible = false
 	InputLock.unlock(menu_id)
+	if is_inside_tree() and get_tree().process_frame.is_connected(_keep_focus_open):
+		get_tree().process_frame.disconnect(_keep_focus_open)
 	GameEvents.menu_closed.emit(menu_id)
 	closed.emit()
+
+# Each frame the menu shows: gives the focus on from a button of the menu
+# disabled with the focus on it (`focus_past()`), to the menu's first open
+# control where its list has none; and, on top with nothing in focus and no
+# dialog window over it, back to the control that had it last, or the first
+# open one.
+func _keep_focus_open() -> void:
+	if not visible or not is_inside_tree():
+		return
+	var viewport := get_viewport()
+	var focus_owner := viewport.gui_get_focus_owner()
+	if focus_owner != null:
+		if not is_ancestor_of(focus_owner):
+			return
+		if _is_open_control(focus_owner):
+			_last_focus = focus_owner
+		elif focus_owner is BaseButton and (focus_owner as BaseButton).disabled:
+			focus_past(focus_owner as BaseButton, _first_open_control())
+		return
+	if not InputLock.is_top(self) or not viewport.get_embedded_subwindows().is_empty():
+		return
+	var back := _last_focus if is_instance_valid(_last_focus) and is_ancestor_of(_last_focus) and _is_open_control(_last_focus) else _first_open_control()
+	if back != null:
+		focus(back)
+
+# The first control of the menu the player can focus and use, or null.
+func _first_open_control() -> Control:
+	for node: Node in find_children("*", "Control", true, false):
+		if _is_open_control(node as Control):
+			return node as Control
+	return null
+
+# Whether the menu may give `control` the focus: it shows, takes the focus,
+# and is neither a disabled button nor a text field, which would raise a
+# phone's keyboard the player put away.
+static func _is_open_control(control: Control) -> bool:
+	if control is LineEdit or control is TextEdit:
+		return false
+	return control.is_visible_in_tree() and control.focus_mode == Control.FOCUS_ALL and not (control is BaseButton and (control as BaseButton).disabled)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if visible and InputLock.is_top(self) and event.is_action_pressed("ui_cancel"):

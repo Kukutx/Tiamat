@@ -2,38 +2,40 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 
 ## Plays a game at random for a while, as a player who presses everything
 ## would: the soak of each game that extends this file by its path
-## (`test/runtime/random_play_soak.gd`, setting `smoke_name`,
-## `save_directory`, and `frames` or `play_seed` if it likes, in `_init()`).
-## From a new game it holds one or two of the game's actions at a time for a
-## moment each (its moves more often, while the player is in play; its uses,
-## its attacks, its menus, and their arrows, accept and cancel; none a
-## developer's, `debug_`), and now and then walks to a thing of the place (a
-## way elsewhere, something to use) and uses it, so it goes from place to
-## place. The last part of the run (`TOUCH_SHARE`) it plays as a phone player
-## does, by touch, in the view a phone held sideways shows the game (the size
-## it names for phones, as wide as a phone where a wider screen widens it): it
-## holds the stick, presses the game's buttons and the corner one, and taps
-## the buttons of what is open (a menu, a talk), none of a dialog window's.
-## Whatever is open, in either part, must lie inside the view, as a phone
-## shows it whole or not at all: what holds the player (a menu, a talk's
-## balloon, a minigame's screen; `InputLock.get_top_owner()`) and each dialog
-## window, a list's rows that scroll aside. Its choices come from a stream of its own seed, so a run that fails
-## plays the same again (another seed plays another run:
+## (`test/runtime/random_play_soak.gd`, setting `smoke_name`, `save_directory`,
+## and `frames` or `play_seed` if it likes, in `_init()`). From a new game it
+## holds one or two of the game's actions at a time for a moment each (its
+## moves more often, while the player is in play; its uses, its attacks, its
+## menus, and their arrows, accept and cancel; none a developer's, `debug_`),
+## and now and then walks to a thing of the place (a way elsewhere, something
+## to use) and uses it, so it goes from place to place. The last part of the
+## run (`TOUCH_SHARE`) it plays as a phone player does, by touch, in the view a
+## phone held sideways shows the game (the size it names for phones, as wide as
+## a phone where a wider screen widens it): it holds the stick, presses the
+## game's buttons and the corner one, and taps the buttons of what is open (a
+## menu, a talk), none of a dialog window's. Whatever is open, in either part,
+## must lie inside the view, as a phone shows it whole or not at all: what
+## holds the player (a menu, a talk's balloon, a minigame's screen;
+## `InputLock.get_top_owner()`) and each dialog window, a list's rows that
+## scroll aside. Played with keys, a menu on top must hold the focus on a
+## control of its own that is not disabled, as a gamepad needs (`menu_fit.gd`),
+## whatever the run did in it. Its choices come from a stream of its own seed,
+## so a run that fails plays the same again (another seed plays another run:
 ## `TIAMAT_PLAY_SEED=7` in the environment), and so does the world of each new
-## game where the game rolls a fresh one; up to its first travel, since a
-## place loads in the background, for as many frames as the machine takes,
-## and the run goes on from wherever play stands by then. An error the game
-## prints fails it, as in every smoke. It accepts nothing in a dialog window (a quit, a
-## return to the title), so it plays on to its end, and every `CHECK_EVERY`
+## game where the game rolls a fresh one; up to its first travel, since a place
+## loads in the background, for as many frames as the machine takes, and the
+## run goes on from wherever play stands by then. An error the game prints
+## fails it, as in every smoke. It accepts nothing in a dialog window (a quit,
+## a return to the title), so it plays on to its end, and every `CHECK_EVERY`
 ## frames, and at the end, it checks that Back (`TouchControls.back_step()`,
-## the corner button of a phone), pressed again and again, brings the game
-## back to play from whatever is open: a menu, a talk, a minigame, a dialog
-## window. A player is never stuck. It times the game's own work the while
+## the corner button of a phone), pressed again and again, brings the game back
+## to play from whatever is open: a menu, a talk, a minigame, a dialog window.
+## A player is never stuck. It times the game's own work the while
 ## (`frame_cost_probe.gd`), in each place it plays in, travels left out: a
 ## place whose work cost more than `FRAME_BUDGET_MS` a frame, on average, in
-## whatever the run did there (a crowd of creatures, a menu, a minigame),
-## fails it. A failure tells what holds the game and the latest presses; a run
-## that passes, the places it played in and what a frame cost in each.
+## whatever the run did there (a crowd of creatures, a menu, a minigame), fails
+## it. A failure tells what holds the game and the latest presses; a run that
+## passes, the places it played in and what a frame cost in each.
 
 ## How often it checks that Back brings play back, in physics frames.
 const CHECK_EVERY := 600
@@ -60,16 +62,14 @@ const SEED_VARIABLE := "TIAMAT_PLAY_SEED"
 const GAME_DEFINITION := "res://tiamat/core/session/game_definition.gd"
 ## The share of the run, at its end, it plays by touch.
 const TOUCH_SHARE := 0.5
-## The finger on the stick, which also taps what is open (the engine makes a
-## mouse of the first finger alone), and the finger on a touch button.
-const STICK_FINGER := 0
-const BUTTON_FINGER := 1
 ## The physics frames a layout that reaches outside the view is given to
 ## settle (a list just rebuilt, a line that wraps) before the run fails.
 const SETTLE_FRAMES := 3
 ## The checks of the game's screens whose measures it shares.
 const SCREEN_FIT := "res://tiamat/core/test/screen_fit.gd"
 const MENU_FIT := "res://tiamat/core/test/menu_fit.gd"
+## Its fingers on the screen while it plays by touch.
+const TouchFingers := preload("res://tiamat/core/test/touch_fingers.gd")
 ## The actions of the menus it presses besides the game's own.
 const MENU_ACTIONS: Array[StringName] = [&"ui_accept", &"ui_cancel", &"ui_up", &"ui_down", &"ui_left", &"ui_right"]
 
@@ -93,16 +93,17 @@ var _probe: Node
 var _costs: Dictionary[String, PackedFloat64Array] = {}
 # The place of the frames it timed last.
 var _timed_place := ""
-# Whether it plays by touch now, and its fingers down: where each is, in the
-# view.
+# Whether it plays by touch now, and its fingers on the screen.
 var _by_touch := false
-var _fingers: Dictionary[int, Vector2] = {}
+var _fingers: TouchFingers
 
 func _run() -> void:
 	var asked := OS.get_environment(SEED_VARIABLE)
 	if asked.is_valid_int():
 		play_seed = asked.to_int()
 	_random.seed = play_seed
+	_fingers = TouchFingers.new(root)
+	_fingers.told = _tell
 	_seed_new_games()
 	_probe = FrameCostProbe.new()
 	root.add_child(_probe)
@@ -114,7 +115,7 @@ func _run() -> void:
 	while _played < frames:
 		if not _by_touch and _played >= frames - int(frames * TOUCH_SHARE) and _in_play():
 			_play_by_touch()
-		if not await _shown_fits():
+		if not await _open_is_sound():
 			return
 		await _press_some(actions)
 		if _played >= next_check:
@@ -218,32 +219,46 @@ func _play_by_touch() -> void:
 	root.content_scale_size = Vector2i(phone)
 	print("%s: plays by touch in a view of %s from frame %d" % [smoke_name, root.content_scale_size, _played])
 
-# Whether what is open lies inside the view (`_overflow()`), given a few
-# frames to settle; false, with a failure, when it does not.
-func _shown_fits() -> bool:
-	if _overflow().is_empty():
+# Whether nothing is wrong with what is open (`_open_problems()`) for long:
+# a problem the same a few frames later fails the run; one that changed
+# meanwhile (a picture sliding in, a list laying itself out) is still in
+# motion, and is measured again at the next check.
+func _open_is_sound() -> bool:
+	var before := _open_problems()
+	if before.is_empty():
 		return true
 	await _frames(SETTLE_FRAMES)
-	var problems := _overflow()
-	if problems.is_empty():
+	var kept := PackedStringArray()
+	for problem: String in _open_problems():
+		if before.has(problem):
+			kept.append(problem)
+	if kept.is_empty():
 		return true
-	_fail("After %d frames, what is open reaches outside the view %s: %s; %s" % [_played, root.get_visible_rect().size, ", ".join(problems), _describe()])
+	_fail("After %d frames, in the view %s: %s; %s" % [_played, root.get_visible_rect().size, ", ".join(kept), _describe()])
 	return false
 
-# The parts of what holds the player (a menu, a talk's balloon, a minigame's
-# screen) and the dialog windows that reach outside the view, each with its
-# rect; a list's rows that scroll are none.
-func _overflow() -> PackedStringArray:
+# What is wrong with what is open: the parts of what holds the player (a
+# menu, a talk's balloon, a minigame's screen) and the dialog windows that
+# reach outside the view, each with its rect (a list's rows that scroll are
+# none); and, played with keys, a menu on top (`MenuLayer`) without a
+# control of its own in focus, or with a disabled one, as a gamepad needs.
+func _open_problems() -> PackedStringArray:
 	var menu_fit: GDScript = load(MENU_FIT)
 	var view := root.get_visible_rect()
 	var problems := PackedStringArray()
 	var holder := root.get_node("InputLock").call("get_top_owner") as Node
 	if holder is Control or holder is CanvasLayer:
-		problems.append_array(menu_fit.call("find_overflow", holder, view))
+		for part: String in menu_fit.call("find_overflow", holder, view):
+			problems.append("%s reaches outside the view" % part)
+		# A dialog window over the menu holds the focus meanwhile.
+		if not _by_touch and holder.has_method(&"show_menu") and not _has_window():
+			var focus: String = menu_fit.call("find_focus_problem", holder)
+			if not focus.is_empty():
+				problems.append(focus)
 	for window: Window in root.get_embedded_subwindows():
 		var line: String = menu_fit.call("find_window_overflow", window, view)
 		if not line.is_empty():
-			problems.append(line)
+			problems.append("%s reaches outside the view" % line)
 	return problems
 
 # Holds one or two actions for a moment, then lets go.
@@ -290,10 +305,10 @@ func _walk_to_something() -> void:
 			break
 		var jump := to.y < -ARRIVED / 2.0 and _random.randf() < 0.3
 		if _by_touch:
-			_lift(BUTTON_FINGER)
-			_hold_stick(to.normalized())
+			_fingers.lift(TouchFingers.BUTTON)
+			_fingers.hold_stick(to.normalized())
 			if jump:
-				_hold_button(&"jump")
+				_fingers.hold_button(&"jump")
 		else:
 			_release_all()
 			if absf(to.x) > ARRIVED / 2.0:
@@ -307,7 +322,7 @@ func _walk_to_something() -> void:
 	if not _in_play():
 		return
 	if _by_touch:
-		_hold_button(&"interact")
+		_fingers.hold_button(&"interact")
 	elif InputMap.has_action(&"interact"):
 		_press(&"interact", true)
 	await _frames(3)
@@ -325,84 +340,22 @@ func _touch_some(in_play: bool) -> void:
 	var roll := _random.randf()
 	var tappable: Array[Control] = []
 	if not in_play:
-		tappable = _tappable()
+		tappable = _fingers.tappable()
 	if roll < 0.9 and (in_play or (roll < 0.4 and not shown.is_empty())):
 		if roll < 0.65 and stick.is_visible_in_tree():
-			_hold_stick(Vector2.from_angle(_random.randf() * TAU))
+			_fingers.hold_stick(Vector2.from_angle(_random.randf() * TAU))
 		if (roll >= 0.45 or not stick.is_visible_in_tree()) and not shown.is_empty():
-			_hold_button(shown[_random.randi_range(0, shown.size() - 1)])
+			_fingers.hold_button(shown[_random.randi_range(0, shown.size() - 1)])
 	elif roll < 0.75 and not tappable.is_empty() and not _has_window():
-		_tap(tappable[_random.randi_range(0, tappable.size() - 1)])
+		_fingers.tap(tappable[_random.randi_range(0, tappable.size() - 1)])
 	elif roll < 0.85 and not _has_window():
 		var view := root.get_visible_rect()
-		_touch(STICK_FINGER, view.position + Vector2(_random.randf(), _random.randf()) * view.size, true, "the view")
+		_fingers.press(TouchFingers.STICK, view.position + Vector2(_random.randf(), _random.randf()) * view.size, "the view")
 	else:
-		_hold_button(StringName(touch.call("back_action")))
+		_fingers.hold_button(StringName(touch.call("back_action")))
 	await _frames(_random.randi_range(10, 60) if in_play else _random.randi_range(2, 8))
 	_release_all()
 	await _frames(2)
-
-# The buttons a finger may tap where something holds the player (a menu, a
-# talk's answers): those that show and are open, in the view, none of a
-# dialog window's (only Back closes one) nor of the touch controls.
-func _tappable() -> Array[Control]:
-	var touch := root.get_node("TouchControls")
-	var view := root.get_visible_rect()
-	var found: Array[Control] = []
-	for node: Node in root.find_children("*", "BaseButton", true, false):
-		var button := node as BaseButton
-		if button.disabled or not button.is_visible_in_tree() or button.get_window() != root or touch.is_ancestor_of(button):
-			continue
-		if view.has_point(button.get_global_transform_with_canvas() * (button.size * 0.5)):
-			found.append(button)
-	return found
-
-# Puts the stick's finger on the stick, pushed toward `direction`.
-func _hold_stick(direction: Vector2) -> void:
-	var stick := root.get_node("TouchControls").call("get_stick") as Control
-	if not stick.is_visible_in_tree():
-		return
-	var center: Vector2 = stick.call("get_center")
-	if not _fingers.has(STICK_FINGER):
-		_touch(STICK_FINGER, center, true, "the stick")
-	_drag(STICK_FINGER, center + direction * float(stick.get("radius")))
-
-# Puts a finger on the touch button of `action` while one shows.
-func _hold_button(action: StringName) -> void:
-	var button := root.get_node("TouchControls").call("get_button", action) as Control
-	if button == null or _fingers.has(BUTTON_FINGER):
-		return
-	var center: Vector2 = button.call("get_center")
-	_touch(BUTTON_FINGER, center, true, "the %s button" % action)
-
-# Taps `control` (lifted with the other fingers).
-func _tap(control: Control) -> void:
-	_touch(STICK_FINGER, control.get_global_transform_with_canvas() * (control.size * 0.5), true, "%s '%s'" % [control.name, (control as Button).text if control is Button else ""])
-
-# A finger `index` down or up at `at`, a point of the view, as the screen
-# sends it: in the window's coordinates.
-func _touch(index: int, at: Vector2, pressed: bool, what := "") -> void:
-	var event := InputEventScreenTouch.new()
-	event.index = index
-	event.position = root.get_final_transform() * at
-	event.pressed = pressed
-	Input.parse_input_event(event)
-	if pressed:
-		_fingers[index] = at
-		_tell("touch %s" % what)
-	else:
-		_fingers.erase(index)
-
-func _drag(index: int, at: Vector2) -> void:
-	var event := InputEventScreenDrag.new()
-	event.index = index
-	event.position = root.get_final_transform() * at
-	Input.parse_input_event(event)
-	_fingers[index] = at
-
-func _lift(index: int) -> void:
-	if _fingers.has(index):
-		_touch(index, _fingers[index], false)
 
 # The things of the place the player may walk to: what they use (an
 # `Interactable`) and the ways elsewhere (a `ScenePortal`, or the trigger of a
@@ -427,7 +380,9 @@ func _choose(actions: Array[StringName], in_play: bool) -> StringName:
 
 # Presses Back until play goes on, as a player stuck in something would; a
 # scene of the game's own with no player (a title, an ending) starts a new
-# game. False, with a failure, when play does not come back.
+# game. What is open is checked before each press (`_open_is_sound()`), so
+# what the last presses opened, and what a press uncovers, are too. False,
+# with a failure, when play does not come back or something open is wrong.
 func _back_to_play() -> bool:
 	_release_all()
 	var touch := root.get_node("TouchControls")
@@ -438,6 +393,8 @@ func _back_to_play() -> bool:
 		if not _has_player() and String(touch.call("back_action")).is_empty():
 			print("%s: left play for %s after %d frames; a new game starts" % [smoke_name, _scene_name(), _played])
 			return await _start_play()
+		if not await _open_is_sound():
+			return false
 		touch.call("back_step")
 	_fail("After %d frames, %d presses of Back left the game out of play: %s" % [_played, BACK_MOST, _describe()])
 	return false
@@ -488,8 +445,7 @@ func _release_all() -> void:
 	_held.clear()
 	for action: StringName in held:
 		_press(action, false)
-	for index: int in _fingers.keys():
-		_lift(index)
+	_fingers.lift_all()
 
 func _frames(count: int) -> void:
 	for _frame: int in count:

@@ -7,6 +7,8 @@ extends GutTest
 ## (`MenuColumns`). A thing of the world takes the game's menu, or adds one of
 ## its own (`find_or_add()`).
 
+const MenuFit := preload("res://tiamat/core/test/menu_fit.gd")
+
 # The core's menus whose panels grow with the view, the settings first.
 const CORE_MENUS: Array[String] = [
 	"res://tiamat/core/ui/settings_menu.tscn",
@@ -59,6 +61,104 @@ func test_cancel_closes_the_menu_and_leaving_the_tree_gives_the_controls_back() 
 	menu.free()
 	assert_false(InputLock.is_locked(), "a freed menu holds nothing")
 	assert_false(get_tree().paused)
+
+func test_a_button_disabled_with_the_focus_gives_it_on_while_the_menu_shows() -> void:
+	var menu := FixtureMenu.new()
+	add_child_autofree(menu)
+	var list := VBoxContainer.new()
+	menu.add_child(list)
+	var buttons: Array[Button] = []
+	for label: String in ["A", "B", "C"]:
+		var button := Button.new()
+		button.text = label
+		list.add_child(button)
+		buttons.append(button)
+	var close := Button.new()
+	menu.add_child(close)
+	menu.show_menu()
+	buttons[1].grab_focus()
+	buttons[1].disabled = true
+	await _frames(2)
+	assert_true(buttons[2].has_focus(), "on to the next open button of its list")
+	buttons[2].disabled = true
+	await _frames(2)
+	assert_true(buttons[0].has_focus(), "else the nearest open one before it")
+	buttons[0].disabled = true
+	await _frames(2)
+	assert_true(close.has_focus(), "else the menu's first open control")
+	menu.close()
+	buttons[0].disabled = false
+	buttons[0].grab_focus()
+	buttons[0].disabled = true
+	await _frames(2)
+	assert_true(buttons[0].has_focus(), "a closed menu leaves the focus alone")
+
+func test_a_menu_on_top_with_nothing_in_focus_takes_it_back() -> void:
+	var menu := FixtureMenu.new()
+	add_child_autofree(menu)
+	var list := VBoxContainer.new()
+	menu.add_child(list)
+	var first := Button.new()
+	var second := Button.new()
+	list.add_child(first)
+	list.add_child(second)
+	var question := ConfirmationDialog.new()
+	menu.add_child(question)
+	menu.show_menu()
+	second.grab_focus()
+	await _frames(2)
+	get_viewport().gui_release_focus()
+	await _frames(2)
+	assert_true(second.has_focus(), "the control that had it last takes it back")
+	question.popup_centered()
+	get_viewport().gui_release_focus()
+	await _frames(2)
+	assert_null(get_viewport().gui_get_focus_owner(), "a question over the menu keeps it meanwhile")
+	question.hide()
+	await _frames(2)
+	assert_true(second.has_focus(), "the question gone, the menu takes it back")
+	second.visible = false
+	get_viewport().gui_release_focus()
+	await _frames(2)
+	assert_true(first.has_focus(), "else its first open control")
+	InputLock.lock(&"fixture_over", true)
+	get_viewport().gui_release_focus()
+	await _frames(2)
+	assert_null(get_viewport().gui_get_focus_owner(), "a menu not on top leaves the focus alone")
+	InputLock.unlock(&"fixture_over")
+	menu.close()
+
+func test_the_fit_names_what_reaches_outside_but_not_what_scrolls_or_is_clear() -> void:
+	var host := Control.new()
+	add_child_autofree(host)
+	var view := Rect2(0, 0, 100, 100)
+	var inside := Control.new()
+	inside.position = Vector2(10, 10)
+	inside.size = Vector2(20, 20)
+	host.add_child(inside)
+	var out := Control.new()
+	out.name = "Out"
+	out.position = Vector2(90, 10)
+	out.size = Vector2(20, 20)
+	host.add_child(out)
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2(10, 40)
+	scroll.size = Vector2(50, 50)
+	host.add_child(scroll)
+	var rows := Control.new()
+	rows.custom_minimum_size = Vector2(40, 400)
+	scroll.add_child(rows)
+	var waiting := Control.new()
+	waiting.position = Vector2(-50, 0)
+	waiting.size = Vector2(20, 20)
+	waiting.modulate.a = 0.0
+	host.add_child(waiting)
+	await _frames(2)
+	var problems := MenuFit.find_overflow(host, view)
+	assert_eq(problems.size(), 1, "only the part out of the view: %s" % [problems])
+	assert_string_contains(problems[0], "Out")
+	waiting.modulate.a = 0.5
+	assert_eq(MenuFit.find_overflow(host, view).size(), 2, "a picture that fades in is seen")
 
 func test_a_thing_of_the_world_takes_the_games_menu_or_adds_one_of_its_own() -> void:
 	var host := Node2D.new()
@@ -183,3 +283,7 @@ func test_a_core_menu_is_laid_out_in_the_core_s_view_and_grows_in_a_taller_game_
 	# A game laid out in a 640x360 view, as a port of an old game may be.
 	height.fit_to(360.0, height.get_layout_height())
 	assert_gt(panel.offset_bottom - panel.offset_top, laid_out, "the settings show more of their rows in the taller game's own view")
+
+func _frames(count: int) -> void:
+	for _frame: int in count:
+		await get_tree().process_frame
