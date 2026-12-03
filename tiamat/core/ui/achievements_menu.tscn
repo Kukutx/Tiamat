@@ -38,6 +38,7 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "Achievements"
 horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="Summary" type="Label" parent="Dim/Panel/Layout"]
 unique_name_in_owner = true

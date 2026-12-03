@@ -394,12 +394,17 @@ static func _moved_clear(node: Node, box: Rect2, screen: Node) -> bool:
 ## of the panel holding them (a `Panel` or `PanelContainer`): a menu whose
 ## rows take more room than its panel gives, so its last row (its buttons)
 ## hangs past the panel's edge over what lies behind. A closed menu counts, as
-## it opens; a part the menu hides itself, and what a list scrolls (inside a
+## it opens: shown, so its containers give each line its width, and a line
+## that wraps (a title) takes the height it needs at that width, not one word
+## to a line; a part the menu hides itself, and what a list scrolls (inside a
 ## control that clips what it holds), are left out. Each spill is named once,
 ## by the outermost part that spills.
 static func find_spills(test: Node, scene: PackedScene, size: Vector2) -> PackedStringArray:
 	var view := await _host(test, scene, size)
 	var screen := view.get_child(0)
+	if _open_closed_layers(screen):
+		await test.get_tree().process_frame
+		await test.get_tree().process_frame
 	var problems := PackedStringArray()
 	for node: Node in screen.find_children("*", "Control", true, false):
 		var panel := node as Control
@@ -407,6 +412,19 @@ static func find_spills(test: Node, scene: PackedScene, size: Vector2) -> Packed
 			_add_spills(screen, panel, panel, panel.get_global_rect().grow(OVERLAP), problems)
 	view.free()
 	return problems
+
+# Shows each hidden layer of `screen`, itself among them (a closed menu), as
+# it shows once it opens; true when it showed one.
+static func _open_closed_layers(screen: Node) -> bool:
+	var layers := screen.find_children("*", "CanvasLayer", true, false)
+	layers.append(screen)
+	var opened := false
+	for node: Node in layers:
+		var layer := node as CanvasLayer
+		if layer != null and not layer.visible:
+			layer.visible = true
+			opened = true
+	return opened
 
 # Adds to `problems` each part under `holder` that reaches past `edge`, the
 # box of `panel`, without looking inside one that spills or clips.

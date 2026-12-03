@@ -41,6 +41,7 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "Settings"
 horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="Pages" type="ScrollContainer" parent="Dim/Panel/Layout"]
 layout_mode = 2

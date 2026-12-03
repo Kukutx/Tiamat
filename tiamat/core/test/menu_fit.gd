@@ -4,6 +4,12 @@ extends RefCounted
 ## every layer's menus.
 
 const ScreenFit := preload("res://tiamat/core/test/screen_fit.gd")
+## The languages a game speaks, by path, as a run's own script names no class.
+const Locales := preload("res://tiamat/core/settings/game_locales.gd")
+
+## How much longer than the English the text runs while `show_text()` has
+## it longer: a third, as a translation into German or French often does.
+const LONGER_TEXT := 0.3
 
 ## Has `tree` show the game in a view of `size`, one of the views it is laid
 ## out in (`ScreenFit.view_sizes()`), as a phone shows its own: the menus a
@@ -24,28 +30,56 @@ static func find_overflow(root: Node, view: Rect2) -> PackedStringArray:
 	_check(root, view.grow(0.5), problems)
 	return problems
 
+## Has the game show its text in `locale`, as when the player picks a
+## language (`GameSettings.locale_changed`; their own choice stays as it is),
+## and with each line a third longer (`LONGER_TEXT`), in brackets, where
+## `longer`, as a translation that runs long would: Godot's
+## pseudolocalization, its letters left as they are, so the game's font draws
+## them all.
+static func show_text(tree: SceneTree, locale: String, longer := false) -> void:
+	ProjectSettings.set_setting("internationalization/pseudolocalization/expansion_ratio", LONGER_TEXT)
+	ProjectSettings.set_setting("internationalization/pseudolocalization/replace_with_accents", false)
+	TranslationServer.pseudolocalization_enabled = longer
+	TranslationServer.reload_pseudolocalization()
+	TranslationServer.set_locale(locale)
+	var settings := tree.root.get_node_or_null("GameSettings")
+	if settings != null:
+		settings.emit_signal("locale_changed", locale)
+
 ## The visible controls under `menu` that reach outside the view
 ## (`find_overflow()`), in each view the game is laid out in
 ## (`ScreenFit.view_sizes()`): the view it shows, then each other, a phone's
-## smaller one among them, the menu laid out in it a frame later, named with
-## the view. The view the game showed is back once it returns.
+## smaller one among them, then each again in English a third longer
+## (`show_text()`), as a translation may have it; the menu is laid out a
+## frame later, and each problem is named with the view and the text. The
+## view and the language the game showed are back once it returns.
 static func find_overflow_in_views(menu: Node) -> PackedStringArray:
 	var tree := menu.get_tree()
 	var problems := find_overflow(menu, menu.get_viewport().get_visible_rect())
 	var shown := tree.root.content_scale_size
 	var sizes := ScreenFit.view_sizes()
 	for size: Vector2 in sizes.slice(1):
-		show_view(tree, size)
-		# Containers sort their children on the frame after a change.
-		await tree.process_frame
-		await tree.process_frame
+		await _lay_out(tree, size)
 		for line: String in find_overflow(menu, menu.get_viewport().get_visible_rect()):
 			problems.append("%s in the view %s" % [line, size])
-	if sizes.size() > 1:
-		tree.root.content_scale_size = shown
-		await tree.process_frame
-		await tree.process_frame
+	var locale := TranslationServer.get_locale()
+	show_text(tree, Locales.SOURCE, true)
+	for size: Vector2 in sizes:
+		await _lay_out(tree, size)
+		for line: String in find_overflow(menu, menu.get_viewport().get_visible_rect()):
+			problems.append("%s in the view %s, with the text longer" % [line, size])
+	show_text(tree, locale)
+	tree.root.content_scale_size = shown
+	await tree.process_frame
+	await tree.process_frame
 	return problems
+
+# Shows the game in a view of `size` and waits for the containers, which sort
+# their children on the frame after a change.
+static func _lay_out(tree: SceneTree, size: Vector2) -> void:
+	show_view(tree, size)
+	await tree.process_frame
+	await tree.process_frame
 
 ## Has the player use `thing` of the world (its `Interactable` child) and gives
 ## the open menu it added as a child of its own, or null: a thing that opens a

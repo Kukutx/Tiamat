@@ -10,7 +10,9 @@ extends MenuLayer
 ## is offered, "Locked" before, and a press buys it or tells what it still
 ## needs (`get_still_needed()`), on a touchscreen as with a mouse. A housing
 ## with no expansion left offers none, and the row of them gives way when none
-## has one.
+## has one. The lines under the list scroll where a phone's view, or a
+## translation longer than the English, leaves them too little room, and a
+## taller view shows more of them (`MenuHeight`).
 
 ## The menu's id (its group) and its scene, which an animal ledger adds when
 ## the game holds none of its own (`MenuLayer.find_or_add()`).
@@ -20,11 +22,11 @@ const SCENE_PATH := "res://tiamat/modules/lifesim/animals/animal_management_menu
 @onready var title_label: Label = $Panel/VBox/Title
 @onready var summary_label: Label = $Panel/VBox/Summary
 @onready var animal_select: OptionButton = $Panel/VBox/AnimalSelect
-@onready var details_label: RichTextLabel = $Panel/VBox/Details
-@onready var name_edit: LineEdit = $Panel/VBox/RenameRow/Name
-@onready var rename_button: Button = $Panel/VBox/RenameRow/Rename
-@onready var feed_row: HBoxContainer = $Panel/VBox/FeedRow
-@onready var expansion_row: HBoxContainer = $Panel/VBox/ExpansionRow
+@onready var details_label: RichTextLabel = $Panel/VBox/Scroll/Lines/Details
+@onready var name_edit: LineEdit = $Panel/VBox/Scroll/Lines/RenameRow/Name
+@onready var rename_button: Button = $Panel/VBox/Scroll/Lines/RenameRow/Rename
+@onready var feed_row: HBoxContainer = $Panel/VBox/Scroll/Lines/FeedRow
+@onready var expansion_row: HBoxContainer = $Panel/VBox/Scroll/Lines/ExpansionRow
 @onready var sell_button: Button = $Panel/VBox/Actions/Sell
 @onready var close_button: Button = $Panel/VBox/Actions/Close
 @onready var confirm_sell: ConfirmationDialog = $ConfirmSell

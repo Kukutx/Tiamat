@@ -1,6 +1,7 @@
 extends GutTest
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
+const MenuFit := preload("res://tiamat/core/test/menu_fit.gd")
 const REEL := &"fixture_reel"
 
 func before_each() -> void:
@@ -32,6 +33,13 @@ func test_hitting_the_zone_wins_with_the_attempts_left() -> void:
 	assert_not_null(result)
 	assert_true(result.success)
 	assert_eq(result.score, 3)
+
+func test_the_reel_fits_each_view_in_longer_text_too() -> void:
+	(func() -> void: await MiniGameHost.run(REEL, {"difficulty": 1, "seed": 4})).call()
+	var reel := _active_reel()
+	assert_not_null(reel)
+	await get_tree().process_frame
+	assert_eq(await MenuFit.find_overflow_in_views(reel), PackedStringArray())
 
 func test_misses_use_up_attempts_and_lose() -> void:
 	var outcome := {}

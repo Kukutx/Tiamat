@@ -39,6 +39,7 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "Letter"
 horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="Sender" type="Label" parent="Panel/VBox"]
 layout_mode = 2
