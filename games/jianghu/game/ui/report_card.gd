@@ -22,7 +22,7 @@ func _ready() -> void:
 	_body = JianghuStyle.label("", 13)
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body.custom_minimum_size = Vector2(266, 0)
-	var ok := Button.new()
+	var ok := JianghuStyle.wrap(Button.new())
 	ok.text = tr("Good")
 	ok.pressed.connect(_close)
 	layout.add_child(_title)
