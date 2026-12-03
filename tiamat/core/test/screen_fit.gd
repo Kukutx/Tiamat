@@ -396,8 +396,8 @@ static func find_under_touch(test: Node, scene: PackedScene, size: Vector2, butt
 ## a menu is open (`TouchControls.back_action()`), so a tab, a title or a
 ## button there lies under the thumb that goes back. A line counts by the
 ## text it draws (a title across the panel, its words in the middle, does
-## not; a rich text's paragraph that aligns itself, by all its width), a
-## button by all of it, which a tap there would press. A closed menu
+## not; a rich text that aligns a paragraph itself or reads right to left,
+## by all its width), a button by all of it, which a tap there would press. A closed menu
 ## counts, as it opens; its panel's frame does not, nor what a list scrolls
 ## out of sight, nor a dialog window, which opens in the middle of the view.
 ## Each named with its box and the button's.
@@ -449,8 +449,9 @@ static func _shown_box(control: Control) -> Rect2:
 
 # Where `text` draws its lines, in its own coordinates: as wide as its
 # widest line and placed by its alignment, or across all its width where its
-# BBCode aligns a paragraph itself ([center], [right], [fill]), whose place
-# it does not tell; an empty rect while it shows none.
+# BBCode aligns a paragraph itself ([center], [right], [fill], [p align=]),
+# whose place it does not tell, or it reads right to left, which turns its
+# alignment; an empty rect while it shows none.
 static func _rich_text_rect(text: RichTextLabel) -> Rect2:
 	if text.get_parsed_text().strip_edges().is_empty():
 		return Rect2()
@@ -459,7 +460,8 @@ static func _rich_text_rect(text: RichTextLabel) -> Rect2:
 	var size := Vector2(minf(text.get_content_width(), room.x), minf(text.get_content_height(), room.y))
 	var left := box.get_margin(SIDE_LEFT)
 	var source := text.text.to_lower()
-	if text.bbcode_enabled and (source.contains("[center") or source.contains("[right") or source.contains("[fill")):
+	var aligns_itself := text.bbcode_enabled and ["[center", "[right", "[fill", "[p "].any(func(tag: String) -> bool: return source.contains(tag))
+	if aligns_itself or _reads_right_to_left(text):
 		size.x = room.x
 	else:
 		match text.horizontal_alignment:
@@ -474,6 +476,19 @@ static func _rich_text_rect(text: RichTextLabel) -> Rect2:
 		VERTICAL_ALIGNMENT_BOTTOM:
 			top += room.y - size.y
 	return Rect2(left, top, size.x, size.y)
+
+# Whether `text` lays its lines out right to left: by its own direction, by
+# the layout's where it takes that, or, where it finds its own (the
+# default), by any right-to-left letter of its text.
+static func _reads_right_to_left(text: RichTextLabel) -> bool:
+	match text.text_direction:
+		Control.TEXT_DIRECTION_RTL:
+			return true
+		Control.TEXT_DIRECTION_LTR:
+			return false
+		Control.TEXT_DIRECTION_INHERITED:
+			return text.is_layout_rtl()
+	return RegEx.create_from_string("[\\x{0590}-\\x{08FF}\\x{FB1D}-\\x{FDFF}\\x{FE70}-\\x{FEFF}]").search(text.get_parsed_text()) != null
 
 # The first of `controls` that covers more than a sliver of `box`; an empty
 # rect where none does.

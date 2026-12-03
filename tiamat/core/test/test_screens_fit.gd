@@ -218,12 +218,16 @@ func test_a_menu_s_button_under_the_corner_button_is_found() -> void:
 	menu.owner = hud
 	# A tab at the top right, under the corner button; a title across the
 	# panel, its word in the middle; a rich text's short line at its left,
-	# and one its BBCode sets at the right; a row a clipping list holds out
-	# of sight there; a dialog window's line, laid out in the window.
+	# and ones its BBCode sets at the right, that reads right to left, and
+	# whose letters do; a row a clipping list holds out of sight there; a
+	# dialog window's line, laid out in the window.
 	_add_at(menu, Button.new(), "Tab", Rect2(420, 8, 52, 28), hud)
 	_add_at(menu, Label.new(), "Title", Rect2(20, 12, 440, 24), hud).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_add_at(menu, RichTextLabel.new(), "Note", Rect2(20, 8, 440, 24), hud)
 	(_add_at(menu, RichTextLabel.new(), "Sign", Rect2(20, 8, 440, 24), hud) as RichTextLabel).text = "[right]Shop[/right]"
+	(_add_at(menu, RichTextLabel.new(), "Aside", Rect2(20, 8, 440, 24), hud) as RichTextLabel).text = "[p align=right]Shop[/p]"
+	(_add_at(menu, RichTextLabel.new(), "Backward", Rect2(20, 8, 440, 24), hud) as RichTextLabel).text_direction = Control.TEXT_DIRECTION_RTL
+	(_add_at(menu, RichTextLabel.new(), "Letters", Rect2(20, 8, 440, 24), hud) as RichTextLabel).text = "\u05d7\u05e0\u05d5\u05ea"
 	var list := _add_at(menu, Control.new(), "List", Rect2(300, 60, 160, 100), hud)
 	list.clip_contents = true
 	_add_at(list, Button.new(), "Row", Rect2(120, -52, 40, 28), hud)
@@ -237,9 +241,10 @@ func test_a_menu_s_button_under_the_corner_button_is_found() -> void:
 	scene.pack(hud)
 	hud.free()
 	var under := await ScreenFit.find_under_corner(self, scene, Vector2(480, 270))
-	assert_eq(under.size(), 2, str(under))
-	assert_string_starts_with(under[0] if not under.is_empty() else "", "Menu/Tab ")
-	assert_string_starts_with(under[1] if under.size() > 1 else "", "Menu/Sign ")
+	var found: Array[String] = []
+	for line: String in under:
+		found.append(line.get_slice(" ", 0))
+	assert_eq(found, ["Menu/Tab", "Menu/Sign", "Menu/Aside", "Menu/Backward", "Menu/Letters"] as Array[String], str(under))
 
 # Adds `control` to `holder` as `name`, at `box`, with a word of text if
 # it shows one; owned by `owner`.
