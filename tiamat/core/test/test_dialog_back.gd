@@ -2,8 +2,8 @@ extends GutTest
 
 ## A dialog window closes at Back from any device (`DialogBack`): the corner
 ## button of the touch controls and a pad's back button cancel a question as
-## Escape does, once; a dialog that tells closes, and one that keeps open at
-## Escape stays.
+## Escape does, once, even after a finger touched the screen beside it; a
+## dialog that tells closes, and one that keeps open at Escape stays.
 
 var _using_touch := false
 
@@ -32,6 +32,26 @@ func test_a_pad_s_back_button_cancels_a_question() -> void:
 	_tap(button)
 	await wait_process_frames(2)
 	assert_false(dialog.visible)
+	assert_eq(told, ["canceled"])
+
+func test_a_finger_beside_a_question_leaves_it_to_back() -> void:
+	var dialog := await _open(ConfirmationDialog.new())
+	var told := _told(dialog)
+	var beside := Vector2(get_viewport().get_visible_rect().size.x - 4, 4)
+	# A finger on a touch control, then the one the engine makes a mouse of.
+	for finger: int in [1, 0]:
+		for down: bool in [true, false]:
+			var touch := InputEventScreenTouch.new()
+			touch.index = finger
+			touch.position = get_tree().root.get_final_transform() * beside
+			touch.pressed = down
+			Input.parse_input_event(touch)
+			await wait_process_frames(2)
+	assert_true(dialog.visible, "a finger beside it answers nothing")
+	assert_true(dialog.has_focus(), "it takes the focus back")
+	assert_true(TouchControls.back_step())
+	await wait_process_frames(2)
+	assert_false(dialog.visible, "Back still cancels it")
 	assert_eq(told, ["canceled"])
 
 func test_escape_still_cancels_once() -> void:
