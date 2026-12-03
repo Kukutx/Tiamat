@@ -80,6 +80,12 @@ func is_top(owner: Node) -> bool:
 func get_top_reason() -> StringName:
 	return _locks.keys().back() if not _locks.is_empty() else &""
 
+## Who took the lock on top: the mode that reads input now (a menu, a talk's
+## balloon, a minigame), so a test can look at what holds the player. Null
+## while no lock is held, or the one on top has no owner (a travel).
+func get_top_owner() -> Node:
+	return _locks[get_top_reason()]["owner"] as Node if not _locks.is_empty() else null
+
 ## The reasons holding a lock, sorted.
 func get_reasons() -> Array[StringName]:
 	var reasons: Array[StringName] = []
