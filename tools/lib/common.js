@@ -83,9 +83,17 @@ function run(command, args, options = {}) {
       stdio: ["ignore", "pipe", "pipe"],
       windowsHide: true,
     });
+    // The output keeps whole lines: a line one stream has not ended yet waits
+    // for its end, so a line of the other (Godot's ERROR: and WARNING: lines
+    // go to stderr) never runs on from the middle of it and still starts a
+    // line. A line no stream ended is kept at the close, ended.
     const chunks = [];
+    const unended = new Map();
     const collect = (stream) => (chunk) => {
-      chunks.push(chunk);
+      const held = Buffer.concat([unended.get(stream) || Buffer.alloc(0), chunk]);
+      const end = held.lastIndexOf(0x0a) + 1;
+      if (end > 0) chunks.push(held.subarray(0, end));
+      unended.set(stream, held.subarray(end));
       if (!options.quiet) {
         stream.write(chunk);
       }
@@ -98,6 +106,9 @@ function run(command, args, options = {}) {
     // A process a signal stopped (a crash, the out-of-memory killer) has no
     // exit code: it reads as 1, and `signal` names the signal.
     child.on("close", (code, signal) => {
+      for (const rest of unended.values()) {
+        if (rest.length > 0) chunks.push(rest, Buffer.from("\n"));
+      }
       resolve({ code: code === null ? 1 : code, signal: signal || null, output: Buffer.concat(chunks).toString("utf8") });
     });
   });
