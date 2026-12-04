@@ -176,13 +176,22 @@ func _read_edited_saves() -> void:
 		await physics_frame
 	var scrambled := 0
 	for _load: int in SCRAMBLED_LOADS:
+		# None drawn that this build loads (each edited where the place or the
+		# day was) is the seed's, not the game's: that load is left out.
 		var data := SaveEdits.scrambled(manager, save, _random)
-		if not data.is_empty():
-			root.get_node("GameSession").call("end_activities")
-			scrambled += 1 if bool(await manager.apply_snapshot(data)) else 0
-			await _frames(BACK_WAIT)
-			var player := get_first_node_in_group("player") as Node2D
-			_check(player == null or player.global_position.is_finite(), "A save edited all over put the player out of the world, at %s" % (player.global_position if player != null else Vector2.ZERO))
+		if data.is_empty():
+			continue
+		root.get_node("GameSession").call("end_activities")
+		if not bool(await manager.apply_snapshot(data)):
+			_fail("A save edited all over that this build loads did not load")
+			continue
+		scrambled += 1
+		await _frames(BACK_WAIT)
+		var player := get_first_node_in_group("player") as Node2D
+		if player == null:
+			_fail("A save edited all over loaded a place with no player in it: %s" % _scene_name())
+		else:
+			_check(player.global_position.is_finite(), "A save edited all over put the player out of the world, at %s" % player.global_position)
 	root.get_node("GameSession").call("end_activities")
 	_check(bool(await manager.apply_snapshot(save.duplicate(true))), "The save of where the run stood did not load again")
 	print("%s: read its save back with %d values edited by hand, %d of them a save it loads, and loaded %d saves edited all over" % [smoke_name, edits, loaded, scrambled])

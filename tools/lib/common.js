@@ -86,14 +86,23 @@ function run(command, args, options = {}) {
     // The output keeps whole lines: a line one stream has not ended yet waits
     // for its end, so a line of the other (Godot's ERROR: and WARNING: lines
     // go to stderr) never runs on from the middle of it and still starts a
-    // line. A line no stream ended is kept at the close, ended.
+    // line. A line no stream ended is kept at the close, ended. An unended
+    // line is held as the chunks it came in, so a long one is copied once,
+    // not again with each chunk.
     const chunks = [];
     const unended = new Map();
     const collect = (stream) => (chunk) => {
-      const held = Buffer.concat([unended.get(stream) || Buffer.alloc(0), chunk]);
-      const end = held.lastIndexOf(0x0a) + 1;
-      if (end > 0) chunks.push(held.subarray(0, end));
-      unended.set(stream, held.subarray(end));
+      const held = unended.get(stream) || [];
+      const end = chunk.lastIndexOf(0x0a) + 1;
+      if (end === 0) {
+        held.push(chunk);
+      } else {
+        for (const part of held) chunks.push(part);
+        chunks.push(chunk.subarray(0, end));
+        held.length = 0;
+        if (end < chunk.length) held.push(chunk.subarray(end));
+      }
+      unended.set(stream, held);
       if (!options.quiet) {
         stream.write(chunk);
       }
@@ -107,7 +116,7 @@ function run(command, args, options = {}) {
     // exit code: it reads as 1, and `signal` names the signal.
     child.on("close", (code, signal) => {
       for (const rest of unended.values()) {
-        if (rest.length > 0) chunks.push(rest, Buffer.from("\n"));
+        if (rest.length > 0) chunks.push(Buffer.concat(rest), Buffer.from("\n"));
       }
       resolve({ code: code === null ? 1 : code, signal: signal || null, output: Buffer.concat(chunks).toString("utf8") });
     });

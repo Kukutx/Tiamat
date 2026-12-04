@@ -28,7 +28,7 @@ func get_boon() -> BoonData:
 
 ## Whether the peddler of this depth of the run sold its boon.
 func is_sold() -> bool:
-	return bool(RunState.get_value(_sold_key(), false))
+	return RunState.get_bool(_sold_key())
 
 func get_label(_context: Dictionary) -> String:
 	var boon := get_boon()

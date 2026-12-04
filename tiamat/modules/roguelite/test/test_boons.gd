@@ -214,3 +214,15 @@ func test_a_boon_names_itself_and_changes_something_the_game_reads() -> void:
 	assert_eq(boon.find_problems(ContentRegistry.active), PackedStringArray(["has no display name", "changes no stat and has no actions"]))
 	boon = _boon(&"fixture_odd", "Odd", {&"fixture_no_such_stat": 2.0}, {})
 	assert_eq(boon.find_problems(ContentRegistry.active), PackedStringArray(["changes stat 'fixture_no_such_stat', which no installed module or the game reads"]))
+
+func test_an_altar_reads_what_a_hand_edited_save_left_in_the_run_as_unspent() -> void:
+	RunState.start_run()
+	var altar := ALTAR_SCENE.instantiate() as BoonAltar
+	altar.key = "edited"
+	add_child_autofree(altar)
+	for wrong: Variant in [{}, [], "yes", 1, 2.5, null]:
+		RunState.set_value(&"altar:edited", wrong)
+		assert_false(altar.is_spent(), "%s is no flag" % [wrong])
+	for wrong: Variant in [{}, [], "x", 2.5, true, null, -4]:
+		RunState.set_value(&"altar_rerolls:edited", wrong)
+		assert_eq(altar.get_rerolls_left(), altar.rerolls, "%s is no count of rerolls" % [wrong])

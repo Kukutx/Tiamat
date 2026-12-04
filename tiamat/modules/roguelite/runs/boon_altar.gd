@@ -52,7 +52,7 @@ func get_key() -> String:
 
 ## Whether the player took a boon here in this run.
 func is_spent() -> bool:
-	return RunState.get_value(_spent_key(), false) == true
+	return RunState.get_bool(_spent_key())
 
 ## The boons the altar offers now: none once spent.
 func get_offer() -> Array[BoonData]:
@@ -138,7 +138,7 @@ func _rerolls_key() -> StringName:
 	return StringName("altar_rerolls:%s" % get_key())
 
 func _rerolled() -> int:
-	return int(RunState.get_value(_rerolls_key(), 0))
+	return maxi(RunState.get_int(_rerolls_key()), 0)
 
 # The choice that rerolls the offer: its price and how many rerolls are left.
 func _reroll_choice() -> ChoiceMenu.Choice:
