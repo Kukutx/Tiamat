@@ -169,3 +169,17 @@ test("a file a preset's include_filter ships names what it needs too", (t) => {
   assert.deepEqual(report.unused.map((entry) => [entry.path, entry.presets]), [["game/art/cover.png", ["Linux"]]]);
   assert.deepEqual(report.missing, []);
 });
+
+test("a path a shipped table names without quotes is a need too", (t) => {
+  const game = fixture(
+    {
+      "game/covers.csv": "id,art\ncover,res://game/art/cover.png\n",
+      "game/art/cover.png": "png",
+      "game/art/cover.png.import": imported("uid://aaaaaaaa"),
+    },
+    [["Web", "all_resources", `${EXCLUDES},game/art/*`]],
+  );
+  t.after(() => cleanup(game));
+  const report = checkGameAssets(game);
+  assert.deepEqual(report.missing, [{ path: "game/art/cover.png", by: "game/covers.csv", presets: ["Web"], filter: "game/art/*" }]);
+});

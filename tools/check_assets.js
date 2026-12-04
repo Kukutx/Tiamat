@@ -177,8 +177,9 @@ function checkGameAssets(game) {
       if (!unused.has(asset.path)) unused.set(asset.path, { path: asset.path, size: asset.size, presets: [] });
       unused.get(asset.path).presets.push(preset.name);
     }
-    // What the exported files name, by a quoted res:// path (spaces and
-    // all) or by uid, and the preset leaves out.
+    // What the exported files name, by a res:// path, quoted (spaces and
+    // all) or not (a cell of a table, a line of notes: up to a space, a comma,
+    // a quote or a closing bracket), or by uid, and the preset leaves out.
     const wanted = new Map();
     const want = (target, file) => {
       if (!wanted.has(target)) wanted.set(target, file);
@@ -187,6 +188,9 @@ function checkGameAssets(game) {
       const content = read(file);
       for (const match of content.matchAll(/(["'])res:\/\/(.+?)\1/g)) {
         if (files.has(match[2])) want(match[2], file);
+      }
+      for (const match of content.matchAll(/res:\/\/([^"'\s,)\]]+)/g)) {
+        if (files.has(match[1])) want(match[1], file);
       }
       for (const match of content.matchAll(/uid:\/\/[a-z0-9]+/g)) {
         const target = byUid.get(match[0]);

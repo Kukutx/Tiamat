@@ -5,7 +5,8 @@
 // .godot-version unless --allow-engine-drift (a test build only), signs the
 // Android package, checks what each pack holds and puts the licenses beside
 // each build. Each build knows the commit it was made from (its project.godot
-// names it for the export alone), which the game shows beside its version.
+// names it for the export alone), which the game shows beside its version. A
+// Web game that installs as an app keeps its boot picture for offline starts.
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -201,6 +202,7 @@ async function exportPresets({ game, presets = PRESET_NAMES, godotBin, skipValid
         fail(`Export '${name}' did not create '${label}'.`);
       }
       await verifyExportContents({ game, pckPath: exportedPack(target), godotBin: godot });
+      if (target.name === "Web") keepBootPictureOffline(parent);
 
       // Distribution licenses stay beside the executable or Web payload rather
       // than inside the PCK, which keeps legal documents out of res:// while
@@ -235,7 +237,29 @@ async function exportPresets({ game, presets = PRESET_NAMES, godotBin, skipValid
   }
 }
 
-module.exports = { PRESET_NAMES, exportPresets };
+// The text of a Web export's service worker that also keeps `file` when it is
+// installed (its CACHED_FILES).
+function workerKeeping(text, file) {
+  const line = /^const CACHED_FILES = (\[[^\n]*\]);$/m;
+  if (!line.test(text)) fail("The Web export's service worker has no CACHED_FILES list to add to; see what this engine's worker keeps.");
+  return text.replace(line, (_whole, list) => {
+    const files = JSON.parse(list);
+    if (!files.includes(file)) files.push(file);
+    return `const CACHED_FILES = ${JSON.stringify(files)};`;
+  });
+}
+
+// An installed Web game (a progressive web app) opens on a page that shows
+// its boot picture (index.png) while it loads, which Godot's service worker
+// does not keep: the worker keeps it too, so the game starts with no network
+// as it starts online.
+function keepBootPictureOffline(webDir) {
+  const worker = path.join(webDir, "index.service.worker.js");
+  if (!fs.existsSync(worker) || !fs.existsSync(path.join(webDir, "index.png"))) return;
+  fs.writeFileSync(worker, workerKeeping(fs.readFileSync(worker, "utf8"), "index.png"), "utf8");
+}
+
+module.exports = { PRESET_NAMES, exportPresets, workerKeeping };
 
 if (require.main === module) {
   main(async () => {

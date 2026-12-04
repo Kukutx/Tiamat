@@ -7,9 +7,10 @@ const test = require("node:test");
 const { checkLocalization, collectNonDialogueKeys, collectPoEntries, layerLiterals, placeholderProblem, punctuationProblem, repeatProblem } = require("./check_localization");
 const { androidIconPaths, expectedRecord, staleAndroidIcon } = require("./lib/android_icon");
 const { ENGINE_VERSION_RE, removeRecursive, rootPath, tempFile } = require("./lib/common");
-const { assertAutoloadScripts, checkFoundation, checkGameAutoloads, gamePath, gameVersion, listGameIds, loadGame, parseReleaseTag, projectString, readFoundation, releaseTag, resolveGames, templateGame } = require("./lib/games");
+const { assertAutoloadScripts, checkFoundation, checkGameAutoloads, gamePath, gameVersion, listGameIds, loadGame, parseReleaseTag, projectSetting, projectString, readFoundation, releaseTag, resolveGames, templateGame } = require("./lib/games");
 const { desiredLinks } = require("./link");
-const { desiredAddonExcludes, desiredAutoloads, desiredTestDirs, moduleOrder, poTranslation, projectInSync, stampedProject, syncedExportPresets, syncedGutConfig, syncedProject } = require("./lib/project");
+const { desiredAddonExcludes, desiredAutoloads, desiredTestDirs, moduleOrder, poTranslation, projectInSync, stampedProject, syncedExportPresets, syncedGutConfig, syncedProject, webAppOrientation } = require("./lib/project");
+const { workerKeeping } = require("./export");
 const { createGame, describeStarters, listStarters, readStarter } = require("./new_game");
 const { PRESET_NAMES, androidVersionCode, applicationId } = require("./lib/targets");
 const { runWithin, selectGames } = require("./ci");
@@ -591,12 +592,36 @@ test("linking gives a game a preset for every target, exporting to its build dir
     assert.ok(synced.includes("version/code=100"), "0.1.0 is version code 100");
     assert.ok(synced.includes("permissions/internet=false"), "a game without npc_ai stays offline");
     assert.ok(synced.includes("permissions/vibrate=true"), "the core shakes the phone (Haptics)");
+    assert.ok(synced.includes("progressive_web_app/enabled=true"), "a new game installs from the Web as an app");
+    assert.ok(synced.includes("progressive_web_app/display=0"), "and opens filling the screen");
     // A key typed into the file by hand goes: signing keys come from the environment.
     const leaked = synced.replace('keystore/release_password=""', 'keystore/release_password="hunter2"');
     assert.ok(!syncedExportPresets(leaked, game).includes("hunter2"));
   } finally {
     removeRecursive(out);
   }
+});
+
+test("a Web game that installs as an app opens held as the game is held, on its boot colour, and starts offline as online", () => {
+  assert.equal(webAppOrientation(null), 1, "landscape when the game names no way to hold the phone");
+  assert.equal(webAppOrientation("4"), 1, "landscape either way up");
+  assert.equal(webAppOrientation("1"), 2);
+  assert.equal(webAppOrientation("5"), 2, "portrait either way up");
+  assert.equal(webAppOrientation("6"), 0, "any way the phone turns");
+  for (const id of listGameIds()) {
+    const game = loadGame(id);
+    const presets = fs.readFileSync(gamePath(game, "export_presets.cfg"), "utf8");
+    if (!presets.includes("progressive_web_app/enabled=true")) continue;
+    const orientation = webAppOrientation(projectSetting(game, "display", "window/handheld/orientation"));
+    assert.ok(presets.includes(`progressive_web_app/orientation=${orientation}`), `${id} opens held as the game is`);
+    assert.ok(presets.includes(`progressive_web_app/background_color=${projectSetting(game, "application", "boot_splash/bg_color")}`), `${id} opens on its boot colour`);
+    assert.ok(presets.includes("progressive_web_app/ensure_cross_origin_isolation_headers=false"), `${id} has no threads to isolate for`);
+  }
+  const worker = 'const CACHE_NAME = "x";\nconst CACHED_FILES = ["index.html","index.js"];\n';
+  const keeping = workerKeeping(worker, "index.png");
+  assert.equal(keeping, 'const CACHE_NAME = "x";\nconst CACHED_FILES = ["index.html","index.js","index.png"];\n');
+  assert.equal(workerKeeping(keeping, "index.png"), keeping, "a file kept already is kept once");
+  assert.throws(() => workerKeeping("self.addEventListener('fetch', () => {});\n", "index.png"), /CACHED_FILES/);
 });
 
 test("an Android version code grows with the game's version", () => {
