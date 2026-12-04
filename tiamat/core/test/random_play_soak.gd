@@ -34,7 +34,10 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## machine takes, and the run goes on from wherever play stands by then. An
 ## error the game prints fails it, as in every smoke. It accepts nothing in a
 ## dialog window (a quit, a return to the title), so it plays on to its end,
-## and every `CHECK_EVERY` frames, and at the end, it checks that Back
+## and `AWAYS` times, at frames drawn at random, it sends the game away as a
+## phone or a browser tab does (`_go_away()`): the game must come back to it,
+## or start again on its title and continue the slot with a player in the
+## world. Every `CHECK_EVERY` frames, and at the end, it checks that Back
 ## (`TouchControls.back_step()`, the corner button of a phone), pressed again
 ## and again, brings the game back to play from whatever is open: a menu, a
 ## talk, a minigame, a dialog window. A player is never stuck. It times the
@@ -96,6 +99,13 @@ const SaveEdits := preload("res://tiamat/core/test/save_edits.gd")
 const EDITS_EACH := 64
 ## How many saves edited all over it then loads in full (`save_edits.gd`).
 const SCRAMBLED_LOADS := 4
+## How many times, at frames drawn at random, it sends the game away
+## (`_go_away()`).
+const AWAYS := 3
+## What the system tells a game it leaves for another app, a tab or the home
+## screen, in turn; and what it tells one the player comes back to.
+const AWAY_NOTIFICATIONS: Array[int] = [Node.NOTIFICATION_APPLICATION_FOCUS_OUT, Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT, Node.NOTIFICATION_APPLICATION_PAUSED]
+const BACK_NOTIFICATIONS: Array[int] = [Node.NOTIFICATION_APPLICATION_RESUMED, Node.NOTIFICATION_APPLICATION_FOCUS_IN, Node.NOTIFICATION_WM_WINDOW_FOCUS_IN]
 ## The actions of the menus it presses besides the game's own.
 const MENU_ACTIONS: Array[StringName] = [&"ui_accept", &"ui_cancel", &"ui_up", &"ui_down", &"ui_left", &"ui_right"]
 
@@ -127,6 +137,13 @@ var _fingers: TouchFingers
 var _by_pad := false
 var _pad_actions: Array[StringName] = []
 var _pad_held: Dictionary[StringName, InputEvent] = {}
+# The frames it sends the game away at, the latest first; and how many times
+# the player came back to it as it was, and started it again and continued,
+# from the autosave it wrote on leaving or from an older save.
+var _aways: Array[int] = []
+var _came_back := 0
+var _continued := 0
+var _continued_older := 0
 
 func _run() -> void:
 	var asked := OS.get_environment(SEED_VARIABLE)
@@ -143,6 +160,10 @@ func _run() -> void:
 		return
 	var actions := _actions()
 	print("%s: seed %d, %d frames, actions %s" % [smoke_name, play_seed, frames, ", ".join(actions)])
+	for _away: int in AWAYS:
+		_aways.append(_random.randi_range(BACK_WAIT, frames - 1))
+	_aways.sort()
+	_aways.reverse()
 	var next_check := CHECK_EVERY
 	while _played < frames:
 		if not _by_touch and _played >= frames - int(frames * TOUCH_SHARE) and _in_play():
@@ -152,12 +173,17 @@ func _run() -> void:
 		if not await _open_is_sound():
 			return
 		await _press_some(actions)
+		if not _aways.is_empty() and _played >= _aways.back():
+			_aways.pop_back()
+			if not await _go_away():
+				return
 		if _played >= next_check:
 			next_check += CHECK_EVERY
 			if not await _back_to_play():
 				return
 	if await _back_to_play():
 		print("%s: played %d frames in %s" % [smoke_name, _played, ", ".join(_places.keys().map(func(place: String) -> String: return place.get_file().get_basename()))])
+		print("%s: went away %d times: came back %d, started again and continued %d, %d of them from an older save than one written on leaving" % [smoke_name, AWAYS, _came_back, _continued, _continued_older])
 		_check_costs()
 		await _read_edited_saves()
 
@@ -196,6 +222,70 @@ func _read_edited_saves() -> void:
 	_check(bool(await manager.apply_snapshot(save.duplicate(true))), "The save of where the run stood did not load again")
 	print("%s: read its save back with %d values edited by hand, %d of them a save it loads, and loaded %d saves edited all over" % [smoke_name, edits, loaded, scrambled])
 	await _back_to_play()
+
+# Sends the game away, wherever it stands, as a phone does that leaves it for
+# another app or the home screen, or a browser a tab left behind: the focus
+# goes, then the app pauses (the game autosaves where it can, the pause menu
+# opens over what runs unwatched, the touch controls let go), and the player
+# comes back. Half the time the game is as it was; the other half the system
+# ended it away and the player starts it again: it returns to the title, as a
+# game started again opens on it, and continues the slot there
+# (`GameSession.continue_game()`), from the autosave it wrote on leaving where
+# it could (a run or a minigame may hold saves back: then an older one). The
+# place that opens must hold a player in the world. False, with a failure,
+# when the game did not start again or continue.
+func _go_away() -> bool:
+	_release_all()
+	var manager := root.get_node("SaveManager")
+	var auto_save := root.get_node("AutoSave")
+	var written: Array[bool] = [false]
+	var on_saved := func(success: bool, _reason: String) -> void:
+		written[0] = written[0] or success
+	auto_save.connect(&"autosave_completed", on_saved)
+	for what: int in AWAY_NOTIFICATIONS:
+		root.propagate_notification(what)
+	auto_save.disconnect(&"autosave_completed", on_saved)
+	for what: int in BACK_NOTIFICATIONS:
+		root.propagate_notification(what)
+	var ended := _random.randf() < 0.5 and bool(manager.call("has_save"))
+	_tell("away and %s" % ("ended" if ended else "back"))
+	if not ended:
+		_came_back += 1
+		return true
+	var session := root.get_node("GameSession")
+	var travel := root.get_node("WorldTravel")
+	var transition := root.get_node("Transition")
+	for _frame: int in START_MOST:
+		if not bool(session.call("is_changing")) and not bool(travel.call("is_traveling")) and not bool(transition.call("is_covering")):
+			break
+		await _frames(1)
+	if not bool(session.call("return_to_title")):
+		_fail("After %d frames, the game sent away and ended did not start again on its title: %s" % [_played, _describe()])
+		return false
+	var title := String(ProjectSettings.get_setting("application/run/main_scene"))
+	for _frame: int in START_MOST:
+		await _frames(1)
+		if current_scene != null and current_scene.scene_file_path == title and not bool(transition.call("is_covering")):
+			break
+	var told: Array[String] = [""]
+	var on_loaded := func(_success: bool, message: String) -> void:
+		told[0] = message
+	manager.connect(&"load_completed", on_loaded)
+	var loaded := bool(await session.call("continue_game"))
+	manager.disconnect(&"load_completed", on_loaded)
+	if not loaded:
+		_fail("After %d frames, the game sent away and started again did not continue the slot (%s): %s" % [_played, told[0], _describe()])
+		return false
+	_continued += 1
+	if not written[0]:
+		_continued_older += 1
+	await _frames(BACK_WAIT)
+	var player := get_first_node_in_group(&"player") as Node2D
+	if player == null:
+		_fail("After %d frames, the game continued after it was sent away opened a place with no player in it: %s" % [_played, _scene_name()])
+		return false
+	_check(player.global_position.is_finite(), "The game continued after it was sent away put the player out of the world, at %s" % player.global_position)
+	return await _back_to_play()
 
 # Books the frames the probe timed since it last asked to the place the
 # player is in, but leaves out those of a travel and the first in a place:

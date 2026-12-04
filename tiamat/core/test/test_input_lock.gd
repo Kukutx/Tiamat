@@ -106,3 +106,41 @@ func test_the_latest_lock_is_on_top_and_its_owner_reads_input() -> void:
 	assert_false(InputLock.is_top(menu), "a lock without an owner on top: no mode reads input")
 	assert_eq(InputLock.get_top_reason(), &"fixture_travel")
 	assert_null(InputLock.get_top_owner())
+
+func test_the_world_given_back_in_a_physics_frame_runs_again_from_the_next_idle_one() -> void:
+	# A platform that moves in sync with physics, paused after a physics step:
+	# given back before the next step, the engine would queue it twice and
+	# print an error, which fails the run.
+	var platform := AnimatableBody2D.new()
+	var shape := CollisionShape2D.new()
+	shape.shape = RectangleShape2D.new()
+	platform.add_child(shape)
+	platform.sync_to_physics = true
+	add_child_autofree(platform)
+	var move := func() -> void: platform.position.x += 1.0
+	get_tree().physics_frame.connect(move)
+	for _frame: int in 3:
+		await get_tree().physics_frame
+	await get_tree().process_frame
+	InputLock.lock(&"fixture_menu", true)
+	for _frame: int in 3:
+		await get_tree().process_frame
+	await get_tree().physics_frame
+	InputLock.unlock(&"fixture_menu")
+	assert_false(InputLock.is_locked(), "the controls are the player's at once")
+	assert_true(get_tree().paused, "the world waits for an idle frame")
+	await get_tree().process_frame
+	assert_false(get_tree().paused, "the world runs again")
+	for _frame: int in 3:
+		await get_tree().physics_frame
+	get_tree().physics_frame.disconnect(move)
+
+func test_a_pause_taken_before_the_world_runs_again_holds_it() -> void:
+	await get_tree().physics_frame
+	InputLock.lock(&"fixture_menu", true)
+	InputLock.unlock(&"fixture_menu")
+	InputLock.lock(&"fixture_dialogue", true)
+	await get_tree().process_frame
+	assert_true(get_tree().paused, "the dialogue pauses the world")
+	InputLock.unlock(&"fixture_dialogue")
+	assert_false(get_tree().paused)

@@ -17,11 +17,22 @@ extends Node
 ## back on top. A mode that reads input of its own (a menu's cancel, a
 ## minigame's keys) reads it only while its lock is on top (`is_top()`), so
 ## two nested modes never both take one key press.
+##
+## The world paused in a physics frame runs again as the locks are given back;
+## given back in one (a minigame that ends in its own `_physics_process`, a
+## press a test makes after a physics frame), it runs again from the next idle
+## frame (`process_frame`), while `is_locked()` is false at once. The engine
+## (Godot 4.7) keeps a body that moves in sync with physics (a moving
+## platform) queued from the last physics step before a pause, and a step
+## right after a pause given back in a physics frame queues it again, which
+## prints an error.
 
 signal changed
 
 # reason -> {"pause": bool, "owner": Node or null, "release": Callable}
 var _locks: Dictionary[StringName, Dictionary] = {}
+# Whether the world waits for the next idle frame to run again.
+var _resuming := false
 
 ## Takes the lock `reason` names; taking it again replaces it.
 func lock(reason: StringName, pause_world := false, owner: Node = null) -> void:
@@ -101,12 +112,30 @@ func clear() -> void:
 	_apply()
 
 func _apply() -> void:
-	var pause := false
-	for entry: Dictionary in _locks.values():
-		pause = pause or bool(entry["pause"])
-	if get_tree().paused != pause:
+	var pause := _pauses()
+	if get_tree().paused and not pause and Engine.is_in_physics_frame():
+		_resume_when_idle()
+	elif get_tree().paused != pause:
 		get_tree().paused = pause
 	changed.emit()
+
+# Whether a lock held pauses the world.
+func _pauses() -> bool:
+	for entry: Dictionary in _locks.values():
+		if bool(entry["pause"]):
+			return true
+	return false
+
+# Runs the world again from the next idle frame, unless a lock that pauses is
+# taken meanwhile.
+func _resume_when_idle() -> void:
+	if _resuming:
+		return
+	_resuming = true
+	await get_tree().process_frame
+	_resuming = false
+	if get_tree().paused and not _pauses():
+		get_tree().paused = false
 
 func _release_owner(reason: StringName) -> void:
 	var entry: Dictionary = _locks.get(reason, {})

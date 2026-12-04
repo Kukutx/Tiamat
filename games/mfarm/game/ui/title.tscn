@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://game/ui/title.gd" id="1_title"]
+[ext_resource type="FontFile" path="res://game/fonts/gongfan.woff2" id="2_brush"]
 
 [node name="TitleScreen" type="ColorRect"]
 anchors_preset = 15
@@ -10,3 +11,4 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.149, 0.149, 0.149, 1)
 script = ExtResource("1_title")
+title_font = ExtResource("2_brush")

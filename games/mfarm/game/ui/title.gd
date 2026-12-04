@@ -22,7 +22,6 @@ const PAPER_SIZE := Vector2(243, 161)
 const TEXT_COLOR := Color(0.196, 0.196, 0.196)
 const TITLE_COLOR := Color(0.667, 0.392, 0.176)
 const STATUS_COLOR := Color(0.95, 0.88, 0.72)
-const TITLE_FONT: Font = preload("res://game/fonts/gongfan.woff2")
 ## Each sheet's tab: its art, its word and where its top left sits on the
 ## paper (the old tabs stood 115 pixels right of the middle and 60 above or
 ## below it).
@@ -38,6 +37,11 @@ const CARD_MARGIN := 30.0
 const CARD_GAP := 10.0
 const VERSION_TEXT := "Copyright StarCat@ Version %s"
 
+## The old brush font the title is written in. The scene gives it rather than
+## a preload: a script a background load compiles first, as the return to the
+## title does this one, leaks an object at exit for each resource it preloads
+## that is not loaded yet (Godot 4.7).
+@export var title_font: Font
 var paper: Control
 ## Each sheet's page, by Sheet: its content shows while it is on top.
 var sheets: Dictionary[Sheet, Control] = {}
@@ -178,7 +182,7 @@ func _build_sheet(sheet: Sheet) -> void:
 
 func _build_title(content: Control) -> void:
 	title_label = MFarmUiArt.label(String(ProjectSettings.get_setting("application/config/name", "")), 35, TITLE_COLOR)
-	title_label.add_theme_font_override(&"font", TITLE_FONT)
+	title_label.add_theme_font_override(&"font", title_font)
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title_label.size = Vector2(160, 45)
