@@ -100,9 +100,9 @@ async function validateProject(godot, game, { label, skipImport = false, skipSoa
   const scripts = fs.existsSync(runtime) ? fs.readdirSync(runtime).filter((name) => name.endsWith(".gd")).sort() : [];
   for (const script of scripts) {
     if (skipSoak && script.endsWith("_soak.gd")) continue;
-    await runGodotStep(godot, `${label}: runtime ${script}`, ["--headless", "--path", project, "-s", `test/runtime/${script}`]);
+    await runGodotStep(godot, `${label}: runtime ${script}`, ["--headless", "--path", project, "-s", `test/runtime/${script}`], { failOnWarnings: true });
   }
-  await runGodotStep(godot, `${label}: main scene boot`, ["--headless", "--path", project, "--quit-after", "120"]);
+  await runGodotStep(godot, `${label}: main scene boot`, ["--headless", "--path", project, "--quit-after", "120"], { failOnWarnings: true });
 }
 
 // Creates games from the new-game template outside games/ and runs every game
