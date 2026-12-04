@@ -173,7 +173,7 @@ async function main() {
       if (diagnostic) {
         try {
           const payload = JSON.parse(diagnostic[1]);
-          events.get(name).push(payload.event);
+          events.get(name).push(payload);
           if (payload.event === "startup" && !diagnostics.has(name)) diagnostics.set(name, payload);
         } catch {
           // A line JSON cannot read names no view; the check below says so.
@@ -212,7 +212,7 @@ async function main() {
   // Waits up to `timeout` milliseconds on `target` until `name` has printed
   // `count` diagnostics of `event`; whether it has.
   async function waitForEvent(target, name, event, count = 1, timeout = 60000) {
-    const seen = () => events.get(name).filter((entry) => entry === event).length >= count;
+    const seen = () => events.get(name).filter((entry) => entry.event === event).length >= count;
     for (let waited = 0; waited < timeout && !seen(); waited += 500) await target.waitForTimeout(500);
     return seen();
   }
@@ -231,7 +231,8 @@ async function main() {
   // preset turns on): its manifest names the game, how it opens and its icons; once
   // the game has started, its service worker takes the next visit over and
   // keeps what that visit loads, and the visit after that starts the game
-  // with no network at all, as a phone on a plane or a train would. Then a
+  // with no network at all, as a phone on a plane or a train would. Opened
+  // as an app, it asks the browser to keep its saves. Then a
   // newer version is out (the server's worker changes, as a new export's
   // does): the title of the next visit asks to update, and Enter opens the
   // page again in it, even offline, its worker keeping only the newer
@@ -277,9 +278,18 @@ async function main() {
         return { manifest, failures };
       }
       // Later visits open the installed app: its start page, which the worker
-      // keeps, whatever page the game was first opened from.
+      // keeps, whatever page the game was first opened from, filling the
+      // screen as the home screen opens it (display-mode: fullscreen). A
+      // game in a tab leaves its saves to the browser; an installed one asks
+      // the browser to keep them.
       const start = manifest?.start || url;
+      await waitForEvent(first, "first visit", "startup", 1, 30000);
       await first.close();
+      if (events.get("first visit").some((entry) => entry.event === "saves_kept")) failures.push("the game in a browser tab asks the browser to keep its saves");
+      await context.addInitScript(() => {
+        const media = window.matchMedia.bind(window);
+        window.matchMedia = (query) => (/display-mode:\s*fullscreen/.test(query) ? { matches: true, media: query, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false } : media(query));
+      });
       // The next visit, through the worker, which keeps what it loads.
       const second = await context.newPage();
       watch(second, "second visit");
@@ -291,6 +301,9 @@ async function main() {
         if (["index.html", "index.js", "index.wasm", "index.pck"].every((name) => kept.includes(name))) break;
         await second.waitForTimeout(1000);
       }
+      await waitForEvent(second, "second visit", "saves_kept", 1, 10000);
+      const savesKept = events.get("second visit").find((entry) => entry.event === "saves_kept")?.details ?? null;
+      if (!["kept", "best_effort"].includes(savesKept)) failures.push("the installed game does not ask the browser to keep its saves");
       await second.close();
       for (const name of ["index.html", "index.js", "index.wasm", "index.pck"]) {
         if (!kept.includes(name)) failures.push(`the service worker keeps no ${name} after the second visit`);
@@ -309,7 +322,7 @@ async function main() {
       await context.setOffline(false);
       // A game served from elsewhere (TIAMAT_WEB_URL) gets no newer version.
       const update = server ? await checkUpdate(context, start, failures) : null;
-      return { manifest, kept, offlineStartup: startup || null, update, failures };
+      return { manifest, kept, savesKept, offlineStartup: startup || null, update, failures };
     } finally {
       await context.close();
     }
@@ -322,9 +335,11 @@ async function main() {
   // game plays on.
   async function checkUpdate(context, start, failures) {
     newerWorker = "newer-";
+    // Opened by the site's own address, which the worker keeps no page by.
+    const site = new URL("./", start).href;
     const page = await context.newPage();
     watch(page, "update");
-    await page.goto(start, { waitUntil: "load", timeout: 60000 });
+    await page.goto(site, { waitUntil: "load", timeout: 60000 });
     await page.waitForSelector("canvas", { state: "visible", timeout: 60000 });
     if (!(await waitForEvent(page, "update", "update_offered"))) {
       failures.push("the title does not offer the newer version");
@@ -339,23 +354,26 @@ async function main() {
     watch(other, "other page");
     await other.goto(start, { waitUntil: "load", timeout: 60000 });
     const otherStarted = await waitForEvent(other, "other page", "startup");
+    if (!otherStarted) failures.push("another page of the game does not start");
     await context.setOffline(true);
     await page.bringToFront();
     await page.keyboard.press("Enter");
     const reopened = await waitForEvent(page, "update", "startup", 2);
     if (!reopened) failures.push("the game does not open again in its newer version after Update with no network");
+    else if (page.url() !== start) failures.push(`after Update the game opens on ${page.url()}, not on ${start}`);
     await page.waitForTimeout(3000);
-    const otherStarts = events.get("other page").filter((event) => event === "startup").length;
+    const otherStarts = events.get("other page").filter((entry) => entry.event === "startup").length;
     if (otherStarted && otherStarts !== 1) failures.push("updating on one page opens another page of the game again");
     const kept = reopened ? await keptFiles(page) : {};
     const caches = Object.keys(kept);
     if (reopened && (caches.length !== 1 || !caches[0].includes(newerWorker))) {
       failures.push(`after the update the worker keeps ${caches.join(", ") || "nothing"}, not the newer version alone`);
     }
+    const opensOn = page.url();
     await context.setOffline(false);
     await other.close();
     await page.close();
-    return { offered: true, reopened, otherStarts, caches };
+    return { offered: true, site, reopened, opensOn, otherStarts, caches };
   }
 
   // The canvas on `target` as its window shows it.

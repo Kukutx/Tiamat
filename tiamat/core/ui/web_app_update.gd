@@ -9,8 +9,11 @@ extends Timer
 ## starts, to look for a newer version (a browser looks on its own only now
 ## and then), then every `POLL_SECONDS` whether one waits, and says so with
 ## `update_waiting` (at each ask, until it is stopped). `start_update()` lets
-## the waiting version take over and opens this page of the game again in it;
-## another page of the game, mid-play, plays on in the version it opened.
+## the waiting version take over and opens the game again in it, on the page
+## an installed app opens (the manifest's start URL, which the worker keeps)
+## whichever address the player came by; another page of the game, mid-play,
+## plays on in the version it opened. `cancel_update()` leaves this page as
+## it is should the version take over later.
 ## It asks the browser itself rather than trusting
 ## `JavaScriptBridge.pwa_update_available`, which misses a version the
 ## browser found while the page was still loading. Off the web, or in a
@@ -29,12 +32,17 @@ const LOOK_SCRIPT := "if (navigator.serviceWorker) navigator.serviceWorker.getRe
 # whole number, which never equals `true`.
 const ASK_SCRIPT := "(() => { if (!navigator.serviceWorker) return ''; navigator.serviceWorker.getRegistration().then((r) => { window.tiamatUpdateWaiting = Boolean(r && r.active && r.waiting); }).catch(() => {}); return window.tiamatUpdateWaiting === true ? 'waiting' : ''; })()"
 # The waiting worker takes the pages of the game over (`claim`, a message
-# Godot's worker takes), and this page opens again in it once it has. Not
-# `update`, which `JavaScriptBridge.pwa_update()` sends: the worker then
-# opens every page of the game again, another one mid-play among them. The
-# worker waits only with the whole newer version kept (tools/export.js), so
-# it takes over with no network too.
-const UPDATE_SCRIPT := "if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then((r) => { if (!r || !r.waiting) return; navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true }); r.waiting.postMessage('claim'); }).catch(() => {});"
+# Godot's worker takes), and this page opens the game again in it once it
+# has, unless `CANCEL_SCRIPT` ran. Not `update`, which
+# `JavaScriptBridge.pwa_update()` sends: the worker then opens every page of
+# the game again, another one mid-play among them. The worker waits only
+# with the whole newer version kept (tools/export.js), so it takes over with
+# no network too; it keeps the page by its file name, not by an address that
+# leaves it out (the site's own), so the game opens on the manifest's start
+# URL, and the page reloads only when it links no manifest.
+const UPDATE_SCRIPT := "if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then((r) => { if (!r || !r.waiting) return; window.tiamatUpdateArmed = true; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!window.tiamatUpdateArmed) return; const link = document.querySelector('link[rel=\"manifest\"]'); if (!link) { location.reload(); return; } fetch(link.href).then((m) => m.json()).then((m) => { if (m.start_url) location.replace(new URL(m.start_url, link.href).href); else location.reload(); }).catch(() => location.reload()); }, { once: true }); r.waiting.postMessage('claim'); }).catch(() => {});"
+# Leaves this page as it is when the waiting version takes over after all.
+const CANCEL_SCRIPT := "window.tiamatUpdateArmed = false;"
 
 ## Whether the game can update this way: it runs in a browser.
 static func is_supported() -> bool:
@@ -56,6 +64,12 @@ func start_update() -> void:
 	stop()
 	if is_supported():
 		JavaScriptBridge.eval(UPDATE_SCRIPT)
+
+## Leaves this page as it is should the version `start_update()` let take
+## over do so later: the title gave the player the game back meanwhile.
+func cancel_update() -> void:
+	if is_supported():
+		JavaScriptBridge.eval(CANCEL_SCRIPT)
 
 func _ask() -> void:
 	if str(JavaScriptBridge.eval(ASK_SCRIPT)) == "waiting":

@@ -587,3 +587,11 @@ func _mark(snapshot: Dictionary) -> int:
 func _delete_test_slots() -> void:
 	for slot in range(1, GameSaveManager.get_slot_count() + 1):
 		_manager.delete_slot(slot)
+
+func test_a_game_off_the_web_asks_no_browser_to_keep_its_saves() -> void:
+	# An installed web game asks as it starts, which the Web smoke plays.
+	assert_false(WebSaveKeeping.new().ask())
+	var persist := GameSaveManager.saves_persist
+	GameSaveManager.saves_persist = false
+	assert_false(WebSaveKeeping.new().ask(), "nor where saves last only as long as the tab")
+	GameSaveManager.saves_persist = persist

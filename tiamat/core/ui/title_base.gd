@@ -220,6 +220,8 @@ func _update_game() -> void:
 	get_tree().create_timer(UPDATE_WAIT_SECONDS).timeout.connect(_on_update_stalled)
 
 func _on_update_stalled() -> void:
+	# A version that takes over later must not open the game again mid-play.
+	web_update.cancel_update()
 	_set_buttons_disabled(false)
 	_show_status(tr("The new version opens the next time the game starts."))
 	_refresh_slot_ui()
