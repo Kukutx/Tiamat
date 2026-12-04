@@ -18,7 +18,8 @@ extends Node
 ## opens on it).
 ##
 ## A direction held on a gamepad repeats as a key held down does
-## (`pad_repeat`, a `PadRepeat`).
+## (`pad_repeat`, a `PadRepeat`), and a step of the focus goes past a disabled
+## button (`focus_skip`, a `FocusSkip`).
 ##
 ## A finger on a touchscreen picks touch (`using_touch`), until a key, a mouse
 ## button or a gamepad is used again; the mouse clicks the engine makes of a
@@ -127,6 +128,9 @@ var gamepad_style := GamepadStyle.XBOX
 ## What repeats a direction held on a gamepad, as a held key repeats; one
 ## from when the service enters the tree.
 var pad_repeat: PadRepeat
+## What takes a step of the focus past a disabled button; one from when the
+## service enters the tree.
+var focus_skip: FocusSkip
 
 # The device of the gamepad last used, or -1.
 var _gamepad_device := -1
@@ -187,6 +191,9 @@ func _ready() -> void:
 	pad_repeat = PadRepeat.new()
 	pad_repeat.name = "PadRepeat"
 	add_child(pad_repeat)
+	focus_skip = FocusSkip.new()
+	focus_skip.name = "FocusSkip"
+	add_child(focus_skip)
 
 ## Whether a mouse event is a finger's: one the engine makes of the first
 ## finger, or one `TouchControls` makes of a second.
