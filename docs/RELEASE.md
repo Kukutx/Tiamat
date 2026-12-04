@@ -34,7 +34,7 @@ It performs:
 4. Windows, Linux, macOS, Android and Web release exports;
 5. resource-pack content verification: the main scene, the game definition, every autoload script, every translation and the runtime files of its addons must be present, while tests, GUT, `game.json`, `.gutconfig.json`, local licensed raw art, addon editor files and repository-only files must be absent;
 6. distribution license and notices copied beside each platform payload;
-7. the native exported-build smoke on the host platform, the Android package check (its manifest, code, arm64 engine library and game assets, and `apksigner verify` when the SDK has it) and the Web payload validation;
+7. the native exported-build smoke on the host platform, which fails on any error or warning line, the Android package check (its manifest, code, arm64 engine library and game assets, and `apksigner verify` when the SDK has it) and the Web payload validation;
 8. deterministic npm install and Chromium setup, then a Playwright browser launch of the Web export with console, page and network error checks plus live resize checks at 1280×720, 1024×768, 2560×1080 and 800×600; the Godot canvas must remain visible and fully contained in each viewport;
 9. deterministic archive packaging through `tools/package_release.js`, with sorted paths, commit-derived timestamps and canonical permissions and ownership metadata;
 10. package identity verification and the release manifest through `tools/generate_release_manifest.js`.

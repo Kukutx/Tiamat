@@ -130,9 +130,21 @@ func end_run(outcome: StringName) -> bool:
 	_clear_values()
 	return true
 
-## A value that lasts the run, or `default_value`.
+## A value that lasts the run, or `default_value`. A save may hold any kind
+## of value there (a hand edit leaves one): read a flag or a count with
+## `get_bool()` or `get_int()`.
 func get_value(key: StringName, default_value: Variant = null) -> Variant:
 	return WorldState.get_value(_value_key(key), default_value)
+
+## A flag that lasts the run (`WorldState.get_bool()`): `default_value`
+## where the run keeps none, or a value that is not a flag.
+func get_bool(key: StringName, default_value := false) -> bool:
+	return WorldState.get_bool(_value_key(key), default_value)
+
+## A whole number that lasts the run (`WorldState.get_int()`):
+## `default_value` where the run keeps none, or a value that is not one.
+func get_int(key: StringName, default_value := 0) -> int:
+	return WorldState.get_int(_value_key(key), default_value)
 
 ## Keeps a plain value (see `WorldState`) until the run ends; ignored while
 ## no run goes on.

@@ -1,11 +1,12 @@
-// Runs a game's exported builds and fails on an engine error: the build for
+// Runs a game's exported builds and fails on an engine error or warning (a
+// boot has none to give, as validate.js holds the main scene boot): the build for
 // this machine and the Web payload by default, or each --target (Android checks
 // the package and its signature). --from-package runs the build unpacked from
 // its release archive in dist/, which is what a player downloads.
 const fs = require("node:fs");
 const path = require("node:path");
 const { extractTar, extractZip, openZip } = require("./lib/archive");
-const { engineErrorLines, fail, main, parseToolArgs, removeRecursive, run } = require("./lib/common");
+const { engineErrorLines, engineWarningLines, fail, main, parseToolArgs, removeRecursive, run } = require("./lib/common");
 const { artifactName, artifactsPath, buildPath, resolveGame } = require("./lib/games");
 const { macBundle, targetsFor } = require("./lib/targets");
 
@@ -44,6 +45,10 @@ async function smokeNative(game, name, directory) {
   const errors = engineErrorLines(result.output);
   if (errors.length > 0) {
     fail(`${name} exported build emitted ${errors.length} runtime error line(s).`);
+  }
+  const warnings = engineWarningLines(result.output);
+  if (warnings.length > 0) {
+    fail(`${name} exported build emitted ${warnings.length} runtime warning line(s), the first: ${warnings[0]}`);
   }
   console.log(`${name} exported-build smoke passed.`);
 }
