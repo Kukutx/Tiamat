@@ -385,12 +385,17 @@ func apply_snapshot(data: Dictionary) -> bool:
 
 ## Restores every service from `data`, a usable snapshot: its sections, then
 ## the load steps, as a load does before it opens the saved place; the scene
-## stays as it is. The services may keep what they read.
+## stays as it is. The services may keep what they read. It restores
+## (`is_restoring()`) while it reads, so what the session does as it changes
+## (a trigger on the clock's minute, the mail of the day) waits, as in a load.
 func read_snapshot(data: Dictionary) -> void:
+	var restoring := _restoring
+	_restoring = true
 	for section: SaveSection in _sections:
 		section.read.call(data[String(section.id)], data)
 	for step: Dictionary in _load_steps:
 		(step["step"] as Callable).call()
+	_restoring = restoring
 
 func _restore(data: Dictionary, location: WorldLocationData, packed: PackedScene) -> bool:
 	# Services are restored before the scene is instantiated: scene components

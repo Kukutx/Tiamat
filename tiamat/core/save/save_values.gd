@@ -38,6 +38,14 @@ static func number(value: Variant, fallback := 0.0) -> float:
 		return float(value)
 	return fallback
 
+## The position `x` and `y` read back (`number()`) make, when both are numbers
+## a `Vector2` holds, otherwise null: a number too large for its single
+## precision (1e300, which a double holds) would make it infinite, and put
+## whatever stands there out of the world.
+static func point(x: Variant, y: Variant) -> Variant:
+	var at := Vector2(number(x, NAN), number(y, NAN))
+	return at if at.is_finite() else null
+
 ## `value` when it is true or false, otherwise `fallback`. GDScript compares
 ## no other kind of value with a bool: `value == true` stops the load.
 static func flag(value: Variant, fallback := false) -> bool:

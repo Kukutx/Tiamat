@@ -67,7 +67,9 @@ func _spawn_animal(record: Dictionary) -> void:
 	animal.data = data
 	animal.persistent_id = instance_id
 	animal.custom_name = String(record.get("custom_name", ""))
-	animal.name = String(record.get("node_name", data.display_name.validate_node_name()))
+	# A save may hold no name, or one no node takes: the kind's name then.
+	var node_name := String(record.get("node_name", "")).validate_node_name()
+	animal.name = node_name if not node_name.is_empty() else data.display_name.validate_node_name()
 	var slot_index := maxi(int(record.get("slot_index", 0)), 0)
 	get_parent().add_child(animal)
 	animal.global_position = global_position + _position_for_slot(slot_index)

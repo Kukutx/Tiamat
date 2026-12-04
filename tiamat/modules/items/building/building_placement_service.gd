@@ -59,8 +59,7 @@ func _check_records(location_id: StringName, raw: Variant) -> Array[Dictionary]:
 			# A record without a location is of the location it is kept under.
 			var raw_location: Variant = record.get("location_id", "")
 			var record_location := SaveValues.id(raw_location)
-			var raw_x: Variant = record.get("x", null)
-			var raw_y: Variant = record.get("y", null)
+			var at: Variant = SaveValues.point(record.get("x"), record.get("y"))
 			# Malformed records and placeables that are not content are dropped, so
 			# they cannot become invisible blockers or break placement maths.
 			if placement_id == &"" or seen_ids.has(String(placement_id)):
@@ -69,14 +68,14 @@ func _check_records(location_id: StringName, raw: Variant) -> Array[Dictionary]:
 				continue
 			if not (raw_location is String or raw_location is StringName) or (record_location != &"" and record_location != location_id):
 				continue
-			if not _is_numeric(raw_x) or not _is_numeric(raw_y):
+			if at == null:
 				continue
 			seen_ids[String(placement_id)] = true
 			record["id"] = String(placement_id)
 			record["placeable_id"] = String(placeable_id)
 			record["location_id"] = String(location_id)
-			record["x"] = float(raw_x)
-			record["y"] = float(raw_y)
+			record["x"] = (at as Vector2).x
+			record["y"] = (at as Vector2).y
 			result.append(record)
 	return result
 
@@ -298,9 +297,6 @@ func _next_unique_serial() -> int:
 
 func _refund_fits(item_id: StringName) -> bool:
 	return InventoryState.can_add_item(ItemData.find(item_id), 1)
-
-func _is_numeric(value: Variant) -> bool:
-	return typeof(value) == TYPE_INT or typeof(value) == TYPE_FLOAT
 
 func _set_placements(location_id: StringName, placements: Array[Dictionary]) -> void:
 	WorldState.set_value(_placements_key(location_id), placements.duplicate(true))

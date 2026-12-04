@@ -258,14 +258,24 @@ func test_reading_a_snapshot_restores_the_services_and_leaves_the_scene() -> voi
 	var data := _manager.build_snapshot()
 	var load_steps := GameSaveManager._load_steps.duplicate()
 	var marks: Array[int] = []
-	_manager.register_load_step(&"fixture_step", 10, func() -> void: marks.append(WorldState.get_int(MARK)))
+	var changing: Array[bool] = []
+	var step := func() -> void:
+		marks.append(WorldState.get_int(MARK))
+		changing.append(GameSession.is_changing())
+	_manager.register_load_step(&"fixture_step", 10, step)
 	WorldState.set_value(MARK, 9)
 	var scene := get_tree().current_scene
 	_manager.read_snapshot(data.duplicate(true))
-	GameSaveManager._load_steps = load_steps
 	assert_eq(WorldState.get_int(MARK), 5, "the sections are read")
 	assert_eq(marks, [5], "then the load steps")
+	assert_eq(changing, [true], "as the session changes, as in a load")
+	assert_false(GameSaveManager.is_restoring(), "and no longer after")
 	assert_same(get_tree().current_scene, scene, "and the place stays")
+	GameSaveManager._restoring = true
+	_manager.read_snapshot(data.duplicate(true))
+	assert_true(GameSaveManager.is_restoring(), "a read inside a load leaves the load restoring")
+	GameSaveManager._restoring = false
+	GameSaveManager._load_steps = load_steps
 
 func test_a_save_that_cannot_be_written_says_so_in_words_for_the_player() -> void:
 	await _enter_fixture_location()
