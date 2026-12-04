@@ -13,6 +13,12 @@ extends Node
 ## The first launch, with no settings file yet, speaks the supported language
 ## nearest the system's (`GameLocales.nearest()`).
 ##
+## `fullscreen` follows the window (`follow_window()`): a player who leaves
+## the full screen the system's way, with a browser's Escape or a desktop's
+## own button, finds the setting off, and the game opens windowed next time. A
+## web game starts in its page as it is: a browser fills the screen with a
+## page only at the player's click.
+##
 ## Settings belong to the player, not to a save slot: starting or loading a game
 ## leaves them as they are. The controls are those of the game, its modules
 ## and the core (`GameControls`); binding one follows the rules of
@@ -57,6 +63,10 @@ const TOUCH_OPACITY_MIN := 0.3
 const PHONE_FRAME_RATE := 60
 ## The most frames a second the battery saver draws (`battery_saver`).
 const BATTERY_SAVER_FRAME_RATE := 30
+
+# Text when a browser lets the page fill the screen and it does not already:
+# an iPhone's lets none, and a web app installed full screen already fills it.
+const PAGE_CAN_FILL_SCRIPT := "(document.fullscreenEnabled || document.webkitFullscreenEnabled) && !window.matchMedia('(display-mode: fullscreen)').matches ? 'can_fill' : ''"
 
 ## The buses `GameAudio` plays on, each sending to Master. A game's bus
 ## layout may add effects to them; the core adds the ones it lacks.
@@ -108,6 +118,9 @@ var options: GameOptions
 var _save_pending := false
 # id -> Callable() -> bool: whether the game uses the online service now.
 var _online_services: Dictionary[StringName, Callable] = {}
+# Looks at the window for `follow_window()`; none where the game fills no
+# screen of its own or draws none.
+var _fullscreen_watch: FullscreenWatch
 
 ## Adds each of `AUDIO_BUSES` the project's bus layout lacks, sending to Master.
 static func ensure_audio_buses() -> void:
@@ -129,7 +142,15 @@ func _ready() -> void:
 	ensure_audio_buses()
 	locale = GameLocales.nearest(GameLocales.system, GameLocales.supported())
 	load_settings()
+	# A browser fills the screen with a page only at the player's click.
+	if OS.has_feature("web"):
+		fullscreen = false
 	WindowMemory.restore()
+	if DisplayServer.get_name() != "headless" and not OS.has_feature("mobile"):
+		_fullscreen_watch = FullscreenWatch.new()
+		_fullscreen_watch.name = "FullscreenWatch"
+		add_child(_fullscreen_watch)
+		_fullscreen_watch.looked.connect(follow_window)
 	apply()
 
 # A change the frame did not write yet is written as the game quits, and the
@@ -187,15 +208,37 @@ static func is_vsync_offered() -> bool:
 static func vsync_offered_on(web: bool, phone: bool, rendering_device: bool) -> bool:
 	return not web and (rendering_device or not phone)
 
+## Whether the game can fill the screen where it runs, so the settings offer
+## it: not on a phone, whose game always does, nor in a browser that lets no
+## page fill it (an iPhone's) or in a web app installed to fill it already.
+static func is_fullscreen_offered() -> bool:
+	var web := OS.has_feature("web")
+	return fullscreen_offered_on(web, OS.has_feature("mobile"), web and str(JavaScriptBridge.eval(PAGE_CAN_FILL_SCRIPT)) == "can_fill")
+
+## Whether the game can fill the screen in a browser (`web`) whose page can
+## (`page_can_fill`), on a phone (`phone`) or on a computer.
+static func fullscreen_offered_on(web: bool, phone: bool, page_can_fill: bool) -> bool:
+	return not phone and (page_can_fill or not web)
+
 ## The window mode `fullscreen` asks of a window now in `current`, or -1 to
 ## leave it: a full screen, or a window that leaves full screen (a maximized
 ## window stays maximized). A phone keeps the mode its export gives it, its
 ## system bars hidden, which any window mode would end on Android.
 static func window_mode_for(full: bool, current: DisplayServer.WindowMode, phone: bool) -> int:
-	var is_full := current == DisplayServer.WINDOW_MODE_FULLSCREEN or current == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
-	if phone or full == is_full:
+	if phone or full == FullscreenWatch.is_full_screen(current):
 		return -1
 	return DisplayServer.WINDOW_MODE_FULLSCREEN if full else DisplayServer.WINDOW_MODE_WINDOWED
+
+## Takes the window's full screen (`full`) for the player's choice where the
+## game offers it (`is_fullscreen_offered()`): the player left or entered it
+## outside the settings, and the game opens as they left it. The game's own
+## window is watched for it (`FullscreenWatch`).
+func follow_window(full: bool) -> void:
+	if full == fullscreen or not is_fullscreen_offered():
+		return
+	fullscreen = full
+	GameDiagnostics.record("fullscreen_followed", "on" if full else "off")
+	_save_and_emit()
 
 ## The most frames a second the game draws (`Engine.max_fps`; 0 for no
 ## limit, where vsync holds it to the screen): the game's own limit
@@ -348,6 +391,8 @@ func _apply_window_mode() -> void:
 	var mode := window_mode_for(fullscreen, DisplayServer.window_get_mode(), OS.has_feature("mobile"))
 	if mode >= 0:
 		DisplayServer.window_set_mode(mode as DisplayServer.WindowMode)
+		if _fullscreen_watch != null:
+			_fullscreen_watch.asked()
 
 ## The settings as the file holds them (`SettingsFile`).
 func to_data() -> Dictionary:

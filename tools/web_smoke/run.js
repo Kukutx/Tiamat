@@ -217,6 +217,18 @@ async function main() {
     return seen();
   }
 
+  // What the game's Fullscreen setting followed on `target` (`name`) as the
+  // page filled the screen, as a click on that setting asks, and then left
+  // it, as the browser's Escape does: "on" and "off" where the game offers a
+  // full screen of its own.
+  async function followFullscreen(target, name, timeout) {
+    await target.evaluate(() => document.querySelector("canvas").requestFullscreen());
+    await waitForEvent(target, name, "fullscreen_followed", 1, timeout);
+    await target.evaluate(() => document.fullscreenElement && document.exitFullscreen());
+    await waitForEvent(target, name, "fullscreen_followed", 2, timeout);
+    return events.get(name).filter((entry) => entry.event === "fullscreen_followed").map((entry) => entry.details);
+  }
+
   // The names of what the service worker keeps, by cache: {cache: [file]}.
   const keptFiles = (target) =>
     target.evaluate(async () => {
@@ -232,7 +244,8 @@ async function main() {
   // the game has started, its service worker takes the next visit over and
   // keeps what that visit loads, and the visit after that starts the game
   // with no network at all, as a phone on a plane or a train would. Opened
-  // as an app, it asks the browser to keep its saves. Then a
+  // as an app, it asks the browser to keep its saves, and, filling the
+  // screen already, offers no full screen of its own. Then a
   // newer version is out (the server's worker changes, as a new export's
   // does): the title of the next visit asks to update, and Enter opens the
   // page again in it, even offline, its worker keeping only the newer
@@ -304,6 +317,10 @@ async function main() {
       await waitForEvent(second, "second visit", "saves_kept", 1, 10000);
       const savesKept = events.get("second visit").find((entry) => entry.event === "saves_kept")?.details ?? null;
       if (!["kept", "best_effort"].includes(savesKept)) failures.push("the installed game does not ask the browser to keep its saves");
+      // Installed full screen, it fills the screen already and offers no
+      // full screen of its own.
+      const installedFullscreen = await followFullscreen(second, "second visit", 3000);
+      if (installedFullscreen.length) failures.push(`the game installed full screen follows the page into its own full screen: ${installedFullscreen.join(", ")}`);
       await second.close();
       for (const name of ["index.html", "index.js", "index.wasm", "index.pck"]) {
         if (!kept.includes(name)) failures.push(`the service worker keeps no ${name} after the second visit`);
@@ -447,6 +464,9 @@ async function main() {
       return results;
     });
 
+    // The page fills the screen and leaves it outside the game's settings.
+    const fullscreenFollowed = await followFullscreen(page, "computer", 10000);
+
     const viewportChecks = [];
     for (const profile of viewportProfiles) {
       await page.setViewportSize({
@@ -558,6 +578,9 @@ async function main() {
         failures.push(`the ${name} shows the view ${startup.view} (touch ${startup.touch}), not ${view} (touch ${touch})`);
       }
     }
+    if (fullscreenFollowed.join() !== "on,off") {
+      failures.push(`the game's Fullscreen follows the page filling the screen and leaving it as ${JSON.stringify(fullscreenFollowed)}, not ["on","off"]`);
+    }
     if (consoleErrors.length)
       failures.push(`console errors: ${consoleErrors.join(" | ")}`);
     if (pageErrors.length)
@@ -578,6 +601,7 @@ async function main() {
           phoneChecks,
           diagnostics: Object.fromEntries(diagnostics),
           assetChecks,
+          fullscreenFollowed,
           consoleErrors,
           pageErrors,
           failedRequests,
