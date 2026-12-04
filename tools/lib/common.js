@@ -19,6 +19,12 @@ const ENGINE_ERROR_RE = /^(?:ERROR|SCRIPT ERROR):/i;
 // (quietAddonUpdateChecks()). Should GUT's check run anyway, its own line says
 // nothing about the project, so it is reported and does not fail the step.
 const UPDATE_CHECK_RE = /^ERROR: \[GUT\] (?:Could not get version info|An error occurred requesting version data)/;
+// A runtime script plays the game as a player would, and a boot only opens it,
+// so neither has a warning to expect: the engine's own (a Vector2 that cannot
+// be normalized, the elements of a position gone infinite) and the game's
+// push_warning() alike tell of what play left wrong, and such a step fails on
+// one as on an error (`failOnWarnings`). Unit tests check warnings on purpose.
+const ENGINE_WARNING_RE = /^WARNING:/;
 // How long a mark lasts; GUT checks again after a day.
 const GUT_CHECK_FRESH_SECONDS = 12 * 60 * 60;
 
@@ -58,6 +64,10 @@ function engineErrorLines(output) {
   return output.split(/\r?\n/).filter((line) => ENGINE_ERROR_RE.test(line) && !UPDATE_CHECK_RE.test(line));
 }
 
+function engineWarningLines(output) {
+  return output.split(/\r?\n/).filter((line) => ENGINE_WARNING_RE.test(line));
+}
+
 function updateCheckLines(output) {
   return output.split(/\r?\n/).filter((line) => UPDATE_CHECK_RE.test(line));
 }
@@ -73,9 +83,17 @@ function run(command, args, options = {}) {
       stdio: ["ignore", "pipe", "pipe"],
       windowsHide: true,
     });
+    // The output keeps whole lines: a line one stream has not ended yet waits
+    // for its end, so a line of the other (Godot's ERROR: and WARNING: lines
+    // go to stderr) never runs on from the middle of it and still starts a
+    // line. A line no stream ended is kept at the close, ended.
     const chunks = [];
+    const unended = new Map();
     const collect = (stream) => (chunk) => {
-      chunks.push(chunk);
+      const held = Buffer.concat([unended.get(stream) || Buffer.alloc(0), chunk]);
+      const end = held.lastIndexOf(0x0a) + 1;
+      if (end > 0) chunks.push(held.subarray(0, end));
+      unended.set(stream, held.subarray(end));
       if (!options.quiet) {
         stream.write(chunk);
       }
@@ -88,6 +106,9 @@ function run(command, args, options = {}) {
     // A process a signal stopped (a crash, the out-of-memory killer) has no
     // exit code: it reads as 1, and `signal` names the signal.
     child.on("close", (code, signal) => {
+      for (const rest of unended.values()) {
+        if (rest.length > 0) chunks.push(rest, Buffer.from("\n"));
+      }
       resolve({ code: code === null ? 1 : code, signal: signal || null, output: Buffer.concat(chunks).toString("utf8") });
     });
   });
@@ -181,6 +202,10 @@ async function runGodotStep(godotBin, name, args, options = {}) {
   const errors = engineErrorLines(result.output);
   if (errors.length > 0) {
     fail(`${name} emitted ${errors.length} Godot error line(s).`);
+  }
+  const warnings = options.failOnWarnings ? engineWarningLines(result.output) : [];
+  if (warnings.length > 0) {
+    fail(`${name} emitted ${warnings.length} Godot warning line(s), the first: ${warnings[0]}`);
   }
   return result;
 }
@@ -355,6 +380,7 @@ module.exports = {
   writeText,
   resolveGodotBin,
   engineErrorLines,
+  engineWarningLines,
   godotUserDataDir,
   quietAddonUpdateChecks,
   run,

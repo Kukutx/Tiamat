@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { ToolError, ToolHelp, engineErrorLines, godotUserDataDir, parseToolArgs, quietAddonUpdateChecks, runGodotStep, toolDescription } = require("./lib/common");
+const { ToolError, ToolHelp, engineErrorLines, engineWarningLines, godotUserDataDir, parseToolArgs, quietAddonUpdateChecks, run, runGodotStep, toolDescription } = require("./lib/common");
 
 test("engine errors fail a step, GUT's online version check does not", () => {
   const output = [
@@ -18,6 +18,47 @@ test("engine errors fail a step, GUT's online version check does not", () => {
     "ERROR: Failed loading resource: res://game/missing.tscn.",
     "SCRIPT ERROR: Parse Error: Could not find base class \"Missing\".",
   ]);
+});
+
+test("a step that plays the game fails on a warning, the engine's or the game's, and a unit test run does not", { skip: process.platform === "win32" }, async () => {
+  const output = [
+    "WARNING: Vector2 cannot be normalized, the elements must be finite. Making (0, 0) as a fallback.",
+    "     at: normalize (core/math/vector2.cpp:55)",
+    "[GUT WARNING]: Test script has 2 unfreed children.",
+    "WARNING: GameProfile: could not write 'user://profile.json.tmp' (31)",
+  ].join("\n");
+  assert.deepEqual(engineWarningLines(output), [
+    "WARNING: Vector2 cannot be normalized, the elements must be finite. Making (0, 0) as a fallback.",
+    "WARNING: GameProfile: could not write 'user://profile.json.tmp' (31)",
+  ]);
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "tiamat-warning-"));
+  const log = console.log;
+  console.log = () => {};
+  try {
+    // A stand-in for Godot whose run warns once.
+    const godot = path.join(scratch, "godot.sh");
+    fs.writeFileSync(godot, "#!/bin/sh\necho 'WARNING: something played wrong'\nexit 0\n");
+    fs.chmodSync(godot, 0o755);
+    await assert.rejects(runGodotStep(godot, "probe: runtime", ["-s"], { quiet: true, failOnWarnings: true }), /probe: runtime emitted 1 Godot warning line\(s\), the first: WARNING: something played wrong/);
+    const result = await runGodotStep(godot, "probe: GUT", ["-s"], { quiet: true });
+    assert.equal(result.code, 0, "a run that expects warnings keeps them");
+    // Godot warns and errs on stderr while a line of stdout is not ended.
+    const torn = (name, steps) => {
+      const script = path.join(scratch, name);
+      fs.writeFileSync(script, `#!/bin/sh\n${steps.join("\nsleep 0.2\n")}\nexit 0\n`);
+      fs.chmodSync(script, 0o755);
+      return script;
+    };
+    const warns = torn("warns.sh", ["printf 'loading'", "echo 'WARNING: told mid-line' >&2", "echo ' done'"]);
+    await assert.rejects(runGodotStep(warns, "probe: torn", ["-s"], { quiet: true, failOnWarnings: true }), /probe: torn emitted 1 Godot warning line\(s\), the first: WARNING: told mid-line/);
+    const errs = torn("errs.sh", ["printf 'saving'", "echo 'ERROR: failed mid-line' >&2", "printf ' unended'"]);
+    const output = (await run(errs, [], { quiet: true })).output;
+    assert.deepEqual(engineErrorLines(output), ["ERROR: failed mid-line"], "an error on stderr starts its line however stdout stands");
+    assert.ok(output.endsWith("saving unended\n"), "each stream's lines stay whole, the last one ended");
+  } finally {
+    console.log = log;
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
 });
 
 test("a Godot step tells the project's addons not to ask the network for updates", { skip: process.platform !== "linux" }, () => {
