@@ -274,10 +274,8 @@ static func _loaded_value(saved: Variant) -> Array:
 		TYPE_VECTOR2:
 			if not (value is Dictionary):
 				return []
-			var x: Variant = (value as Dictionary).get("x")
-			var y: Variant = (value as Dictionary).get("y")
-			var finite := (x is float or x is int) and (y is float or y is int) and is_finite(float(x)) and is_finite(float(y))
-			return [Vector2(float(x), float(y))] if finite else []
+			var at: Variant = SaveValues.point((value as Dictionary).get("x"), (value as Dictionary).get("y"))
+			return [] if at == null else [at]
 	return []
 
 # A part of the triggers' state as the world holds it, or `empty` when it is

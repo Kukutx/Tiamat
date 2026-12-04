@@ -43,9 +43,10 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## frame, on average, in whatever the run did there (a crowd of creatures, a
 ## menu, a minigame), fails it. Once it played, it reads the save of where it
 ## stands back edited by hand, `EDITS_EACH` of the values of each section in
-## turn made another kind of value or taken out (`save_edits.gd`), and then as
-## it was: the error a section prints that reads a value in a shape it did
-## not write fails it. A failure tells what holds the game and the
+## turn made another kind of value or taken out, loads `SCRAMBLED_LOADS` saves
+## edited all over in full, the place opened anew (`save_edits.gd`), and then
+## the save as it was: the error a section or a thing of the place prints
+## that reads a value in a shape it did not write fails it. A failure tells what holds the game and the
 ## latest presses; a run that passes, the places it played in and what a frame
 ## cost in each.
 
@@ -93,6 +94,8 @@ const SaveEdits := preload("res://tiamat/core/test/save_edits.gd")
 ## How many of the values of each part of the save (a section, the header)
 ## it edits by hand once it played (`save_edits.gd`).
 const EDITS_EACH := 64
+## How many saves edited all over it then loads in full (`save_edits.gd`).
+const SCRAMBLED_LOADS := 4
 ## The actions of the menus it presses besides the game's own.
 const MENU_ACTIONS: Array[StringName] = [&"ui_accept", &"ui_cancel", &"ui_up", &"ui_down", &"ui_left", &"ui_right"]
 
@@ -158,8 +161,9 @@ func _run() -> void:
 		_check_costs()
 		await _read_edited_saves()
 
-# Reads the save of where the run stands edited by hand (`save_edits.gd`),
-# then as it was, and Back must still find play.
+# Reads the save of where the run stands edited by hand, and loads a few
+# edited all over (`save_edits.gd`), then the save as it was: Back must still
+# find play.
 func _read_edited_saves() -> void:
 	var manager := root.get_node("SaveManager")
 	var save := SaveEdits.save_of(manager)
@@ -170,8 +174,18 @@ func _read_edited_saves() -> void:
 			loaded += SaveEdits.read_edited(manager, save, path)
 			edits += SaveEdits.WRONGS.size() + 1
 		await physics_frame
-	SaveEdits.read_back(manager, save)
-	print("%s: read its save back with %d values edited by hand, %d of them a save it loads" % [smoke_name, edits, loaded])
+	var scrambled := 0
+	for _load: int in SCRAMBLED_LOADS:
+		var data := SaveEdits.scrambled(manager, save, _random)
+		if not data.is_empty():
+			root.get_node("GameSession").call("end_activities")
+			scrambled += 1 if bool(await manager.apply_snapshot(data)) else 0
+			await _frames(BACK_WAIT)
+			var player := get_first_node_in_group("player") as Node2D
+			_check(player == null or player.global_position.is_finite(), "A save edited all over put the player out of the world, at %s" % (player.global_position if player != null else Vector2.ZERO))
+	root.get_node("GameSession").call("end_activities")
+	_check(bool(await manager.apply_snapshot(save.duplicate(true))), "The save of where the run stood did not load again")
+	print("%s: read its save back with %d values edited by hand, %d of them a save it loads, and loaded %d saves edited all over" % [smoke_name, edits, loaded, scrambled])
 	await _back_to_play()
 
 # Books the frames the probe timed since it last asked to the place the

@@ -277,12 +277,12 @@ func _read_location(location_id: StringName, raw: Dictionary) -> void:
 		if not SaveValues.text(key).is_empty():
 			location.taken[SaveValues.text(key)] = true
 	for entry: Variant in _array(raw.get("dropped")):
-		if entry is Array and (entry as Array).size() == 3 and MFarmItemData.find(SaveValues.id(entry[0])) != null:
-			location.dropped.append({"id": _next_item_id, "item": SaveValues.id(entry[0]), "position": Vector2(SaveValues.number(entry[1]), SaveValues.number(entry[2]))})
+		if entry is Array and (entry as Array).size() == 3 and MFarmItemData.find(SaveValues.id(entry[0])) != null and SaveValues.point(entry[1], entry[2]) != null:
+			location.dropped.append({"id": _next_item_id, "item": SaveValues.id(entry[0]), "position": SaveValues.point(entry[1], entry[2])})
 			_next_item_id += 1
 	for entry: Variant in _array(raw.get("furniture")):
-		if entry is Array and (entry as Array).size() == 4 and MFarmBlueprintData.find(SaveValues.id(entry[0])) != null:
-			location.furniture.append({"item": SaveValues.id(entry[0]), "position": Vector2(SaveValues.number(entry[1]), SaveValues.number(entry[2])), "box": SaveValues.id(entry[3])})
+		if entry is Array and (entry as Array).size() == 4 and MFarmBlueprintData.find(SaveValues.id(entry[0])) != null and SaveValues.point(entry[1], entry[2]) != null:
+			location.furniture.append({"item": SaveValues.id(entry[0]), "position": SaveValues.point(entry[1], entry[2]), "box": SaveValues.id(entry[3])})
 
 static func _array(value: Variant) -> Array:
 	return value if value is Array else []

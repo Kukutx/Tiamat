@@ -37,3 +37,10 @@ func test_a_flag_comes_back_only_from_true_or_false() -> void:
 	for other: Variant in [null, 1, 1.0, "true", [true], {"x": true}]:
 		assert_false(SaveValues.flag(other), "not from %s" % str(other))
 		assert_true(SaveValues.flag(other, true), "else its fallback")
+
+func test_a_point_comes_back_only_from_numbers_a_vector2_holds() -> void:
+	assert_eq(SaveValues.point(3, 4.5), Vector2(3, 4.5))
+	assert_null(SaveValues.point(1e300, 0), "a double too large for a Vector2's precision")
+	assert_null(SaveValues.point(0, "4"))
+	assert_null(SaveValues.point(null, 0))
+	assert_null(SaveValues.point([1], {"y": 2}))

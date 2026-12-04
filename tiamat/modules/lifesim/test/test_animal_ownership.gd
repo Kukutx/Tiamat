@@ -225,6 +225,27 @@ func test_housing_spawns_owned_animals_with_their_state_and_follows_renames_and_
 	await get_tree().process_frame
 	assert_null(yard.get_node_or_null("Hen"))
 
+func test_housing_names_an_animal_whose_saved_name_is_none_after_its_kind() -> void:
+	var raw_records: Array = (WorldState.get_value(AnimalOwnershipService.OWNERSHIP_KEY, []) as Array).duplicate(true)
+	for record: Variant in raw_records:
+		if record is Dictionary and record.get("instance_id") == "fixture_hen_01":
+			record["node_name"] = 5
+	WorldState.set_value(AnimalOwnershipService.OWNERSHIP_KEY, raw_records)
+	var yard := Node2D.new()
+	add_child_autofree(yard)
+	var housing := AnimalHousing.new()
+	housing.housing_id = &"fixture_coop"
+	housing.location_id = &"fixture_farm"
+	housing.housing_type = &"coop"
+	housing.display_name = "Coop"
+	yard.add_child(housing)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var hen := yard.get_node_or_null("Hen") as FarmAnimal
+	assert_not_null(hen, "a hand edit left its name no text: it takes its kind's")
+	if hen != null:
+		assert_eq(hen.persistent_id, &"fixture_hen_01")
+
 func test_loaded_animal_state_clamps_future_daily_markers() -> void:
 	WorldClock.set_time(10, 8 * 60)
 	var hen := ANIMAL_SCENE.instantiate() as FarmAnimal

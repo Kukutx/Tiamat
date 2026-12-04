@@ -11,10 +11,15 @@ extends RefCounted
 ## services as a load does (`read_snapshot()`) and writes it again
 ## (`build_snapshot()`): none of it may print an error, which fails the run.
 ## A save is read back as JSON gives it, every number a float, every list
-## untyped. The run reads the save it edited back as it was once done.
+## untyped. A few saves edited all over (`scrambled()`) the run loads in full,
+## the place opened anew (`apply_snapshot()`), so what the place's own things
+## read as they enter it (a chest, a crop, a creature) is edited too. The run
+## loads the save it edited back as it was once done.
 
 ## The values a value is made in turn, besides taken out.
 const WRONGS: Array = [null, "", "x", -7, 2.5, 1e300, true, [], ["x"], {}, {"x": 1}]
+## How many times `scrambled()` draws for a save this build loads.
+const TRIES := 8
 
 ## The save of where the game stands, as its file gives it back.
 static func save_of(manager: Node) -> Dictionary:
@@ -43,9 +48,18 @@ static func read_edited(manager: Node, save: Dictionary, path: Array) -> int:
 	_place(taken, path, null, true)
 	return loaded + _read(manager, taken)
 
-## Reads `save` into the game's services again.
-static func read_back(manager: Node, save: Dictionary) -> void:
-	manager.call("read_snapshot", save.duplicate(true))
+## `save` with the values its sections hold, at any depth, made another kind
+## of value or taken out, each with a chance of one in `odds`: one this build
+## still loads (see above), or {} when `random` drew none in `TRIES` draws.
+static func scrambled(manager: Node, save: Dictionary, random: RandomNumberGenerator, odds := 4) -> Dictionary:
+	for _try: int in TRIES:
+		var data: Dictionary = save.duplicate(true)
+		for key: Variant in data:
+			data[key] = _scramble(data[key], random, odds)
+		data = JSON.parse_string(JSON.stringify(data))
+		if not (manager.call("summarize_save", data) as Dictionary).is_empty():
+			return data
+	return {}
 
 static func _read(manager: Node, edited: Dictionary) -> int:
 	var data: Dictionary = JSON.parse_string(JSON.stringify(edited))
@@ -63,6 +77,31 @@ static func _collect(value: Variant, at: Array, paths: Array[Array]) -> void:
 	elif value is Array:
 		for index: int in (value as Array).size():
 			_collect(value[index], at + [index], paths)
+
+# `value` with each value it holds made another kind of value or taken out,
+# one in `odds`, and the rest scrambled in turn.
+static func _scramble(value: Variant, random: RandomNumberGenerator, odds: int) -> Variant:
+	if value is Dictionary:
+		for key: Variant in (value as Dictionary).keys():
+			if random.randi_range(1, odds) > 1:
+				value[key] = _scramble(value[key], random, odds)
+			elif random.randi_range(0, WRONGS.size()) == WRONGS.size():
+				(value as Dictionary).erase(key)
+			else:
+				value[key] = _wrong(random)
+	elif value is Array:
+		for index: int in range((value as Array).size() - 1, -1, -1):
+			if random.randi_range(1, odds) > 1:
+				value[index] = _scramble(value[index], random, odds)
+			elif random.randi_range(0, WRONGS.size()) == WRONGS.size():
+				(value as Array).remove_at(index)
+			else:
+				value[index] = _wrong(random)
+	return value
+
+static func _wrong(random: RandomNumberGenerator) -> Variant:
+	var wrong: Variant = WRONGS[random.randi_range(0, WRONGS.size() - 1)]
+	return wrong.duplicate(true) if wrong is Array or wrong is Dictionary else wrong
 
 # Puts `wrong` at `path` in `save`, or takes out what is there.
 static func _place(save: Dictionary, path: Array, wrong: Variant, take_out: bool) -> void:

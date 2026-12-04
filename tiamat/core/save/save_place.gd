@@ -37,11 +37,7 @@ static func get_player_position(snapshot: Dictionary) -> Variant:
 	var position: Variant = _place_of(snapshot).get("player")
 	if not (position is Dictionary):
 		return null
-	var x: Variant = (position as Dictionary).get("x")
-	var y: Variant = (position as Dictionary).get("y")
-	if not (x is float or x is int) or not (y is float or y is int):
-		return null
-	return Vector2(float(x), float(y))
+	return SaveValues.point((position as Dictionary).get("x"), (position as Dictionary).get("y"))
 
 static func _place_of(snapshot: Dictionary) -> Dictionary:
 	var place: Variant = snapshot.get(String(GameSaveManager.PLACE_SECTION))
