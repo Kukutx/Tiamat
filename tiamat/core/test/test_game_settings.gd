@@ -57,6 +57,41 @@ func test_settings_round_trip() -> void:
 	assert_false(restored.vibration)
 	assert_eq(restored.locale, "zh_CN")
 
+func test_every_setting_comes_back_from_the_file() -> void:
+	# A setting the service holds but the file's layout (`SettingsFile`)
+	# leaves out would be lost at the next launch.
+	var source := GameSettingsService.new()
+	source.settings_path = TEST_PATH
+	add_child_autofree(source)
+	var changed: Array[String] = []
+	for property: Dictionary in source.get_property_list():
+		var name: String = property["name"]
+		if not (int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE) or name.begins_with("_") or name == "settings_path":
+			continue
+		var value: Variant = source.get(name)
+		match typeof(value):
+			TYPE_BOOL:
+				source.set(name, not value)
+			TYPE_FLOAT:
+				source.set(name, 0.5 if value != 0.5 else 0.75)
+			TYPE_INT:
+				source.set(name, 0 if value != 0 else 1)
+			TYPE_STRING:
+				var others := Array(GameLocales.supported()).filter(func(locale: String) -> bool: return locale != value)
+				source.set(name, others[0])
+			_:
+				# The bindings and the options: their own tests read them back.
+				continue
+		changed.append(name)
+	assert_gt(changed.size(), 15, "the settings are found: %s" % [changed])
+	source.save_settings()
+	var restored := GameSettingsService.new()
+	restored.settings_path = TEST_PATH
+	add_child_autofree(restored)
+	restored.load_settings()
+	for name: String in changed:
+		assert_eq(restored.get(name), source.get(name), name)
+
 func test_the_touch_size_and_opacity_and_an_unknown_value_keeps_the_current() -> void:
 	var settings := GameSettingsService.new()
 	settings.settings_path = TEST_PATH

@@ -28,10 +28,12 @@ signal locale_changed(locale: String)
 
 ## The settings are JSON: unlike `ConfigFile` or `str_to_var()`, whose text
 ## can name a resource to load or an object to build, JSON a file someone
-## drops into the player's data folder can only hold values.
+## drops into the player's data folder can only hold values. Its layout is
+## `SettingsFile`'s.
 const DEFAULT_SETTINGS_PATH := "user://settings.json"
-## The layout of the settings file; a file of another version is not read.
-const SETTINGS_VERSION := 2
+## The layout of the settings file (`SettingsFile.VERSION`); a file of another
+## version is not read.
+const SETTINGS_VERSION := SettingsFile.VERSION
 ## How fast a dialogue types its lines out (`get_seconds_per_character()`).
 enum TextSpeed { SLOW, NORMAL, FAST, INSTANT }
 ## Each text speed's name, as the settings file holds it and the menu shows it.
@@ -347,22 +349,9 @@ func _apply_window_mode() -> void:
 	if mode >= 0:
 		DisplayServer.window_set_mode(mode as DisplayServer.WindowMode)
 
-## The settings as the file holds them.
+## The settings as the file holds them (`SettingsFile`).
 func to_data() -> Dictionary:
-	var controls := bindings.to_data()
-	return {
-		"settings_version": SETTINGS_VERSION,
-		"audio": {"master": master_volume, "music": music_volume, "sounds": sounds_volume},
-		"display": {"fullscreen": fullscreen, "vsync": vsync, "integer_scaling": integer_scaling, "battery_saver": battery_saver},
-		"gameplay": {"autosave": autosave, "pause_on_focus_loss": pause_on_focus_loss, "text_speed": TEXT_SPEED_NAMES[text_speed].to_lower(), "hints": hints, "vibration": vibration},
-		"accessibility": {"weather_effects": weather_effects, "reduced_motion": reduced_motion},
-		"privacy": {"online_services": online_services},
-		"touch": {"size": TOUCH_SIZE_NAMES[touch_size].to_lower(), "stick_right": touch_stick_right, "opacity": touch_opacity},
-		"localization": {"locale": locale},
-		"controls": controls["controls"],
-		"gamepad": controls["gamepad"],
-		"options": options.to_data(),
-	}
+	return SettingsFile.to_data(self)
 
 ## Writes the settings to `settings_path` now. A change writes them by itself
 ## at the end of its frame.
@@ -373,58 +362,10 @@ func save_settings() -> void:
 		push_warning("GameSettings: " + problem)
 
 ## Reads the settings from `settings_path`. A missing, unreadable or other
-## version's file changes nothing. In a file that is read, a value of the wrong
-## type keeps the current one, except that a locale the game does not support
-## reads as the source language, and the controls and the options read as
-## `ControlBindings.read_data()` and `GameOptions.read_data()` tell.
+## version's file changes nothing; one that is read sets each setting as
+## `SettingsFile.read()` tells.
 func load_settings() -> void:
-	var data: Variant = JsonFile.read(settings_path)
-	if not (data is Dictionary) or _read_number(data, "settings_version", "", 0.0) != SETTINGS_VERSION:
-		return
-	master_volume = clampf(_read_number(data, "audio", "master", master_volume), 0.0, 1.0)
-	music_volume = clampf(_read_number(data, "audio", "music", music_volume), 0.0, 1.0)
-	sounds_volume = clampf(_read_number(data, "audio", "sounds", sounds_volume), 0.0, 1.0)
-	fullscreen = _read_bool(data, "display", "fullscreen", fullscreen)
-	vsync = _read_bool(data, "display", "vsync", vsync)
-	integer_scaling = _read_bool(data, "display", "integer_scaling", integer_scaling)
-	battery_saver = _read_bool(data, "display", "battery_saver", battery_saver)
-	autosave = _read_bool(data, "gameplay", "autosave", autosave)
-	pause_on_focus_loss = _read_bool(data, "gameplay", "pause_on_focus_loss", pause_on_focus_loss)
-	var speed: Variant = _read(data, "gameplay", "text_speed")
-	for index: int in TEXT_SPEED_NAMES.size():
-		if speed is String and speed == TEXT_SPEED_NAMES[index].to_lower():
-			text_speed = index as TextSpeed
-	hints = _read_bool(data, "gameplay", "hints", hints)
-	vibration = _read_bool(data, "gameplay", "vibration", vibration)
-	weather_effects = _read_bool(data, "accessibility", "weather_effects", weather_effects)
-	reduced_motion = _read_bool(data, "accessibility", "reduced_motion", reduced_motion)
-	online_services = _read_bool(data, "privacy", "online_services", online_services)
-	var size: Variant = _read(data, "touch", "size")
-	for index: int in TOUCH_SIZE_NAMES.size():
-		if size is String and size == TOUCH_SIZE_NAMES[index].to_lower():
-			touch_size = index as TouchSize
-	touch_stick_right = _read_bool(data, "touch", "stick_right", touch_stick_right)
-	touch_opacity = clampf(_read_number(data, "touch", "opacity", touch_opacity), TOUCH_OPACITY_MIN, 1.0)
-	var loaded_locale: Variant = _read(data, "localization", "locale")
-	locale = loaded_locale if GameLocales.is_supported(loaded_locale) else GameLocales.SOURCE
-	bindings.read_data(data.get("controls"), data.get("gamepad"))
-	options.read_data(data.get("options"))
-
-# The value under `section` and `key` of the settings file's `data`, or null
-# (`key` "" reads `section` itself).
-static func _read(data: Dictionary, section: String, key: String) -> Variant:
-	if key.is_empty():
-		return data.get(section)
-	var values: Variant = data.get(section)
-	return (values as Dictionary).get(key) if values is Dictionary else null
-
-static func _read_number(data: Dictionary, section: String, key: String, fallback: float) -> float:
-	var value: Variant = _read(data, section, key)
-	return float(value) if typeof(value) == TYPE_INT or typeof(value) == TYPE_FLOAT else fallback
-
-static func _read_bool(data: Dictionary, section: String, key: String, fallback: bool) -> bool:
-	var value: Variant = _read(data, section, key)
-	return value if typeof(value) == TYPE_BOOL else fallback
+	SettingsFile.read(self, JsonFile.read(settings_path))
 
 func _reset_values() -> void:
 	master_volume = 1.0
