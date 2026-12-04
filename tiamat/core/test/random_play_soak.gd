@@ -173,17 +173,19 @@ func _run() -> void:
 		if not await _open_is_sound():
 			return
 		await _press_some(actions)
-		if not _aways.is_empty() and _played >= _aways.back():
-			_aways.pop_back()
-			if not await _go_away():
-				return
 		if _played >= next_check:
 			next_check += CHECK_EVERY
 			if not await _back_to_play():
 				return
+		# A restart, and a check of Back, play on past the next frame drawn:
+		# each one due goes now, so all go before the run's last frame.
+		while not _aways.is_empty() and _played >= _aways.back():
+			_aways.pop_back()
+			if not await _go_away():
+				return
 	if await _back_to_play():
 		print("%s: played %d frames in %s" % [smoke_name, _played, ", ".join(_places.keys().map(func(place: String) -> String: return place.get_file().get_basename()))])
-		print("%s: went away %d times: came back %d, started again and continued %d, %d of them from an older save than one written on leaving" % [smoke_name, AWAYS, _came_back, _continued, _continued_older])
+		print("%s: went away %d times: came back %d, started again and continued %d, %d of them from an older save than one written on leaving" % [smoke_name, _came_back + _continued, _came_back, _continued, _continued_older])
 		_check_costs()
 		await _read_edited_saves()
 

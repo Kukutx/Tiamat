@@ -5,7 +5,8 @@
 //   node tools/validate.js --test <script> [--unit <name>] [--game <id>]... [--skip-import]
 //
 // Repository steps run once: agent rules, layer dependencies, code guardrails
-// (tools/check_code.js), each game's project settings against the manifests,
+// (tools/check_code.js), what each game's exports ship (tools/check_assets.js),
+// each game's project settings against the manifests,
 // the reference pages (tools/generate_reference.js), tool tests, the engine
 // baseline and its legal bundle, the release packaging self-test, and two
 // games freshly created from the new-game template: one on the core alone and
@@ -25,6 +26,7 @@ const { runSelfTest } = require("./package_release");
 const { runCli: runRulesCheck } = require("./validate_rules");
 const { runCli: runLayerCheck } = require("./check_layers");
 const { runCli: runCodeCheck } = require("./check_code");
+const { runCli: runAssetCheck } = require("./check_assets");
 const { stalePages } = require("./generate_reference");
 const { linkGame } = require("./link");
 const {
@@ -209,6 +211,11 @@ async function validateRepository(godot, version) {
   step("Code guardrails");
   if (runCodeCheck() !== 0) {
     fail("Code guardrail check failed.");
+  }
+
+  step("Exported assets");
+  if (runAssetCheck([]) !== 0) {
+    fail("Exported asset check failed.");
   }
 
   step("Game project settings");

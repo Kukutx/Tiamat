@@ -54,6 +54,7 @@ node tools/validate_rules.js --strict [--report]
 node --test "tools/*.test.js"
 node tools/check_layers.js
 node tools/check_code.js
+node tools/check_assets.js [--game <id>]... [--fix]
 node tools/check_localization.js [--game <id>]...
 node tools/generate_reference.js [--check]
 node tools/export.js [--game <id> | --all] [--preset "Windows Desktop"|Linux|macOS|Android|Web] [--skip-validation] [--allow-engine-drift]
