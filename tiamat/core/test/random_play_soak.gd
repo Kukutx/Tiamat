@@ -41,7 +41,11 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## game's own work the while (`frame_cost_probe.gd`), in each place it plays
 ## in, travels left out: a place whose work cost more than `FRAME_BUDGET_MS` a
 ## frame, on average, in whatever the run did there (a crowd of creatures, a
-## menu, a minigame), fails it. A failure tells what holds the game and the
+## menu, a minigame), fails it. Once it played, it reads the save of where it
+## stands back edited by hand, `EDITS_EACH` of the values of each section in
+## turn made another kind of value or taken out (`save_edits.gd`), and then as
+## it was: the error a section prints that reads a value in a shape it did
+## not write fails it. A failure tells what holds the game and the
 ## latest presses; a run that passes, the places it played in and what a frame
 ## cost in each.
 
@@ -85,6 +89,10 @@ const SCREEN_FIT := "res://tiamat/core/test/screen_fit.gd"
 const MENU_FIT := "res://tiamat/core/test/menu_fit.gd"
 ## Its fingers on the screen while it plays by touch.
 const TouchFingers := preload("res://tiamat/core/test/touch_fingers.gd")
+const SaveEdits := preload("res://tiamat/core/test/save_edits.gd")
+## How many of the values of each part of the save (a section, the header)
+## it edits by hand once it played (`save_edits.gd`).
+const EDITS_EACH := 64
 ## The actions of the menus it presses besides the game's own.
 const MENU_ACTIONS: Array[StringName] = [&"ui_accept", &"ui_cancel", &"ui_up", &"ui_down", &"ui_left", &"ui_right"]
 
@@ -148,6 +156,23 @@ func _run() -> void:
 	if await _back_to_play():
 		print("%s: played %d frames in %s" % [smoke_name, _played, ", ".join(_places.keys().map(func(place: String) -> String: return place.get_file().get_basename()))])
 		_check_costs()
+		await _read_edited_saves()
+
+# Reads the save of where the run stands edited by hand (`save_edits.gd`),
+# then as it was, and Back must still find play.
+func _read_edited_saves() -> void:
+	var manager := root.get_node("SaveManager")
+	var save := SaveEdits.save_of(manager)
+	var edits := 0
+	var loaded := 0
+	for key: String in save:
+		for path: Array in SaveEdits.paths_of(save, key, EDITS_EACH, _random):
+			loaded += SaveEdits.read_edited(manager, save, path)
+			edits += SaveEdits.WRONGS.size() + 1
+		await physics_frame
+	SaveEdits.read_back(manager, save)
+	print("%s: read its save back with %d values edited by hand, %d of them a save it loads" % [smoke_name, edits, loaded])
+	await _back_to_play()
 
 # Books the frames the probe timed since it last asked to the place the
 # player is in, but leaves out those of a travel and the first in a place:

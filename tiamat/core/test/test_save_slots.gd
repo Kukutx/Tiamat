@@ -238,6 +238,35 @@ func test_a_slot_summary_reads_the_time_played_and_what_the_game_adds() -> void:
 	assert_true(bool(summary["exists"]), "versions a hand edit left no text do not cost the slot")
 	assert_eq([summary["game_version"], summary["engine_version"]], ["", ""])
 
+func test_a_save_from_elsewhere_reads_as_its_slot_would() -> void:
+	await _enter_fixture_location()
+	WorldClock.set_time(12, 480)
+	WorldState.set_value(MARK, 7)
+	_manager.register_slot_detail(&"fixture_mark", 20, func(snapshot: Dictionary) -> String: return "Mark %d" % _mark(snapshot))
+	var data: Dictionary = JSON.parse_string(JSON.stringify(_manager.build_snapshot()))
+	var summary := _manager.summarize_save(data, 3)
+	assert_eq(int(summary["slot"]), 3)
+	assert_false(bool(summary["recoverable"]), "as the player's own save")
+	assert_eq([int(summary["day"]), int(summary["minute_of_day"])], [12, 480])
+	assert_eq(Array(summary["details"]), ["Mark 7"], "with what the game adds")
+	data.erase("clock")
+	assert_eq(_manager.summarize_save(data), {}, "a save this build does not load has none")
+
+func test_reading_a_snapshot_restores_the_services_and_leaves_the_scene() -> void:
+	await _enter_fixture_location()
+	WorldState.set_value(MARK, 5)
+	var data := _manager.build_snapshot()
+	var load_steps := GameSaveManager._load_steps.duplicate()
+	var marks: Array[int] = []
+	_manager.register_load_step(&"fixture_step", 10, func() -> void: marks.append(WorldState.get_int(MARK)))
+	WorldState.set_value(MARK, 9)
+	var scene := get_tree().current_scene
+	_manager.read_snapshot(data.duplicate(true))
+	GameSaveManager._load_steps = load_steps
+	assert_eq(WorldState.get_int(MARK), 5, "the sections are read")
+	assert_eq(marks, [5], "then the load steps")
+	assert_same(get_tree().current_scene, scene, "and the place stays")
+
 func test_a_save_that_cannot_be_written_says_so_in_words_for_the_player() -> void:
 	await _enter_fixture_location()
 	# A file stands where the save folder would be.

@@ -23,3 +23,17 @@ func test_an_id_comes_back_only_from_text() -> void:
 	assert_eq(SaveValues.id("fixture_radish"), &"fixture_radish")
 	assert_eq(SaveValues.id({"id": "fixture_radish"}), &"")
 	assert_eq(SaveValues.id(null), &"")
+
+func test_a_number_comes_back_only_from_a_number_that_can_be_used() -> void:
+	assert_eq(SaveValues.number(3), 3.0)
+	assert_eq(SaveValues.number(2.5), 2.5)
+	for other: Variant in [null, "2.5", true, [2.5], {"x": 2.5}, INF, NAN]:
+		assert_eq(SaveValues.number(other, -1.0), -1.0, "not from %s" % str(other))
+	assert_eq(SaveValues.number("x"), 0.0, "0 by default")
+
+func test_a_flag_comes_back_only_from_true_or_false() -> void:
+	assert_true(SaveValues.flag(true))
+	assert_false(SaveValues.flag(false, true))
+	for other: Variant in [null, 1, 1.0, "true", [true], {"x": true}]:
+		assert_false(SaveValues.flag(other), "not from %s" % str(other))
+		assert_true(SaveValues.flag(other, true), "else its fallback")
