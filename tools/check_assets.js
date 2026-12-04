@@ -40,11 +40,13 @@ function splitFilters(raw) {
 // The files of a project as res:// paths without "res://", each with where it
 // is on disk: the game's own files, and those of the core, modules and addons
 // tools/link.js links into it, read from the shared copy so the links need not
-// exist yet. Godot's own state (.godot) and other dot-directories stay out.
+// exist yet, in the order of their paths. Godot's own state (.godot), other
+// dot-directories and a folder with a .gdignore, which Godot leaves alone,
+// stay out.
 function projectFiles(game) {
   const files = new Map();
   const visit = (dir, rel) => {
-    if (!fs.existsSync(dir)) return;
+    if (!fs.existsSync(dir) || fs.existsSync(path.join(dir, ".gdignore"))) return;
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       if (entry.isSymbolicLink()) continue;
       const full = path.join(dir, entry.name);
@@ -64,7 +66,7 @@ function projectFiles(game) {
     }
     visit(target, prefix);
   }
-  return files;
+  return new Map([...files].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
 }
 
 // The imported files of a project: { path, uid, size } for each file with an
@@ -99,7 +101,8 @@ function uidOf(file, files) {
   return null;
 }
 
-// The presets of an export_presets.cfg text: { name, section, exportFilter, excludes }.
+// The presets of an export_presets.cfg text: { name, section, exportFilter,
+// includes, excludes }.
 function presetsOf(text) {
   const sections = parseSections(text);
   return sections
@@ -109,7 +112,7 @@ function presetsOf(text) {
         const line = section.lines.find((candidate) => candidate.startsWith(`${key}=`));
         return line ? JSON.parse(line.slice(key.length + 1)) : "";
       };
-      return { name: value("name"), section: section.name, exportFilter: value("export_filter"), excludes: splitFilters(value("exclude_filter")) };
+      return { name: value("name"), section: section.name, exportFilter: value("export_filter"), includes: splitFilters(value("include_filter")), excludes: splitFilters(value("exclude_filter")) };
     });
 }
 
@@ -147,12 +150,23 @@ function checkGameAssets(game) {
     if (!entry.presets.includes(preset)) entry.presets.push(preset);
   };
   const corpora = new Map();
+  // Every file a uid names: an imported file, a script, a scene, a resource.
+  const byUid = new Map();
+  for (const file of files.keys()) {
+    if (file.endsWith(".import") || file.endsWith(".uid")) continue;
+    const uid = uidOf(file, files);
+    if (uid) byUid.set(uid, file);
+  }
   for (const preset of presets) {
     const matchers = preset.excludes.map((filter) => ({ filter, test: filterMatcher(filter) }));
     const excludedBy = (file) => matchers.find((matcher) => matcher.test(file));
-    const key = preset.excludes.join(",");
+    // The files the preset ships that can name others: the text resources,
+    // and whatever its include_filter adds (notes, a .txt of credits).
+    const includes = preset.includes.map((filter) => filterMatcher(filter));
+    const key = `${preset.excludes.join(",")}|${preset.includes.join(",")}`;
     if (!corpora.has(key)) {
-      const sources = [...files.keys()].filter((file) => file !== "export_presets.cfg" && TEXT_EXTENSIONS.some((ext) => file.endsWith(ext)) && !excludedBy(file));
+      const ships = (file) => TEXT_EXTENSIONS.some((ext) => file.endsWith(ext)) || includes.some((test) => test(file));
+      const sources = [...files.keys()].filter((file) => file !== "export_presets.cfg" && ships(file) && !excludedBy(file));
       corpora.set(key, { sources, all: sources.map((file) => read(file)).join("\n") });
     }
     const corpus = corpora.get(key);
@@ -163,24 +177,25 @@ function checkGameAssets(game) {
       if (!unused.has(asset.path)) unused.set(asset.path, { path: asset.path, size: asset.size, presets: [] });
       unused.get(asset.path).presets.push(preset.name);
     }
-    // What the exported files name by path or uid and the preset leaves out.
+    // What the exported files name, by a quoted res:// path (spaces and
+    // all) or by uid, and the preset leaves out.
     const wanted = new Map();
+    const want = (target, file) => {
+      if (!wanted.has(target)) wanted.set(target, file);
+    };
     for (const file of corpus.sources) {
-      for (const match of read(file).matchAll(/res:\/\/([^"'\s)\]]+)/g)) {
-        const target = match[1];
-        if (files.has(target) && !wanted.has(target)) wanted.set(target, file);
+      const content = read(file);
+      for (const match of content.matchAll(/(["'])res:\/\/(.+?)\1/g)) {
+        if (files.has(match[2])) want(match[2], file);
+      }
+      for (const match of content.matchAll(/uid:\/\/[a-z0-9]+/g)) {
+        const target = byUid.get(match[0]);
+        if (target && target !== file) want(target, file);
       }
     }
     for (const [target, by] of wanted) {
       const excluded = excludedBy(target);
       if (excluded) miss(target, by, preset.name, excluded.filter);
-    }
-    for (const asset of imported) {
-      if (!asset.uid || wanted.has(asset.path)) continue;
-      const excluded = excludedBy(asset.path);
-      if (!excluded) continue;
-      const by = corpus.sources.find((file) => read(file).includes(asset.uid));
-      if (by) miss(asset.path, by, preset.name, excluded.filter);
     }
   }
   return { presets: presets.map((preset) => preset.name), unused: [...unused.values()], missing: [...missing.values()], files };

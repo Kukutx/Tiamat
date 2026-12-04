@@ -9,12 +9,12 @@ const EXCLUDES = "test/*,tiamat/core/test/*,addons/gut/*,game.json";
 
 function presets(entries) {
   return entries
-    .map(([name, filter, excludes], index) => [
+    .map(([name, filter, excludes, includes = ""], index) => [
       `[preset.${index}]`,
       "",
       `name="${name}"`,
       `export_filter="${filter}"`,
-      'include_filter=""',
+      `include_filter="${includes}"`,
       `exclude_filter="${excludes}"`,
       "",
       `[preset.${index}.options]`,
@@ -30,7 +30,7 @@ function imported(uid, importer = "texture") {
 }
 
 // A game of its own files, linked to the core alone, with these files and
-// export presets ([name, export_filter, exclude_filter]).
+// export presets ([name, export_filter, exclude_filter, include_filter]).
 function fixture(files, entries = [["Web", "all_resources", EXCLUDES], ["Linux", "all_resources", EXCLUDES]]) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "assets-"));
   const all = { "project.godot": "[application]\n\nconfig/name=\"Probe\"\n", "export_presets.cfg": presets(entries), ...files };
@@ -74,6 +74,10 @@ test("an imported file nothing exported names ships for nothing", (t) => {
     "game/art/tested.png": "png",
     "game/art/tested.png.import": imported("uid://ffffffff"),
     "test/unit/test_art.gd": 'const ART := "res://game/art/tested.png"\n',
+    // Godot leaves a folder with a .gdignore alone, an old .import and all.
+    "game/source/.gdignore": "",
+    "game/source/unused.png": "png",
+    "game/source/unused.png.import": imported("uid://gggggggg"),
   });
   t.after(() => cleanup(game));
   const report = checkGameAssets(game);
@@ -119,7 +123,7 @@ test("--fix leaves out a wholly unused folder as one entry, a file as itself, fr
   assert.deepEqual(after.missing, []);
 });
 
-test("a file an exported file names, by its path or its uid, may not be left out", (t) => {
+test("a file an exported file names, by its path (spaces and all) or its uid, may not be left out", (t) => {
   const game = fixture(
     {
       "project.godot": '[application]\n\nconfig/icon="res://icon.png"\n\n[editor_plugins]\n\nenabled=PackedStringArray("res://addons/gut/plugin.cfg")\n',
@@ -132,14 +136,36 @@ test("a file an exported file names, by its path or its uid, may not be left out
       "game/old/tile.png.import": imported("uid://bbbbbbbb"),
       "game/old/font.ttf": "ttf",
       "game/old/font.ttf.import": imported("uid://cccccccc", "font_data_dynamic"),
+      "game/loader.gd": 'const IMAGE := preload("res://game/hidden/My Image.png")\nconst CHILD := preload("uid://dddddddd")\n',
+      "game/hidden/My Image.png": "png",
+      "game/hidden/My Image.png.import": imported("uid://eeeeeeee"),
+      "game/hidden/child.gd": "extends Node\n",
+      "game/hidden/child.gd.uid": "uid://dddddddd\n",
     },
-    [["Web", "all_resources", `${EXCLUDES},game/old/*`]],
+    [["Web", "all_resources", `${EXCLUDES},game/old/*,game/hidden/*`]],
   );
   t.after(() => cleanup(game));
   const report = checkGameAssets(game);
   assert.deepEqual(report.unused, []);
   assert.deepEqual(report.missing, [
+    { path: "game/hidden/My Image.png", by: "game/loader.gd", presets: ["Web"], filter: "game/hidden/*" },
+    { path: "game/hidden/child.gd", by: "game/loader.gd", presets: ["Web"], filter: "game/hidden/*" },
     { path: "game/old/tile.png", by: "game/main.tscn", presets: ["Web"], filter: "game/old/*" },
     { path: "game/old/font.ttf", by: "game/menu.tres", presets: ["Web"], filter: "game/old/*" },
   ]);
+});
+
+test("a file a preset's include_filter ships names what it needs too", (t) => {
+  const game = fixture(
+    {
+      "credits.txt": "Cover art: res://game/art/cover.png\n",
+      "game/art/cover.png": "png",
+      "game/art/cover.png.import": imported("uid://aaaaaaaa"),
+    },
+    [["Web", "all_resources", EXCLUDES, "*.txt"], ["Linux", "all_resources", EXCLUDES]],
+  );
+  t.after(() => cleanup(game));
+  const report = checkGameAssets(game);
+  assert.deepEqual(report.unused.map((entry) => [entry.path, entry.presets]), [["game/art/cover.png", ["Linux"]]]);
+  assert.deepEqual(report.missing, []);
 });
