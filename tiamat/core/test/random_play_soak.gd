@@ -10,8 +10,12 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## and now and then walks to a thing of the place (a way elsewhere, something
 ## to use) and uses it, so it goes from place to place, with each line of the
 ## game's English a third longer, as a long translation has it
-## (`menu_fit.gd`). The last part of the run (`TOUCH_SHARE`) it plays as a
-## phone player does, by touch, in the view a phone held sideways shows the
+## (`menu_fit.gd`). The part before the last (`PAD_SHARE`) it plays with a
+## gamepad: each action by a button or a way of a stick the input map gives
+## it on a pad, so the prompts name the pad's buttons and the menus step by
+## the d-pad and the stick, as the engine reads them; an action no pad
+## presses it leaves alone then. The last part of the run (`TOUCH_SHARE`) it
+## plays as a phone player does, by touch, in the view a phone held sideways shows the
 ## game (the size it names for phones, as wide as a phone where a wider screen
 ## widens it), in the game's next language after its English
 ## (`GameLocales.supported()`), switched to as a player does in the settings:
@@ -19,8 +23,8 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## the buttons of what is open (a menu, a talk), none of a dialog window's. Whatever is open, in either part, must lie inside the view, as a
 ## phone shows it whole or not at all: what holds the player (a menu, a talk's
 ## balloon, a minigame's screen; `InputLock.get_top_owner()`) and each dialog
-## window, a list's rows that scroll aside. Played with keys, what holds the
-## player and has controls to use (a menu, a talk's answers) must hold the
+## window, a list's rows that scroll aside. Played with keys or a pad, what
+## holds the player and has controls to use (a menu, a talk's answers) must hold the
 ## focus on one of its own that is not disabled, as a gamepad needs
 ## (`menu_fit.gd`), whatever the run did in it. Its choices come from a stream
 ## of its own seed, so a run that fails plays the same again (another seed
@@ -69,6 +73,10 @@ const GAME_DEFINITION := "res://tiamat/core/session/game_definition.gd"
 const GAME_LOCALES := "res://tiamat/core/settings/game_locales.gd"
 ## The share of the run, at its end, it plays by touch.
 const TOUCH_SHARE := 0.5
+## The share of the run, before the touch part, it plays with a gamepad.
+const PAD_SHARE := 0.2
+## The gamepad it plays with.
+const PAD_DEVICE := 0
 ## The physics frames a layout that reaches outside the view is given to
 ## settle (a list just rebuilt, a line that wraps) before the run fails.
 const SETTLE_FRAMES := 3
@@ -103,6 +111,11 @@ var _timed_place := ""
 # Whether it plays by touch now, and its fingers on the screen.
 var _by_touch := false
 var _fingers: TouchFingers
+# Whether it plays with a gamepad now; the actions a pad presses; and the
+# pad's press of each action it holds, which its release lets go of.
+var _by_pad := false
+var _pad_actions: Array[StringName] = []
+var _pad_held: Dictionary[StringName, InputEvent] = {}
 
 func _run() -> void:
 	var asked := OS.get_environment(SEED_VARIABLE)
@@ -123,6 +136,8 @@ func _run() -> void:
 	while _played < frames:
 		if not _by_touch and _played >= frames - int(frames * TOUCH_SHARE) and _in_play():
 			_play_by_touch()
+		elif not _by_pad and not _by_touch and _played >= frames - int(frames * (TOUCH_SHARE + PAD_SHARE)) and _in_play():
+			_play_by_pad(actions)
 		if not await _open_is_sound():
 			return
 		await _press_some(actions)
@@ -228,6 +243,7 @@ func _actions() -> Array[StringName]:
 # English, at its own length.
 func _play_by_touch() -> void:
 	_release_all()
+	_by_pad = false
 	_by_touch = true
 	root.get_node("InputPrompts").call("_set_using_touch", true)
 	var screen_fit: GDScript = load(SCREEN_FIT)
@@ -242,6 +258,65 @@ func _play_by_touch() -> void:
 	settings.set("locale", locales[1 % locales.size()])
 	load(MENU_FIT).call("show_text", self, settings.get("locale"))
 	print("%s: plays by touch in a view of %s, in %s, from frame %d" % [smoke_name, root.content_scale_size, settings.get("locale"), _played])
+
+# Plays on with a gamepad, in the view and the language of the keys: the
+# actions of `actions` a pad presses.
+func _play_by_pad(actions: Array[StringName]) -> void:
+	_release_all()
+	_by_pad = true
+	_pad_actions.assign(actions.filter(func(action: StringName) -> bool: return not _pad_events(action).is_empty()))
+	print("%s: plays with a gamepad from frame %d, %d of its actions on the pad" % [smoke_name, _played, _pad_actions.size()])
+
+# The presses of a gamepad the input map gives `action`: its buttons and the
+# ways of its sticks and triggers.
+static func _pad_events(action: StringName) -> Array[InputEvent]:
+	var events: Array[InputEvent] = []
+	if InputMap.has_action(action):
+		for event: InputEvent in InputMap.action_get_events(action):
+			if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+				events.append(event)
+	return events
+
+# Whether pressing `action` accepts what is open: `ui_accept`, or, with a
+# gamepad, an action the pad presses with a button that accepts too.
+func _accepts(action: StringName) -> bool:
+	if action == &"ui_accept":
+		return true
+	if not _by_pad:
+		return false
+	for event: InputEvent in _pad_events(action):
+		for accept: InputEvent in _pad_events(&"ui_accept"):
+			if event.is_match(accept):
+				return true
+	return false
+
+# The pad's press of `action`, one of its buttons or stick ways at random, or
+# the release of the press it holds; null where no pad presses it.
+func _pad_event(action: StringName, pressed: bool) -> InputEvent:
+	var bound: InputEvent = null
+	if pressed:
+		var events := _pad_events(action)
+		if events.is_empty():
+			return null
+		bound = events[_random.randi_range(0, events.size() - 1)]
+		_pad_held[action] = bound
+	elif _pad_held.has(action):
+		bound = _pad_held[action]
+		_pad_held.erase(action)
+	else:
+		return null
+	if bound is InputEventJoypadButton:
+		var button := InputEventJoypadButton.new()
+		button.button_index = (bound as InputEventJoypadButton).button_index
+		button.pressed = pressed
+		button.pressure = 1.0 if pressed else 0.0
+		button.device = PAD_DEVICE
+		return button
+	var motion := InputEventJoypadMotion.new()
+	motion.axis = (bound as InputEventJoypadMotion).axis
+	motion.axis_value = signf((bound as InputEventJoypadMotion).axis_value) if pressed else 0.0
+	motion.device = PAD_DEVICE
+	return motion
 
 # Whether nothing is wrong with what is open (`_open_problems()`) for long:
 # a problem the same a few frames later fails the run; one that changed
@@ -303,9 +378,10 @@ func _press_some(actions: Array[StringName]) -> void:
 		if not chosen.has(action):
 			chosen.append(action)
 	# A dialog window asks before what cannot be undone: a quit, a return to
-	# the title. Its cancel and its arrows are pressed, never its accept.
+	# the title. Its cancel and its arrows are pressed, never its accept, nor
+	# what a pad presses with the button that accepts (its A, which uses too).
 	if _has_window():
-		chosen.erase(&"ui_accept")
+		chosen.assign(chosen.filter(func(action: StringName) -> bool: return not _accepts(action)))
 	for action: StringName in chosen:
 		_press(action, true)
 	var hold := _random.randi_range(10, 60) if in_play else _random.randi_range(2, 8)
@@ -397,8 +473,10 @@ func _things() -> Array[Node2D]:
 	return things
 
 func _choose(actions: Array[StringName], in_play: bool) -> StringName:
+	if _by_pad and not _pad_actions.is_empty():
+		actions = _pad_actions
 	if in_play and _random.randf() < 0.5:
-		var moves := MOVES.filter(func(action: StringName) -> bool: return InputMap.has_action(action))
+		var moves := MOVES.filter(func(action: StringName) -> bool: return actions.has(action))
 		if not moves.is_empty():
 			return moves[_random.randi_range(0, moves.size() - 1)]
 	return actions[_random.randi_range(0, actions.size() - 1)]
@@ -450,14 +528,19 @@ func _scene_name() -> String:
 	return current_scene.scene_file_path if current_scene != null else "no scene"
 
 func _press(action: StringName, pressed: bool) -> void:
-	var event := InputEventAction.new()
-	event.action = action
-	event.pressed = pressed
-	event.strength = 1.0 if pressed else 0.0
+	var event: InputEvent = _pad_event(action, pressed) if _by_pad else null
+	if event == null and not (_by_pad and pressed):
+		var key := InputEventAction.new()
+		key.action = action
+		key.pressed = pressed
+		key.strength = 1.0 if pressed else 0.0
+		event = key
+	if event == null:
+		return
 	Input.parse_input_event(event)
 	if pressed:
 		_held.append(action)
-		_tell(String(action))
+		_tell(String(action) + (" (pad)" if _by_pad else ""))
 
 # Keeps `what` it pressed among the latest, for a failure.
 func _tell(what: String) -> void:
