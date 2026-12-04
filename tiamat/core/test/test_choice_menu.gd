@@ -59,6 +59,24 @@ func test_the_focus_starts_on_the_choice_asked_for_or_the_first_open_one() -> vo
 	menu.close()
 	assert_eq(_host.get_children().size(), 1, "asking again reuses the menu")
 
+func test_a_list_with_no_choice_open_shows_from_its_top_the_focus_on_back() -> void:
+	# Upgrades the player cannot pay for yet: the focus fell on the first,
+	# locked, and gave on to Back as the list was laid out, which left the
+	# list scrolled by a sliver, the first row's top out of sight.
+	var choices: Array[ChoiceMenu.Choice] = []
+	for index: int in 6:
+		choices.append(ChoiceMenu.Choice.new(StringName("upgrade_%d" % index), "Upgrade %d" % index,
+				"What it does\nEach level: +10%\nNeeds: 40g", false))
+	(func() -> void: await ChoiceMenu.ask(_host, choices, "Forge", &"upgrade_0")).call()
+	var menu := ChoiceMenu.of(_host)
+	var scroll := menu.get_node("%Choices") as ScrollContainer
+	for _frame: int in 4:
+		await get_tree().process_frame
+	assert_gt(scroll.get_v_scroll_bar().max_value, scroll.size.y, "the list scrolls")
+	assert_true((menu.get_node("%Back") as Button).has_focus(), "the one thing to press")
+	assert_eq(scroll.scroll_vertical, 0, "from its top")
+	menu.close()
+
 func test_a_choice_listed_twice_shows_once() -> void:
 	var choices := _choices()
 	choices.append(ChoiceMenu.Choice.new(&"first", "Floor 1 again"))

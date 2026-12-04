@@ -93,6 +93,37 @@ func test_a_button_disabled_with_the_focus_gives_it_on_while_the_menu_shows() ->
 	await _frames(2)
 	assert_true(buttons[0].has_focus(), "a closed menu leaves the focus alone")
 
+func test_a_list_the_focus_leaves_at_once_shows_from_its_top() -> void:
+	# A list of locked buttons, taller than its scroll, and Close below it.
+	var menu := FixtureMenu.new()
+	add_child_autofree(menu)
+	var scroll := ScrollContainer.new()
+	scroll.follow_focus = true
+	scroll.size = Vector2(200, 100)
+	menu.add_child(scroll)
+	var list := VBoxContainer.new()
+	scroll.add_child(list)
+	var buttons: Array[Button] = []
+	for index: int in 8:
+		var button := Button.new()
+		button.text = "Locked %d" % index
+		button.custom_minimum_size.y = 40
+		button.disabled = true
+		list.add_child(button)
+		buttons.append(button)
+	var close := Button.new()
+	close.position = Vector2(0, 120)
+	menu.add_child(close)
+	menu.show_menu()
+	await _frames(2)
+	# The focus asked for (the upgrade last bought) is locked now: the list
+	# scrolls to it, then it gives the focus on.
+	MenuLayer.focus(buttons[5])
+	await _frames(3)
+	assert_true(close.has_focus(), "on to Close")
+	assert_eq(scroll.scroll_vertical, 0, "the list it left shows from its top")
+	menu.close()
+
 func test_a_menu_on_top_with_nothing_in_focus_takes_it_back() -> void:
 	var menu := FixtureMenu.new()
 	add_child_autofree(menu)
