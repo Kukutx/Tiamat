@@ -223,6 +223,8 @@ func test_an_altar_reads_what_a_hand_edited_save_left_in_the_run_as_unspent() ->
 	for wrong: Variant in [{}, [], "yes", 1, 2.5, null]:
 		RunState.set_value(&"altar:edited", wrong)
 		assert_false(altar.is_spent(), "%s is no flag" % [wrong])
+	# An allowance to spend, so a value read as rerolls made shows.
+	altar.rerolls = 2
 	for wrong: Variant in [{}, [], "x", 2.5, true, null, -4]:
 		RunState.set_value(&"altar_rerolls:edited", wrong)
 		assert_eq(altar.get_rerolls_left(), altar.rerolls, "%s is no count of rerolls" % [wrong])
