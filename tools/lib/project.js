@@ -49,14 +49,16 @@
 // follows from the game: where each preset exports to, its application id,
 // Android's version code from the game's version, its launcher icon's layers
 // (tools/render_android_icon.js) and empty keystore fields (signing keys come
-// from the environment, never from the repository); and
+// from the environment, never from the repository); in the Web preset of a
+// game that installs as an app (progressive_web_app/enabled), how it is held
+// and the colour it opens on, from the game's project settings; and
 // each preset's exclude_filter: the game's own filters, then the editor files
 // of every addon it links, which its exported packs must not carry
 // (tools/verify_export_contents.js).
 const fs = require("node:fs");
 const path = require("node:path");
 const { fail, rootPath } = require("./common");
-const { gamePath, gameVersion, readFoundation } = require("./games");
+const { gamePath, gameVersion, projectSetting, readFoundation } = require("./games");
 const { PRESET_NAMES, androidVersionCode, applicationId, targetOfPreset, targetsFor } = require("./targets");
 const { androidIconBackground, androidIconPaths, hasAndroidIcon } = require("./android_icon");
 
@@ -407,6 +409,25 @@ function androidPermissions(game, foundation) {
   return Object.fromEntries(managed.map((permission) => [`permissions/${permission}`, String(wanted.has(permission))]));
 }
 
+// A value of a preset's options as written, or null.
+function presetOption(preset, key) {
+  const line = preset.options ? preset.options.lines.find((candidate) => candidate.startsWith(`${key}=`)) : null;
+  return line ? line.slice(key.length + 1) : null;
+}
+
+// The way an installed Web game (progressive_web_app/orientation: any,
+// landscape, portrait) holds a phone, from the way the game holds one
+// (display/window/handheld/orientation: landscape, portrait, their reverses,
+// either by the sensor, or any by the sensor; landscape when unset).
+function webAppOrientation(handheld) {
+  const value = Number(handheld ?? 0);
+  if (value === 6) return 0;
+  return [1, 3, 5].includes(value) ? 2 : 1;
+}
+
+// Godot's boot colour when a project sets none.
+const DEFAULT_BOOT_COLOR = "Color(0.14, 0.14, 0.14, 1)";
+
 // What the game decides for none of its presets.
 function derivedPresetValues(game, preset, targets, foundation) {
   const target = targetOfPreset(preset.name);
@@ -414,6 +435,15 @@ function derivedPresetValues(game, preset, targets, foundation) {
   const exportPath = path.relative(game.root, targets[target].output).split(path.sep).join("/");
   const options = {};
   if (target === "macOS") options["application/bundle_identifier"] = JSON.stringify(applicationId(game));
+  // A Web game that installs on a phone's home screen (a progressive web app,
+  // which the game turns on) opens held as the game is held there, on the
+  // colour it boots on, and its service worker adds the headers that threads
+  // need only to an export with threads.
+  if (target === "Web" && presetOption(preset, "progressive_web_app/enabled") === "true") {
+    options["progressive_web_app/orientation"] = String(webAppOrientation(projectSetting(game, "display", "window/handheld/orientation")));
+    options["progressive_web_app/background_color"] = projectSetting(game, "application", "boot_splash/bg_color") || DEFAULT_BOOT_COLOR;
+    options["progressive_web_app/ensure_cross_origin_isolation_headers"] = presetOption(preset, "variant/thread_support") === "true" ? "true" : "false";
+  }
   if (target === "Android") {
     options["package/unique_name"] = JSON.stringify(applicationId(game));
     options["version/code"] = String(androidVersionCode(gameVersion(game)));
@@ -511,4 +541,4 @@ function projectInSync(game, foundation = readFoundation()) {
   });
 }
 
-module.exports = { formatSections, gameViews, parseSections, poTranslation, stampedProject, desiredAddonExcludes, desiredAutoloads, desiredCatalogs, desiredPlugins, desiredTestDirs, moduleOrder, projectInSync, syncProject, syncedExportPresets, syncedGutConfig, syncedProject };
+module.exports = { formatSections, gameViews, parseSections, poTranslation, stampedProject, desiredAddonExcludes, desiredAutoloads, desiredCatalogs, desiredPlugins, desiredTestDirs, moduleOrder, projectInSync, syncProject, syncedExportPresets, syncedGutConfig, syncedProject, webAppOrientation };

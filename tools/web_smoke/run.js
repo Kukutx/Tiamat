@@ -4,7 +4,7 @@ const path = require("node:path");
 const { parseArgs } = require("node:util");
 const { chromium, devices } = require("playwright");
 
-const { artifactsPath, buildPath, resolveGame } = require("../lib/games");
+const { artifactsPath, buildPath, gameName, resolveGame } = require("../lib/games");
 const { gameViews } = require("../lib/project");
 
 // The game comes from --game <id>, else TIAMAT_GAME, else is the only
@@ -194,6 +194,85 @@ async function main() {
   }
   watch(page, "computer");
 
+  // A game that installs as an app (a progressive web app, whose export has a
+  // manifest): the manifest names the game, how it opens and its icons; once
+  // the game has started, its service worker takes the next visit over and
+  // keeps what that visit loads, and the visit after that starts the game
+  // with no network at all, as a phone on a plane or a train would.
+  async function checkInstalled() {
+    const failures = [];
+    const context = await browser.newContext({ viewport: { width: viewportProfiles[0].width, height: viewportProfiles[0].height } });
+    try {
+      const first = await context.newPage();
+      watch(first, "first visit");
+      await first.goto(url, { waitUntil: "load", timeout: 60000 });
+      await first.waitForSelector("canvas", { state: "visible", timeout: 60000 });
+      const manifest = await first.evaluate(async () => {
+        const link = document.querySelector('link[rel="manifest"]');
+        if (!link) return null;
+        const body = await (await fetch(link.href, { cache: "no-store" })).json();
+        const icons = [];
+        for (const icon of body.icons || []) {
+          icons.push({ ...icon, status: (await fetch(new URL(icon.src, link.href), { cache: "no-store" })).status });
+        }
+        return { ...body, icons };
+      });
+      if (!manifest) failures.push("the page links no manifest");
+      else {
+        if (manifest.name !== gameName(game)) failures.push(`the manifest names ${manifest.name}, not ${gameName(game)}`);
+        if (!["fullscreen", "standalone"].includes(manifest.display)) failures.push(`the installed game opens in ${manifest.display}, with the browser's bars`);
+        const sizes = manifest.icons.map((icon) => icon.sizes);
+        for (const size of ["144x144", "180x180", "512x512"]) {
+          if (!sizes.includes(size)) failures.push(`the manifest has no ${size} icon`);
+        }
+        for (const icon of manifest.icons) if (icon.status !== 200) failures.push(`icon ${icon.src} returned HTTP ${icon.status}`);
+      }
+      const worker = await first.evaluate(() =>
+        Promise.race([
+          navigator.serviceWorker.ready.then((registration) => Boolean(registration.active)),
+          new Promise((resolve) => setTimeout(() => resolve(false), 30000)),
+        ]),
+      );
+      if (!worker) {
+        failures.push("no service worker is active after the game started");
+        return { manifest, failures };
+      }
+      // The next visit, through the worker, which keeps what it loads.
+      const second = await context.newPage();
+      watch(second, "second visit");
+      await second.goto(url, { waitUntil: "load", timeout: 60000 });
+      await second.waitForSelector("canvas", { state: "visible", timeout: 60000 });
+      let kept = [];
+      for (let waited = 0; waited < 60000; waited += 1000) {
+        kept = await second.evaluate(async () => {
+          const names = [];
+          for (const key of await caches.keys()) {
+            for (const request of await (await caches.open(key)).keys()) names.push(new URL(request.url).pathname.split("/").pop());
+          }
+          return names;
+        });
+        if (["index.html", "index.js", "index.wasm", "index.pck"].every((name) => kept.includes(name))) break;
+        await second.waitForTimeout(1000);
+      }
+      for (const name of ["index.html", "index.js", "index.wasm", "index.pck"]) {
+        if (!kept.includes(name)) failures.push(`the service worker keeps no ${name} after the second visit`);
+      }
+      await context.setOffline(true);
+      const offline = await context.newPage();
+      watch(offline, "offline");
+      await offline.goto(url, { waitUntil: "load", timeout: 60000 });
+      await offline.waitForSelector("canvas", { state: "visible", timeout: 60000 });
+      for (let waited = 0; waited < 30000 && !diagnostics.has("offline"); waited += 500) await offline.waitForTimeout(500);
+      const startup = diagnostics.get("offline");
+      if (!startup) failures.push("the game does not start with no network once installed");
+      else if (startup.view !== views.computer) failures.push(`offline the game shows the view ${startup.view}, not ${views.computer}`);
+      await offline.screenshot({ path: path.join(artifactDir, "web-export-offline.png") });
+      return { manifest, kept, offlineStartup: startup || null, failures };
+    } finally {
+      await context.close();
+    }
+  }
+
   // The canvas on `target` as its window shows it.
   const measure = (target) =>
     target.evaluate(() => {
@@ -302,6 +381,8 @@ async function main() {
     }
     await phoneContext.close();
 
+    const installed = fs.existsSync(path.join(webRoot, "index.manifest.json")) ? await checkInstalled() : null;
+
     const failures = [];
     if (state.readyState !== "complete")
       failures.push(`document.readyState=${state.readyState}`);
@@ -382,6 +463,7 @@ async function main() {
     }
     if (failedRequests.length)
       failures.push(`failed requests: ${failedRequests.join(" | ")}`);
+    if (installed) failures.push(...installed.failures);
 
     console.log(
       JSON.stringify(
@@ -395,6 +477,7 @@ async function main() {
           pageErrors,
           failedRequests,
           benignAbortedRequests,
+          installed,
         },
         null,
         2,
