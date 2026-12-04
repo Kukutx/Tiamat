@@ -218,6 +218,15 @@ func get_slot_summary(slot: int) -> Dictionary:
 		return SaveSlotSummary.without_save(resolved, has_files(resolved))
 	return SaveSlotSummary.of(resolved, candidate, _describe_slot(candidate["data"]))
 
+## The summary `get_slot_summary()` gives of `slot` when its newer save is
+## `data`, the player's own, as read from its file: {} when `data` is no save
+## this build loads. A slot picker of saves from elsewhere (a cloud's) tells
+## them so, and a test reads a save it edited by hand.
+func summarize_save(data: Dictionary, slot := 1) -> Dictionary:
+	if not _is_snapshot_usable(data):
+		return {}
+	return SaveSlotSummary.of(slot, {"data": data, "source": "primary", "autosave": false}, _describe_slot(data))
+
 func _describe_slot(data: Dictionary) -> PackedStringArray:
 	var details := PackedStringArray()
 	for detail: Dictionary in _slot_details:
@@ -374,13 +383,19 @@ func apply_snapshot(data: Dictionary) -> bool:
 	Transition.uncover()
 	return restored
 
-func _restore(data: Dictionary, location: WorldLocationData, packed: PackedScene) -> bool:
-	# Services are restored before the scene is instantiated: scene components
-	# read them in _ready().
+## Restores every service from `data`, a usable snapshot: its sections, then
+## the load steps, as a load does before it opens the saved place; the scene
+## stays as it is. The services may keep what they read.
+func read_snapshot(data: Dictionary) -> void:
 	for section: SaveSection in _sections:
 		section.read.call(data[String(section.id)], data)
 	for step: Dictionary in _load_steps:
 		(step["step"] as Callable).call()
+
+func _restore(data: Dictionary, location: WorldLocationData, packed: PackedScene) -> bool:
+	# Services are restored before the scene is instantiated: scene components
+	# read them in _ready().
+	read_snapshot(data)
 	# The loaded scene is no travel's.
 	WorldTravel.reset()
 	if get_tree().change_scene_to_packed(packed) != OK:

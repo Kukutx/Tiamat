@@ -30,6 +30,19 @@ static func whole_number_or(value: Variant, fallback: int) -> int:
 static func count(value: Variant) -> int:
 	return maxi(whole_number_or(value, 0), 0)
 
+## `value` as a number when it is one that can be used (an int or a float, not
+## infinite nor NaN), otherwise `fallback`. GDScript makes no number of a list
+## or a dictionary with `float()`: it stops the load that tries.
+static func number(value: Variant, fallback := 0.0) -> float:
+	if typeof(value) == TYPE_INT or (typeof(value) == TYPE_FLOAT and is_finite(value)):
+		return float(value)
+	return fallback
+
+## `value` when it is true or false, otherwise `fallback`. GDScript compares
+## no other kind of value with a bool: `value == true` stops the load.
+static func flag(value: Variant, fallback := false) -> bool:
+	return value if typeof(value) == TYPE_BOOL else fallback
+
 ## `value` as text when it is text (a String or a StringName), otherwise
 ## `fallback`. GDScript makes no text of a number, a list or a dictionary
 ## with `String()`: it stops the load that tries.

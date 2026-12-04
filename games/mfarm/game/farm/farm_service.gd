@@ -263,24 +263,26 @@ func _read_location(location_id: StringName, raw: Dictionary) -> void:
 	for entry: Variant in _array(raw.get("tiles")):
 		if not entry is Array or (entry as Array).size() != 8:
 			continue
-		var seed := StringName(String(entry[4]))
+		var seed := SaveValues.id(entry[4])
 		if seed != &"" and MFarmCropData.find(seed) == null:
 			seed = &""
-		var tile := {"dug": SaveValues.whole_number_or(entry[2], -1), "watered": entry[3] == true, "seed": seed,
+		var tile := {"dug": SaveValues.whole_number_or(entry[2], -1), "watered": SaveValues.flag(entry[3]), "seed": seed,
 			"growth": SaveValues.count(entry[5]), "actions": SaveValues.count(entry[6]), "regrown": SaveValues.count(entry[7])}
 		if int(tile.dug) >= 0 or seed != &"":
 			location.tiles[Vector2i(SaveValues.whole_number_or(entry[0], 0), SaveValues.whole_number_or(entry[1], 0))] = tile
 	for key: Variant in _array(raw.get("generated")):
-		location.generated[String(key)] = true
+		if not SaveValues.text(key).is_empty():
+			location.generated[SaveValues.text(key)] = true
 	for key: Variant in _array(raw.get("taken")):
-		location.taken[String(key)] = true
+		if not SaveValues.text(key).is_empty():
+			location.taken[SaveValues.text(key)] = true
 	for entry: Variant in _array(raw.get("dropped")):
-		if entry is Array and (entry as Array).size() == 3 and MFarmItemData.find(StringName(String(entry[0]))) != null:
-			location.dropped.append({"id": _next_item_id, "item": StringName(String(entry[0])), "position": Vector2(float(entry[1]), float(entry[2]))})
+		if entry is Array and (entry as Array).size() == 3 and MFarmItemData.find(SaveValues.id(entry[0])) != null:
+			location.dropped.append({"id": _next_item_id, "item": SaveValues.id(entry[0]), "position": Vector2(SaveValues.number(entry[1]), SaveValues.number(entry[2]))})
 			_next_item_id += 1
 	for entry: Variant in _array(raw.get("furniture")):
-		if entry is Array and (entry as Array).size() == 4 and MFarmBlueprintData.find(StringName(String(entry[0]))) != null:
-			location.furniture.append({"item": StringName(String(entry[0])), "position": Vector2(float(entry[1]), float(entry[2])), "box": StringName(String(entry[3]))})
+		if entry is Array and (entry as Array).size() == 4 and MFarmBlueprintData.find(SaveValues.id(entry[0])) != null:
+			location.furniture.append({"item": SaveValues.id(entry[0]), "position": Vector2(SaveValues.number(entry[1]), SaveValues.number(entry[2])), "box": SaveValues.id(entry[3])})
 
 static func _array(value: Variant) -> Array:
 	return value if value is Array else []

@@ -261,7 +261,8 @@ func _load() -> void:
 		var bags: Variant = (state as Dictionary).get("bags", {})
 		if bags is Dictionary:
 			for key: Variant in bags:
-				_bags[StringName(String(key))] = _read_slots(bags[key])
+				if not SaveValues.text(key).is_empty():
+					_bags[SaveValues.id(key)] = _read_slots(bags[key])
 	else:
 		money = START_MONEY
 	selected = -1
@@ -282,7 +283,7 @@ static func _read_slots(raw: Variant) -> Array[Dictionary]:
 		var item := &""
 		var amount := 0
 		if entry is Array and (entry as Array).size() == 2:
-			item = StringName(String(entry[0]))
+			item = SaveValues.id(entry[0])
 			amount = mini(SaveValues.count(entry[1]), MFarmItemData.MAX_STACK)
 		if amount == 0 or MFarmItemData.find(item) == null:
 			item = &""
