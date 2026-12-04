@@ -61,6 +61,26 @@ test("a step that plays the game fails on a warning, the engine's or the game's,
   }
 });
 
+test("the runner keeps a long line whole however many chunks it comes in, ended or not", { skip: process.platform === "win32" }, async () => {
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "tiamat-long-line-"));
+  try {
+    // A line of a million characters in many chunks, an error on stderr
+    // before it ends, then half a million more that never end.
+    const godot = path.join(scratch, "long.sh");
+    fs.writeFileSync(godot, "#!/bin/sh\nhead -c 1000000 /dev/zero | tr '\\0' a\nsleep 0.2\necho 'ERROR: told mid-line' >&2\nsleep 0.2\necho\nhead -c 500000 /dev/zero | tr '\\0' b\nexit 0\n");
+    fs.chmodSync(godot, 0o755);
+    const { output } = await run(godot, [], { quiet: true });
+    assert.deepEqual(engineErrorLines(output), ["ERROR: told mid-line"], "the error starts its own line");
+    const lines = output.split("\n");
+    assert.ok(lines.includes("a".repeat(1000000)), "the long line that ended comes whole");
+    assert.ok(lines.includes("b".repeat(500000)), "and the one that never ended");
+    assert.ok(output.endsWith("\n"), "ended at the close");
+    assert.equal(output.length, 1000000 + 500000 + "ERROR: told mid-line".length + 3, "nothing lost or repeated");
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
 test("a Godot step tells the project's addons not to ask the network for updates", { skip: process.platform !== "linux" }, () => {
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "tiamat-gut-check-"));
   const before = process.env.XDG_DATA_HOME;
