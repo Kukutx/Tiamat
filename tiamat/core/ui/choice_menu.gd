@@ -81,7 +81,7 @@ func _ready() -> void:
 ## and `body` (translated already) in a menu of `host`'s, added to it the
 ## first time, and gives the id of the choice the player picks, or &"" when
 ## they close the list. The focus starts on `focus_id`, or on the first choice
-## the player can pick.
+## the player can pick, or on Back where they can pick none.
 static func ask(host: Node, choices: Array[Choice], title := "", focus_id := &"", body := "") -> StringName:
 	var menu := _of_or_new(host)
 	menu.open(choices, title, focus_id, body)
@@ -103,7 +103,8 @@ static func of(host: Node) -> ChoiceMenu:
 	return host.get_node_or_null(NodePath(NODE_NAME)) as ChoiceMenu
 
 ## Lists `choices` under `title` and `body` and shows the list, the focus on
-## `focus_id` when the player can pick it, else on the first choice they can.
+## `focus_id` when the player can pick it, else on the first choice they can,
+## else on Back.
 func open(choices: Array[Choice], title := "", focus_id := &"", body := "") -> void:
 	_open(choices, title, focus_id, body, false)
 
@@ -253,12 +254,14 @@ func _show_body(text: String) -> void:
 			room.content_margin_left = label.get_theme_font(&"font").get_string_size(String(label.get_meta(&"indent")), HORIZONTAL_ALIGNMENT_LEFT, -1.0, label.get_theme_font_size(&"font_size")).x
 			label.add_theme_stylebox_override(&"normal", room)
 
+# The first choice the player can pick; with none, Back, or the first choice
+# where Back does not show.
 func _first_open() -> Control:
 	for button: Button in get_buttons():
 		if not button.disabled:
 			return button
 	var buttons := get_buttons()
-	return buttons[0] if not buttons.is_empty() else _back
+	return _back if _back.visible or buttons.is_empty() else buttons[0]
 
 func _pick(choice_id: StringName) -> void:
 	_picked = choice_id

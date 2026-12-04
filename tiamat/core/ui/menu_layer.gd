@@ -97,14 +97,20 @@ static func quieten(label: Label) -> void:
 ## menu has its size: a menu that just showed, or just built its list, is not
 ## laid out yet, and a list scrolled to the focus then sits off by a row, its
 ## top row out of sight. A control the list shows from its top opens the list
-## at its top.
+## at its top, and so does a list the focus leaves at once (a locked button,
+## which gives it on to the menu's Close).
 static func focus(control: Control) -> void:
 	control.grab_focus()
 	var scroll := _scroll_of(control)
 	if scroll == null:
 		return
 	await control.get_tree().process_frame
-	if not is_instance_valid(control) or not is_instance_valid(scroll) or not control.has_focus():
+	if not is_instance_valid(control) or not is_instance_valid(scroll):
+		return
+	if not control.has_focus():
+		var owner := control.get_viewport().gui_get_focus_owner()
+		if owner == null or not scroll.is_ancestor_of(owner):
+			scroll.scroll_vertical = 0
 		return
 	var content := scroll.get_child(0) as Control
 	var top := control.get_global_rect().position.y - content.get_global_rect().position.y

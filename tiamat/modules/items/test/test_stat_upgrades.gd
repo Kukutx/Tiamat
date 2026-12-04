@@ -112,8 +112,8 @@ func test_the_stand_lists_its_upgrades_and_buys_the_one_picked() -> void:
 	assert_signal_emitted_with_parameters(stand, "upgrade_bought", [&"fixture_boots", 1])
 	assert_true(menu.is_open(), "the list stays open for the next")
 	assert_eq(menu.get_button(&"fixture_boots").text, "Boots (level 1 of 3)")
-	assert_true(menu.get_button(&"fixture_boots").has_focus())
 	assert_true(menu.get_button(&"fixture_boots").disabled, "5g left of the 20g the next level costs")
+	assert_true((menu.get_node("%Back") as Button).has_focus(), "none left to buy: the focus on Back")
 	menu.close()
 	assert_eq(outcome.get("bought"), 1)
 	stand.upgrade_ids = [&"fixture_pack", &"fixture_unknown"] as Array[StringName]
