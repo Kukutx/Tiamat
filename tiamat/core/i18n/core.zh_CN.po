@@ -232,6 +232,21 @@ msgstr "振动"
 msgid "This browser keeps no saves: your progress ends when the page closes. Private browsing can cause this."
 msgstr "这个浏览器不保留存档：关闭页面后进度就会丢失。无痕浏览可能导致这种情况。"
 
+msgid "New Version"
+msgstr "新版本"
+
+msgid "Update"
+msgstr "更新"
+
+msgid "A new version of the game is ready. Update now? The game opens again in it, and your saves stay as they are."
+msgstr "游戏的新版本已经准备好了。现在更新吗？游戏会用新版本重新打开，存档保持不变。"
+
+msgid "Updating..."
+msgstr "正在更新……"
+
+msgid "The new version opens the next time the game starts."
+msgstr "新版本会在下次启动游戏时打开。"
+
 msgid "Small"
 msgstr "小"
 

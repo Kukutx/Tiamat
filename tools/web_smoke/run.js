@@ -5,7 +5,7 @@ const { parseArgs } = require("node:util");
 const { chromium, devices } = require("playwright");
 
 const { artifactsPath, buildPath, gameName, resolveGame } = require("../lib/games");
-const { gameViews } = require("../lib/project");
+const { gameViews, installsAsWebApp } = require("../lib/project");
 
 // The game comes from --game <id>, else TIAMAT_GAME, else is the only
 // registered one: npm run --prefix tools/web_smoke smoke:web -- --game <id>
@@ -30,6 +30,10 @@ const views = gameViews(game);
 const webRoot = buildPath(game, "web");
 const host = "127.0.0.1";
 const port = Number(process.env.TIAMAT_WEB_PORT || 8123);
+// Once set, the server gives the game's service worker as a newer export's
+// would be: its cache version begins with this.
+let newerWorker = null;
+const WORKER = "index.service.worker.js";
 
 const mimeTypes = {
   ".html": "text/html; charset=utf-8",
@@ -66,6 +70,13 @@ function createStaticServer() {
       if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
         response.writeHead(404);
         response.end("Not found");
+        return;
+      }
+
+      if (newerWorker && normalized === WORKER) {
+        const body = Buffer.from(fs.readFileSync(filePath, "utf8").replace("const CACHE_VERSION = '", `const CACHE_VERSION = '${newerWorker}`), "utf8");
+        response.writeHead(200, { "Content-Length": body.length, "Content-Type": mimeTypes[".js"], "Cache-Control": "no-store" });
+        response.end(request.method === "HEAD" ? undefined : body);
         return;
       }
 
@@ -150,16 +161,20 @@ async function main() {
   const failedRequests = [];
   const benignAbortedRequests = [];
   const diagnostics = new Map();
+  const events = new Map();
 
-  // Records what fails on `target`, and its startup diagnostic under `name`.
+  // Records what fails on `target`, its startup diagnostic under `name` and
+  // the events of every diagnostic it prints (each start of the game again).
   function watch(target, name) {
+    events.set(name, []);
     target.on("console", (message) => {
       if (message.type() === "error") consoleErrors.push(message.text());
       const diagnostic = /^TIAMAT_DIAGNOSTIC (\{.*\})$/.exec(message.text());
-      if (diagnostic && !diagnostics.has(name)) {
+      if (diagnostic) {
         try {
           const payload = JSON.parse(diagnostic[1]);
-          if (payload.event === "startup") diagnostics.set(name, payload);
+          events.get(name).push(payload.event);
+          if (payload.event === "startup" && !diagnostics.has(name)) diagnostics.set(name, payload);
         } catch {
           // A line JSON cannot read names no view; the check below says so.
         }
@@ -194,11 +209,33 @@ async function main() {
   }
   watch(page, "computer");
 
-  // A game that installs as an app (a progressive web app, whose export has a
-  // manifest): the manifest names the game, how it opens and its icons; once
+  // Waits up to `timeout` milliseconds on `target` until `name` has printed
+  // `count` diagnostics of `event`; whether it has.
+  async function waitForEvent(target, name, event, count = 1, timeout = 60000) {
+    const seen = () => events.get(name).filter((entry) => entry === event).length >= count;
+    for (let waited = 0; waited < timeout && !seen(); waited += 500) await target.waitForTimeout(500);
+    return seen();
+  }
+
+  // The names of what the service worker keeps, by cache: {cache: [file]}.
+  const keptFiles = (target) =>
+    target.evaluate(async () => {
+      const kept = {};
+      for (const key of await caches.keys()) {
+        kept[key] = (await (await caches.open(key)).keys()).map((request) => new URL(request.url).pathname.split("/").pop());
+      }
+      return kept;
+    });
+
+  // A game that installs as an app (a progressive web app, which its Web
+  // preset turns on): its manifest names the game, how it opens and its icons; once
   // the game has started, its service worker takes the next visit over and
   // keeps what that visit loads, and the visit after that starts the game
-  // with no network at all, as a phone on a plane or a train would.
+  // with no network at all, as a phone on a plane or a train would. Then a
+  // newer version is out (the server's worker changes, as a new export's
+  // does): the title of the next visit asks to update, and Enter opens the
+  // page again in it, even offline, its worker keeping only the newer
+  // version.
   async function checkInstalled() {
     const failures = [];
     const context = await browser.newContext({ viewport: { width: viewportProfiles[0].width, height: viewportProfiles[0].height } });
@@ -215,7 +252,9 @@ async function main() {
         for (const icon of body.icons || []) {
           icons.push({ ...icon, status: (await fetch(new URL(icon.src, link.href), { cache: "no-store" })).status });
         }
-        return { ...body, icons };
+        // Where the installed app opens, as its manifest names it.
+        const start = body.start_url ? new URL(body.start_url, link.href).href : location.href;
+        return { ...body, icons, start };
       });
       if (!manifest) failures.push("the page links no manifest");
       else {
@@ -237,40 +276,86 @@ async function main() {
         failures.push("no service worker is active after the game started");
         return { manifest, failures };
       }
+      // Later visits open the installed app: its start page, which the worker
+      // keeps, whatever page the game was first opened from.
+      const start = manifest?.start || url;
+      await first.close();
       // The next visit, through the worker, which keeps what it loads.
       const second = await context.newPage();
       watch(second, "second visit");
-      await second.goto(url, { waitUntil: "load", timeout: 60000 });
+      await second.goto(start, { waitUntil: "load", timeout: 60000 });
       await second.waitForSelector("canvas", { state: "visible", timeout: 60000 });
       let kept = [];
       for (let waited = 0; waited < 60000; waited += 1000) {
-        kept = await second.evaluate(async () => {
-          const names = [];
-          for (const key of await caches.keys()) {
-            for (const request of await (await caches.open(key)).keys()) names.push(new URL(request.url).pathname.split("/").pop());
-          }
-          return names;
-        });
+        kept = Object.values(await keptFiles(second)).flat();
         if (["index.html", "index.js", "index.wasm", "index.pck"].every((name) => kept.includes(name))) break;
         await second.waitForTimeout(1000);
       }
+      await second.close();
       for (const name of ["index.html", "index.js", "index.wasm", "index.pck"]) {
         if (!kept.includes(name)) failures.push(`the service worker keeps no ${name} after the second visit`);
       }
       await context.setOffline(true);
       const offline = await context.newPage();
       watch(offline, "offline");
-      await offline.goto(url, { waitUntil: "load", timeout: 60000 });
+      await offline.goto(start, { waitUntil: "load", timeout: 60000 });
       await offline.waitForSelector("canvas", { state: "visible", timeout: 60000 });
       for (let waited = 0; waited < 30000 && !diagnostics.has("offline"); waited += 500) await offline.waitForTimeout(500);
       const startup = diagnostics.get("offline");
       if (!startup) failures.push("the game does not start with no network once installed");
       else if (startup.view !== views.computer) failures.push(`offline the game shows the view ${startup.view}, not ${views.computer}`);
       await offline.screenshot({ path: path.join(artifactDir, "web-export-offline.png") });
-      return { manifest, kept, offlineStartup: startup || null, failures };
+      await offline.close();
+      await context.setOffline(false);
+      // A game served from elsewhere (TIAMAT_WEB_URL) gets no newer version.
+      const update = server ? await checkUpdate(context, start, failures) : null;
+      return { manifest, kept, offlineStartup: startup || null, update, failures };
     } finally {
       await context.close();
     }
+  }
+
+  // The visit after a newer version is out (to `start`, the installed app's
+  // start page): the old version opens, its title asks to update once the
+  // browser has the whole newer one, and Enter (the question's Update), with
+  // the network cut, opens this page again in it while another page of the
+  // game plays on.
+  async function checkUpdate(context, start, failures) {
+    newerWorker = "newer-";
+    const page = await context.newPage();
+    watch(page, "update");
+    await page.goto(start, { waitUntil: "load", timeout: 60000 });
+    await page.waitForSelector("canvas", { state: "visible", timeout: 60000 });
+    if (!(await waitForEvent(page, "update", "update_offered"))) {
+      failures.push("the title does not offer the newer version");
+      await page.close();
+      return { offered: false };
+    }
+    await page.screenshot({ path: path.join(artifactDir, "web-export-update.png") });
+    // Another page of the game, in play there, keeps playing the version it
+    // opened; and the newer version, kept whole before it waits, takes over
+    // with no network.
+    const other = await context.newPage();
+    watch(other, "other page");
+    await other.goto(start, { waitUntil: "load", timeout: 60000 });
+    const otherStarted = await waitForEvent(other, "other page", "startup");
+    await context.setOffline(true);
+    await page.bringToFront();
+    await page.keyboard.press("Enter");
+    const reopened = await waitForEvent(page, "update", "startup", 2);
+    if (!reopened) failures.push("the game does not open again in its newer version after Update with no network");
+    await page.waitForTimeout(3000);
+    const otherStarts = events.get("other page").filter((event) => event === "startup").length;
+    if (otherStarted && otherStarts !== 1) failures.push("updating on one page opens another page of the game again");
+    const kept = reopened ? await keptFiles(page) : {};
+    const caches = Object.keys(kept);
+    if (reopened && (caches.length !== 1 || !caches[0].includes(newerWorker))) {
+      failures.push(`after the update the worker keeps ${caches.join(", ") || "nothing"}, not the newer version alone`);
+    }
+    await context.setOffline(false);
+    await other.close();
+    await page.close();
+    return { offered: true, reopened, otherStarts, caches };
   }
 
   // The canvas on `target` as its window shows it.
@@ -381,7 +466,9 @@ async function main() {
     }
     await phoneContext.close();
 
-    const installed = fs.existsSync(path.join(webRoot, "index.manifest.json")) ? await checkInstalled() : null;
+    // As the game's Web preset says, not as the export happens to hold: an
+    // export that should install and lost its manifest fails.
+    const installed = installsAsWebApp(game) ? await checkInstalled() : null;
 
     const failures = [];
     if (state.readyState !== "complete")

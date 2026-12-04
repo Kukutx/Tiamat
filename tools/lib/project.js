@@ -415,6 +415,16 @@ function presetOption(preset, key) {
   return line ? line.slice(key.length + 1) : null;
 }
 
+// Whether the game's Web export installs as an app (a progressive web app:
+// progressive_web_app/enabled in its Web preset), which its export and its
+// browser smoke then hold to.
+function installsAsWebApp(game) {
+  const file = gamePath(game, "export_presets.cfg");
+  if (!fs.existsSync(file)) return false;
+  const web = presetsOf(parseSections(fs.readFileSync(file, "utf8"))).find((preset) => targetOfPreset(preset.name) === "Web");
+  return Boolean(web) && presetOption(web, "progressive_web_app/enabled") === "true";
+}
+
 // The way an installed Web game (progressive_web_app/orientation: any,
 // landscape, portrait) holds a phone, from the way the game holds one
 // (display/window/handheld/orientation: landscape, portrait, their reverses,
@@ -541,4 +551,4 @@ function projectInSync(game, foundation = readFoundation()) {
   });
 }
 
-module.exports = { formatSections, gameViews, parseSections, poTranslation, stampedProject, desiredAddonExcludes, desiredAutoloads, desiredCatalogs, desiredPlugins, desiredTestDirs, moduleOrder, projectInSync, syncProject, syncedExportPresets, syncedGutConfig, syncedProject, webAppOrientation };
+module.exports = { formatSections, gameViews, parseSections, poTranslation, stampedProject, desiredAddonExcludes, desiredAutoloads, desiredCatalogs, desiredPlugins, desiredTestDirs, moduleOrder, projectInSync, syncProject, syncedExportPresets, syncedGutConfig, syncedProject, installsAsWebApp, webAppOrientation };

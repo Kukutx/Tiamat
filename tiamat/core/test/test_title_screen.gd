@@ -145,3 +145,23 @@ func test_a_browser_that_keeps_no_saves_is_named_as_the_title_opens() -> void:
 	GameSaveManager.saves_persist = persist
 	assert_eq(forgetful.status_label.text, GameTitleBase.SAVES_LOST)
 
+
+func test_a_newer_version_of_a_web_game_is_offered_once_when_nothing_is_over_the_title() -> void:
+	var title := (load("res://tiamat/core/ui/title_screen.tscn") as PackedScene).instantiate() as GameTitleScreen
+	add_child_autofree(title)
+	assert_eq(title.web_update.is_stopped(), not WebAppUpdate.is_supported(), "off the web it asks the browser nothing")
+	title.settings_menu.open()
+	title.web_update.update_waiting.emit()
+	assert_false(title.confirm_update.visible, "not over the settings: it asks again at the next look")
+	title.settings_menu.close()
+	title.web_update.start()
+	title.web_update.update_waiting.emit()
+	assert_true(title.confirm_update.visible, "asked once the title is clear")
+	assert_true(title.web_update.is_stopped(), "and only once")
+	assert_eq(title.confirm_update.get_ok_button().text, "Update")
+	title.confirm_update.get_ok_button().pressed.emit()
+	assert_true(title.new_game_button.disabled, "the menu waits for the browser to open the newer version")
+	assert_eq(title.status_label.text, "Updating...")
+	title.call("_on_update_stalled")
+	assert_false(title.new_game_button.disabled, "a version that never opens gives the menu back")
+	assert_eq(title.status_label.text, "The new version opens the next time the game starts.")
