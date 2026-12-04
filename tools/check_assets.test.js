@@ -183,3 +183,18 @@ test("a path a shipped table names without quotes is a need too", (t) => {
   const report = checkGameAssets(game);
   assert.deepEqual(report.missing, [{ path: "game/art/cover.png", by: "game/covers.csv", presets: ["Web"], filter: "game/art/*" }]);
 });
+
+test("a quoted path is read whole, and not also as far as its first space", (t) => {
+  const game = fixture(
+    {
+      "game/main.tscn": '[gd_scene format=3]\n\n[ext_resource type="Texture2D" path="res://game/art/icon.png (copy).png" id="1"]\n',
+      "game/art/icon.png": "png",
+      "game/art/icon.png.import": imported("uid://aaaaaaaa"),
+      "game/art/icon.png (copy).png": "png",
+      "game/art/icon.png (copy).png.import": imported("uid://bbbbbbbb"),
+    },
+    [["Web", "all_resources", `${EXCLUDES},game/art/icon.png`]],
+  );
+  t.after(() => cleanup(game));
+  assert.deepEqual(checkGameAssets(game).missing, []);
+});

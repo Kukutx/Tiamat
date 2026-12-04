@@ -16,17 +16,26 @@ extends ColorRect
 ## own `ConfirmNewGame`, `ConfirmDelete`, `SettingsMenu` and
 ## `AchievementsMenu` when it has them, or are made here when it has not. In a browser that keeps no saves
 ## (`GameSaveManager.saves_persist`) the status line says so as the title
-## opens, before the player plays a game they would lose.
+## opens, before the player plays a game they would lose. A web game installed
+## as an app whose newer version waits (`WebAppUpdate`) asks, once nothing
+## else is over the title, whether to open the game again in it
+## (`ConfirmUpdate`): on the title nothing is played that the reload would
+## lose.
 
 const SETTINGS_MENU := preload("res://tiamat/core/ui/settings_menu.tscn")
 const ACHIEVEMENTS_MENU := preload("res://tiamat/core/ui/achievements_menu.tscn")
 ## What the status line says in a browser that keeps no saves.
 const SAVES_LOST := "This browser keeps no saves: your progress ends when the page closes. Private browsing can cause this."
+## How long the title waits for the browser to open the newer version before
+## it gives the menu back.
+const UPDATE_WAIT_SECONDS := 10.0
 
 var settings_menu: SettingsMenu
 var achievements_menu: AchievementsMenu
 var confirm_new_game: ConfirmationDialog
 var confirm_delete: ConfirmationDialog
+var confirm_update: ConfirmationDialog
+var web_update: WebAppUpdate
 
 func _ready() -> void:
 	settings_menu = get_node_or_null(^"SettingsMenu") as SettingsMenu
@@ -41,10 +50,16 @@ func _ready() -> void:
 		add_child(achievements_menu)
 	confirm_new_game = _question(&"ConfirmNewGame", "Start New Game", "Start New Game")
 	confirm_delete = _question(&"ConfirmDelete", "Delete Save", "Delete")
+	confirm_update = _question(&"ConfirmUpdate", "New Version", "Update")
 	settings_menu.closed.connect(_on_settings_closed)
 	achievements_menu.closed.connect(_on_achievements_closed)
 	confirm_new_game.confirmed.connect(_start_new_game)
 	confirm_delete.confirmed.connect(_confirm_delete_save)
+	confirm_update.confirmed.connect(_update_game)
+	web_update = WebAppUpdate.new()
+	web_update.name = "WebAppUpdate"
+	add_child(web_update)
+	web_update.update_waiting.connect(_offer_update)
 	SaveManager.load_completed.connect(_on_load_completed)
 	GameSession.new_game_failed.connect(_on_new_game_failed)
 	# Once the title that extends this one has built its status line.
@@ -185,6 +200,39 @@ func _on_achievements_closed() -> void:
 
 func _quit() -> void:
 	get_tree().quit()
+
+# A newer version waits: the title asks once, when nothing else is over it
+# (otherwise at the next ask).
+func _offer_update() -> void:
+	if not _is_idle():
+		return
+	web_update.stop()
+	confirm_update.dialog_text = tr("A new version of the game is ready. Update now? The game opens again in it, and your saves stay as they are.")
+	confirm_update.popup_centered()
+	GameDiagnostics.record("update_offered")
+
+func _update_game() -> void:
+	_set_buttons_disabled(true)
+	_show_status(tr("Updating..."))
+	web_update.start_update()
+	# The browser opens the game again in the newer version. A version that
+	# vanished meanwhile (another page of the game took it) opens nothing.
+	get_tree().create_timer(UPDATE_WAIT_SECONDS).timeout.connect(_on_update_stalled)
+
+func _on_update_stalled() -> void:
+	_set_buttons_disabled(false)
+	_show_status(tr("The new version opens the next time the game starts."))
+	_refresh_slot_ui()
+
+# Whether the title waits on the player alone: no question, menu or game
+# opening over it.
+func _is_idle() -> bool:
+	if GameSession.is_changing() or Transition.is_covering() or settings_menu.visible or achievements_menu.visible:
+		return false
+	for child: Node in get_children():
+		if child is Window and (child as Window).visible:
+			return false
+	return true
 
 # The scene's own question, or a new one with the core's words.
 func _question(node_name: StringName, title_text: String, ok_text: String) -> ConfirmationDialog:

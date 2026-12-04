@@ -6,7 +6,8 @@
 // Android package, checks what each pack holds and puts the licenses beside
 // each build. Each build knows the commit it was made from (its project.godot
 // names it for the export alone), which the game shows beside its version. A
-// Web game that installs as an app keeps its boot picture for offline starts.
+// Web game that installs as an app keeps its boot picture for offline starts,
+// and its worker must let a newer version take over when the title asks.
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -31,7 +32,7 @@ const {
   tempFile,
 } = require("./lib/common");
 const { gamePath, gameVersion, resolveGame, resolveGames } = require("./lib/games");
-const { stampedProject } = require("./lib/project");
+const { installsAsWebApp, stampedProject } = require("./lib/project");
 const { PRESET_NAMES, exportedPack, targetOfPreset, targetsFor } = require("./lib/targets");
 const LICENSE_FILES = [
   "GODOT_LICENSE.txt",
@@ -202,7 +203,7 @@ async function exportPresets({ game, presets = PRESET_NAMES, godotBin, skipValid
         fail(`Export '${name}' did not create '${label}'.`);
       }
       await verifyExportContents({ game, pckPath: exportedPack(target), godotBin: godot });
-      if (target.name === "Web") keepBootPictureOffline(parent);
+      if (target.name === "Web" && installsAsWebApp(game)) fitServiceWorker(parent);
 
       // Distribution licenses stay beside the executable or Web payload rather
       // than inside the PCK, which keeps legal documents out of res:// while
@@ -249,17 +250,30 @@ function workerKeeping(text, file) {
   });
 }
 
-// An installed Web game (a progressive web app) opens on a page that shows
-// its boot picture (index.png) while it loads, which Godot's service worker
-// does not keep: the worker keeps it too, so the game starts with no network
-// as it starts online.
-function keepBootPictureOffline(webDir) {
-  const worker = path.join(webDir, "index.service.worker.js");
-  if (!fs.existsSync(worker) || !fs.existsSync(path.join(webDir, "index.png"))) return;
-  fs.writeFileSync(worker, workerKeeping(fs.readFileSync(worker, "utf8"), "index.png"), "utf8");
+// Whether a Web export's service worker lets a newer version take over when
+// a page of the game asks it to (the message `update`, which the title's
+// WebAppUpdate sends, as JavaScriptBridge.pwa_update() does).
+function workerUpdates(text) {
+  return /\bmsg === (['"])update\1/.test(text);
 }
 
-module.exports = { PRESET_NAMES, exportPresets, workerKeeping };
+// A Web game that installs as an app (a progressive web app, as its preset
+// says) opens on a page that shows its boot picture (index.png) while it
+// loads, which Godot's service worker does not keep: the worker keeps it
+// too, so the game starts with no network as it starts online. Its title has
+// a newer version take over through the worker, which a later engine's worker
+// must still let it do. A game that does not install is left as Godot
+// exports it.
+function fitServiceWorker(webDir) {
+  const worker = path.join(webDir, "index.service.worker.js");
+  if (!fs.existsSync(worker)) fail("The Web export of a game that installs as an app has no service worker (index.service.worker.js).");
+  let text = fs.readFileSync(worker, "utf8");
+  if (!workerUpdates(text)) fail("The Web export's service worker takes no 'update' message, which the title sends to open a newer version (WebAppUpdate); see how this engine's worker updates.");
+  if (fs.existsSync(path.join(webDir, "index.png"))) text = workerKeeping(text, "index.png");
+  fs.writeFileSync(worker, text, "utf8");
+}
+
+module.exports = { PRESET_NAMES, exportPresets, workerKeeping, workerUpdates };
 
 if (require.main === module) {
   main(async () => {

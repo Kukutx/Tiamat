@@ -186,10 +186,12 @@ function checkGameAssets(game) {
     };
     for (const file of corpus.sources) {
       const content = read(file);
-      for (const match of content.matchAll(/(["'])res:\/\/(.+?)\1/g)) {
+      const quoted = /(["'])res:\/\/(.+?)\1/g;
+      for (const match of content.matchAll(quoted)) {
         if (files.has(match[2])) want(match[2], file);
       }
-      for (const match of content.matchAll(/res:\/\/([^"'\s,)\]]+)/g)) {
+      // A quoted path is read whole above, not again up to its first space.
+      for (const match of content.replace(quoted, " ").matchAll(/res:\/\/([^"'\s,)\]]+)/g)) {
         if (files.has(match[1])) want(match[1], file);
       }
       for (const match of content.matchAll(/uid:\/\/[a-z0-9]+/g)) {
