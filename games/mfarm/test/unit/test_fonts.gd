@@ -21,7 +21,10 @@ func test_the_pixel_font_holds_every_character_of_the_catalogs() -> void:
 	assert_eq(missing, {}, "characters the pixel font lacks, by the catalog that uses them")
 
 func test_the_brush_font_holds_the_game_s_name_in_each_language() -> void:
-	var title_font: Font = (load("res://game/ui/title.gd") as GDScript).get_script_constant_map()["TITLE_FONT"]
+	var title := (load("res://game/ui/title.tscn") as PackedScene).instantiate()
+	var title_font: Font = title.get(&"title_font")
+	title.free()
+	assert_not_null(title_font, "the title's font")
 	var game_name := String(ProjectSettings.get_setting("application/config/name", ""))
 	var locale := TranslationServer.get_locale()
 	for language: String in GameLocales.supported():

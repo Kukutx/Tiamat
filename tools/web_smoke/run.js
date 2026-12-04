@@ -353,8 +353,8 @@ async function main() {
       if (
         Math.abs(phoneState.cssWidth - profile.width) > 1 ||
         Math.abs(phoneState.cssHeight - profile.height) > 1 ||
-        phoneState.left < -1 ||
-        phoneState.top < -1
+        Math.abs(phoneState.left) > 1 ||
+        Math.abs(phoneState.top) > 1
       ) {
         failures.push(`${profile.name} canvas does not fill the screen ${JSON.stringify(phoneState)}`);
       }
