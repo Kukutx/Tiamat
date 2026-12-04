@@ -6,8 +6,9 @@
 // Android package, checks what each pack holds and puts the licenses beside
 // each build. Each build knows the commit it was made from (its project.godot
 // names it for the export alone), which the game shows beside its version. A
-// Web game that installs as an app keeps its boot picture for offline starts,
-// and its worker must let a newer version take over when the title asks.
+// Web game that installs as an app keeps its boot picture, its engine and its
+// pack from the first visit on, and its worker must let a newer version take
+// over when the title asks.
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -250,30 +251,44 @@ function workerKeeping(text, file) {
   });
 }
 
-// Whether a Web export's service worker lets a newer version take over when
-// a page of the game asks it to (the message `update`, which the title's
-// WebAppUpdate sends, as JavaScriptBridge.pwa_update() does).
-function workerUpdates(text) {
-  return /\bmsg === (['"])update\1/.test(text);
+// The text of a Web export's service worker that keeps, at install, what
+// Godot's worker leaves to the first visit that loads it (CACHEABLE_FILES:
+// the engine and the pack). A worker is then installed only with the whole
+// game kept: the first visit leaves the game playable offline, and a newer
+// version waits only once all of it is here, so taking it over needs no
+// network and a download that fails leaves the version that works.
+function workerKeepingAll(text) {
+  const line = /^const CACHEABLE_FILES = (\[[^\n]*\]);$/m.exec(text);
+  if (!line) fail("The Web export's service worker has no CACHEABLE_FILES list to keep at install; see what this engine's worker keeps.");
+  return JSON.parse(line[1]).reduce((kept, file) => workerKeeping(kept, file), text);
+}
+
+// Whether a Web export's service worker lets a newer version take over the
+// pages of the game when a page asks it to without opening them again (the
+// message `claim`, which the title's WebAppUpdate sends before it opens its
+// own page again: another page of the game, mid-play, keeps playing).
+function workerClaims(text) {
+  return /\bmsg === (['"])claim\1/.test(text);
 }
 
 // A Web game that installs as an app (a progressive web app, as its preset
 // says) opens on a page that shows its boot picture (index.png) while it
 // loads, which Godot's service worker does not keep: the worker keeps it
-// too, so the game starts with no network as it starts online. Its title has
-// a newer version take over through the worker, which a later engine's worker
-// must still let it do. A game that does not install is left as Godot
-// exports it.
+// too, so the game starts with no network as it starts online, and keeps the
+// engine and the pack at install (workerKeepingAll). Its title has a newer
+// version take over through the worker, which a later engine's worker must
+// still let it do. A game that does not install is left as Godot exports it.
 function fitServiceWorker(webDir) {
   const worker = path.join(webDir, "index.service.worker.js");
   if (!fs.existsSync(worker)) fail("The Web export of a game that installs as an app has no service worker (index.service.worker.js).");
   let text = fs.readFileSync(worker, "utf8");
-  if (!workerUpdates(text)) fail("The Web export's service worker takes no 'update' message, which the title sends to open a newer version (WebAppUpdate); see how this engine's worker updates.");
+  if (!workerClaims(text)) fail("The Web export's service worker takes no 'claim' message, which the title sends to have a newer version take over (WebAppUpdate); see how this engine's worker updates.");
+  text = workerKeepingAll(text);
   if (fs.existsSync(path.join(webDir, "index.png"))) text = workerKeeping(text, "index.png");
   fs.writeFileSync(worker, text, "utf8");
 }
 
-module.exports = { PRESET_NAMES, exportPresets, workerKeeping, workerUpdates };
+module.exports = { PRESET_NAMES, exportPresets, workerClaims, workerKeeping, workerKeepingAll };
 
 if (require.main === module) {
   main(async () => {

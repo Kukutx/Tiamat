@@ -9,7 +9,8 @@ extends Timer
 ## starts, to look for a newer version (a browser looks on its own only now
 ## and then), then every `POLL_SECONDS` whether one waits, and says so with
 ## `update_waiting` (at each ask, until it is stopped). `start_update()` lets
-## the waiting version take over, and the browser opens the game again in it.
+## the waiting version take over and opens this page of the game again in it;
+## another page of the game, mid-play, plays on in the version it opened.
 ## It asks the browser itself rather than trusting
 ## `JavaScriptBridge.pwa_update_available`, which misses a version the
 ## browser found while the page was still loading. Off the web, or in a
@@ -27,10 +28,13 @@ const LOOK_SCRIPT := "if (navigator.serviceWorker) navigator.serviceWorker.getRe
 # the next). Text, since the engine brings a JavaScript boolean back as a
 # whole number, which never equals `true`.
 const ASK_SCRIPT := "(() => { if (!navigator.serviceWorker) return ''; navigator.serviceWorker.getRegistration().then((r) => { window.tiamatUpdateWaiting = Boolean(r && r.active && r.waiting); }).catch(() => {}); return window.tiamatUpdateWaiting === true ? 'waiting' : ''; })()"
-# The waiting worker takes over and opens every page of the game again
-# (`update` is the message Godot's worker takes for it, as
-# `JavaScriptBridge.pwa_update()` sends).
-const UPDATE_SCRIPT := "if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then((r) => { if (r && r.waiting) r.waiting.postMessage('update'); }).catch(() => {});"
+# The waiting worker takes the pages of the game over (`claim`, a message
+# Godot's worker takes), and this page opens again in it once it has. Not
+# `update`, which `JavaScriptBridge.pwa_update()` sends: the worker then
+# opens every page of the game again, another one mid-play among them. The
+# worker waits only with the whole newer version kept (tools/export.js), so
+# it takes over with no network too.
+const UPDATE_SCRIPT := "if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then((r) => { if (!r || !r.waiting) return; navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true }); r.waiting.postMessage('claim'); }).catch(() => {});"
 
 ## Whether the game can update this way: it runs in a browser.
 static func is_supported() -> bool:
@@ -46,8 +50,8 @@ func _ready() -> void:
 	_ask()
 	start()
 
-## Lets the waiting version take over: the browser opens the game again in
-## it. Nothing happens when none waits.
+## Lets the waiting version take over, and opens this page of the game again
+## in it. Nothing happens when none waits.
 func start_update() -> void:
 	stop()
 	if is_supported():

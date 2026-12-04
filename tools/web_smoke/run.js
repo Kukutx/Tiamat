@@ -234,7 +234,8 @@ async function main() {
   // with no network at all, as a phone on a plane or a train would. Then a
   // newer version is out (the server's worker changes, as a new export's
   // does): the title of the next visit asks to update, and Enter opens the
-  // game again in it, its worker keeping only the newer version.
+  // page again in it, even offline, its worker keeping only the newer
+  // version.
   async function checkInstalled() {
     const failures = [];
     const context = await browser.newContext({ viewport: { width: viewportProfiles[0].width, height: viewportProfiles[0].height } });
@@ -315,9 +316,10 @@ async function main() {
   }
 
   // The visit after a newer version is out (to `start`, the installed app's
-  // start page): the old version opens, its title
-  // asks to update once the browser has the newer one, and Enter (the
-  // question's Update) opens the game again in it.
+  // start page): the old version opens, its title asks to update once the
+  // browser has the whole newer one, and Enter (the question's Update), with
+  // the network cut, opens this page again in it while another page of the
+  // game plays on.
   async function checkUpdate(context, start, failures) {
     newerWorker = "newer-";
     const page = await context.newPage();
@@ -330,16 +332,30 @@ async function main() {
       return { offered: false };
     }
     await page.screenshot({ path: path.join(artifactDir, "web-export-update.png") });
+    // Another page of the game, in play there, keeps playing the version it
+    // opened; and the newer version, kept whole before it waits, takes over
+    // with no network.
+    const other = await context.newPage();
+    watch(other, "other page");
+    await other.goto(start, { waitUntil: "load", timeout: 60000 });
+    const otherStarted = await waitForEvent(other, "other page", "startup");
+    await context.setOffline(true);
+    await page.bringToFront();
     await page.keyboard.press("Enter");
     const reopened = await waitForEvent(page, "update", "startup", 2);
-    if (!reopened) failures.push("the game does not open again in its newer version after Update");
+    if (!reopened) failures.push("the game does not open again in its newer version after Update with no network");
+    await page.waitForTimeout(3000);
+    const otherStarts = events.get("other page").filter((event) => event === "startup").length;
+    if (otherStarted && otherStarts !== 1) failures.push("updating on one page opens another page of the game again");
     const kept = reopened ? await keptFiles(page) : {};
     const caches = Object.keys(kept);
     if (reopened && (caches.length !== 1 || !caches[0].includes(newerWorker))) {
       failures.push(`after the update the worker keeps ${caches.join(", ") || "nothing"}, not the newer version alone`);
     }
+    await context.setOffline(false);
+    await other.close();
     await page.close();
-    return { offered: true, reopened, caches };
+    return { offered: true, reopened, otherStarts, caches };
   }
 
   // The canvas on `target` as its window shows it.

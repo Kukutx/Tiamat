@@ -190,8 +190,11 @@ function checkGameAssets(game) {
       for (const match of content.matchAll(quoted)) {
         if (files.has(match[2])) want(match[2], file);
       }
-      // A quoted path is read whole above, not again up to its first space.
-      for (const match of content.replace(quoted, " ").matchAll(/res:\/\/([^"'\s,)\]]+)/g)) {
+      // A quoted path of a file is read whole above, not again up to its
+      // first space; quoted text that names no one file (a list of paths in
+      // one string) is read for the paths in it.
+      const unquoted = content.replace(quoted, (whole, _quote, inner) => (files.has(inner) ? " " : whole));
+      for (const match of unquoted.matchAll(/res:\/\/([^"'\s,)\]]+)/g)) {
         if (files.has(match[1])) want(match[1], file);
       }
       for (const match of content.matchAll(/uid:\/\/[a-z0-9]+/g)) {

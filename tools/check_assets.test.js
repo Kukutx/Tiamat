@@ -198,3 +198,18 @@ test("a quoted path is read whole, and not also as far as its first space", (t) 
   t.after(() => cleanup(game));
   assert.deepEqual(checkGameAssets(game).missing, []);
 });
+
+test("quoted text that names no one file is read for the paths in it", (t) => {
+  const game = fixture(
+    {
+      "game/loader.gd": 'const ART := "res://game/art/a.png, res://game/art/b.png"\n',
+      "game/art/a.png": "png",
+      "game/art/a.png.import": imported("uid://aaaaaaaa"),
+      "game/art/b.png": "png",
+      "game/art/b.png.import": imported("uid://bbbbbbbb"),
+    },
+    [["Web", "all_resources", `${EXCLUDES},game/art/b.png`]],
+  );
+  t.after(() => cleanup(game));
+  assert.deepEqual(checkGameAssets(game).missing, [{ path: "game/art/b.png", by: "game/loader.gd", presets: ["Web"], filter: "game/art/b.png" }]);
+});

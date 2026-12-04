@@ -10,7 +10,7 @@ const { ENGINE_VERSION_RE, removeRecursive, rootPath, tempFile } = require("./li
 const { assertAutoloadScripts, checkFoundation, checkGameAutoloads, gamePath, gameVersion, listGameIds, loadGame, parseReleaseTag, projectSetting, projectString, readFoundation, releaseTag, resolveGames, templateGame } = require("./lib/games");
 const { desiredLinks } = require("./link");
 const { desiredAddonExcludes, desiredAutoloads, desiredTestDirs, moduleOrder, poTranslation, projectInSync, stampedProject, syncedExportPresets, syncedGutConfig, syncedProject, installsAsWebApp, webAppOrientation } = require("./lib/project");
-const { workerKeeping, workerUpdates } = require("./export");
+const { workerClaims, workerKeeping, workerKeepingAll } = require("./export");
 const { createGame, describeStarters, listStarters, readStarter } = require("./new_game");
 const { PRESET_NAMES, androidVersionCode, applicationId } = require("./lib/targets");
 const { runWithin, selectGames } = require("./ci");
@@ -623,8 +623,14 @@ test("a Web game that installs as an app opens held as the game is held, on its 
   assert.equal(keeping, 'const CACHE_NAME = "x";\nconst CACHED_FILES = ["index.html","index.js","index.png"];\n');
   assert.equal(workerKeeping(keeping, "index.png"), keeping, "a file kept already is kept once");
   assert.throws(() => workerKeeping("self.addEventListener('fetch', () => {});\n", "index.png"), /CACHED_FILES/);
-  assert.ok(workerUpdates("\t\t} else if (msg === 'update') {\n"), "the title's newer version takes over through the worker");
-  assert.ok(!workerUpdates("\t\tif (msg === 'claim') {\n"));
+  assert.equal(
+    workerKeepingAll('const CACHED_FILES = ["index.html"];\nconst CACHEABLE_FILES = ["index.wasm","index.pck"];\n'),
+    'const CACHED_FILES = ["index.html","index.wasm","index.pck"];\nconst CACHEABLE_FILES = ["index.wasm","index.pck"];\n',
+    "the engine and the pack are kept at install, so a worker waits only with the whole game",
+  );
+  assert.throws(() => workerKeepingAll('const CACHED_FILES = ["index.html"];\n'), /CACHEABLE_FILES/);
+  assert.ok(workerClaims("\t\tif (msg === 'claim') {\n"), "the title's newer version takes over through the worker");
+  assert.ok(!workerClaims("\t\t} else if (msg === 'update') {\n"));
 });
 
 test("an Android version code grows with the game's version", () => {
