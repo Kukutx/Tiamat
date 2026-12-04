@@ -32,6 +32,13 @@
 //                          orientation): sensor landscape for a view wider
 //                          than tall, sensor portrait otherwise; a game that
 //                          names an orientation keeps it.
+//   phone_view_in_browser  a browser on a phone shows the game in the view
+//                          the game names for phones ([display] window/
+//                          size/viewport_width.mobile and _height.mobile),
+//                          which the engine does not count a browser as:
+//                          the same view for a browser on Android and on an
+//                          iPhone (.web_android, .web_ios), none for them
+//                          when the game names none for phones.
 // Everything else in project.godot belongs to the game. In the game's
 // .gutconfig.json it writes "dirs": the tests of the core, of each listed
 // module (a module after the modules it requires) and the game's own
@@ -159,6 +166,13 @@ function getValue(sections, name, key) {
   return section.lines.slice(index, index + valueLength(section.lines, index)).join("\n").slice(key.length + 1);
 }
 
+// Takes `key` out of the section, if it is there.
+function removeValue(sections, name, key) {
+  const section = sections.find((candidate) => candidate.name === name);
+  const index = section ? section.lines.findIndex((line) => line.startsWith(`${key}=`)) : -1;
+  if (index >= 0) section.lines.splice(index, valueLength(section.lines, index));
+}
+
 // Sets `key` in the section; a new key goes where the editor would write it,
 // among the section's keys in alphabetical order.
 function setValue(sections, name, key, value) {
@@ -241,6 +255,36 @@ function handheldOrientation(sections) {
   return width >= height ? SCREEN_SENSOR_LANDSCAPE : SCREEN_SENSOR_PORTRAIT;
 }
 
+// The browsers on a phone, by the feature the engine gives a web build there:
+// it gives none of them "mobile", which a game's view for phones names.
+const PHONE_BROWSER_FEATURES = ["web_android", "web_ios"];
+
+// Names the game's view for phones (`.mobile`) for a browser on a phone too,
+// each side's right after the phone's, or takes the browsers' view out where
+// the game names none for phones.
+function syncPhoneViewInBrowser(sections) {
+  for (const side of ["width", "height"]) {
+    const phoneKey = `window/size/viewport_${side}.mobile`;
+    const phone = getValue(sections, "display", phoneKey);
+    for (const feature of PHONE_BROWSER_FEATURES) removeValue(sections, "display", `window/size/viewport_${side}.${feature}`);
+    if (phone === null) continue;
+    const lines = sectionOf(sections, "display").lines;
+    const at = lines.findIndex((line) => line.startsWith(`${phoneKey}=`)) + 1;
+    lines.splice(at, 0, ...PHONE_BROWSER_FEATURES.map((feature) => `window/size/viewport_${side}.${feature}=${phone}`));
+  }
+}
+
+// The view a game lays its screens out in, as its startup diagnostic names
+// it ("640x360"), on a computer and on a phone, a browser on one too (the
+// view the game names for phones, .mobile, else the same).
+function gameViews(game) {
+  const sections = parseSections(fs.readFileSync(gamePath(game, "project.godot"), "utf8"));
+  const side = (key, fallback) => Number(getValue(sections, "display", `window/size/${key}`) ?? fallback);
+  const width = side("viewport_width", 1152);
+  const height = side("viewport_height", 648);
+  return { computer: `${width}x${height}`, phone: `${side("viewport_width.mobile", width)}x${side("viewport_height.mobile", height)}` };
+}
+
 // The project.godot text with the managed parts as the manifests say.
 function syncedProject(text, game, foundation = readFoundation()) {
   const sections = parseSections(text);
@@ -276,6 +320,7 @@ function syncedProject(text, game, foundation = readFoundation()) {
   if (!game.template && getValue(sections, "display", "window/handheld/orientation") === null) {
     setValue(sections, "display", "window/handheld/orientation", String(handheldOrientation(sections)));
   }
+  syncPhoneViewInBrowser(sections);
   return formatSections(sections);
 }
 
@@ -466,4 +511,4 @@ function projectInSync(game, foundation = readFoundation()) {
   });
 }
 
-module.exports = { formatSections, parseSections, poTranslation, stampedProject, desiredAddonExcludes, desiredAutoloads, desiredCatalogs, desiredPlugins, desiredTestDirs, moduleOrder, projectInSync, syncProject, syncedExportPresets, syncedGutConfig, syncedProject };
+module.exports = { formatSections, gameViews, parseSections, poTranslation, stampedProject, desiredAddonExcludes, desiredAutoloads, desiredCatalogs, desiredPlugins, desiredTestDirs, moduleOrder, projectInSync, syncProject, syncedExportPresets, syncedGutConfig, syncedProject };

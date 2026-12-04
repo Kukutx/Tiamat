@@ -27,6 +27,7 @@ The diagnostic payload contains only technical game context:
 - game application version, and the build: the commit an export was made from (seven characters, `-dirty` when the files had changes), which the title screen also shows beside the version; empty when the game runs from its project
 - Godot engine version
 - operating system name and version (such as the Android version)
+- the view the game lays its screens out in (`view`, such as `480x270`), which a game may make smaller on a phone and in a browser on one so its text reads larger, and whether the device is played by touch from the start (`touch`: a phone, a tablet or a browser on one)
 - active locale
 - save schema and active save slot
 - in-game day/time

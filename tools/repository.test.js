@@ -670,6 +670,23 @@ test("a phone held either way up shows a game the right way up", () => {
   assert.ok(!syncedProject("config_version=5\n", { ...game, template: true }, readFoundation()).includes("orientation"), "the template leaves it to each new game");
 });
 
+test("a browser on a phone shows a game the view the game names for phones", () => {
+  const game = { id: "probe", root: tempFile("tiamat-phone-view"), modules: [], addons: [], manifest: {} };
+  const display = "config_version=5\n\n[display]\n\nwindow/handheld/orientation=4\nwindow/size/viewport_width=640\nwindow/size/viewport_height=360\n";
+  const phone = syncedProject(`${display}window/size/viewport_width.mobile=480\nwindow/size/viewport_height.mobile=270\n`, game, readFoundation());
+  for (const feature of ["web_android", "web_ios"]) {
+    assert.ok(phone.includes(`window/size/viewport_width.${feature}=480\n`), `the phone's width in a browser (${feature})`);
+    assert.ok(phone.includes(`window/size/viewport_height.${feature}=270\n`), `the phone's height in a browser (${feature})`);
+  }
+  assert.ok(phone.includes("window/size/viewport_width.mobile=480\nwindow/size/viewport_width.web_android=480\nwindow/size/viewport_width.web_ios=480\nwindow/size/viewport_height.mobile=270\nwindow/size/viewport_height.web_android=270\nwindow/size/viewport_height.web_ios=270\n"), "each beside the phone's");
+  assert.equal(syncedProject(phone, game, readFoundation()), phone, "linking again changes nothing");
+  const changed = syncedProject(phone.replace("viewport_width.mobile=480", "viewport_width.mobile=420"), game, readFoundation());
+  assert.ok(changed.includes("window/size/viewport_width.web_android=420\n") && changed.includes("window/size/viewport_width.web_ios=420\n"), "a browser follows the phone's view as it changes");
+  const none = syncedProject(phone.replace(/^window\/size\/viewport_(width|height)\.mobile=.*\n/gm, ""), game, readFoundation());
+  assert.ok(!/web_android|web_ios/.test(none), "a game that names no view for phones names none for a browser on one");
+  assert.ok(!/web_android|web_ios/.test(syncedProject(display, game, readFoundation())), "nor does a game that never named one");
+});
+
 test("the manifests reject autoloads that would break a linked game", () => {
   const core = { before_modules: { Events: "res://tiamat/core/events.gd" }, after_modules: {} };
   const manifest = (modules, autoloads = core) => ({ autoloads, modules });

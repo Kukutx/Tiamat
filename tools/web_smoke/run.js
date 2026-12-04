@@ -2,9 +2,10 @@ const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
 const { parseArgs } = require("node:util");
-const { chromium } = require("playwright");
+const { chromium, devices } = require("playwright");
 
 const { artifactsPath, buildPath, resolveGame } = require("../lib/games");
+const { gameViews } = require("../lib/project");
 
 // The game comes from --game <id>, else TIAMAT_GAME, else is the only
 // registered one: npm run --prefix tools/web_smoke smoke:web -- --game <id>
@@ -17,6 +18,15 @@ const viewportProfiles = [
   { name: "ultrawide-21x9", width: 2560, height: 1080 },
   { name: "small-desktop-4x3", width: 800, height: 600 },
 ];
+// A browser on an Android phone, played by touch: held sideways, then
+// upright. The engine names it web_android there, so the game shows the view
+// it names for phones, at the phone's own pixels.
+const phone = devices["Pixel 7 landscape"];
+const phoneProfiles = [
+  { name: "phone-sideways", ...phone.viewport },
+  { name: "phone-upright", ...devices["Pixel 7"].viewport },
+];
+const views = gameViews(game);
 const webRoot = buildPath(game, "web");
 const host = "127.0.0.1";
 const port = Number(process.env.TIAMAT_WEB_PORT || 8123);
@@ -139,36 +149,70 @@ async function main() {
   const pageErrors = [];
   const failedRequests = [];
   const benignAbortedRequests = [];
+  const diagnostics = new Map();
 
-  page.on("console", (message) => {
-    if (message.type() === "error") consoleErrors.push(message.text());
-  });
-  page.on("pageerror", (error) => pageErrors.push(String(error)));
-  page.on("requestfailed", (request) => {
-    const errorText = request.failure()?.errorText || "failed";
-    const requestUrl = request.url();
-    // Godot's Web loader may cancel an initial core-asset request after
-    // issuing a replacement range request. Chromium can also report the
-    // explicit HEAD probes below as aborted after the 200 response is already
-    // available to fetch(). Only these exact resources are eligible; their
-    // final HTTP status is still asserted below.
-    if (
-      errorText === "net::ERR_ABORTED" &&
-      [
-        "index.js",
-        "index.wasm",
-        "index.pck",
-        "BUILD_INFO.json",
-        "THIRD_PARTY_NOTICES.md",
-        "licenses/GODOT_LICENSE.txt",
-        "licenses/GODOT_VERSION.txt",
-      ].some((asset) => requestUrl.endsWith(asset))
-    ) {
-      benignAbortedRequests.push(requestUrl);
-      return;
-    }
-    failedRequests.push(`${requestUrl} :: ${errorText}`);
-  });
+  // Records what fails on `target`, and its startup diagnostic under `name`.
+  function watch(target, name) {
+    target.on("console", (message) => {
+      if (message.type() === "error") consoleErrors.push(message.text());
+      const diagnostic = /^TIAMAT_DIAGNOSTIC (\{.*\})$/.exec(message.text());
+      if (diagnostic && !diagnostics.has(name)) {
+        try {
+          const payload = JSON.parse(diagnostic[1]);
+          if (payload.event === "startup") diagnostics.set(name, payload);
+        } catch {
+          // A line JSON cannot read names no view; the check below says so.
+        }
+      }
+    });
+    target.on("pageerror", (error) => pageErrors.push(String(error)));
+    target.on("requestfailed", (request) => {
+      const errorText = request.failure()?.errorText || "failed";
+      const requestUrl = request.url();
+      // Godot's Web loader may cancel an initial core-asset request after
+      // issuing a replacement range request. Chromium can also report the
+      // explicit HEAD probes below as aborted after the 200 response is already
+      // available to fetch(). Only these exact resources are eligible; their
+      // final HTTP status is still asserted below.
+      if (
+        errorText === "net::ERR_ABORTED" &&
+        [
+          "index.js",
+          "index.wasm",
+          "index.pck",
+          "BUILD_INFO.json",
+          "THIRD_PARTY_NOTICES.md",
+          "licenses/GODOT_LICENSE.txt",
+          "licenses/GODOT_VERSION.txt",
+        ].some((asset) => requestUrl.endsWith(asset))
+      ) {
+        benignAbortedRequests.push(requestUrl);
+        return;
+      }
+      failedRequests.push(`${requestUrl} :: ${errorText}`);
+    });
+  }
+  watch(page, "computer");
+
+  // The canvas on `target` as its window shows it.
+  const measure = (target) =>
+    target.evaluate(() => {
+      const canvas = document.querySelector("canvas");
+      const rect = canvas?.getBoundingClientRect();
+      return {
+        innerWidth: window.innerWidth,
+        innerHeight: window.innerHeight,
+        devicePixelRatio: window.devicePixelRatio,
+        canvasWidth: canvas?.width ?? 0,
+        canvasHeight: canvas?.height ?? 0,
+        cssWidth: rect?.width ?? 0,
+        cssHeight: rect?.height ?? 0,
+        left: rect?.left ?? 0,
+        top: rect?.top ?? 0,
+        right: rect?.right ?? 0,
+        bottom: rect?.bottom ?? 0,
+      };
+    });
 
   try {
     const response = await page.goto(url, {
@@ -228,28 +272,35 @@ async function main() {
         height: profile.height,
       });
       await page.waitForTimeout(500);
-      const viewportState = await page.evaluate(() => {
-        const canvas = document.querySelector("canvas");
-        const rect = canvas?.getBoundingClientRect();
-        return {
-          innerWidth: window.innerWidth,
-          innerHeight: window.innerHeight,
-          canvasWidth: canvas?.width ?? 0,
-          canvasHeight: canvas?.height ?? 0,
-          cssWidth: rect?.width ?? 0,
-          cssHeight: rect?.height ?? 0,
-          left: rect?.left ?? 0,
-          top: rect?.top ?? 0,
-          right: rect?.right ?? 0,
-          bottom: rect?.bottom ?? 0,
-        };
-      });
+      const viewportState = await measure(page);
       viewportChecks.push({ profile, state: viewportState });
       await page.screenshot({
         path: path.join(artifactDir, `web-export-${profile.name}.png`),
         fullPage: true,
       });
     }
+
+    // The phone: the game, a tap at the middle of the screen, then the phone
+    // turned upright.
+    const phoneContext = await browser.newContext(phone);
+    const phonePage = await phoneContext.newPage();
+    watch(phonePage, "phone");
+    const phoneResponse = await phonePage.goto(url, { waitUntil: "load", timeout: 60000 });
+    if (!phoneResponse || !phoneResponse.ok()) {
+      throw new Error(`Web export returned HTTP ${phoneResponse?.status() ?? "no response"} to a phone`);
+    }
+    await phonePage.waitForSelector("canvas", { state: "visible", timeout: 60000 });
+    await phonePage.waitForTimeout(5000);
+    await phonePage.touchscreen.tap(phone.viewport.width / 2, phone.viewport.height / 2);
+    await phonePage.waitForTimeout(1000);
+    const phoneChecks = [];
+    for (const profile of phoneProfiles) {
+      await phonePage.setViewportSize({ width: profile.width, height: profile.height });
+      await phonePage.waitForTimeout(500);
+      phoneChecks.push({ profile, state: await measure(phonePage) });
+      await phonePage.screenshot({ path: path.join(artifactDir, `web-export-${profile.name}.png`) });
+    }
+    await phoneContext.close();
 
     const failures = [];
     if (state.readyState !== "complete")
@@ -298,6 +349,29 @@ async function main() {
         );
       }
     }
+    for (const { profile, state: phoneState } of phoneChecks) {
+      if (
+        Math.abs(phoneState.cssWidth - profile.width) > 1 ||
+        Math.abs(phoneState.cssHeight - profile.height) > 1 ||
+        phoneState.left < -1 ||
+        phoneState.top < -1
+      ) {
+        failures.push(`${profile.name} canvas does not fill the screen ${JSON.stringify(phoneState)}`);
+      }
+      if (
+        phoneState.canvasWidth < Math.floor(phoneState.cssWidth * phoneState.devicePixelRatio) - 2 ||
+        phoneState.canvasHeight < Math.floor(phoneState.cssHeight * phoneState.devicePixelRatio) - 2
+      ) {
+        failures.push(`${profile.name} canvas draws at fewer pixels than the phone's ${JSON.stringify(phoneState)}`);
+      }
+    }
+    for (const [name, view, touch] of [["computer", views.computer, false], ["phone", views.phone, true]]) {
+      const startup = diagnostics.get(name);
+      if (!startup) failures.push(`no startup diagnostic on the ${name}`);
+      else if (startup.view !== view || startup.touch !== touch) {
+        failures.push(`the ${name} shows the view ${startup.view} (touch ${startup.touch}), not ${view} (touch ${touch})`);
+      }
+    }
     if (consoleErrors.length)
       failures.push(`console errors: ${consoleErrors.join(" | ")}`);
     if (pageErrors.length)
@@ -314,6 +388,8 @@ async function main() {
         {
           state,
           viewportChecks,
+          phoneChecks,
+          diagnostics: Object.fromEntries(diagnostics),
           assetChecks,
           consoleErrors,
           pageErrors,
