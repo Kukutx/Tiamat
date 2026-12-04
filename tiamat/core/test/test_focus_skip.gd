@@ -4,6 +4,9 @@ extends GutTest
 ## (`FocusSkip`), as the arrows, the d-pad, the stick and Tab take it.
 
 var _layer: CanvasLayer
+# The device `InputPrompts` took the player to use before the test: a flick
+# of the stick takes the gamepad.
+var _device := {}
 
 func before_each() -> void:
 	# Over whatever else the test run shows, so the steps go between these
@@ -11,6 +14,12 @@ func before_each() -> void:
 	_layer = CanvasLayer.new()
 	_layer.layer = 100
 	add_child_autofree(_layer)
+	_device = {"using_gamepad": InputPrompts.using_gamepad, "using_touch": InputPrompts.using_touch,
+		"gamepad_style": InputPrompts.gamepad_style, "_gamepad_device": InputPrompts.get(&"_gamepad_device")}
+
+func after_each() -> void:
+	for key: String in _device:
+		InputPrompts.set(key, _device[key])
 
 # A list of buttons named `names`, each disabled where `shut` says, laid out
 # down the view, or across it when `across`.
@@ -81,6 +90,24 @@ func test_a_control_that_takes_a_direction_keeps_it() -> void:
 	_press(&"ui_left")
 	assert_true(slider.has_focus(), _focus())
 	assert_eq(slider.value, 4.0, "the slider slides")
+
+func test_a_click_is_no_step_of_the_focus() -> void:
+	# A control bound to a mouse button lends it to a direction.
+	var binding := InputEventMouseButton.new()
+	binding.button_index = MOUSE_BUTTON_LEFT
+	InputMap.action_add_event(&"ui_up", binding)
+	var buttons := _list(["Undo", "Bash", "End"], [false, true, false])
+	await get_tree().process_frame
+	buttons[2].grab_focus()
+	for pressed: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		click.position = Vector2(-40, -40)
+		Input.parse_input_event(click)
+		Input.flush_buffered_events()
+	InputMap.action_erase_event(&"ui_up", binding)
+	assert_true(buttons[2].has_focus(), _focus())
 
 func test_the_way_past_is_found_from_any_control() -> void:
 	var buttons := _list(["Open", "Shut", "Shut too", "Last"], [false, true, true, false])

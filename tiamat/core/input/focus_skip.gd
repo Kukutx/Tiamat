@@ -36,6 +36,10 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 func _input(event: InputEvent) -> void:
+	# A click is never a step of the focus, though a control bound to a mouse
+	# button may lend it to a direction (`ControlBindings`).
+	if event is InputEventMouse:
+		return
 	var from := get_viewport().gui_get_focus_owner() as BaseButton
 	if from == null:
 		return
