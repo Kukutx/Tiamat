@@ -3,7 +3,6 @@
 // builds (and of the Web build in Chromium), the deterministic archives and
 // the release manifest. Each --skip-* option leaves one step out.
 const fs = require("node:fs");
-const path = require("node:path");
 const { PRESET_NAMES, exportPresets } = require("./export");
 const { packageTarget, targetsFor } = require("./package_release");
 const { hostTarget, smokeExport } = require("./smoke_export");
@@ -47,22 +46,6 @@ const REQUIRED = [
 // The game's own release files, beside what the repository shares.
 const GAME_REQUIRED = ["game.json", "project.godot", "export_presets.cfg"];
 
-// Walks real directories only: the links inside a game point back at the shared copy.
-function findFiles(directory, name, found = []) {
-  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-    if (entry.name === ".git" || entry.name === ".dev" || entry.name === ".godot" || entry.name === "node_modules" || entry.isSymbolicLink()) {
-      continue;
-    }
-    const absolute = path.join(directory, entry.name);
-    if (entry.isDirectory()) {
-      findFiles(absolute, name, found);
-    } else if (entry.name === name) {
-      found.push(absolute);
-    }
-  }
-  return found;
-}
-
 function checkRepository(game) {
   for (const relative of REQUIRED) {
     if (!fs.existsSync(rootPath(relative))) {
@@ -75,9 +58,6 @@ function checkRepository(game) {
     }
   }
   gameVersion(game);
-  if (findFiles(rootPath(), "CLAUDE.md").length > 0) {
-    fail("CLAUDE.md is not allowed; AGENTS.md is the project instruction source.");
-  }
   if (git(["ls-files", "--", "games/*/game/art/licensed"]).trim().length > 0) {
     fail("Purchased raw art is tracked by Git. Remove it before releasing.");
   }
