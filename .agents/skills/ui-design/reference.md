@@ -9,7 +9,7 @@ This file holds only reference sources and how to use them; it states no facts a
 - Do not copy a brand, art, text, a paid template or complete component code.
 - The states covered match the scope of the task: a local fix looks only at the directly related states; only a whole-screen restructuring or an explicit production closing checks loading, empty, error, locked, disabled, long text, both languages, scaling and focus states systematically.
 - A feature, entry point or state in a reference that this game does not have is only noted as a difference in an ordinary task; only when the user explicitly authorizes an experimental prototype or a reproduction of those concepts are they expressed with a local mock or a presentation-layer state.
-- A local reference root must come from a path the user explicitly provided or one confirmed in the current session; no absolute path of a machine is written into a skill or a reference.
+- Reference projects are read online on GitHub or shallow-cloned into a temporary directory and deleted after use; no absolute path of a machine is written into a skill.
 
 ## Local reference code
 

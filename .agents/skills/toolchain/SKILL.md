@@ -23,8 +23,6 @@ Handles the versions this repository pins by hand: the shared Godot baseline, th
 5. Read the official migration notes between the old and the new version and compare them with how this project uses the engine. Besides errors, look for things that stop working without an error: a renamed setting that silently falls back to a default, a deprecated call that still runs.
 6. Report separately: new capabilities that would remove custom code, deprecated usages still present, behaviour changes that need a gameplay check.
 
-Development, beta and release-candidate builds do not become the shared baseline unless the user asks for it. A newer stable engine may be used locally before the baseline moves; results that depend on engine behaviour are then reported with the engine that produced them.
-
 ## Addon upgrade
 
 - Prefer the newest compatible patch or minor release that does not force unrelated gameplay migrations. A major upgrade is isolated, migration-tested and reversible.
@@ -37,7 +35,6 @@ When the user does not upgrade and only asks what a newer version offers: find t
 
 ## Boundaries
 
-- Upgrades, downgrades and new dependencies need their own authorization. A version flag is not an authorization.
 - Do not lower a pinned version, switch a stable version to a preview, delete a check or widen a version range to make a failing check pass.
 - Write a target version only after confirming that it has been released and can be installed.
 - "Completed" means the listed local steps passed. Compatibility artifacts built with `--allow-engine-drift` are not release candidates.

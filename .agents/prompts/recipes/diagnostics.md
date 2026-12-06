@@ -40,6 +40,6 @@ Write a report under `artifacts/` only when the user asks for one to be saved. T
 
 ## Diagnosing a player report
 
-Operating the game to reproduce a problem and the evidence that goes with it follow `.agents/skills/game-qa/SKILL.md`. By problem area, read only the owning service, the log and diagnostic lines, the current fact documentation and the necessary read-only state of the release; "deal with it if necessary" is not authorization to change a player's save, to publish a fix or to write to published state.
+Operating the game to reproduce a problem and the evidence that goes with it follow `.agents/skills/game-qa/SKILL.md`. By problem area, read only the owning service, the log and diagnostic lines, the current fact documentation and the necessary read-only state of the release.
 
 At the end give the conclusion, the factual evidence, the inferences and unverified items, and any new action that really needs authorization; a normal state does not produce a checklist for a person to review.
