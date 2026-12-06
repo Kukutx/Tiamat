@@ -1,6 +1,6 @@
 # Release recipe
 
-Read only when the task is to prepare, check or publish a release, or to change the export and packaging chain. Preparing a candidate is not an authorization to tag, push or publish; each of those needs the current request to cover it. The facts and the list of what each command runs are in `docs/RELEASE.md`.
+Read only when the task is to prepare, check or publish a release, or to change the export and packaging chain. Preparing a candidate does not authorize pushing a release tag or publishing; each needs the current request to cover it. The facts and the list of what each command runs are in `docs/RELEASE.md`.
 
 ## Before a release candidate
 
@@ -34,7 +34,3 @@ changes `config/version` in `games/<id>/project.godot`, the only place the game'
 ## Publishing
 
 The Release workflow publishes a GitHub Release of one game for a `game/<id>/v<version>` tag after validation, the builds of every target, the browser smoke, the packaged-build smoke on Windows, Linux and macOS, the Android package check and the manifest check. Publishing by hand is not part of this recipe.
-
-## Reporting
-
-Separate what was done, what was actually verified, the external or high-risk steps that were not executed, and real blockers. A prepared candidate is not "released"; a pushed tag is not a published release until the workflow result has been read.

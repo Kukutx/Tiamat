@@ -1,6 +1,6 @@
 # CI, runners and local change review recipe
 
-Read only for designing, changing, speeding up or troubleshooting GitHub Actions and CI, for hosted runners that cannot start, or when the user asks for a review of the current diff, the current branch or the change before a commit or a push. An ordinary explanation of source code, a single-file implementation, or a scoped or whole-repository audit does not trigger it. By default do not rerun, cancel or delete a remote run, do not change repository variables, and do not stage, commit or push, unless the current request explicitly covers that action.
+Read only for designing, changing, speeding up or troubleshooting GitHub Actions and CI, for hosted runners that cannot start, or when the user asks for a review of the current diff, the current branch or the change before a commit or a push. An ordinary explanation of source code, a single-file implementation, or a scoped or whole-repository audit does not trigger it. By default do not rerun, cancel or delete a remote run or change repository variables unless the current request explicitly covers that action.
 
 ## CI/CD design and performance review
 
@@ -18,13 +18,11 @@ node tools/validate.js
 
 They live in `tools/repository.test.js` and run in the tool tests step.
 
-A failure is attributed with one of three conclusions only: a problem in the code, an occasional problem of the infrastructure or the environment, or insufficient evidence. When the log is incomplete, name the part that is missing; do not conclude "not a code problem" from partial evidence.
-
 Do not skip tests, swallow errors, loosen a release guard or change a secret or an environment to make CI green.
 
 ## Hosted runners that cannot start
 
-This repository runs on GitHub-hosted runners only: `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `.github/workflows/engine-compat.yml` and `.github/workflows/addon-freshness.yml` have no self-hosted fallback and no runner selection variable. Do not load this detail into an unrelated task.
+This repository runs on GitHub-hosted runners only: `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `.github/workflows/engine-compat.yml` and `.github/workflows/addon-freshness.yml` have no self-hosted fallback and no runner selection variable.
 
 - When a hosted job seems to be blocked by billing, a spending limit, included minutes or availability, first read the job and check-run evidence. Only a job that got no runner, ran no step and carries a GitHub annotation that explicitly points at such a gate counts as a hosted outage; an ordinary failure in the code is not one.
 - Without an explicit decision by the user, do not add a self-hosted runner, a runner selection variable or a parallel workflow, and do not copy the workflows, secrets, environments or the repository. When the authorization is not enough, stay read-only and state the smallest approval that would be needed.
@@ -34,9 +32,7 @@ This repository runs on GitHub-hosted runners only: `.github/workflows/ci.yml`, 
 
 ## Local quality review before a commit or a push
 
-Goal: review whether the change the user named is good enough to commit or push; by default only read the Git state, and do not stage, commit or push.
-
-A Finding must be traceable to what the named diff or branch changes, or to the regression surface that change directly affects. A surrounding existing problem that this change does not introduce, widen or expose is not a Blocker or a Warning of the current review; when it is really worth mentioning, mark it separately as an out-of-scope observation. Only when the user explicitly asks for a scoped or whole-repository audit is the audit scope applied; an ordinary change review is not widened automatically.
+Goal: review whether the change the user named is good enough to commit or push.
 
 Basics:
 
@@ -52,6 +48,6 @@ Pick the smallest related checks for what really changed, for example:
 - Tools: `node tools/validate.js`, which runs the packaging self-test, plus the tool that changed
 - Export and packaging: `node tools/export.js --game <id> --preset <preset>` and `node tools/smoke_export.js --game <id>`; for the Web target also `npm run --prefix tools/web_smoke smoke:web -- --game <id>`
 - CI workflows: the workflow assertions in `tools/repository.test.js`
-- `.agents`: `node tools/validate_rules.js --strict` plus a review of the related pressure-test scenarios
+- `.agents`: `node tools/validate_rules.js --strict`
 
 Check whether the goal is complete, whether the scope crept, whether schemas, generated output and consumers are in step (content ids and the manifest, saved keys and `SAVE_VERSION`, exported resource fields and the scenes and resources that set them, text and its Simplified Chinese entry), whether a workaround, a second source of truth or compatibility without a basis was introduced, and whether changes from another session got mixed in. In the conclusion, say in one sentence whether this change can be taken back and how far its effect reaches: a save format that a published build has written, a pushed release tag and a published release with its packages are the kind that cannot be taken back; for everything else state how it is taken back. Evidence is written as a before-and-after comparison (the specific check that failed before and passes now, or the behaviour in the running game or the exported build); "checks pass" alone is not evidence. A check that did not run is not reported as passed; when the Git state is abnormal, do not repair the index and do not write files back from HEAD.

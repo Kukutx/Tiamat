@@ -9,9 +9,7 @@ This skill is responsible only for: **choosing the most relevant reference → r
 
 ## Choosing a reference
 
-Reference repositories are kept outside this repository and are not production dependencies. When a reference has to be chosen from the registered pool, read `.agents/skills/reference-projects/reference.md`. When the user has already named a specific project or file, start directly from that entry point; do not load the whole index or several references "to look around".
-
-The reference root must come from a path the user explicitly provided or one confirmed in the current session. Do not scan the whole machine, a personal knowledge base or an unauthorized pool of references to look for inspiration.
+Reference projects are the owner's GitHub stars and his reference notes in Obsidian: read them online, or shallow-clone into a temporary directory and delete it after use. To choose one, read `.agents/skills/reference-projects/reference.md`; when the user names a project or file, start from it.
 
 ## Mapping principles
 

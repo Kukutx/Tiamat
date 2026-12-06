@@ -1,6 +1,6 @@
 # Engine upgrade recipe
 
-Read only when the task is to move the shared Godot baseline or to judge the result of the weekly compatibility run. The policy is in `docs/ENGINE_UPGRADES.md`; the method for version work in general is `.agents/skills/toolchain/SKILL.md`. Moving the baseline is a dependency change and needs the current request to cover it.
+Read only when the task is to move the shared Godot baseline or to judge the result of the weekly compatibility run. The policy is in `docs/ENGINE_UPGRADES.md`; the method for version work in general is `.agents/skills/toolchain/SKILL.md`.
 
 ## Steps
 
@@ -29,9 +29,3 @@ Read only when the task is to move the shared Godot baseline or to judge the res
 ## The weekly compatibility run
 
 `.github/workflows/engine-compat.yml` validates and exports against the newest stable Godot 4.x without moving the baseline. A failure there is information for the next upgrade, not a broken release. Its exports are compatibility artifacts built with `--allow-engine-drift`.
-
-## Do not
-
-- Use a development, beta or release-candidate engine as the shared baseline unless the user asks for it.
-- Raise the feature marker in `games/<id>/project.godot` merely to match a patch release.
-- Lower the baseline, delete a check or widen a version range to make a failing check pass.

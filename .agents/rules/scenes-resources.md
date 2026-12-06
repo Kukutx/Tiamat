@@ -17,7 +17,7 @@ The `.tscn` and `.tres` files under `tiamat/` and each game's `game/` were writt
 ## P1
 
 - **A child node is declared after its parent**: `parent=` holds the path from the scene root (`parent="."`, `parent="Dim/Panel"`). Renaming a node means updating the `parent=` of everything below it, the `[connection]` entries, `NodePath` properties, and the `$Path` and `@onready` references in scripts.
-- **An editor save rewrites the file**: saving a scene with 4.7 makes `load_steps` disappear and gives every node a `unique_id=`. Do not mix that rewrite into an unrelated change. When a scene has to be saved by the editor, commit the rewritten file on its own.
+- **An editor save rewrites the file**: saving a scene with 4.7 makes `load_steps` disappear and gives every node a `unique_id=`.
 - **A node without an owner is not saved**: `PackedScene.pack()` saves a node created from code only when its `owner` is the scene root; a node without an owner is dropped from the saved file without a message.
 - **Player-facing fields are read by the localization gate**: the fields `display_name`, `short_name`, `title`, `description`, `subject`, `body`, `role` and `activity` and each name of a calendar's `season_names` of data resources and the text properties of scenes need their translation; see `.agents/rules/localization.md`.
 
