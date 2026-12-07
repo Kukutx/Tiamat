@@ -19,10 +19,11 @@ const REFUSED := "refused"
 # is hidden; again each time the page comes back into view while it is
 # wanted. Each answer goes to `tiamatScreenKept`. "asked" when the browser
 # has the wake lock at all.
-const KEEP_SCRIPT := "(() => { if (!navigator.wakeLock) return ''; window.tiamatScreenWanted = true; if (!window.tiamatScreenAsk) { window.tiamatScreenAsk = () => { if (!window.tiamatScreenWanted || window.tiamatScreenLock || document.visibilityState !== 'visible') return; window.tiamatScreenLock = 'asking'; navigator.wakeLock.request('screen').then((lock) => { window.tiamatScreenLock = lock; lock.addEventListener('release', () => { if (window.tiamatScreenLock === lock) window.tiamatScreenLock = null; }); if (!window.tiamatScreenWanted) lock.release(); if (window.tiamatScreenKept) window.tiamatScreenKept('kept'); }).catch(() => { window.tiamatScreenLock = null; if (window.tiamatScreenKept) window.tiamatScreenKept('refused'); }); }; document.addEventListener('visibilitychange', () => window.tiamatScreenAsk()); } window.tiamatScreenAsk(); return 'asked'; })()"
+const KEEP_SCRIPT := "(() => { if (!navigator.wakeLock) return ''; window.tiamatScreenWanted = true; if (!window.tiamatScreenAsk) { window.tiamatScreenAsk = () => { if (!window.tiamatScreenWanted || window.tiamatScreenLock || document.visibilityState !== 'visible') return; window.tiamatScreenLock = 'asking'; navigator.wakeLock.request('screen').then((lock) => { window.tiamatScreenLock = lock; lock.addEventListener('release', () => { if (window.tiamatScreenLock === lock) window.tiamatScreenLock = null; }); if (!window.tiamatScreenWanted) { lock.release(); window.tiamatScreenLock = null; } if (window.tiamatScreenKept) window.tiamatScreenKept('kept'); }).catch(() => { window.tiamatScreenLock = null; if (window.tiamatScreenKept) window.tiamatScreenKept('refused'); }); }; document.addEventListener('visibilitychange', () => window.tiamatScreenAsk()); } window.tiamatScreenAsk(); return 'asked'; })()"
 # Wants the screen on no more, and lets the lock held go; one the browser
-# grants after this goes at once.
-const RELEASE_SCRIPT := "window.tiamatScreenWanted = false; if (window.tiamatScreenLock && window.tiamatScreenLock !== 'asking') window.tiamatScreenLock.release();"
+# grants after this goes at once. A lock let go is forgotten at once, not when
+# the browser says it went: play resumed in the next frame asks again.
+const RELEASE_SCRIPT := "window.tiamatScreenWanted = false; if (window.tiamatScreenLock && window.tiamatScreenLock !== 'asking') { window.tiamatScreenLock.release(); window.tiamatScreenLock = null; }"
 
 # The callback the browser answers through, kept while it may answer.
 var _answer: JavaScriptObject

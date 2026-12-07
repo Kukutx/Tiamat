@@ -3,7 +3,9 @@ extends GutTest
 ## The window opens where the player left it (`WindowMemory`), a phone
 ## keeps its full screen (`GameSettingsService.window_mode_for()`), the
 ## settings offer the full screen and vsync only where the game can have
-## them, and the full screen follows the window (`FullscreenWatch`).
+## them, the full screen follows the window (`FullscreenWatch`), and a web
+## game filling a phone's screen turns it the way the game is held
+## (`WebScreenTurn`).
 
 const TEST_PATH := "user://window_memory_test.json"
 const SETTINGS_PATH := "user://window_memory_settings_test.json"
@@ -107,3 +109,12 @@ func test_a_watch_skips_the_look_just_after_the_game_asked_the_window() -> void:
 	watch.look()
 	# A test run's window fills no screen.
 	assert_signal_emitted_with_parameters(watch, "looked", [false])
+
+func test_a_web_game_filling_the_screen_turns_it_the_way_the_game_is_held() -> void:
+	assert_eq(WebScreenTurn.turn_for(DisplayServer.SCREEN_SENSOR_LANDSCAPE), "landscape", "either way wider than tall")
+	assert_eq(WebScreenTurn.turn_for(DisplayServer.SCREEN_SENSOR_PORTRAIT), "portrait")
+	assert_eq(WebScreenTurn.turn_for(DisplayServer.SCREEN_LANDSCAPE), "landscape-primary")
+	assert_eq(WebScreenTurn.turn_for(DisplayServer.SCREEN_REVERSE_PORTRAIT), "portrait-secondary")
+	assert_eq(WebScreenTurn.turn_for(DisplayServer.SCREEN_SENSOR), "", "a game held any way up turns no screen")
+	assert_eq(WebScreenTurn.turn_for(-1), "")
+	assert_false(WebScreenTurn.new().follow(DisplayServer.SCREEN_SENSOR_LANDSCAPE), "off the web, no browser to turn")
