@@ -38,6 +38,15 @@ var _trade: MFarmTradePanel
 var _escape_label: Label
 var _lifted: MFarmSlot
 var _traded_from: MFarmSlot
+# Whether the bags are out of the tree or on their way out: a scene change
+# takes the HUD out, its slots first, before it frees it.
+var _away := true
+
+func _enter_tree() -> void:
+	_away = false
+
+func _exit_tree() -> void:
+	_away = true
 
 func _ready() -> void:
 	add_to_group(&"mfarm_bag_menu")
@@ -279,8 +288,12 @@ func _lift(slot: MFarmSlot) -> void:
 # open take the focus, so the d-pad walks them, the one in hand first, or the
 # box's or shop's first, and give it to the trade while it asks how many.
 # A menu over them keeps the input and the focus: the bags leave both alone
-# until it closes (`InputLock.changed` calls this again then).
+# until it closes (`InputLock.changed` calls this again then). On their way
+# out of the tree they leave both alone too: the lock they hold is given back
+# as they go (`InputLock.lock()`), and one taken then would outlive them.
 func _follow_device() -> void:
+	if _away:
+		return
 	var pad := InputPrompts.using_gamepad and is_open()
 	if not (_base_bag.visible or (pad and _player_bag.visible)):
 		InputLock.unlock(LOCK)

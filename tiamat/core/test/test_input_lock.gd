@@ -42,6 +42,23 @@ func test_an_owner_that_gave_its_lock_back_no_longer_releases_it() -> void:
 	first.free()
 	assert_true(InputLock.is_held(&"fixture_menu"), "the second owner holds it now")
 
+func test_an_owner_that_takes_its_lock_again_as_it_leaves_the_tree_is_refused() -> void:
+	var menu := Node.new()
+	add_child(menu)
+	InputLock.lock(&"fixture_menu", false, menu)
+	# A menu that answers its lock given back by taking it again, as one that
+	# follows the device in use may.
+	var take_again := func() -> void:
+		if not InputLock.is_held(&"fixture_menu"):
+			InputLock.lock(&"fixture_menu", false, menu)
+	InputLock.changed.connect(take_again)
+	# As a scene change takes the scene out of the tree, before it frees it.
+	remove_child(menu)
+	InputLock.changed.disconnect(take_again)
+	menu.free()
+	assert_false(InputLock.is_held(&"fixture_menu"), "nothing would give it back")
+	assert_false(InputLock.is_locked())
+
 func test_one_owner_s_locks_are_each_given_back() -> void:
 	var minigame := Node.new()
 	add_child(minigame)

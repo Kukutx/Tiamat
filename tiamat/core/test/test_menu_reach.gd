@@ -115,8 +115,11 @@ func test_an_entry_scrolled_out_of_sight_is_reached_once_its_list_is_chained() -
 	menu.add_child(close)
 	await wait_process_frames(2)
 	entries[0].grab_focus()
+	# A list that does not follow the focus: the engine's arrows pass over
+	# what it scrolls out of sight.
 	var unchained := MenuFit.find_unreachable(menu)
-	assert_false(unchained.is_empty(), "the Close under the list stands nearer than the entries out of sight")
+	var unreached := Array(unchained).filter(func(line: String) -> bool: return line.ends_with("cannot be reached with the arrows"))
+	assert_false(unreached.is_empty(), "the Close under the list stands nearer than the entries out of sight: %s" % [unchained])
 	var order := entries.duplicate()
 	order.append(close)
 	MenuLayer.chain_focus(order)
@@ -134,3 +137,27 @@ func test_an_entry_scrolled_out_of_sight_is_reached_once_its_list_is_chained() -
 	MenuLayer.chain_focus(row, true)
 	assert_eq(entries[0].get_node(entries[0].focus_neighbor_right), entries[1], "across, right goes on")
 	assert_eq(entries[1].get_node(entries[1].focus_neighbor_left), entries[0], "and left back")
+
+func test_a_control_in_a_list_within_a_list_needs_both_to_follow_the_focus() -> void:
+	# The menu a list itself, the inner one following the focus.
+	var menu := ScrollContainer.new()
+	menu.name = "Menu"
+	menu.custom_minimum_size = Vector2(200, 100)
+	add_child_autofree(menu)
+	var inner := ScrollContainer.new()
+	inner.name = "Inner"
+	inner.follow_focus = true
+	inner.custom_minimum_size = Vector2(180, 80)
+	menu.add_child(inner)
+	var entry := Button.new()
+	entry.name = "Entry"
+	entry.text = "Entry"
+	inner.add_child(entry)
+	await wait_process_frames(2)
+	entry.grab_focus()
+	assert_eq(MenuFit.find_unreachable(menu), PackedStringArray(["Inner/Entry sits in Menu, which does not follow the focus"]))
+	menu.follow_focus = true
+	inner.follow_focus = false
+	assert_eq(MenuFit.find_unreachable(menu), PackedStringArray(["Inner/Entry sits in Inner, which does not follow the focus"]))
+	inner.follow_focus = true
+	assert_eq(MenuFit.find_unreachable(menu), PackedStringArray(), "both follow it")

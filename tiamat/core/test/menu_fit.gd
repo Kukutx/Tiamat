@@ -145,19 +145,23 @@ static func find_unreachable(menu: Node) -> PackedStringArray:
 			continue
 		if not reached.has(control):
 			problems.append("%s cannot be reached with the arrows" % menu.get_path_to(control))
-		var scroll := _list_of(control, menu)
-		if scroll != null and not scroll.follow_focus:
-			problems.append("%s sits in %s, which does not follow the focus" % [menu.get_path_to(control), menu.get_path_to(scroll)])
+		for scroll: ScrollContainer in _lists_of(control, menu):
+			if not scroll.follow_focus:
+				var list := String(menu.name) if scroll == menu else String(menu.get_path_to(scroll))
+				problems.append("%s sits in %s, which does not follow the focus" % [menu.get_path_to(control), list])
 	return problems
 
-# The list within `menu` that `control` scrolls in, or null.
-static func _list_of(control: Control, menu: Node) -> ScrollContainer:
+# Each list `control` scrolls in, the menu itself among them when it is one.
+static func _lists_of(control: Control, menu: Node) -> Array[ScrollContainer]:
+	var lists: Array[ScrollContainer] = []
 	var at := control.get_parent()
-	while at != null and at != menu:
+	while at != null:
 		if at is ScrollContainer:
-			return at as ScrollContainer
+			lists.append(at as ScrollContainer)
+		if at == menu:
+			break
 		at = at.get_parent()
-	return null
+	return lists
 
 # The sides an arrow leaves `control` by: all four, but those a slider, a
 # scroll bar or a text box takes for its own.
