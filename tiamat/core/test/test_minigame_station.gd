@@ -1,6 +1,7 @@
 extends GutTest
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
+const MenuFit := preload("res://tiamat/core/test/menu_fit.gd")
 const STATION_SCENE := preload("res://tiamat/core/minigames/minigame_station.tscn")
 const FIRST := &"fixture_first_battle"
 const SECOND := &"fixture_second_battle"
@@ -101,6 +102,19 @@ func test_the_station_lists_its_choices_the_locked_one_saying_what_it_needs() ->
 	assert_true(buttons[0].has_focus(), "the focus is on the first one open")
 	picker.close()
 	assert_false(picker.is_open())
+
+func test_the_list_fits_each_view_with_choices_of_long_names() -> void:
+	var first := MiniGameDefinition.find(FIRST)
+	first.display_name = "The First Battle Of A Rather Long Name At The Ford Of The River"
+	first.description = "Hold the ford against the whole of the host, from the first light of the morning to the fall of the night."
+	var station := _station()
+	station.title = "Plan The Battles Of A Rather Long Campaign Along The River"
+	(func() -> void: await station.pick()).call()
+	var picker := station.get_picker()
+	await wait_process_frames(2)
+	assert_eq(MenuFit.find_unreachable(picker), PackedStringArray())
+	assert_eq(await MenuFit.find_overflow_in_views(picker), PackedStringArray())
+	picker.close()
 
 func test_a_won_minigame_is_marked_and_opens_the_next() -> void:
 	WorldState.add_int(MiniGameDefinition.wins_key(FIRST), 1)
