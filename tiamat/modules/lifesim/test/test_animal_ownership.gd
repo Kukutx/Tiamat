@@ -568,6 +568,11 @@ func test_the_ledger_numbers_the_animals_of_a_kind_with_no_name() -> void:
 	assert_eq((menu.get_node("Panel/VBox/Scroll/Lines/RenameRow/Name") as LineEdit).text, "", "an animal with no name has none to change")
 
 func test_the_animal_ledger_holds_the_focus_and_fits_the_view() -> void:
+	# Names as long as the player and the game give them: one at the rename
+	# field's limit on a breed of a long name, in a housing of a long name.
+	assert_true(AnimalState.rename_animal(&"fixture_hen_01", "Wilhelmina Woolworth"))
+	FarmAnimalData.find(&"fixture_hen").display_name = "Fixture Hen Of A Rather Long Breed From The Hills"
+	AnimalState.register_housing(&"fixture_coop", &"fixture_farm", &"coop", 4, "The Fixture Coop Of A Rather Long Name By The Barn")
 	var menu := MENU_SCENE.instantiate()
 	add_child_autofree(menu)
 	await get_tree().process_frame

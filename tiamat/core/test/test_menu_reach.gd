@@ -91,10 +91,12 @@ func test_an_entry_scrolled_out_of_sight_is_reached_once_its_list_is_chained() -
 	var menu := VBoxContainer.new()
 	add_child_autofree(menu)
 	var scroll := ScrollContainer.new()
+	scroll.name = "List"
 	scroll.custom_minimum_size = Vector2(200, 100)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	menu.add_child(scroll)
 	var rows := VBoxContainer.new()
+	rows.name = "Rows"
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(rows)
 	var entries: Array[Control] = []
@@ -118,6 +120,10 @@ func test_an_entry_scrolled_out_of_sight_is_reached_once_its_list_is_chained() -
 	var order := entries.duplicate()
 	order.append(close)
 	MenuLayer.chain_focus(order)
+	var unfollowed := MenuFit.find_unreachable(menu)
+	assert_eq(unfollowed.size(), 3, "reached, but in a list that leaves the focus out of sight: %s" % [unfollowed])
+	assert_eq(unfollowed[0] if not unfollowed.is_empty() else "", "List/Rows/Entry0 sits in List, which does not follow the focus")
+	scroll.follow_focus = true
 	assert_eq(MenuFit.find_unreachable(menu), PackedStringArray(), "chained, down goes through every entry to Close")
 	assert_eq(entries[0].focus_neighbor_top, NodePath(), "the first keeps the layout's way up")
 	assert_eq(close.focus_neighbor_bottom, NodePath(), "and the last its way down")

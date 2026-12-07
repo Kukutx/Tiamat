@@ -72,6 +72,27 @@ func test_game_menu_leaves_the_focus_on_the_hotbar_editor_as_it_tells_the_tab_ag
 	InventoryState.load_save_data(inventory_snapshot)
 	Hotbar.load_save_data(hotbar_snapshot)
 
+func test_the_hotbar_editor_fits_the_view_with_the_longest_item_name() -> void:
+	var inventory_snapshot := InventoryState.to_save_data()
+	var hotbar_snapshot := Hotbar.to_save_data()
+	var longest: ItemData = null
+	for item: ItemData in ItemData.find_all():
+		if longest == null or tr(item.display_name).length() > tr(longest.display_name).length():
+			longest = item
+	InventoryState.clear()
+	InventoryState.add_item(longest, 1)
+	for index: int in Hotbar.slots.size():
+		Hotbar.set_slot_item(index, longest.id)
+	var menu := await _instantiate("res://game/ui/game_menu.tscn") as GameMenu
+	menu.open()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(menu.item_select.is_visible_in_tree(), "the inventory tab shows the hotbar editor")
+	assert_eq(await MenuFit.find_overflow_in_views(menu), PackedStringArray(), tr(longest.display_name))
+	menu.close()
+	InventoryState.load_save_data(inventory_snapshot)
+	Hotbar.load_save_data(hotbar_snapshot)
+
 func test_overlay_menus_open_with_a_valid_focus_target_and_fit_the_view() -> void:
 	var cases: Array[Dictionary] = [
 		{"path": "res://tiamat/modules/lifesim/animals/animal_management_menu.tscn", "kind": "animal"},

@@ -116,7 +116,9 @@ static func find_focus_problem(menu: Node) -> String:
 ## the menu to the screen behind it; a focus outside the menu to start with
 ## is named alone. A control that takes an arrow for its own (a slider's
 ## value, a text box's caret) is left only by the others; a list lets an
-## arrow go on past its first or last entry.
+## arrow go on past its first or last entry. A control in a list that scrolls
+## is one the list follows the focus to (`ScrollContainer.follow_focus`), so
+## an arrow never takes the focus out of sight.
 static func find_unreachable(menu: Node) -> PackedStringArray:
 	var start := menu.get_viewport().gui_get_focus_owner()
 	if start == null:
@@ -139,9 +141,23 @@ static func find_unreachable(menu: Node) -> PackedStringArray:
 			queue.append(next)
 	for node: Node in menu.find_children("*", "Control", true, false):
 		var control := node as Control
-		if _usable(control) and not reached.has(control):
+		if not _usable(control):
+			continue
+		if not reached.has(control):
 			problems.append("%s cannot be reached with the arrows" % menu.get_path_to(control))
+		var scroll := _list_of(control, menu)
+		if scroll != null and not scroll.follow_focus:
+			problems.append("%s sits in %s, which does not follow the focus" % [menu.get_path_to(control), menu.get_path_to(scroll)])
 	return problems
+
+# The list within `menu` that `control` scrolls in, or null.
+static func _list_of(control: Control, menu: Node) -> ScrollContainer:
+	var at := control.get_parent()
+	while at != null and at != menu:
+		if at is ScrollContainer:
+			return at as ScrollContainer
+		at = at.get_parent()
+	return null
 
 # The sides an arrow leaves `control` by: all four, but those a slider, a
 # scroll bar or a text box takes for its own.

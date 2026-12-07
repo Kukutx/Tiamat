@@ -37,9 +37,12 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 10
 text = ""
 horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="AnimalSelect" type="OptionButton" parent="Panel/VBox"]
 layout_mode = 2
+text_overrun_behavior = 3
+fit_to_longest_item = false
 
 [node name="Scroll" type="ScrollContainer" parent="Panel/VBox"]
 layout_mode = 2
