@@ -43,6 +43,7 @@ autowrap_mode = 3
 [node name="Scroll" type="ScrollContainer" parent="Panel/Layout"]
 custom_minimum_size = Vector2(0, 100)
 size_flags_vertical = 3
+follow_focus = true
 
 [node name="Projects" type="VBoxContainer" parent="Panel/Layout/Scroll"]
 layout_mode = 2
