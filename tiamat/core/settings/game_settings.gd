@@ -213,8 +213,11 @@ static func vsync_offered_on(web: bool, phone: bool, rendering_device: bool) -> 
 	return not web and (rendering_device or not phone)
 
 ## Whether the game can fill the screen where it runs, so the settings offer
-## it: not on a phone, whose game always does, nor in a browser that lets no
-## page fill it (an iPhone's) or in a web app installed to fill it already.
+## it: not as a phone's own game (the `mobile` feature), which always fills it,
+## nor in a browser that lets no page fill it (an iPhone's) or in a web app
+## installed to fill it already. A phone's browser that lets a page fill the
+## screen (an Android one) offers it, as a computer's does: the page hides the
+## browser's bars.
 static func is_fullscreen_offered() -> bool:
 	var web := OS.has_feature("web")
 	return fullscreen_offered_on(web, OS.has_feature("mobile"), web and str(JavaScriptBridge.eval(PAGE_CAN_FILL_SCRIPT)) == "can_fill")

@@ -92,10 +92,7 @@ func _ready() -> void:
 	online_services_check.toggled.connect(_on_online_services_toggled)
 	# A game without weather has no weather effects to turn off.
 	weather_effects_check.visible = GameWeatherSystem.has_weather()
-	# A phone's game always fills its screen, as does a web app installed full
-	# screen, and an iPhone's browser lets no page fill it; a browser or a phone
-	# may keep its vsync on whatever the game asks.
-	fullscreen_check.visible = GameSettings.is_fullscreen_offered()
+	# A browser or a phone may keep its vsync on whatever the game asks.
 	vsync_check.visible = GameSettings.is_vsync_offered()
 	support_copy.pressed.connect(_copy_support_report)
 	support_export.pressed.connect(_export_support_bundle)
@@ -225,6 +222,11 @@ func _sync_from_settings() -> void:
 	master_slider.value = GameSettings.master_volume * 100.0
 	music_slider.value = GameSettings.music_volume * 100.0
 	sounds_slider.value = GameSettings.sounds_volume * 100.0
+	# A phone's own game always fills its screen, as does a web app installed
+	# full screen, and an iPhone's browser lets no page fill it. A tab that
+	# left the browser's own full screen may fill it again, so the menu asks
+	# each time.
+	fullscreen_check.visible = GameSettings.is_fullscreen_offered()
 	fullscreen_check.button_pressed = GameSettings.fullscreen
 	vsync_check.button_pressed = GameSettings.vsync
 	integer_scaling_check.button_pressed = GameSettings.integer_scaling
