@@ -162,6 +162,24 @@ async function main() {
     },
     permissions: ["screen-wake-lock"],
   });
+  // Every frame the page asks for, the engine's from its first on, runs
+  // through this, which holds it instead while window.tiamatFramesHeld is a
+  // list, as a hidden page runs none (hidePage): a frame asked for before the
+  // page hid as well, which runs after.
+  await page.addInitScript(() => {
+    const request = window.requestAnimationFrame.bind(window);
+    window.tiamatFramesHeld = null;
+    window.tiamatFramesRun = 0;
+    window.requestAnimationFrame = (callback) =>
+      request((time) => {
+        if (window.tiamatFramesHeld) {
+          window.tiamatFramesHeld.push(callback);
+          return;
+        }
+        window.tiamatFramesRun += 1;
+        callback(time);
+      });
+  });
   const consoleErrors = [];
   const pageErrors = [];
   const failedRequests = [];
@@ -249,13 +267,15 @@ async function main() {
   // What `target` (`name`) does as its page hides, as a phone hides a page it
   // may then close unseen, and runs no frame: whether the game saved then
   // (`saved`), what the browser answered to writing its files to storage
-  // (`flushed`), and whether the browser's storage holds a save written since
-  // the page hid (`stored`). The page shows again after.
+  // (`flushed`), whether the browser's storage holds a save written since the
+  // page hid (`stored`), how many frames the engine asked for meanwhile, which
+  // did not run (`held`), and how many ran (`ran`, none unless the hold
+  // failed). The page shows again after. `target` holds its frames through
+  // the page's init script above.
   async function hidePage(target, name, timeout) {
     const since = await target.evaluate(() => {
-      window.tiamatHeldFrames = [];
-      window.tiamatRunFrame = window.requestAnimationFrame;
-      window.requestAnimationFrame = (callback) => window.tiamatHeldFrames.push(callback);
+      window.tiamatFramesHeld = [];
+      window.tiamatFramesHidden = window.tiamatFramesRun;
       Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
       const hidden = Date.now();
       document.dispatchEvent(new Event("visibilitychange"));
@@ -264,13 +284,20 @@ async function main() {
     const details = (event) => events.get(name).find((entry) => entry.event === event)?.details ?? null;
     await waitForEvent(target, name, "saves_flushed", 1, timeout);
     const stored = await target.evaluate(
-      (after) =>
+      ([after, wait]) =>
         new Promise((resolve) => {
+          setTimeout(() => resolve(false), wait);
           const request = indexedDB.open("/userfs");
           request.onerror = () => resolve(false);
           request.onsuccess = () => {
             let newest = 0;
-            const cursor = request.result.transaction("FILE_DATA", "readonly").objectStore("FILE_DATA").openCursor();
+            let cursor;
+            try {
+              cursor = request.result.transaction("FILE_DATA", "readonly").objectStore("FILE_DATA").openCursor();
+            } catch {
+              resolve(false);
+              return;
+            }
             cursor.onerror = () => resolve(false);
             cursor.onsuccess = () => {
               const entry = cursor.result;
@@ -283,15 +310,18 @@ async function main() {
             };
           };
         }),
-      since,
+      [since, timeout],
     );
-    await target.evaluate(() => {
+    const frames = await target.evaluate(() => {
+      const held = window.tiamatFramesHeld;
+      const ran = window.tiamatFramesRun - window.tiamatFramesHidden;
+      window.tiamatFramesHeld = null;
       delete document.visibilityState;
-      window.requestAnimationFrame = window.tiamatRunFrame;
-      for (const callback of window.tiamatHeldFrames) window.requestAnimationFrame(callback);
+      for (const callback of held) window.requestAnimationFrame(callback);
       document.dispatchEvent(new Event("visibilitychange"));
+      return { held: held.length, ran };
     });
-    return { saved: details("page_hidden"), flushed: details("saves_flushed"), stored };
+    return { saved: details("page_hidden"), flushed: details("saves_flushed"), stored, ...frames };
   }
 
   // The names of what the service worker keeps, by cache: {cache: [file]}.
@@ -676,9 +706,13 @@ async function main() {
     if (order.includes("screen_kept_on") && order.indexOf("screen_kept_on") < order.indexOf("play_started")) {
       failures.push("the game keeps the screen on before it is played");
     }
-    if (played && hidden.flushed !== "flushed") {
+    if (played && (hidden.ran > 0 || hidden.held === 0)) {
+      failures.push(`the game's page hid and the check did not hold its frames: ${hidden.ran} ran and ${hidden.held} waited`);
+    } else if (played && hidden.saved !== "saved") {
+      failures.push(`the game played a while does not save as its page hides: ${hidden.saved ?? "it never heard"}`);
+    } else if (played && hidden.flushed !== "flushed") {
       failures.push(`the game's page hid and its files did not reach the browser's storage: ${hidden.flushed ?? "it never wrote them"}`);
-    } else if (played && hidden.saved === "saved" && !hidden.stored) {
+    } else if (played && !hidden.stored) {
       failures.push("the game saved as its page hid, and the browser's storage holds no save written since");
     }
     if (held && !(String(turnAsked ?? "").startsWith(held) && screenTurned === turnAsked)) {
