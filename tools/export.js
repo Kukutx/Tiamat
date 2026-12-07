@@ -275,7 +275,8 @@ function workerClaims(text) {
 // says) opens on a page that shows its boot picture (index.png) while it
 // loads, which Godot's service worker does not keep: the worker keeps it
 // too, so the game starts with no network as it starts online, and keeps the
-// engine and the pack at install (workerKeepingAll). Its title has a newer
+// engine and the pack at install (workerKeepingAll), and the manifest, which
+// names the page the title opens once a newer version takes over. Its title has a newer
 // version take over through the worker, which a later engine's worker must
 // still let it do. A game that does not install is left as Godot exports it.
 function fitServiceWorker(webDir) {
@@ -284,7 +285,9 @@ function fitServiceWorker(webDir) {
   let text = fs.readFileSync(worker, "utf8");
   if (!workerClaims(text)) fail("The Web export's service worker takes no 'claim' message, which the title sends to have a newer version take over (WebAppUpdate); see how this engine's worker updates.");
   text = workerKeepingAll(text);
-  if (fs.existsSync(path.join(webDir, "index.png"))) text = workerKeeping(text, "index.png");
+  for (const file of ["index.png", "index.manifest.json"]) {
+    if (fs.existsSync(path.join(webDir, file))) text = workerKeeping(text, file);
+  }
   fs.writeFileSync(worker, text, "utf8");
 }
 

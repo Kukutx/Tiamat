@@ -62,6 +62,9 @@ const SECTION_ORDER_WORLD := 700
 ## save is lost with the tab and the title says so. A test sets it.
 static var saves_persist := not OS.has_feature("web") or OS.is_userfs_persistent()
 
+# An installed web game asks the browser to keep its saves (`WebSaveKeeping`).
+var _web_keeping := WebSaveKeeping.new()
+
 ## Where the slots are stored. A test points it at a directory of its own and
 ## calls `select_slot()` before saving.
 var save_directory := "user://saves"
@@ -88,6 +91,7 @@ var _files := SaveFiles.new(_is_snapshot_usable)
 func _ready() -> void:
 	_register_core_sections()
 	select_slot(active_slot)
+	_web_keeping.ask()
 
 func _exit_tree() -> void:
 	# A manager freed while it restores never resumes to end the restore.
