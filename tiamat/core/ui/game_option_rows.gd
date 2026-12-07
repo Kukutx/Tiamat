@@ -5,7 +5,8 @@ extends VBoxContainer
 ## (`GameSettings.options`, `GameOption`): a switch for an option turned on or
 ## off, a list for one of a few choices, a slider for a number. Each row
 ## shows the player's value and sets it as they change it; a game with no
-## option shows none.
+## option shows none. A name of any length keeps to the menu: a switch's and
+## a row's wrap, and a list ends a longer choice in an ellipsis.
 
 ## How wide a row's name is, as wide as the names of the menu's own rows.
 const NAME_WIDTH := 92.0
@@ -35,6 +36,7 @@ func _row(option: GameOption) -> Control:
 	if option.kind == GameOption.Kind.SWITCH:
 		var check := CheckButton.new()
 		check.text = option.display_name
+		check.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		check.toggled.connect(_choose.bind(option.id))
 		_inputs[option.id] = check
 		return check
@@ -42,10 +44,14 @@ func _row(option: GameOption) -> Control:
 	var label := Label.new()
 	label.text = option.display_name
 	label.custom_minimum_size = Vector2(NAME_WIDTH, 0)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(label)
 	var input: Control
 	if option.kind == GameOption.Kind.CHOICE:
 		var select := OptionButton.new()
+		# As wide as the row leaves it, not as its longest choice.
+		select.fit_to_longest_item = false
+		select.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		for choice: String in option.choices:
 			select.add_item(choice)
 		select.item_selected.connect(func(index: int) -> void: _choose(option.choices[index], option.id))
