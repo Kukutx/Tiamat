@@ -61,7 +61,7 @@ func test_each_menu_holds_the_focus_and_fits_the_view_with_a_long_list() -> void
 	StorageState.store_item(CHEST, items[0].id, 1)
 	await _check(CRAFTING_MENU, func(menu: Node) -> void: menu.call("open"))
 	await _check(SHOP_MENU, func(menu: Node) -> void: menu.call("open", shop))
-	await _check(STORAGE_MENU, func(menu: Node) -> void: menu.call("open", CHEST, "Chest", 24))
+	await _check(STORAGE_MENU, func(menu: Node) -> void: menu.call("open", CHEST, "The Fixture Chest Of A Rather Long Name By The Door", 24))
 
 func test_each_menu_holds_the_focus_and_fits_the_view_with_nothing_to_show() -> void:
 	var shop := ShopData.new()
