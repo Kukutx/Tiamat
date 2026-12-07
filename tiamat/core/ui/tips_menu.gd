@@ -76,7 +76,9 @@ func _fill() -> void:
 	ReadableText.raise(_list)
 
 func _on_prompts_changed() -> void:
-	if not visible:
+	# Out of the tree, as a scene change takes its place's HUD before what
+	# leaves after it changes the prompts, it shows nothing to name anew.
+	if not visible or not is_inside_tree():
 		return
 	# The tip in focus keeps it as the tips name their controls anew.
 	var focused := _list.get_children().find(get_viewport().gui_get_focus_owner())
