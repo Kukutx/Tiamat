@@ -532,13 +532,19 @@ async function main() {
     await page.evaluate(() => {
       const media = window.matchMedia.bind(window);
       window.matchMedia = (query) => (/display-mode:\s*fullscreen/.test(query) ? { matches: Boolean(document.fullscreenElement), media: query, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false } : media(query));
-      screen.orientation.lock = () => (document.fullscreenElement ? Promise.resolve() : Promise.reject(new DOMException("not full screen", "SecurityError")));
+      screen.orientation.lock = (turn) => {
+        if (!document.fullscreenElement) return Promise.reject(new DOMException("not full screen", "SecurityError"));
+        window.tiamatTurnAsked = turn;
+        return Promise.resolve();
+      };
     });
     const fullscreenFollowed = await followFullscreen(page, "computer", 10000);
-    // Filling the screen, the game turned it the way the game is held.
+    // Filling the screen, the game turned it the way the game is held, as it
+    // asked the browser and as it says it did.
     const screenTurned = held && (await waitForEvent(page, "computer", "screen_turned", 1, 10000))
       ? events.get("computer").find((entry) => entry.event === "screen_turned").details
       : null;
+    const turnAsked = await page.evaluate(() => window.tiamatTurnAsked ?? null);
 
     const viewportChecks = [];
     for (const profile of viewportProfiles) {
@@ -675,8 +681,8 @@ async function main() {
     } else if (played && hidden.saved === "saved" && !hidden.stored) {
       failures.push("the game saved as its page hid, and the browser's storage holds no save written since");
     }
-    if (held && !String(screenTurned ?? "").startsWith(held)) {
-      failures.push(`the game filling the screen does not turn it ${held}: ${screenTurned ?? "it never asked"}`);
+    if (held && !(String(turnAsked ?? "").startsWith(held) && screenTurned === turnAsked)) {
+      failures.push(`the game filling the screen does not turn it ${held}: it asked ${turnAsked ?? "nothing"} and says ${screenTurned ?? "nothing"}`);
     }
     if (fullscreenFollowed.join() !== "on,off") {
       failures.push(`the game's Fullscreen follows the page filling the screen and leaving it as ${JSON.stringify(fullscreenFollowed)}, not ["on","off"]`);
@@ -703,6 +709,7 @@ async function main() {
           assetChecks,
           fullscreenFollowed,
           screenTurned,
+          turnAsked,
           play: { played, screenKept, hidden },
           consoleErrors,
           pageErrors,
