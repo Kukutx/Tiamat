@@ -3,7 +3,8 @@ extends GutTest
 ## MFarm's bags on screen (`MFarmBagMenu`) fit each view the game is laid out
 ## in, a phone's smaller one among them: the action bar along the bottom, the
 ## player's bag, a shop's stock beside it and the trade panel over them; and
-## the close tag of a shop's bag names the device's own way to close it.
+## the close tag of a shop's bag names the device's own way to close it; and
+## bags open on a gamepad give their lock back as a scene change takes them.
 
 const MenuFit := preload("res://tiamat/core/test/menu_fit.gd")
 const SHOP := &"shop:fit_test"
@@ -53,3 +54,16 @@ func test_the_close_tag_names_the_device_s_way_to_close() -> void:
 	assert_eq(tag.text, InputPrompts.get_action_prompt(&"ui_cancel"), "the pad's back button")
 	assert_ne(tag.text, "ESC")
 	menu.close()
+
+func test_bags_open_on_a_gamepad_give_their_lock_back_as_a_scene_change_takes_them() -> void:
+	InputPrompts.call("_set_using_gamepad", true)
+	var menu := MFarmBagMenu.new()
+	add_child(menu)
+	await get_tree().process_frame
+	menu.toggle_bag()
+	assert_true(InputLock.is_held(MFarmBagMenu.LOCK), "the bag holds the player on a pad")
+	# A scene change takes the scene out of the tree, its slots first, before
+	# it frees it.
+	remove_child(menu)
+	assert_false(InputLock.is_locked(), "the bags give the lock back and take it no more")
+	menu.free()

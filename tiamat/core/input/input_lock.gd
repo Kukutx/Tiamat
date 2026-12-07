@@ -9,8 +9,10 @@ extends Node
 ## holds: a menu that closes while a minigame runs leaves the world paused.
 ##
 ## A lock taken with an `owner` is given back when the owner leaves the tree,
-## so a menu freed by a scene change never leaves the game locked. Nothing but
-## this service sets `SceneTree.paused` (`tools/check_code.js`).
+## so a menu freed by a scene change never leaves the game locked; one the
+## owner takes again meanwhile (answering `changed`) is refused, as nothing
+## would give it back. Nothing but this service sets `SceneTree.paused`
+## (`tools/check_code.js`).
 ##
 ## The locks stack as the modes that take them nest: the latest one is on top
 ## (a menu opened over a minigame over the world), and a lock taken again goes
@@ -33,10 +35,12 @@ signal changed
 var _locks: Dictionary[StringName, Dictionary] = {}
 # Whether the world waits for the next idle frame to run again.
 var _resuming := false
+# The owner leaving the tree whose locks are given back now.
+var _leaving: Node = null
 
 ## Takes the lock `reason` names; taking it again replaces it.
 func lock(reason: StringName, pause_world := false, owner: Node = null) -> void:
-	if reason == &"":
+	if reason == &"" or (owner != null and owner == _leaving):
 		return
 	_release_owner(reason)
 	# Taken again, it goes back on top.
@@ -45,7 +49,7 @@ func lock(reason: StringName, pause_world := false, owner: Node = null) -> void:
 	if owner != null:
 		# A callable of its own per lock: bound callables of one method compare
 		# equal whatever they bind, so one owner's second lock would not connect.
-		var release := func() -> void: unlock(reason)
+		var release := func() -> void: _give_back_as_leaving(owner, reason)
 		owner.tree_exiting.connect(release)
 		entry["release"] = release
 	_locks[reason] = entry
@@ -136,6 +140,12 @@ func _resume_when_idle() -> void:
 	_resuming = false
 	if get_tree().paused and not _pauses():
 		get_tree().paused = false
+
+func _give_back_as_leaving(owner: Node, reason: StringName) -> void:
+	var outer := _leaving
+	_leaving = owner
+	unlock(reason)
+	_leaving = outer
 
 func _release_owner(reason: StringName) -> void:
 	var entry: Dictionary = _locks.get(reason, {})
