@@ -56,10 +56,7 @@ A reproduction that is stable becomes a GUT test under `games/<id>/test/unit/` o
 ## Boundaries
 
 - A mistake in the steps taken is not a game defect.
-- Do not claim a runtime problem is fixed without running the game again after the fix.
-- Do not hide the cause behind a swallowed error, a fake success or a wrapper.
 - Testing does not authorize publishing, tagging or any write outside the repository.
-- When the game cannot be run, the result is "not verified", and the report says which step did not run.
 
 ## Minimum verification
 

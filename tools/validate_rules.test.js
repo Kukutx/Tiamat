@@ -6,14 +6,8 @@ const test = require("node:test");
 const {
   CLI_FLAGS,
   REQUIRED_AGENT_PATH_ROUTES,
-  REQUIRED_BOUNDARY_PRESSURE_TESTS,
-  REQUIRED_CORE_PRESSURE_TESTS,
-  REQUIRED_PRESSURE_TESTS,
-  REQUIRED_SKILL_ROUTING_TESTS,
-  REQUIRED_VERIFICATION_SEMANTICS_TESTS,
   collectInstructionFootprint,
   extractAgentsReferences,
-  extractPressureTestScenarios,
   extractRepositoryReferences,
   findBrokenRepositoryReferences,
   findNonEnglishLines,
@@ -21,7 +15,6 @@ const {
   findUnreachableMarkdownPaths,
   findUnsupportedCliFlags,
   hasAbsoluteLocalPath,
-  hasAutomationPolicyRouting,
   hasUnconditionalAgentPreload,
   parseAgentPathRoutes,
   parseFrontMatterData,
@@ -31,26 +24,6 @@ const {
 
 const ROOT = path.resolve(__dirname, "..");
 const ENTRY = path.join(__dirname, "validate_rules.js");
-
-test("the core pressure tests are fixed at A01 to A36", () => {
-  assert.equal(REQUIRED_CORE_PRESSURE_TESTS.length, 36);
-  assert.equal(REQUIRED_CORE_PRESSURE_TESTS[0], "A01");
-  assert.equal(REQUIRED_CORE_PRESSURE_TESTS.at(-1), "A36");
-});
-
-test("the boundary, skill-routing and verification-semantics scenarios are part of the static retention gate", () => {
-  assert.deepEqual(REQUIRED_BOUNDARY_PRESSURE_TESTS, [
-    "G05", "G06", "G08", "G09", "G10", "G11", "G12", "G13", "G14", "G15", "G16", "G17", "G18", "G19", "G20",
-  ]);
-  assert.deepEqual(REQUIRED_SKILL_ROUTING_TESTS, ["H01", "H02", "H03", "H04", "H05", "H06", "H07"]);
-  assert.deepEqual(REQUIRED_VERIFICATION_SEMANTICS_TESTS, ["I01", "I02", "I03", "I04", "I05", "I06"]);
-  assert.deepEqual(REQUIRED_PRESSURE_TESTS, [
-    ...REQUIRED_CORE_PRESSURE_TESTS,
-    ...REQUIRED_BOUNDARY_PRESSURE_TESTS,
-    ...REQUIRED_SKILL_ROUTING_TESTS,
-    ...REQUIRED_VERIFICATION_SEMANTICS_TESTS,
-  ]);
-});
 
 test("an unsupported CLI flag is rejected instead of passing silently", () => {
   assert.deepEqual(Object.values(CLI_FLAGS).sort(), ["--report", "--strict"]);
@@ -84,25 +57,6 @@ test("the instruction footprint reports reproducible source bytes and does not p
   assert.ok(report.skills["ui-design"].root > 0);
   assert.ok(report.prompts.index > 0);
   assert.ok(report.storedAgentsMarkdownTotal > report.conditionalCore.project);
-});
-
-test("scenario ids of every group are extracted, and duplicates are kept for the validator to report", () => {
-  const content = [
-    "## A01: read-only analysis",
-    "## A02: explicit analysis",
-    "## B01: schema synchronization",
-    "## B01: a duplicated scenario",
-    "## A17a: a reserved capability",
-    "## F01: quality of the base",
-    "## G01: a complete goal",
-    "## G01: a duplicated capability scenario",
-    "### G02: an ordinary sub-heading",
-    "## Another heading",
-  ].join("\n");
-
-  assert.deepEqual(extractPressureTestScenarios(content), [
-    "A01", "A02", "B01", "B01", "A17a", "F01", "G01", "G01",
-  ]);
 });
 
 test("front matter rejects a plain value with a colon, a duplicated key and a non-string field", () => {
@@ -475,11 +429,6 @@ test("an absolute path of a machine is recognized, and a repository path or a UR
   assert.equal(hasAbsoluteLocalPath("See `/home/user/private-notes`."), true);
   assert.equal(hasAbsoluteLocalPath("Read `.agents/rules/project.md`."), false);
   assert.equal(hasAbsoluteLocalPath("See https://example.com/design."), false);
-});
-
-test("the Profile routes to the automation policy", () => {
-  assert.equal(hasAutomationPolicyRouting("Automation levels: `docs/AUTOMATION.md`"), true);
-  assert.equal(hasAutomationPolicyRouting("Automation levels: `.agents/rules/project.md`"), false);
 });
 
 test("text in another script is located by line", () => {

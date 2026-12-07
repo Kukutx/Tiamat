@@ -41,8 +41,6 @@ Before the actual interaction begins, read back the build that is really running
 
 ## Plan and session
 
-Create or continue a QA session only when the currently authorized stage actually carries out acceptance and needs an archive; preparation and troubleshooting do not start acceptance, a case list or a report by themselves.
-
 Check what can run, pick the exact build and target, and then create one session directory, `artifacts/<id>/game-qa/<UTC-date>/<session>/`, with one index file named index.md in it. The index names the target, the build identity, the locale, the window size and the input device, and lists the cases. Writing into the session directory is a local archive that the current authorization for the QA task already covers; it authorizes no side effect on player data, a published release or a third party.
 
 Split this round's coverage into observable cases of screen, state and transition; differences of locale, window size, input device or game state on the same screen may be separate cases. The number of screenshots does not stand in for coverage, and "not every entry has been found yet" is not a reason to explore without bounds. By risk, cover the key flows and the problems already found first, then the important branches; the full product of all environment combinations is not required.
@@ -68,8 +66,6 @@ Cases, captured steps and problems may be written into the index in batches to s
 | Targets and release form | Test only the matrix of targets and entries that is actually supported; debug-only entries, reserved features and capabilities open in a release build are kept apart, and a protected capability is not deleted or opened on your own to make testing convenient |
 
 Prefer the current GUT tests for the large number of deterministic branches, and use the running game for player flows that cross components and for the platform boundary. First check the test directories and what the drivers really do; a file name that says integration or smoke does not prove that it runs against the rendered game or an exported build. Add a persistent automated game test only for a real repeated pain point and with authorization; "all" is no reason to install a new framework at once or to widen every CI gate.
-
-Several modules may be completed in stages and in several sessions, but the final summary must list the exact sessions, scopes, builds and uncovered items of every stage; several local scoped passes are not called "the whole game passed". A conclusion across targets needs an explicit matrix of target, locale and input device, and a missing target, an old build, a wrong target or an unsupported item keeps it incomplete. Across stages align the interaction list first, so that items not yet run and blocked items stay in the total list. A timeout or an occupied machine pauses only the dependent part and keeps the state partial; the goal of the task is not quietly made smaller.
 
 An acceptance build needs an identity that actually tells it apart; a version number alone does not distinguish code that changed after the build. When the game code, a resource, the configuration or the export changes, update the build identity in the index. A build recorded as unknown cannot fall back on older evidence. A pass recorded for another build stays as historical evidence and is not merged into "the current version passed". Stale evidence does not by itself require a retest of everything; add the necessary UI regression by actual impact, and leave the unconfirmed remainder stated as it is.
 
@@ -153,7 +149,6 @@ After a host or model upgrade, keep discovering the capabilities from the tools 
 
 ## Key counterexamples (a static review, not a model replay)
 
-- Only asked "where are the screenshots": locate the directory only, and do not start a UI inspection or change code.
 - The user says "continue" and the last save request has no confirmation: read the index and the save slot, and do not save again.
 - Another session is operating the game on this display: continue independent tooling and code work, and do not send input or restart the game.
 - Only old images, fixtures or unit tests exist: keep them historical or unverified, and do not give completed.

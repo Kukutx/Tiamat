@@ -1,8 +1,6 @@
 # Reference project entry
 
-This file holds **the index of the reference projects currently available and how to choose among them**. It does not hold an absolute path on any machine. The reference root must come from a path the user explicitly provided or one confirmed in the current session.
-
-When a project below does not exist under the authorized reference root, skip it; do not guess a path, download a substitute or scan unrelated disks.
+This file is the index of reference projects and how to choose among them. Read them on GitHub, or shallow-clone into a temporary directory and delete it after use.
 
 ## Rules of use
 

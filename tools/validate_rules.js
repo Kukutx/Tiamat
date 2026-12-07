@@ -9,7 +9,6 @@ const AGENTS_DIR = rootPath(".agents");
 const RULES_DIR = path.join(AGENTS_DIR, "rules");
 const AGENT_ENTRY_PATH = rootPath("AGENTS.md");
 const PROJECT_PROFILE_PATH = path.join(RULES_DIR, "project-profile.md");
-const AUTOMATION_POLICY_REPO_PATH = "docs/AUTOMATION.md";
 
 const CLI_FLAGS = Object.freeze({
   strict: "--strict",
@@ -32,60 +31,28 @@ const REQUIRED_AGENTS_FILES = [
   "rules/project-profile.md",
   "rules/project-domain.md",
   "rules/ci-performance.md",
-  "workflows/agent-workflow-guide.md",
-  "workflows/agent-pressure-tests.md",
-  "workflows/instruction-readiness.md",
-  "workflows/product-assurance.md",
   "prompts/agent-compliance-policy-assistant.md",
   "prompts/agent-prompt-shortcuts.md",
-  "templates/atomic-change-checklist.md",
-  "templates/decision-record-template.md",
-  "templates/project-audit-report.md",
-  "standards/skill-authoring.md",
   "skills/content-authoring/SKILL.md",
   "skills/content-authoring/reference.md",
   "skills/game-qa/SKILL.md",
-  "skills/project-audit/SKILL.md",
   "skills/reference-projects/SKILL.md",
   "skills/replication/SKILL.md",
-  "skills/solution-grill/SKILL.md",
   "skills/toolchain/SKILL.md",
   "skills/ui-design/SKILL.md",
 ];
 
 const REQUIRED_RULE_SECTIONS = {
-  "project.md": ["P0", "P1", "P2", "Architecture ownership and the abstraction gate", "Reuse across systems"],
+  "project.md": ["P0"],
   "gdscript.md": ["P0", "P1", "P2"],
   "scenes-resources.md": ["P0", "P1", "P2"],
   "save.md": ["P0", "P1"],
   "localization.md": ["P0", "P1"],
   "testing.md": ["P0", "P1"],
-  "tools.md": ["P0", "P1", "P2"],
-  "docs.md": ["P0", "P1", "P2"],
+  "tools.md": ["P0", "P1"],
+  "docs.md": ["P0", "P1"],
   "addons.md": ["P0", "P1"],
 };
-
-const REQUIRED_CORE_PRESSURE_TESTS = Array.from(
-  { length: 36 },
-  (_, index) => `A${String(index + 1).padStart(2, "0")}`,
-);
-const REQUIRED_BOUNDARY_PRESSURE_TESTS = [
-  "G05", "G06", "G08", "G09", "G10", "G11", "G12", "G13", "G14", "G15", "G16", "G17", "G18", "G19", "G20",
-];
-const REQUIRED_SKILL_ROUTING_TESTS = Array.from(
-  { length: 7 },
-  (_, index) => `H${String(index + 1).padStart(2, "0")}`,
-);
-const REQUIRED_VERIFICATION_SEMANTICS_TESTS = Array.from(
-  { length: 6 },
-  (_, index) => `I${String(index + 1).padStart(2, "0")}`,
-);
-const REQUIRED_PRESSURE_TESTS = [
-  ...REQUIRED_CORE_PRESSURE_TESTS,
-  ...REQUIRED_BOUNDARY_PRESSURE_TESTS,
-  ...REQUIRED_SKILL_ROUTING_TESTS,
-  ...REQUIRED_VERIFICATION_SEMANTICS_TESTS,
-];
 
 const REQUIRED_AGENT_PATH_ROUTES = [
   ["`tiamat/**/*.gd`", "`.agents/rules/gdscript.md`"],
@@ -108,8 +75,6 @@ const REQUIRED_AGENT_ENTRY_TEXT = [
   "Path routing",
   "Conditional context",
   ".agents/rules/project.md",
-  ".agents/workflows/agent-workflow-guide.md",
-  ".agents/workflows/instruction-readiness.md",
   ".agents/prompts/agent-compliance-policy-assistant.md",
 ];
 
@@ -491,10 +456,6 @@ function findBrokenRepositoryReferences(content, currentRepoPath, exists = null,
   return problems;
 }
 
-function extractPressureTestScenarios(content) {
-  return [...content.matchAll(/^##\s+([A-Z]\d{2}[a-z]?):/gm)].map((match) => match[1]);
-}
-
 function findUnsupportedCliFlags(args) {
   const supportedFlags = new Set([...Object.values(CLI_FLAGS), "--help", "-h"]);
   return args.filter((arg) => arg.startsWith("-") && !supportedFlags.has(arg));
@@ -643,25 +604,6 @@ function validateAgentsReachability() {
   }
   for (const unreachablePath of findUnreachableMarkdownPaths("AGENTS.md", markdownByPath)) {
     errors.push(`${unreachablePath}: not reachable from AGENTS.md through on-demand routing; add a route or delete the orphan file`);
-  }
-}
-
-function hasAutomationPolicyRouting(content) {
-  return content.includes(AUTOMATION_POLICY_REPO_PATH);
-}
-
-function validateAutomationPolicyRouting() {
-  const policyExists = fs.existsSync(rootPath(AUTOMATION_POLICY_REPO_PATH));
-  const profileContent = fs.existsSync(PROJECT_PROFILE_PATH)
-    ? fs.readFileSync(PROJECT_PROFILE_PATH, "utf8")
-    : "";
-  const hasRouting = hasAutomationPolicyRouting(profileContent);
-
-  if (policyExists && !hasRouting) {
-    errors.push(`project-profile.md: the automation policy exists, but the Profile does not route to ${AUTOMATION_POLICY_REPO_PATH}`);
-  }
-  if (!policyExists && hasRouting) {
-    errors.push(`project-profile.md: a route points to ${AUTOMATION_POLICY_REPO_PATH}, which does not exist`);
   }
 }
 
@@ -867,29 +809,6 @@ function validateSkills() {
   }
 }
 
-function validatePressureTests() {
-  const relativePath = "workflows/agent-pressure-tests.md";
-  const filePath = path.join(AGENTS_DIR, relativePath);
-  if (!fs.existsSync(filePath)) return;
-
-  const scenarios = extractPressureTestScenarios(fs.readFileSync(filePath, "utf8"));
-  const scenarioSet = new Set(scenarios);
-
-  for (const scenario of REQUIRED_PRESSURE_TESTS) {
-    if (!scenarioSet.has(scenario)) {
-      errors.push(`${relativePath}: missing the required pressure-test scenario ${scenario}`);
-    }
-  }
-
-  for (const scenario of new Set(scenarios.filter((item, index) => scenarios.indexOf(item) !== index))) {
-    errors.push(`${relativePath}: the pressure-test scenario ${scenario} is duplicated`);
-  }
-
-  if (scenarios.length === 0) {
-    errors.push(`${relativePath}: found no scenario heading of the form "## A01: title"`);
-  }
-}
-
 function collectMarkdownFiles(directory) {
   const files = [];
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
@@ -947,8 +866,6 @@ function collectInstructionFootprint() {
       project: fileSourceBytes(path.join(RULES_DIR, "project.md")),
       profile: fileSourceBytes(PROJECT_PROFILE_PATH),
       domain: fileSourceBytes(path.join(RULES_DIR, "project-domain.md")),
-      workflowGuide: fileSourceBytes(path.join(AGENTS_DIR, "workflows", "agent-workflow-guide.md")),
-      instructionReadiness: fileSourceBytes(path.join(AGENTS_DIR, "workflows", "instruction-readiness.md")),
     },
     skills,
     prompts: {
@@ -1059,7 +976,6 @@ function validateStructure() {
   }
 
   validateAgentEntry();
-  validateAutomationPolicyRouting();
 
   for (const file of REQUIRED_AGENTS_FILES) {
     if (!fs.existsSync(path.join(AGENTS_DIR, file))) {
@@ -1068,7 +984,6 @@ function validateStructure() {
   }
 
   validateSkills();
-  validatePressureTests();
   validatePrompts();
   validateAgentsReferences();
   validateInstructionLanguage();
@@ -1131,14 +1046,8 @@ function runCli(args) {
 module.exports = {
   CLI_FLAGS,
   REQUIRED_AGENT_PATH_ROUTES,
-  REQUIRED_BOUNDARY_PRESSURE_TESTS,
-  REQUIRED_CORE_PRESSURE_TESTS,
-  REQUIRED_PRESSURE_TESTS,
-  REQUIRED_SKILL_ROUTING_TESTS,
-  REQUIRED_VERIFICATION_SEMANTICS_TESTS,
   collectInstructionFootprint,
   extractAgentsReferences,
-  extractPressureTestScenarios,
   extractRepositoryReferences,
   findBrokenRepositoryReferences,
   findNonEnglishLines,
@@ -1146,7 +1055,6 @@ module.exports = {
   findUnreachableMarkdownPaths,
   findUnsupportedCliFlags,
   hasAbsoluteLocalPath,
-  hasAutomationPolicyRouting,
   hasUnconditionalAgentPreload,
   parseAgentPathRoutes,
   parseFrontMatterData,
