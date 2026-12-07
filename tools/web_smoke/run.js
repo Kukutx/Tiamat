@@ -4,8 +4,8 @@ const path = require("node:path");
 const { parseArgs } = require("node:util");
 const { chromium, devices } = require("playwright");
 
-const { artifactsPath, buildPath, gameName, resolveGame } = require("../lib/games");
-const { gameViews, installsAsWebApp } = require("../lib/project");
+const { artifactsPath, buildPath, gameName, projectSetting, resolveGame } = require("../lib/games");
+const { gameViews, installsAsWebApp, webAppOrientation } = require("../lib/project");
 
 // The game comes from --game <id>, else TIAMAT_GAME, else is the only
 // registered one: npm run --prefix tools/web_smoke smoke:web -- --game <id>
@@ -27,6 +27,9 @@ const phoneProfiles = [
   { name: "phone-upright", ...devices["Pixel 7"].viewport },
 ];
 const views = gameViews(game);
+// The way the game turns a phone while it fills the screen: "landscape",
+// "portrait", or none for a game held any way up.
+const held = ["", "landscape", "portrait"][webAppOrientation(projectSetting(game, "display", "window/handheld/orientation"))];
 const webRoot = buildPath(game, "web");
 const host = "127.0.0.1";
 const port = Number(process.env.TIAMAT_WEB_PORT || 8123);
@@ -475,12 +478,19 @@ async function main() {
 
     // The page fills the screen and leaves it outside the game's settings, in
     // a browser that reports a page filling it as display-mode: fullscreen,
-    // as a desktop one does (headless Chromium does not).
+    // as a desktop one does (headless Chromium does not), and that turns a
+    // page filling the screen as an Android phone's does (a computer's
+    // refuses, as headless Chromium may).
     await page.evaluate(() => {
       const media = window.matchMedia.bind(window);
       window.matchMedia = (query) => (/display-mode:\s*fullscreen/.test(query) ? { matches: Boolean(document.fullscreenElement), media: query, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false } : media(query));
+      screen.orientation.lock = () => (document.fullscreenElement ? Promise.resolve() : Promise.reject(new DOMException("not full screen", "SecurityError")));
     });
     const fullscreenFollowed = await followFullscreen(page, "computer", 10000);
+    // Filling the screen, the game turned it the way the game is held.
+    const screenTurned = held && (await waitForEvent(page, "computer", "screen_turned", 1, 10000))
+      ? events.get("computer").find((entry) => entry.event === "screen_turned").details
+      : null;
 
     const viewportChecks = [];
     for (const profile of viewportProfiles) {
@@ -608,6 +618,9 @@ async function main() {
     if (order.includes("screen_kept_on") && order.indexOf("screen_kept_on") < order.indexOf("play_started")) {
       failures.push("the game keeps the screen on before it is played");
     }
+    if (held && !String(screenTurned ?? "").startsWith(held)) {
+      failures.push(`the game filling the screen does not turn it ${held}: ${screenTurned ?? "it never asked"}`);
+    }
     if (fullscreenFollowed.join() !== "on,off") {
       failures.push(`the game's Fullscreen follows the page filling the screen and leaving it as ${JSON.stringify(fullscreenFollowed)}, not ["on","off"]`);
     }
@@ -632,6 +645,7 @@ async function main() {
           diagnostics: Object.fromEntries(diagnostics),
           assetChecks,
           fullscreenFollowed,
+          screenTurned,
           play: { played, screenKept },
           consoleErrors,
           pageErrors,

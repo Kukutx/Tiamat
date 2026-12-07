@@ -17,7 +17,8 @@ extends Node
 ## the full screen the system's way, with a browser's Escape or a desktop's
 ## own button, finds the setting off, and the game opens windowed next time. A
 ## web game starts in its page as it is: a browser fills the screen with a
-## page only at the player's click.
+## page only at the player's click. Filling a phone's screen, it turns the
+## phone the way the game is held (`WebScreenTurn`).
 ##
 ## Settings belong to the player, not to a save slot: starting or loading a game
 ## leaves them as they are. The controls are those of the game, its modules
@@ -124,6 +125,8 @@ var _online_services: Dictionary[StringName, Callable] = {}
 # Looks at the window for `follow_window()`; none where the game fills no
 # screen of its own or draws none.
 var _fullscreen_watch: FullscreenWatch
+# Turns a phone the way the game is held while a web game fills its screen.
+var _screen_turn := WebScreenTurn.new()
 
 ## Adds each of `AUDIO_BUSES` the project's bus layout lacks, sending to Master.
 static func ensure_audio_buses() -> void:
@@ -149,6 +152,7 @@ func _ready() -> void:
 	# game starts as its page is.
 	if OS.has_feature("web"):
 		fullscreen = FullscreenWatch.is_full_screen(DisplayServer.window_get_mode())
+		_screen_turn.follow(int(ProjectSettings.get_setting("display/window/handheld/orientation", DisplayServer.SCREEN_LANDSCAPE)))
 	WindowMemory.restore()
 	if DisplayServer.get_name() != "headless" and not OS.has_feature("mobile"):
 		_fullscreen_watch = FullscreenWatch.new()
