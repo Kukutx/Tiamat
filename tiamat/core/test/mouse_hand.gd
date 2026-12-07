@@ -86,8 +86,8 @@ func clickable() -> Array[Control]:
 		var button := control as BaseButton
 		var reads := button != null and not button.disabled
 		if button == null and control.mouse_filter != Control.MOUSE_FILTER_IGNORE:
-			var script := control.get_script() as Script
-			reads = script != null and (script.has_method(&"_gui_input") or script.has_method(&"_get_drag_data"))
+			# Asked of the control: its script's own methods are its instance's.
+			reads = control.has_method(&"_gui_input") or control.has_method(&"_get_drag_data")
 		if reads and view.has_point(control.get_global_transform_with_canvas() * (control.size * 0.5)):
 			found.append(control)
 	return found

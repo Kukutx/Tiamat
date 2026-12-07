@@ -43,3 +43,11 @@ func test_a_short_tooltip_keeps_one_line_as_wide_as_its_text() -> void:
 	assert_eq(tooltip.custom_minimum_size, plain.get_minimum_size().ceil(), "as large as the engine's own label, on one line")
 	assert_true(tooltip.get_parent() == null, "measured, it is the viewport's to place")
 	tooltip.free()
+
+func test_a_list_button_with_no_tooltip_shows_none() -> void:
+	# The engine asks the control under a resting pointer for its tooltip
+	# whether it has one or not, and shows any it is given.
+	var button := MenuLayer.list_button("Buy")
+	add_child_autofree(button)
+	assert_null(button._make_custom_tooltip(""), "no tooltip text, no tooltip")
+	assert_null(WrappedTooltip.make(button, "  "))

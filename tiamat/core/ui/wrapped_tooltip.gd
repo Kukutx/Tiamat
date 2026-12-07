@@ -16,8 +16,12 @@ const MAX_SHARE := 0.6
 
 ## The tooltip of `owner` that reads `text`: as wide as its widest line, up to
 ## `MAX_SHARE` of the view's width, and as tall as its lines then wrap to, so
-## the engine places it whole inside the view as it opens.
+## the engine places it whole inside the view as it opens. None for no text:
+## the engine asks a control resting under the pointer for its tooltip even
+## when it has none, and shows whatever it is given.
 static func make(owner: Control, text: String) -> Control:
+	if text.strip_edges().is_empty():
+		return null
 	var label := Label.new()
 	label.theme_type_variation = &"TooltipLabel"
 	# Translated as the engine's tooltip is, once, so it is measured as shown.
