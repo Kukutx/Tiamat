@@ -49,6 +49,10 @@ An anomaly is a candidate. It becomes a defect only after it has been replayed f
 - Travel between locations and the state that must survive it.
 - The windowed game for anything guarded by a headless check, because the automated suite never runs that code (`.agents/rules/testing.md`).
 
+## Random play at scale
+
+A game's random-play soak (`test/runtime/random_play_soak.gd`) plays another run for another seed, `TIAMAT_PLAY_SEED=<n>`, and plays longer for `TIAMAT_PLAY_FRAMES=<frames>` (60 a second, in real time). A sweep runs it under many seeds, `godot --headless --path games/<id> -s test/runtime/random_play_soak.gd`, after one import of the game; runs side by side each take their own `XDG_DATA_HOME`, so no two share a save. A run that fails tells what held the game and the latest presses, and its seed plays the same again, up to its first travel. Menus that overflow only with long names, and a menu that held the player still as a scene change took it, each showed up first in a sweep.
+
 ## Make it stay fixed
 
 A reproduction that is stable becomes a GUT test under `games/<id>/test/unit/` or a check in `games/farm1/test/runtime/world_services_smoke.gd`. Do not leave a fixed defect guarded only by repeating the steps by hand.

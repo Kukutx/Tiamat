@@ -28,7 +28,8 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## focus on one of its own that is not disabled, as a gamepad needs
 ## (`menu_fit.gd`), whatever the run did in it. Its choices come from a stream
 ## of its own seed, so a run that fails plays the same again (another seed
-## plays another run: `TIAMAT_PLAY_SEED=7` in the environment), and so does the
+## plays another run: `TIAMAT_PLAY_SEED=7` in the environment, and a longer
+## one: `TIAMAT_PLAY_FRAMES=36000`, ten minutes of play), and so does the
 ## world of each new game where the game rolls a fresh one; up to its first
 ## travel, since a place loads in the background, for as many frames as the
 ## machine takes, and the run goes on from wherever play stands by then. An
@@ -74,6 +75,8 @@ const WALK_MOST := 300
 const ARRIVED := 12.0
 ## The environment variable that plays another seed than `play_seed`.
 const SEED_VARIABLE := "TIAMAT_PLAY_SEED"
+## The environment variable that plays another number of frames than `frames`.
+const FRAMES_VARIABLE := "TIAMAT_PLAY_FRAMES"
 ## The script of the game's definition, whose `world_seed` it reads.
 const GAME_DEFINITION := "res://tiamat/core/session/game_definition.gd"
 ## The script of the languages a game speaks: the keys play in its English,
@@ -149,6 +152,9 @@ func _run() -> void:
 	var asked := OS.get_environment(SEED_VARIABLE)
 	if asked.is_valid_int():
 		play_seed = asked.to_int()
+	var length := OS.get_environment(FRAMES_VARIABLE)
+	if length.is_valid_int() and length.to_int() > 0:
+		frames = length.to_int()
 	_random.seed = play_seed
 	_fingers = TouchFingers.new(root)
 	_fingers.told = _tell
