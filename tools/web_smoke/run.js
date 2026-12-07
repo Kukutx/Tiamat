@@ -217,6 +217,18 @@ async function main() {
     return seen();
   }
 
+  // What the game's Fullscreen setting followed on `target` (`name`) as the
+  // page filled the screen, as a click on that setting asks, and then left
+  // it, as the browser's Escape does: "on" and "off" where the game offers a
+  // full screen of its own.
+  async function followFullscreen(target, name, timeout) {
+    await target.evaluate(() => document.querySelector("canvas").requestFullscreen());
+    await waitForEvent(target, name, "fullscreen_followed", 1, timeout);
+    await target.evaluate(() => document.fullscreenElement && document.exitFullscreen());
+    await waitForEvent(target, name, "fullscreen_followed", 2, timeout);
+    return events.get(name).filter((entry) => entry.event === "fullscreen_followed").map((entry) => entry.details);
+  }
+
   // The names of what the service worker keeps, by cache: {cache: [file]}.
   const keptFiles = (target) =>
     target.evaluate(async () => {
@@ -447,6 +459,15 @@ async function main() {
       return results;
     });
 
+    // The page fills the screen and leaves it outside the game's settings, in
+    // a browser that reports a page filling it as display-mode: fullscreen,
+    // as a desktop one does (headless Chromium does not).
+    await page.evaluate(() => {
+      const media = window.matchMedia.bind(window);
+      window.matchMedia = (query) => (/display-mode:\s*fullscreen/.test(query) ? { matches: Boolean(document.fullscreenElement), media: query, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false } : media(query));
+    });
+    const fullscreenFollowed = await followFullscreen(page, "computer", 10000);
+
     const viewportChecks = [];
     for (const profile of viewportProfiles) {
       await page.setViewportSize({
@@ -558,6 +579,9 @@ async function main() {
         failures.push(`the ${name} shows the view ${startup.view} (touch ${startup.touch}), not ${view} (touch ${touch})`);
       }
     }
+    if (fullscreenFollowed.join() !== "on,off") {
+      failures.push(`the game's Fullscreen follows the page filling the screen and leaving it as ${JSON.stringify(fullscreenFollowed)}, not ["on","off"]`);
+    }
     if (consoleErrors.length)
       failures.push(`console errors: ${consoleErrors.join(" | ")}`);
     if (pageErrors.length)
@@ -578,6 +602,7 @@ async function main() {
           phoneChecks,
           diagnostics: Object.fromEntries(diagnostics),
           assetChecks,
+          fullscreenFollowed,
           consoleErrors,
           pageErrors,
           failedRequests,

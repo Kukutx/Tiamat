@@ -1,16 +1,19 @@
 extends GutTest
 
 ## The window opens where the player left it (`WindowMemory`), a phone
-## keeps its full screen (`GameSettingsService.window_mode_for()`), and the
-## settings offer vsync only where it can be turned off.
+## keeps its full screen (`GameSettingsService.window_mode_for()`), the
+## settings offer the full screen and vsync only where the game can have
+## them, and the full screen follows the window (`FullscreenWatch`).
 
 const TEST_PATH := "user://window_memory_test.json"
+const SETTINGS_PATH := "user://window_memory_settings_test.json"
 
 const SCREEN := Rect2i(0, 0, 1920, 1040)
 const SECOND_SCREEN := Rect2i(1920, 0, 2560, 1400)
 
 func after_each() -> void:
 	JsonFile.remove(TEST_PATH)
+	JsonFile.remove(SETTINGS_PATH)
 
 func test_a_window_on_a_screen_opens_where_it_was() -> void:
 	var screens: Array[Rect2i] = [SCREEN, SECOND_SCREEN]
@@ -68,3 +71,39 @@ func test_vsync_is_offered_only_where_it_can_be_turned_off() -> void:
 	assert_false(GameSettingsService.vsync_offered_on(true, false, false), "a browser draws at the screen's pace")
 	assert_false(GameSettingsService.vsync_offered_on(true, true, true))
 	assert_eq(GameSettingsService.is_vsync_offered(), not OS.has_feature("web") and not OS.has_feature("mobile"), "here, on a computer")
+
+func test_the_full_screen_is_offered_only_where_the_game_can_fill_the_screen() -> void:
+	assert_true(GameSettingsService.fullscreen_offered_on(false, false, false), "a computer")
+	assert_true(GameSettingsService.fullscreen_offered_on(true, false, true), "a browser that lets a page fill the screen")
+	assert_false(GameSettingsService.fullscreen_offered_on(true, false, false), "an iPhone's browser, or a web app installed full screen")
+	assert_false(GameSettingsService.fullscreen_offered_on(false, true, false), "a phone's game always fills its screen")
+	assert_eq(GameSettingsService.is_fullscreen_offered(), not OS.has_feature("web") and not OS.has_feature("mobile"), "here, on a computer")
+	assert_true(FullscreenWatch.is_full_screen(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN))
+	assert_false(FullscreenWatch.is_full_screen(DisplayServer.WINDOW_MODE_MAXIMIZED))
+
+func test_the_setting_follows_a_window_that_left_or_entered_the_full_screen() -> void:
+	var settings := GameSettingsService.new()
+	settings.settings_path = SETTINGS_PATH
+	add_child_autofree(settings)
+	settings.set_fullscreen(true)
+	watch_signals(settings)
+	settings.follow_window(true)
+	assert_signal_not_emitted(settings, "changed", "a window as the setting asks changes nothing")
+	settings.follow_window(false)
+	assert_false(settings.fullscreen, "the player left the full screen the system's way")
+	assert_signal_emit_count(settings, "changed", 1)
+	await get_tree().process_frame
+	var saved: Variant = JsonFile.read(SETTINGS_PATH)
+	assert_false(bool((saved as Dictionary)["display"]["fullscreen"]), "and the game opens windowed next time")
+	settings.follow_window(true)
+	assert_true(settings.fullscreen)
+
+func test_a_watch_skips_the_look_just_after_the_game_asked_the_window() -> void:
+	var watch: FullscreenWatch = autofree(FullscreenWatch.new())
+	watch_signals(watch)
+	watch.asked()
+	watch.look()
+	assert_signal_not_emitted(watch, "looked", "the window may be on its way")
+	watch.look()
+	# A test run's window fills no screen.
+	assert_signal_emitted_with_parameters(watch, "looked", [false])
