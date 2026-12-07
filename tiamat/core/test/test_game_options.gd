@@ -6,8 +6,10 @@ extends GutTest
 ## number a system scales by, the player's values
 ## save and load with the settings (an option the game no longer declares
 ## keeps its value in the file), a reset gives the defaults back, and the
-## settings menu shows a row for each that sets it.
+## settings menu shows a row for each that sets it, keeping to the view
+## whatever the length of their names and choices.
 
+const MenuFit := preload("res://tiamat/core/test/menu_fit.gd")
 const TEST_PATH := "user://game_options_test.json"
 
 var _options: GameOptions
@@ -138,6 +140,20 @@ func test_the_settings_menu_shows_a_row_for_each_option_that_sets_it() -> void:
 	GameSettings.reset_all()
 	assert_eq(select.get_item_text(select.selected), "Normal", "and so does a reset")
 	assert_eq(slider.value, 2.0)
+	menu.close()
+
+func test_the_settings_menu_fits_the_view_with_options_of_long_names() -> void:
+	GameSettings.options = GameOptions.new([
+		GameOption.new_switch(&"subtitles", "Fixture Subtitles Of A Rather Long Name For The Hard Of Hearing", true),
+		GameOption.new_choice(&"difficulty", "Fixture Difficulty Of A Rather Long Name For The Whole Journey",
+			PackedStringArray(["Easy", "A Fixture Choice Of A Rather Long Name For The Brave", "Hard"]), 1),
+		GameOption.new_range(&"zoom", "Fixture Zoom Of A Rather Long Name", 1.0, 3.0, 0.5, 2.0),
+	])
+	var menu := (load("res://tiamat/core/ui/settings_menu.tscn") as PackedScene).instantiate() as SettingsMenu
+	add_child_autofree(menu)
+	menu.open()
+	await wait_process_frames(2)
+	assert_eq(await MenuFit.find_overflow_in_views(menu), PackedStringArray())
 	menu.close()
 
 func test_a_game_without_options_shows_no_rows() -> void:
