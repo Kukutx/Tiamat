@@ -26,10 +26,14 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## window, a list's rows that scroll aside. Played with keys or a pad, what
 ## holds the player and has controls to use (a menu, a talk's answers) must hold the
 ## focus on one of its own that is not disabled, as a gamepad needs
-## (`menu_fit.gd`), whatever the run did in it. Its choices come from a stream
-## of its own seed, so a run that fails plays the same again (another seed
-## plays another run: `TIAMAT_PLAY_SEED=7` in the environment, and a longer
-## one: `TIAMAT_PLAY_FRAMES=36000`, ten minutes of play), and so does the
+## (`menu_fit.gd`), whatever the run did in it. It plays under settings it
+## draws as a player sets them (`play_settings.gd`): switches turned, a text
+## speed, the touch controls' size, the game's options, its fades half the
+## time. Its choices come from a stream of its own seed, so a run that fails
+## plays the same again with its seed and its length (another seed plays
+## another run: `TIAMAT_PLAY_SEED=7` in the environment; another length plays
+## that long: `TIAMAT_PLAY_FRAMES=36000`, ten minutes counted from the start of
+## play, its checks included, and never under `CHECK_EVERY`), and so does the
 ## world of each new game where the game rolls a fresh one; up to its first
 ## travel, since a place loads in the background, for as many frames as the
 ## machine takes, and the run goes on from wherever play stands by then. An
@@ -97,6 +101,7 @@ const MENU_FIT := "res://tiamat/core/test/menu_fit.gd"
 ## Its fingers on the screen while it plays by touch.
 const TouchFingers := preload("res://tiamat/core/test/touch_fingers.gd")
 const SaveEdits := preload("res://tiamat/core/test/save_edits.gd")
+const PlaySettings := preload("res://tiamat/core/test/play_settings.gd")
 ## How many of the values of each part of the save (a section, the header)
 ## it edits by hand once it played (`save_edits.gd`).
 const EDITS_EACH := 64
@@ -154,8 +159,11 @@ func _run() -> void:
 		play_seed = asked.to_int()
 	var length := OS.get_environment(FRAMES_VARIABLE)
 	if length.is_valid_int() and length.to_int() > 0:
-		frames = length.to_int()
+		# Its checks of Back count in its frames: a run shorter than the time
+		# between two would play none.
+		frames = maxi(length.to_int(), CHECK_EVERY)
 	_random.seed = play_seed
+	var settings := PlaySettings.draw(root, _random, game_fade_seconds)
 	_fingers = TouchFingers.new(root)
 	_fingers.told = _tell
 	_seed_new_games()
@@ -166,6 +174,7 @@ func _run() -> void:
 		return
 	var actions := _actions()
 	print("%s: seed %d, %d frames, actions %s" % [smoke_name, play_seed, frames, ", ".join(actions)])
+	print("%s: plays with %s" % [smoke_name, ", ".join(settings)])
 	for _away: int in AWAYS:
 		_aways.append(_random.randi_range(BACK_WAIT, frames - 1))
 	_aways.sort()

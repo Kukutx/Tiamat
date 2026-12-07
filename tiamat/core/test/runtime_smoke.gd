@@ -31,6 +31,9 @@ const AUDIO_RELEASE_MSEC := 5000
 var smoke_name := "Runtime smoke"
 ## Where the smoke keeps its saves, profile and settings.
 var save_directory := "user://runtime_smoke"
+## The seconds each of the game's fades takes (`Transition.fade_seconds` as
+## the game set it), which the smoke plays without.
+var game_fade_seconds := 0.0
 
 var _failed := false
 
@@ -162,7 +165,9 @@ func _run_smoke() -> void:
 	settings.set("locale", "en")
 	TranslationServer.set_locale("en")
 	# Travels change scenes behind the transition as in play, without its fades.
-	root.get_node("Transition").set("fade_seconds", 0.0)
+	var transition := root.get_node("Transition")
+	game_fade_seconds = float(transition.get("fade_seconds"))
+	transition.set("fade_seconds", 0.0)
 	var save_manager := root.get_node("SaveManager")
 	save_manager.save_directory = save_directory
 	save_manager.select_slot(1)
