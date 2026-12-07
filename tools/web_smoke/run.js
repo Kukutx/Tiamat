@@ -246,6 +246,54 @@ async function main() {
     return events.get(name).filter((entry) => entry.event === "fullscreen_followed").map((entry) => entry.details);
   }
 
+  // What `target` (`name`) does as its page hides, as a phone hides a page it
+  // may then close unseen, and runs no frame: whether the game saved then
+  // (`saved`), what the browser answered to writing its files to storage
+  // (`flushed`), and whether the browser's storage holds a save written since
+  // the page hid (`stored`). The page shows again after.
+  async function hidePage(target, name, timeout) {
+    const since = await target.evaluate(() => {
+      window.tiamatHeldFrames = [];
+      window.tiamatRunFrame = window.requestAnimationFrame;
+      window.requestAnimationFrame = (callback) => window.tiamatHeldFrames.push(callback);
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+      const hidden = Date.now();
+      document.dispatchEvent(new Event("visibilitychange"));
+      return hidden;
+    });
+    const details = (event) => events.get(name).find((entry) => entry.event === event)?.details ?? null;
+    await waitForEvent(target, name, "saves_flushed", 1, timeout);
+    const stored = await target.evaluate(
+      (after) =>
+        new Promise((resolve) => {
+          const request = indexedDB.open("/userfs");
+          request.onerror = () => resolve(false);
+          request.onsuccess = () => {
+            let newest = 0;
+            const cursor = request.result.transaction("FILE_DATA", "readonly").objectStore("FILE_DATA").openCursor();
+            cursor.onerror = () => resolve(false);
+            cursor.onsuccess = () => {
+              const entry = cursor.result;
+              if (!entry) {
+                resolve(newest >= after);
+                return;
+              }
+              if (/\/saves\/[^/]+\.json$/.test(String(entry.key))) newest = Math.max(newest, new Date(entry.value.timestamp).getTime());
+              entry.continue();
+            };
+          };
+        }),
+      since,
+    );
+    await target.evaluate(() => {
+      delete document.visibilityState;
+      window.requestAnimationFrame = window.tiamatRunFrame;
+      for (const callback of window.tiamatHeldFrames) window.requestAnimationFrame(callback);
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    return { saved: details("page_hidden"), flushed: details("saves_flushed"), stored };
+  }
+
   // The names of what the service worker keeps, by cache: {cache: [file]}.
   const keptFiles = (target) =>
     target.evaluate(async () => {
@@ -515,6 +563,10 @@ async function main() {
       ? events.get("computer").find((entry) => entry.event === "screen_kept_on").details
       : null;
     await page.screenshot({ path: path.join(artifactDir, "web-export-play.png") });
+    // Played a while (an autosave waits two seconds after another), the page
+    // hides, and the game's save reaches the browser's storage with no frame.
+    await page.waitForTimeout(2500);
+    const hidden = played ? await hidePage(page, "computer", 10000) : null;
 
     // The phone: the game, a tap at the middle of the screen, then the phone
     // turned upright.
@@ -618,6 +670,11 @@ async function main() {
     if (order.includes("screen_kept_on") && order.indexOf("screen_kept_on") < order.indexOf("play_started")) {
       failures.push("the game keeps the screen on before it is played");
     }
+    if (played && hidden.flushed !== "flushed") {
+      failures.push(`the game's page hid and its files did not reach the browser's storage: ${hidden.flushed ?? "it never wrote them"}`);
+    } else if (played && hidden.saved === "saved" && !hidden.stored) {
+      failures.push("the game saved as its page hid, and the browser's storage holds no save written since");
+    }
     if (held && !String(screenTurned ?? "").startsWith(held)) {
       failures.push(`the game filling the screen does not turn it ${held}: ${screenTurned ?? "it never asked"}`);
     }
@@ -646,7 +703,7 @@ async function main() {
           assetChecks,
           fullscreenFollowed,
           screenTurned,
-          play: { played, screenKept },
+          play: { played, screenKept, hidden },
           consoleErrors,
           pageErrors,
           failedRequests,

@@ -71,6 +71,19 @@ func test_the_window_losing_focus_asks_for_an_autosave() -> void:
 	service.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
 	assert_eq(reasons, ["focus_lost"] as Array[String], "a browser tab closed or left behind may never run again")
 
+func test_a_web_page_hiding_asks_for_an_autosave() -> void:
+	GameSettings.autosave = true
+	var service := AutoSaveService.new()
+	add_child_autofree(service)
+	await get_tree().process_frame
+	var reasons: Array[String] = []
+	service.autosave_skipped.connect(func(reason: String, _block_reason: String) -> void: reasons.append(reason))
+	assert_false(service.call("_on_page_hidden"), "the test runner is no place to save")
+	assert_eq(reasons, ["page_hidden"] as Array[String], "a phone may close a hidden page unseen")
+	assert_false(WebSaveFlush.is_supported(), "off the web, a save reaches the disk as it is written")
+	assert_false(WebSaveFlush.new().flush())
+	assert_false(WebSaveFlush.new().watch(func() -> void: pass))
+
 func test_window_close_request_does_nothing_when_autosave_is_off() -> void:
 	GameSettings.autosave = false
 	var service := AutoSaveService.new()
