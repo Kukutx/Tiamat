@@ -30,8 +30,11 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## (`menu_fit.gd`), whatever the run did in it. It plays under settings it
 ## draws as a player sets them (`play_settings.gd`): switches turned, a text
 ## speed, the touch controls' size, the game's options, its fades half the
-## time. Its choices come from a stream of its own seed, so a run that fails
-## plays the same again with its seed and its length (another seed plays
+## time, and half the time a clock that passes the day in a minute, so it
+## meets the evening and the next day in whatever it has open; a run that
+## passes tells where the clock stood as play started and where it ends. Its
+## choices come from a stream of its own seed, so a run that fails plays the
+## same again with its seed and its length (another seed plays
 ## another run: `TIAMAT_PLAY_SEED=7` in the environment; another length plays
 ## that long: `TIAMAT_PLAY_FRAMES=36000`, ten minutes counted from the start of
 ## play, its checks included, and never under `CHECK_EVERY`), and so does the
@@ -138,6 +141,9 @@ var _probe: Node
 var _costs: Dictionary[String, PackedFloat64Array] = {}
 # The place of the frames it timed last.
 var _timed_place := ""
+# The world's clock as play started (`GameClock.get_time_text()`), told with
+# where it stands at the end, so a run tells how much of the day it played.
+var _clock_from := ""
 # Whether it plays by touch now, and its fingers on the screen.
 var _by_touch := false
 var _fingers: TouchFingers
@@ -176,6 +182,7 @@ func _run() -> void:
 	load(MENU_FIT).call("show_text", self, load(GAME_LOCALES).get("SOURCE"), true)
 	if not await _start_play():
 		return
+	_clock_from = _clock_text()
 	var actions := _actions()
 	print("%s: seed %d, %d frames, actions %s" % [smoke_name, play_seed, frames, ", ".join(actions)])
 	for _away: int in AWAYS:
@@ -202,7 +209,7 @@ func _run() -> void:
 			if not await _go_away():
 				return
 	if await _back_to_play():
-		print("%s: played %d frames in %s" % [smoke_name, _played, ", ".join(_places.keys().map(func(place: String) -> String: return place.get_file().get_basename()))])
+		print("%s: played %d frames in %s, from %s to %s on the clock" % [smoke_name, _played, ", ".join(_places.keys().map(func(place: String) -> String: return place.get_file().get_basename())), _clock_from, _clock_text()])
 		print("%s: went away %d times: came back %d, started again and continued %d, %d of them from an older save than one written on leaving" % [smoke_name, _came_back + _continued, _came_back, _continued, _continued_older])
 		_check_costs()
 		await _read_edited_saves()
@@ -357,6 +364,10 @@ func _start_play() -> bool:
 			return await _back_to_play()
 	_fail("The new game reached no place with a player in %d frames" % START_MOST)
 	return false
+
+# Where the world's clock stands, as a log tells it.
+func _clock_text() -> String:
+	return String(root.get_node("WorldClock").call("get_time_text"))
 
 # Has each new game of the run seed its world from the run's stream where the
 # game fixes no world seed (`GameDefinition.world_seed` 0) and would roll a
