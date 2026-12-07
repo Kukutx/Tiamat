@@ -11,9 +11,10 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## to use) and uses it, so it goes from place to place, with each line of the
 ## game's English a third longer, as a long translation has it
 ## (`menu_fit.gd`). The part before the last (`PAD_SHARE`) it plays with a
-## gamepad: each action by a button or a way of a stick the input map gives
-## it on a pad, so the prompts name the pad's buttons and the menus step by
-## the d-pad and the stick, as the engine reads them; an action no pad
+## gamepad of a maker it draws (an Xbox, a PlayStation or a Nintendo pad):
+## each action by a button or a way of a stick the input map gives it on a
+## pad, so the prompts name the pad's buttons as its maker prints them and
+## the menus step by the d-pad and the stick, as the engine reads them; an action no pad
 ## presses it leaves alone then. The last part of the run (`TOUCH_SHARE`) it
 ## plays as a phone player does, by touch, in the view a phone held sideways shows the
 ## game (the size it names for phones, as wide as a phone where a wider screen
@@ -164,6 +165,9 @@ func _run() -> void:
 		frames = maxi(length.to_int(), CHECK_EVERY)
 	_random.seed = play_seed
 	var settings := PlaySettings.draw(root, _random, game_fade_seconds)
+	# Told before the new game starts, so a run that never reaches play tells
+	# them too.
+	print("%s: plays with %s" % [smoke_name, ", ".join(settings)])
 	_fingers = TouchFingers.new(root)
 	_fingers.told = _tell
 	_seed_new_games()
@@ -174,7 +178,6 @@ func _run() -> void:
 		return
 	var actions := _actions()
 	print("%s: seed %d, %d frames, actions %s" % [smoke_name, play_seed, frames, ", ".join(actions)])
-	print("%s: plays with %s" % [smoke_name, ", ".join(settings)])
 	for _away: int in AWAYS:
 		_aways.append(_random.randi_range(BACK_WAIT, frames - 1))
 	_aways.sort()
@@ -420,7 +423,14 @@ func _play_by_pad(actions: Array[StringName]) -> void:
 	_release_all()
 	_by_pad = true
 	_pad_actions.assign(actions.filter(func(action: StringName) -> bool: return not _pad_events(action).is_empty()))
-	print("%s: plays with a gamepad from frame %d, %d of its actions on the pad" % [smoke_name, _played, _pad_actions.size()])
+	# A pad of a maker drawn from the run's stream, whose buttons the prompts
+	# name as it prints them; the styles as the service names them.
+	var prompts := root.get_node("InputPrompts")
+	var styles: Dictionary = prompts.get_script().get_script_constant_map()["GamepadStyle"]
+	var style: String = styles.keys()[_random.randi_range(0, styles.size() - 1)]
+	prompts.set("_gamepad_device", PAD_DEVICE)
+	prompts.call("_set_gamepad_style", styles[style])
+	print("%s: plays with a %s gamepad from frame %d, %d of its actions on the pad" % [smoke_name, style.capitalize(), _played, _pad_actions.size()])
 
 # The presses of a gamepad the input map gives `action`: its buttons and the
 # ways of its sticks and triggers.
