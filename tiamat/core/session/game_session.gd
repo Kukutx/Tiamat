@@ -62,6 +62,8 @@ var _playing := false
 # Whether the screen is kept on now; as the project starts it until the
 # first frame says otherwise.
 var _screen_kept_on := bool(ProjectSettings.get_setting("display/window/energy_saving/keep_screen_on", true))
+# A browser's screen, which the engine keeps on nowhere.
+var _web_screen := WebScreenWake.new()
 
 func _ready() -> void:
 	# It counts the time played while the world is paused for play.
@@ -89,8 +91,11 @@ func _keep_screen_on(value: bool) -> void:
 	if value == _screen_kept_on:
 		return
 	_screen_kept_on = value
-	# A browser and a test run have no screen to keep on (the engine warns).
-	if DisplayServer.get_name() != "headless" and not OS.has_feature("web"):
+	# A browser's screen is kept on through its wake lock, which the engine
+	# does not take (it warns); a test run has no screen to keep on.
+	if WebScreenWake.is_supported():
+		_web_screen.keep(value)
+	elif DisplayServer.get_name() != "headless":
 		DisplayServer.screen_set_keep_on(value)
 
 ## Whole seconds played in the running game: counted while play runs (from

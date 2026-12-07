@@ -2,8 +2,9 @@ class_name GameDiagnosticsService
 extends Node
 
 ## Prints one line of diagnostics to the game's output and log
-## (`TIAMAT_DIAGNOSTIC` and JSON) at startup and when a save, a load, an
-## autosave or a travel fails: the game's version and build, the engine's
+## (`TIAMAT_DIAGNOSTIC` and JSON) at startup, when play starts (a new game or
+## a save loaded: `play_started`) and when a save, a load, an autosave or a
+## travel fails: the game's version and build, the engine's
 ## version, the system and its version, the view the game lays its screens
 ## out in (a phone's, or a browser's on one, may be smaller: `view`, "480x270")
 ## and whether the device is played by touch from the start (`touch`), the
@@ -72,6 +73,8 @@ func _connect_runtime_signals() -> void:
 		AutoSave.autosave_failed.connect(_on_autosave_failed)
 	if is_instance_valid(WorldTravel):
 		WorldTravel.travel_failed.connect(_on_travel_failed)
+	if is_instance_valid(GameSession):
+		GameSession.play_started.connect(_on_play_started)
 
 func _on_save_completed(success: bool, message: String) -> void:
 	if not success:
@@ -83,6 +86,9 @@ func _on_load_completed(success: bool, message: String) -> void:
 
 func _on_autosave_failed(reason: String, problem: String) -> void:
 	record("autosave_failed", "%s | %s" % [reason, problem])
+
+func _on_play_started() -> void:
+	record("play_started")
 
 func _on_travel_failed(scene_path: String, spawn_id: StringName, reason: String) -> void:
 	var details := "%s | spawn=%s | scene=%s" % [reason, String(spawn_id), scene_path.get_file()]
