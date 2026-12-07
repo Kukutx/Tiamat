@@ -1,12 +1,13 @@
 extends GutTest
 
 ## The progression module's menus, the town's projects, the tool upgrades and
-## the mailbox, each opened on content of the test's own, full and empty: the
-## focus starts in the menu on a control that works, and every control fits
-## the view, a long list scrolling within it; the mailbox stays on the
-## letter claimed from and the button pressed; and a project tells where to
-## get a material the player still lacks. A board, a forge and a mailbox open
-## a menu of their own in a game that holds none.
+## the mailbox, each opened on content of the test's own, full (a town and a
+## sender of a long name among it) and empty: the focus starts in the menu on
+## a control that works, and every control fits the view, a long list
+## scrolling within it; the mailbox stays on the letter claimed from and the
+## button pressed; and a project tells where to get a material the player
+## still lacks. A board, a forge and a mailbox open a menu of their own in a
+## game that holds none.
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 const MenuFit := preload("res://tiamat/core/test/menu_fit.gd")
@@ -46,7 +47,11 @@ func after_each() -> void:
 
 func test_each_menu_holds_the_focus_and_fits_the_view_with_a_long_list() -> void:
 	var timber := _item(&"fixture_menu_timber", "Fixture Timber Of A Rather Long Name")
-	var content: Array = [timber]
+	# A town whose name runs the projects' title onto a second line.
+	var town := WorldLocationData.new()
+	town.id = TOWN
+	town.display_name = "The Fixture Town Of A Rather Long Name By The River"
+	var content: Array = [timber, town]
 	for index: int in ENTRY_COUNT:
 		content.append(_project(index, timber))
 		content.append(_upgrade(index, timber))
@@ -160,7 +165,7 @@ static func _upgrade(index: int, material: ItemData) -> ToolUpgradeData:
 static func _mail(index: int) -> MailData:
 	var mail := MailData.new()
 	mail.id = StringName("fixture_menu_mail_%02d" % index)
-	mail.sender_name = "The Fixture Town Council"
+	mail.sender_name = "The Fixture Town Council Of The Rather Long River Valley"
 	mail.subject = "A Letter With A Rather Long Subject %02d" % index
 	mail.body = "Dear neighbour,\n\n" + "The town thanks you for all your help this season. ".repeat(12)
 	mail.reward_money = 10

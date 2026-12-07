@@ -315,7 +315,7 @@ async function main() {
     // The engine asks for its next frame each frame, and that one comes to
     // the wrapper within a frame's time; a save that answered at once leaves
     // that little time before the page shows again.
-    await target.waitForFunction(() => window.tiamatFramesHeld.length > 0, null, { timeout: 2000 }).catch(() => {});
+    await target.waitForFunction(() => window.tiamatFramesHeld.length > 0, null, { polling: 50, timeout: 2000 }).catch(() => {});
     const frames = await target.evaluate(() => {
       const held = window.tiamatFramesHeld;
       const ran = window.tiamatFramesRun - window.tiamatFramesHidden;

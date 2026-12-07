@@ -23,7 +23,8 @@ func before_each() -> void:
 	WorldClock.set_time(3, 10 * 60)
 	_profile = NpcProfileData.new()
 	_profile.id = &"fixture_gift_npc"
-	_profile.display_name = "Fixture"
+	# A name that runs the title onto a second line.
+	_profile.display_name = "Fixture Villager Of A Rather Long Name From The Hills"
 	_profile.loved_items = [&"fixture_berry"]
 	ContentFixture.use(self, [_profile, _item(&"fixture_berry", ItemData.Kind.GIFT), _item(&"fixture_radish", ItemData.Kind.CROP),
 		_item(&"fixture_seeds", ItemData.Kind.SEED), _item(&"fixture_letter", ItemData.Kind.QUEST)])
