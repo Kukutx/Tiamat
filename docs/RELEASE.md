@@ -58,7 +58,7 @@ Generated build, browser and diagnostic artifacts are ignored by Git. Dialogue M
 The workflow:
 
 1. picks the games the run covers (`node tools/ci.js games`): every game, except on a pull request that changes nothing but some games' own `games/<id>/` directories, which covers only those games, and on one that changes only documentation (`*.md` files and `docs/`), which covers none and runs the repository checks alone;
-2. runs the repository checks once (`node tools/validate.js --no-games`);
+2. runs the repository checks once (`node tools/validate.js --no-games --no-scaffolds`) and, beside them, creates each game a new game begins as (on the core alone, with every module and from each starter, which `node tools/ci.js scaffolds` lists) and validates it in a job of its own (`node tools/validate.js --scaffold <name>`), except on a pull request that changes nothing but documentation and games' own directories, which no new game reads; the builds below do not wait for these jobs, which check no registered game;
 3. validates each covered game from a clean import (`node tools/validate.js --no-repository --game <id> --clean-import`);
 4. exports each covered game for Windows, Linux, macOS, Android and Web, and checks the Android package;
 5. checks the Web payload, launches it in Chromium and uploads the browser diagnostics;

@@ -7,15 +7,15 @@ const test = require("node:test");
 const { checkLocalization, collectNonDialogueKeys, collectPoEntries, layerLiterals, placeholderProblem, punctuationProblem, repeatProblem } = require("./check_localization");
 const { androidIconPaths, expectedRecord, staleAndroidIcon } = require("./lib/android_icon");
 const { ENGINE_VERSION_RE, removeRecursive, rootPath, tempFile } = require("./lib/common");
-const { assertAutoloadScripts, checkFoundation, checkGameAutoloads, gamePath, gameVersion, listGameIds, loadGame, parseReleaseTag, projectSetting, projectString, readFoundation, releaseTag, resolveGames, templateGame } = require("./lib/games");
+const { GAME_ID_RE, assertAutoloadScripts, checkFoundation, checkGameAutoloads, gamePath, gameVersion, listGameIds, loadGame, parseReleaseTag, projectSetting, projectString, readFoundation, releaseTag, resolveGames, templateGame } = require("./lib/games");
 const { desiredLinks } = require("./link");
 const { desiredAddonExcludes, desiredAutoloads, desiredTestDirs, moduleOrder, poTranslation, projectInSync, stampedProject, syncedExportPresets, syncedGutConfig, syncedProject, installsAsWebApp, webAppOrientation } = require("./lib/project");
 const { workerClaims, workerKeeping, workerKeepingAll } = require("./export");
 const { createGame, describeStarters, listStarters, readStarter } = require("./new_game");
 const { PRESET_NAMES, androidVersionCode, applicationId } = require("./lib/targets");
-const { runWithin, selectGames } = require("./ci");
+const { runWithin, selectGames, selectScaffolds } = require("./ci");
 const { callArguments, classSummary, contentKinds, enumsOf, fieldsOf, pages, ruleKeys, signalsOf, stalePages } = require("./generate_reference");
-const { findTestScripts } = require("./validate");
+const { findTestScripts, listScaffolds } = require("./validate");
 
 const read = (...parts) => fs.readFileSync(rootPath(...parts), "utf8");
 const pluginVersion = (addon) => (/^version="([^"]+)"$/m.exec(read("addons", addon, "plugin.cfg")) || [])[1];
@@ -808,6 +808,31 @@ test("every workflow job has a time limit, and CI ends in one verdict over every
   const verdict = /^ {2}result:\n(?: {4}.*\n)*? {4}needs: \[([^\]]*)\]/m.exec(ci);
   assert.ok(verdict, "ci.yml has a result job");
   assert.deepEqual(verdict[1].split(",").map((name) => name.trim()).sort(), jobNames.sort(), "the result job needs every other job");
+});
+
+test("CI validates every new game the repository checks create, each in a job of its own", () => {
+  const names = listScaffolds().map((scaffold) => scaffold.key);
+  assert.deepEqual(names, ["core", "modules", ...listStarters()], "the core alone, every module and each starter");
+  assert.deepEqual(listScaffolds().map((scaffold) => scaffold.id), names.map((name) => `scaffold-${name}`));
+  const ci = read(".github", "workflows", "ci.yml");
+  const job = (name) => ci.split(/^jobs:$/m)[1].split(/^ {2}(?=[\w-]+:$)/m).find((text) => text.startsWith(`${name}:`)) || "";
+  assert.match(job("plan"), /run: node tools\/ci\.js scaffolds /, "the plan lists them");
+  assert.match(job("repository"), /run: node tools\/validate\.js --no-games --no-scaffolds /, "the repository checks leave them to their own jobs");
+  assert.match(job("scaffold"), /^ {8}scaffold: \$\{\{ fromJSON\(needs\.plan\.outputs\.scaffolds\) \}\}$/m, "one job each");
+  assert.match(job("scaffold"), /SCAFFOLD: \$\{\{ matrix\.scaffold \}\}\n {8}run: node tools\/validate\.js --scaffold "\$SCAFFOLD" /, "the name reaches the step as data");
+  assert.ok(names.every((name) => GAME_ID_RE.test(name)), "each name is a game id's letters");
+  assert.match(job("scaffold"), /^ {4}if: needs\.plan\.outputs\.scaffolds != '\[\]'$/m, "a run that covers none skips them");
+});
+
+test("a pull request runs the new-game checks unless it changes nothing but documentation and games' own directories", () => {
+  const all = ["core", "modules", "farm"];
+  const games = ["dungeon1", "farm1"];
+  assert.deepEqual(selectScaffolds(all, [], games), all, "a push or a manual run");
+  assert.deepEqual(selectScaffolds(all, ["README.md", "docs/RELEASE.md"], games), []);
+  assert.deepEqual(selectScaffolds(all, ["games/farm1/game/a.gd", "games/dungeon1/game.json", "docs/A.md"], games), []);
+  assert.deepEqual(selectScaffolds(all, ["games/farm1/game/a.gd", "tiamat/templates/new_game/project.godot"], games), all);
+  assert.deepEqual(selectScaffolds(all, ["games/gone1/game/a.gd"], games), all, "a game the registry no longer has");
+  assert.deepEqual(selectScaffolds(all, ["tools/ci.js"], games), all);
 });
 
 test("a pull request runs the games it changes, every game for a shared change and none for documentation", () => {
