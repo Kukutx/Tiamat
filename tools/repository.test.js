@@ -7,7 +7,7 @@ const test = require("node:test");
 const { checkLocalization, collectNonDialogueKeys, collectPoEntries, layerLiterals, placeholderProblem, punctuationProblem, repeatProblem } = require("./check_localization");
 const { androidIconPaths, expectedRecord, staleAndroidIcon } = require("./lib/android_icon");
 const { ENGINE_VERSION_RE, removeRecursive, rootPath, tempFile } = require("./lib/common");
-const { assertAutoloadScripts, checkFoundation, checkGameAutoloads, gamePath, gameVersion, listGameIds, loadGame, parseReleaseTag, projectSetting, projectString, readFoundation, releaseTag, resolveGames, templateGame } = require("./lib/games");
+const { GAME_ID_RE, assertAutoloadScripts, checkFoundation, checkGameAutoloads, gamePath, gameVersion, listGameIds, loadGame, parseReleaseTag, projectSetting, projectString, readFoundation, releaseTag, resolveGames, templateGame } = require("./lib/games");
 const { desiredLinks } = require("./link");
 const { desiredAddonExcludes, desiredAutoloads, desiredTestDirs, moduleOrder, poTranslation, projectInSync, stampedProject, syncedExportPresets, syncedGutConfig, syncedProject, installsAsWebApp, webAppOrientation } = require("./lib/project");
 const { workerClaims, workerKeeping, workerKeepingAll } = require("./export");
@@ -819,7 +819,8 @@ test("CI validates every new game the repository checks create, each in a job of
   assert.match(job("plan"), /run: node tools\/ci\.js scaffolds /, "the plan lists them");
   assert.match(job("repository"), /run: node tools\/validate\.js --no-games --no-scaffolds /, "the repository checks leave them to their own jobs");
   assert.match(job("scaffold"), /^ {8}scaffold: \$\{\{ fromJSON\(needs\.plan\.outputs\.scaffolds\) \}\}$/m, "one job each");
-  assert.match(job("scaffold"), /run: node tools\/validate\.js --scaffold \$\{\{ matrix\.scaffold \}\} /);
+  assert.match(job("scaffold"), /SCAFFOLD: \$\{\{ matrix\.scaffold \}\}\n {8}run: node tools\/validate\.js --scaffold "\$SCAFFOLD" /, "the name reaches the step as data");
+  assert.ok(names.every((name) => GAME_ID_RE.test(name)), "each name is a game id's letters");
   assert.match(job("scaffold"), /^ {4}if: needs\.plan\.outputs\.scaffolds != '\[\]'$/m, "a run that covers none skips them");
 });
 

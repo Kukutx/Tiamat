@@ -51,7 +51,7 @@ const {
   runGodotStep,
   tempFile,
 } = require("./lib/common");
-const { gameName, gamePath, gameVersion, listGameIds, loadGame, readFoundation, resolveGames, templateGame } = require("./lib/games");
+const { GAME_ID_RE, gameName, gamePath, gameVersion, listGameIds, loadGame, readFoundation, resolveGames, templateGame } = require("./lib/games");
 const { projectInSync } = require("./lib/project");
 
 function step(title) {
@@ -126,6 +126,8 @@ function listScaffolds() {
     ...listStarters().map((starter) => ({ key: starter, name: `Tiamat ${starter} Starter Check`, starter })),
   ];
   const keys = scaffolds.map((scaffold) => scaffold.key);
+  const odd = keys.find((key) => !GAME_ID_RE.test(key));
+  if (odd !== undefined) fail(`A starter's name '${odd}' is not lowercase letters, digits and hyphens.`);
   const clash = keys.find((key, index) => keys.indexOf(key) !== index);
   if (clash) fail(`A starter may not be named ${clash}: that name is taken by another new-game check.`);
   return scaffolds.map((scaffold) => ({ ...scaffold, id: `scaffold-${scaffold.key}` }));

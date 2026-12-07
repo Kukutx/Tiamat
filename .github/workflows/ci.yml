@@ -117,7 +117,9 @@ jobs:
           include-templates: false
 
       - name: Create and validate the new game
-        run: node tools/validate.js --scaffold ${{ matrix.scaffold }} --godot-bin godot
+        env:
+          SCAFFOLD: ${{ matrix.scaffold }}
+        run: node tools/validate.js --scaffold "$SCAFFOLD" --godot-bin godot
 
   validate:
     name: Validate ${{ matrix.game }}

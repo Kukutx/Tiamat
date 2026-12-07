@@ -74,9 +74,11 @@ function selectGames(all, changed) {
   return code.length > 0 && owners.every(Boolean) ? all.filter((id) => owners.includes(id)) : all;
 }
 
-// The files a pull request changes since `changedFrom`, none without it.
+// The files a pull request changes since `changedFrom`, none without it: a
+// file moved counts at both its paths, so a move out of shared code into a
+// game's own directory still counts as a shared change.
 function changedFiles(changedFrom) {
-  return changedFrom ? git(["diff", "--name-only", changedFrom, "HEAD"]).split(/\r?\n/).filter(Boolean) : [];
+  return changedFrom ? git(["diff", "--name-only", "--no-renames", changedFrom, "HEAD"]).split(/\r?\n/).filter(Boolean) : [];
 }
 
 function games({ changedFrom }) {
