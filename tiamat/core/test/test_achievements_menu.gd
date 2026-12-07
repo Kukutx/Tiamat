@@ -6,8 +6,8 @@ extends GutTest
 ## dimmed, one that counts toward a goal showing how far the player is, each
 ## with its icon, a hidden one keeping to itself until unlocked, and under them
 ## the records the profile counts; the keys walk through them; it fits each
-## view the game is laid out in, and `ui_cancel` closes it back to the menu that
-## opened it.
+## view the game is laid out in, with names and descriptions of any length,
+## and `ui_cancel` closes it back to the menu that opened it.
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 const MenuFit := preload("res://tiamat/core/test/menu_fit.gd")
@@ -175,6 +175,13 @@ func test_the_title_opens_them_and_the_keys_walk_through_them() -> void:
 	assert_true(title.achievements_button.has_focus())
 
 func test_the_achievements_fit_each_view() -> void:
+	ContentFixture.use(self, [
+		_achievement(&"fixture_a_first_step", "A Fixture Achievement Of A Rather Long Name For The Patient",
+			"Take a step, and then another, and keep on walking until the road runs out beneath you."),
+		_achievement(&"fixture_c_secret", "Secret", "Find the secret.", true),
+		_record(&"fixture_runs", "A Fixture Record Of A Rather Long Name For The Patient", 20),
+	])
+	GameProfile.load_save_data({"profile_version": GameProfileService.PROFILE_VERSION, "achievements": {"fixture_a_first_step": 100}})
 	var pause := _pause()
 	pause.open()
 	pause.achievements_button.pressed.emit()
