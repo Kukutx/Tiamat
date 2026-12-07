@@ -4,8 +4,10 @@ extends Node
 ## Saves the game on its own: every `interval_seconds`, after each travel, when
 ## the player passes out (`GameSession.pass_out()`), when the window closes,
 ## when a phone sends the game to the background (where the system may end it
-## without a close) and when the window loses focus (a browser tells a game of
-## nothing else: a tab closed or left behind may never run again), while
+## without a close), when the window loses focus and when a web game's page
+## hides (a browser tells a game of nothing else: a tab closed or left behind
+## may never run again; `WebSaveFlush` then writes the saves to the browser's
+## storage, as a hidden page runs no frame that would), while
 ## `GameSettings.autosave` is on and the game can be saved. It writes the
 ## active slot's autosave, which leaves the player's own save as it was
 ## (`SaveManager.write_save(true)`). A save that works shows on
@@ -26,6 +28,7 @@ const MIN_SAVE_GAP_MSEC := 2000
 var _timer: Timer
 var _busy := false
 var _last_save_msec := -MIN_SAVE_GAP_MSEC
+var _web_flush := WebSaveFlush.new()
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -41,6 +44,7 @@ func _ready() -> void:
 	SaveManager.save_completed.connect(_on_manual_save_completed)
 	GameSettings.changed.connect(_sync_enabled_state)
 	_sync_enabled_state()
+	_web_flush.watch(_on_page_hidden)
 
 func request_autosave(reason: String = "interval") -> bool:
 	if not GameSettings.autosave or _busy:
@@ -79,6 +83,13 @@ func _notification(what: int) -> void:
 	# no close request and no pause, so this is the last a web game may hear.
 	elif what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		request_autosave("focus_lost")
+
+# A web game's page hid; the diagnostic tells whether it saved
+# (`page_hidden`: "saved" or "unsaved"). Whether it did.
+func _on_page_hidden() -> bool:
+	var saved := request_autosave("page_hidden")
+	GameDiagnostics.record("page_hidden", "saved" if saved else "unsaved")
+	return saved
 
 func _on_timer_timeout() -> void:
 	request_autosave("interval")

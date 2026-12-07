@@ -19,9 +19,9 @@ const REFUSED := "refused"
 # either by the sensor; a game held any way up holds it no way.
 const _TURNS: Array[String] = ["landscape-primary", "portrait-primary", "landscape-secondary", "portrait-secondary", "landscape", "portrait", ""]
 # Holds the screen the way `{turn}` names each time an element of the page
-# fills it, and answers through `tiamatScreenTurned`. "follows" when the
-# browser can turn a page at all.
-const FOLLOW_SCRIPT := "(() => { if (!screen.orientation || !screen.orientation.lock) return ''; window.tiamatScreenTurn = '{turn}'; if (!window.tiamatScreenTurnFollows) { window.tiamatScreenTurnFollows = true; document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) return; const turn = window.tiamatScreenTurn; screen.orientation.lock(turn).then(() => { if (window.tiamatScreenTurned) window.tiamatScreenTurned(turn); }).catch(() => { if (window.tiamatScreenTurned) window.tiamatScreenTurned('refused'); }); }); } return 'follows'; })()"
+# fills it, and at once when one already does, and answers through
+# `tiamatScreenTurned`. "follows" when the browser can turn a page at all.
+const FOLLOW_SCRIPT := "(() => { if (!screen.orientation || !screen.orientation.lock) return ''; window.tiamatScreenTurn = '{turn}'; const hold = () => { if (!document.fullscreenElement) return; const turn = window.tiamatScreenTurn; screen.orientation.lock(turn).then(() => { if (window.tiamatScreenTurned) window.tiamatScreenTurned(turn); }).catch(() => { if (window.tiamatScreenTurned) window.tiamatScreenTurned('refused'); }); }; if (!window.tiamatScreenTurnFollows) { window.tiamatScreenTurnFollows = true; document.addEventListener('fullscreenchange', hold); } hold(); return 'follows'; })()"
 
 # The callback the browser answers through, kept while it may answer.
 var _answer: JavaScriptObject

@@ -246,6 +246,54 @@ async function main() {
     return events.get(name).filter((entry) => entry.event === "fullscreen_followed").map((entry) => entry.details);
   }
 
+  // What `target` (`name`) does as its page hides, as a phone hides a page it
+  // may then close unseen, and runs no frame: whether the game saved then
+  // (`saved`), what the browser answered to writing its files to storage
+  // (`flushed`), and whether the browser's storage holds a save written since
+  // the page hid (`stored`). The page shows again after.
+  async function hidePage(target, name, timeout) {
+    const since = await target.evaluate(() => {
+      window.tiamatHeldFrames = [];
+      window.tiamatRunFrame = window.requestAnimationFrame;
+      window.requestAnimationFrame = (callback) => window.tiamatHeldFrames.push(callback);
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+      const hidden = Date.now();
+      document.dispatchEvent(new Event("visibilitychange"));
+      return hidden;
+    });
+    const details = (event) => events.get(name).find((entry) => entry.event === event)?.details ?? null;
+    await waitForEvent(target, name, "saves_flushed", 1, timeout);
+    const stored = await target.evaluate(
+      (after) =>
+        new Promise((resolve) => {
+          const request = indexedDB.open("/userfs");
+          request.onerror = () => resolve(false);
+          request.onsuccess = () => {
+            let newest = 0;
+            const cursor = request.result.transaction("FILE_DATA", "readonly").objectStore("FILE_DATA").openCursor();
+            cursor.onerror = () => resolve(false);
+            cursor.onsuccess = () => {
+              const entry = cursor.result;
+              if (!entry) {
+                resolve(newest >= after);
+                return;
+              }
+              if (/\/saves\/[^/]+\.json$/.test(String(entry.key))) newest = Math.max(newest, new Date(entry.value.timestamp).getTime());
+              entry.continue();
+            };
+          };
+        }),
+      since,
+    );
+    await target.evaluate(() => {
+      delete document.visibilityState;
+      window.requestAnimationFrame = window.tiamatRunFrame;
+      for (const callback of window.tiamatHeldFrames) window.requestAnimationFrame(callback);
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    return { saved: details("page_hidden"), flushed: details("saves_flushed"), stored };
+  }
+
   // The names of what the service worker keeps, by cache: {cache: [file]}.
   const keptFiles = (target) =>
     target.evaluate(async () => {
@@ -484,13 +532,19 @@ async function main() {
     await page.evaluate(() => {
       const media = window.matchMedia.bind(window);
       window.matchMedia = (query) => (/display-mode:\s*fullscreen/.test(query) ? { matches: Boolean(document.fullscreenElement), media: query, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false } : media(query));
-      screen.orientation.lock = () => (document.fullscreenElement ? Promise.resolve() : Promise.reject(new DOMException("not full screen", "SecurityError")));
+      screen.orientation.lock = (turn) => {
+        if (!document.fullscreenElement) return Promise.reject(new DOMException("not full screen", "SecurityError"));
+        window.tiamatTurnAsked = turn;
+        return Promise.resolve();
+      };
     });
     const fullscreenFollowed = await followFullscreen(page, "computer", 10000);
-    // Filling the screen, the game turned it the way the game is held.
+    // Filling the screen, the game turned it the way the game is held, as it
+    // asked the browser and as it says it did.
     const screenTurned = held && (await waitForEvent(page, "computer", "screen_turned", 1, 10000))
       ? events.get("computer").find((entry) => entry.event === "screen_turned").details
       : null;
+    const turnAsked = await page.evaluate(() => window.tiamatTurnAsked ?? null);
 
     const viewportChecks = [];
     for (const profile of viewportProfiles) {
@@ -515,6 +569,10 @@ async function main() {
       ? events.get("computer").find((entry) => entry.event === "screen_kept_on").details
       : null;
     await page.screenshot({ path: path.join(artifactDir, "web-export-play.png") });
+    // Played a while (an autosave waits two seconds after another), the page
+    // hides, and the game's save reaches the browser's storage with no frame.
+    await page.waitForTimeout(2500);
+    const hidden = played ? await hidePage(page, "computer", 10000) : null;
 
     // The phone: the game, a tap at the middle of the screen, then the phone
     // turned upright.
@@ -618,8 +676,13 @@ async function main() {
     if (order.includes("screen_kept_on") && order.indexOf("screen_kept_on") < order.indexOf("play_started")) {
       failures.push("the game keeps the screen on before it is played");
     }
-    if (held && !String(screenTurned ?? "").startsWith(held)) {
-      failures.push(`the game filling the screen does not turn it ${held}: ${screenTurned ?? "it never asked"}`);
+    if (played && hidden.flushed !== "flushed") {
+      failures.push(`the game's page hid and its files did not reach the browser's storage: ${hidden.flushed ?? "it never wrote them"}`);
+    } else if (played && hidden.saved === "saved" && !hidden.stored) {
+      failures.push("the game saved as its page hid, and the browser's storage holds no save written since");
+    }
+    if (held && !(String(turnAsked ?? "").startsWith(held) && screenTurned === turnAsked)) {
+      failures.push(`the game filling the screen does not turn it ${held}: it asked ${turnAsked ?? "nothing"} and says ${screenTurned ?? "nothing"}`);
     }
     if (fullscreenFollowed.join() !== "on,off") {
       failures.push(`the game's Fullscreen follows the page filling the screen and leaving it as ${JSON.stringify(fullscreenFollowed)}, not ["on","off"]`);
@@ -646,7 +709,8 @@ async function main() {
           assetChecks,
           fullscreenFollowed,
           screenTurned,
-          play: { played, screenKept },
+          turnAsked,
+          play: { played, screenKept, hidden },
           consoleErrors,
           pageErrors,
           failedRequests,
