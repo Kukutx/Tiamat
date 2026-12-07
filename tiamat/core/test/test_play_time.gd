@@ -3,7 +3,7 @@ extends GutTest
 ## The time played (`GameSession.get_play_seconds()`): it runs while play does,
 ## a minigame or a dialogue that pauses the world included, stops while the
 ## session changes or the pause menu is open, and a save keeps it; the screen
-## stays on while it runs.
+## stays on while it runs (in a browser through its wake lock, `WebScreenWake`).
 
 var _play_seconds := 0.0
 var _playing := false
@@ -74,3 +74,8 @@ func test_the_screen_stays_on_while_the_time_runs_and_may_sleep_on_menus() -> vo
 	GameSession.set("_playing", false)
 	GameSession._process(0.0)
 
+func test_a_game_off_the_web_asks_no_browser_to_keep_the_screen_on() -> void:
+	var wake := WebScreenWake.new()
+	assert_false(WebScreenWake.is_supported(), "a test run is no browser")
+	assert_false(wake.keep(true))
+	assert_false(wake.keep(false))

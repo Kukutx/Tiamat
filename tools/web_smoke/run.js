@@ -150,11 +150,14 @@ async function main() {
   }
 
   const browser = await chromium.launch({ headless: true });
+  // A phone's browser lets a page in view keep the screen on; headless
+  // Chromium asks for the permission.
   const page = await browser.newPage({
     viewport: {
       width: viewportProfiles[0].width,
       height: viewportProfiles[0].height,
     },
+    permissions: ["screen-wake-lock"],
   });
   const consoleErrors = [];
   const pageErrors = [];
@@ -215,6 +218,17 @@ async function main() {
     const seen = () => events.get(name).filter((entry) => entry.event === event).length >= count;
     for (let waited = 0; waited < timeout && !seen(); waited += 500) await target.waitForTimeout(500);
     return seen();
+  }
+
+  // Whether `target` (`name`) plays: at once, or after Enter, pressed up to
+  // three times as a player finds the way in (a title whose first button
+  // opens its saves takes two).
+  async function playFromTitle(target, name) {
+    for (let presses = 0; presses <= 3; presses += 1) {
+      if (await waitForEvent(target, name, "play_started", 1, presses === 0 ? 3000 : 8000)) return true;
+      if (presses < 3) await target.keyboard.press("Enter");
+    }
+    return false;
   }
 
   // What the game's Fullscreen setting followed on `target` (`name`) as the
@@ -483,6 +497,15 @@ async function main() {
       });
     }
 
+    // Played, the game keeps the screen from sleeping, as a phone would let
+    // it with no touch for a while; its title lets it sleep.
+    await page.setViewportSize({ width: viewportProfiles[0].width, height: viewportProfiles[0].height });
+    const played = await playFromTitle(page, "computer");
+    const screenKept = played && (await waitForEvent(page, "computer", "screen_kept_on", 1, 10000))
+      ? events.get("computer").find((entry) => entry.event === "screen_kept_on").details
+      : null;
+    await page.screenshot({ path: path.join(artifactDir, "web-export-play.png") });
+
     // The phone: the game, a tap at the middle of the screen, then the phone
     // turned upright.
     const phoneContext = await browser.newContext(phone);
@@ -579,6 +602,12 @@ async function main() {
         failures.push(`the ${name} shows the view ${startup.view} (touch ${startup.touch}), not ${view} (touch ${touch})`);
       }
     }
+    if (!played) failures.push("the game does not start playing from its title with Enter");
+    else if (screenKept !== "kept") failures.push(`the game played in a browser does not keep the screen on: ${screenKept ?? "it never asked"}`);
+    const order = events.get("computer").map((entry) => entry.event);
+    if (order.includes("screen_kept_on") && order.indexOf("screen_kept_on") < order.indexOf("play_started")) {
+      failures.push("the game keeps the screen on before it is played");
+    }
     if (fullscreenFollowed.join() !== "on,off") {
       failures.push(`the game's Fullscreen follows the page filling the screen and leaving it as ${JSON.stringify(fullscreenFollowed)}, not ["on","off"]`);
     }
@@ -603,6 +632,7 @@ async function main() {
           diagnostics: Object.fromEntries(diagnostics),
           assetChecks,
           fullscreenFollowed,
+          play: { played, screenKept },
           consoleErrors,
           pageErrors,
           failedRequests,
