@@ -22,13 +22,16 @@ concurrency:
 jobs:
   # Picks the games this run covers: every game, except on a pull request that
   # changes nothing but some games' own directories, and none on one that
-  # changes documentation alone.
+  # changes documentation alone; and the games a new game begins as, which a
+  # pull request changing nothing but documentation and games' own
+  # directories leaves out.
   plan:
     name: Plan games
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       games: ${{ steps.games.outputs.games }}
+      scaffolds: ${{ steps.scaffolds.outputs.scaffolds }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -44,10 +47,14 @@ jobs:
         id: games
         run: node tools/ci.js games ${{ github.event_name == 'pull_request' && '--changed-from HEAD^1' || '' }}
 
+      - name: List new-game checks
+        id: scaffolds
+        run: node tools/ci.js scaffolds ${{ github.event_name == 'pull_request' && '--changed-from HEAD^1' || '' }}
+
   repository:
     name: Repository checks
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -70,8 +77,47 @@ jobs:
           use-dotnet: false
           include-templates: false
 
-      - name: Validate repository and the new-game scaffold
-        run: node tools/validate.js --no-games --godot-bin godot
+      - name: Validate repository
+        run: node tools/validate.js --no-games --no-scaffolds --godot-bin godot
+
+  # The repository checks' new games (tiamat/templates/new_game on the core
+  # alone, with every module and from each starter), each created and
+  # validated in a job of its own beside them. The builds do not wait for
+  # them: they check no registered game.
+  scaffold:
+    name: New game ${{ matrix.scaffold }}
+    needs: plan
+    if: needs.plan.outputs.scaffolds != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        scaffold: ${{ fromJSON(needs.plan.outputs.scaffolds) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Resolve Godot version
+        id: engine
+        env:
+          INPUT_ENGINE_VERSION: ${{ inputs.engine_version }}
+        run: node tools/ci.js engine-version
+
+      - name: Setup Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: ${{ steps.engine.outputs.version }}
+          use-dotnet: false
+          include-templates: false
+
+      - name: Create and validate the new game
+        run: node tools/validate.js --scaffold ${{ matrix.scaffold }} --godot-bin godot
 
   validate:
     name: Validate ${{ matrix.game }}
@@ -247,7 +293,7 @@ jobs:
   # skips had nothing to do.
   result:
     name: CI result
-    needs: [plan, repository, validate, export, native-smoke]
+    needs: [plan, repository, scaffold, validate, export, native-smoke]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

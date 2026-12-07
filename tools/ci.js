@@ -74,12 +74,37 @@ function selectGames(all, changed) {
   return code.length > 0 && owners.every(Boolean) ? all.filter((id) => owners.includes(id)) : all;
 }
 
+// The files a pull request changes since `changedFrom`, none without it.
+function changedFiles(changedFrom) {
+  return changedFrom ? git(["diff", "--name-only", changedFrom, "HEAD"]).split(/\r?\n/).filter(Boolean) : [];
+}
+
 function games({ changedFrom }) {
-  const all = listGameIds();
-  const changed = changedFrom ? git(["diff", "--name-only", changedFrom, "HEAD"]).split(/\r?\n/).filter(Boolean) : [];
-  const selected = selectGames(all, changed);
+  const selected = selectGames(listGameIds(), changedFiles(changedFrom));
   setOutput("games", JSON.stringify(selected));
   console.log(`Games: ${selected.join(", ") || "none (documentation only)"}`);
+}
+
+// The new-game checks a CI run covers (`all`, by name): every one, except on
+// a pull request that changes nothing but documentation and the own
+// directories of `games`, which no new game reads, and covers none.
+function selectScaffolds(all, changed, games) {
+  const shared = changed.filter((file) => {
+    const match = /^games\/([^/]+)\//.exec(file);
+    return !isDocumentation(file) && !(match && games.includes(match[1]));
+  });
+  return changed.length > 0 && shared.length === 0 ? [] : all;
+}
+
+// The games a new game begins as (tools/validate.js --scaffold) that the run
+// covers, which CI creates and validates one job each, beside the repository
+// checks.
+function scaffolds({ changedFrom }) {
+  const { listScaffolds } = require("./validate");
+  const all = listScaffolds().map((scaffold) => scaffold.key);
+  const selected = selectScaffolds(all, changedFiles(changedFrom), listGameIds());
+  setOutput("scaffolds", JSON.stringify(selected));
+  console.log(`New-game checks: ${selected.join(", ") || "none (no shared change)"}`);
 }
 
 // The verdict of a CI run, from the results of the jobs it needs (NEEDS, the
@@ -275,6 +300,7 @@ async function installBrowser() {
 const COMMANDS = {
   "engine-version": (values) => engineVersion({ latest: values.latest }),
   games: (values) => games({ changedFrom: values["changed-from"] }),
+  scaffolds: (values) => scaffolds({ changedFrom: values["changed-from"] }),
   result: () => result(),
   release: (values) => release({ game: values.game }),
   "addon-issue": (values) => addonIssue({ updatesAvailable: values["updates-available"] === "true" }),
@@ -284,7 +310,7 @@ const COMMANDS = {
   "install-browser": () => installBrowser(),
 };
 
-module.exports = { releaseNotes, runWithin, selectGames };
+module.exports = { releaseNotes, runWithin, selectGames, selectScaffolds };
 
 if (require.main === module) {
   main(async () => {
