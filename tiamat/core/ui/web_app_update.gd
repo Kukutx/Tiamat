@@ -33,16 +33,19 @@ const LOOK_SCRIPT := "if (navigator.serviceWorker) navigator.serviceWorker.getRe
 const ASK_SCRIPT := "(() => { if (!navigator.serviceWorker) return ''; navigator.serviceWorker.getRegistration().then((r) => { window.tiamatUpdateWaiting = Boolean(r && r.active && r.waiting); }).catch(() => {}); return window.tiamatUpdateWaiting === true ? 'waiting' : ''; })()"
 # The waiting worker takes the pages of the game over (`claim`, a message
 # Godot's worker takes), and this page opens the game again in it once it
-# has, unless `CANCEL_SCRIPT` ran. Not `update`, which
+# has, unless `CANCEL_SCRIPT` ran meanwhile. Not `update`, which
 # `JavaScriptBridge.pwa_update()` sends: the worker then opens every page of
 # the game again, another one mid-play among them. The worker waits only
 # with the whole newer version kept (tools/export.js), so it takes over with
 # no network too; it keeps the page by its file name, not by an address that
 # leaves it out (the site's own), so the game opens on the manifest's start
 # URL, and the page reloads only when it links no manifest.
-const UPDATE_SCRIPT := "if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then((r) => { if (!r || !r.waiting) return; window.tiamatUpdateArmed = true; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!window.tiamatUpdateArmed) return; const link = document.querySelector('link[rel=\"manifest\"]'); if (!link) { location.reload(); return; } fetch(link.href).then((m) => m.json()).then((m) => { if (m.start_url) location.replace(new URL(m.start_url, link.href).href); else location.reload(); }).catch(() => location.reload()); }, { once: true }); r.waiting.postMessage('claim'); }).catch(() => {});"
-# Leaves this page as it is when the waiting version takes over after all.
-const CANCEL_SCRIPT := "window.tiamatUpdateArmed = false;"
+const UPDATE_SCRIPT := "(() => { if (!navigator.serviceWorker) return; const attempt = {}; window.tiamatUpdateAttempt = attempt; const current = () => window.tiamatUpdateAttempt === attempt; const open = (href) => { if (!current()) return; if (href) location.replace(href); else location.reload(); }; navigator.serviceWorker.getRegistration().then((r) => { if (!current() || !r || !r.waiting) return; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!current()) return; const link = document.querySelector('link[rel=\"manifest\"]'); if (!link) { open(''); return; } fetch(link.href).then((m) => m.json()).then((m) => open(m.start_url ? new URL(m.start_url, link.href).href : '')).catch(() => open('')); }, { once: true }); r.waiting.postMessage('claim'); }).catch(() => {}); })();"
+# Leaves this page as it is when the waiting version takes over after all:
+# the attempt `UPDATE_SCRIPT` began is no longer the current one, which each
+# of its steps checks before it goes on (the claim, and the page opened
+# again, after the manifest answers or fails too).
+const CANCEL_SCRIPT := "window.tiamatUpdateAttempt = null;"
 
 ## Whether the game can update this way: it runs in a browser.
 static func is_supported() -> bool:
