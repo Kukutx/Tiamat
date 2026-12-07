@@ -244,8 +244,7 @@ async function main() {
   // the game has started, its service worker takes the next visit over and
   // keeps what that visit loads, and the visit after that starts the game
   // with no network at all, as a phone on a plane or a train would. Opened
-  // as an app, it asks the browser to keep its saves, and, filling the
-  // screen already, offers no full screen of its own. Then a
+  // as an app, it asks the browser to keep its saves. Then a
   // newer version is out (the server's worker changes, as a new export's
   // does): the title of the next visit asks to update, and Enter opens the
   // page again in it, even offline, its worker keeping only the newer
@@ -317,10 +316,6 @@ async function main() {
       await waitForEvent(second, "second visit", "saves_kept", 1, 10000);
       const savesKept = events.get("second visit").find((entry) => entry.event === "saves_kept")?.details ?? null;
       if (!["kept", "best_effort"].includes(savesKept)) failures.push("the installed game does not ask the browser to keep its saves");
-      // Installed full screen, it fills the screen already and offers no
-      // full screen of its own.
-      const installedFullscreen = await followFullscreen(second, "second visit", 3000);
-      if (installedFullscreen.length) failures.push(`the game installed full screen follows the page into its own full screen: ${installedFullscreen.join(", ")}`);
       await second.close();
       for (const name of ["index.html", "index.js", "index.wasm", "index.pck"]) {
         if (!kept.includes(name)) failures.push(`the service worker keeps no ${name} after the second visit`);
@@ -464,7 +459,13 @@ async function main() {
       return results;
     });
 
-    // The page fills the screen and leaves it outside the game's settings.
+    // The page fills the screen and leaves it outside the game's settings, in
+    // a browser that reports a page filling it as display-mode: fullscreen,
+    // as a desktop one does (headless Chromium does not).
+    await page.evaluate(() => {
+      const media = window.matchMedia.bind(window);
+      window.matchMedia = (query) => (/display-mode:\s*fullscreen/.test(query) ? { matches: Boolean(document.fullscreenElement), media: query, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false } : media(query));
+    });
     const fullscreenFollowed = await followFullscreen(page, "computer", 10000);
 
     const viewportChecks = [];

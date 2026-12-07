@@ -66,7 +66,10 @@ const BATTERY_SAVER_FRAME_RATE := 30
 
 # Text when a browser lets the page fill the screen and it does not already:
 # an iPhone's lets none, and a web app installed full screen already fills it.
-const PAGE_CAN_FILL_SCRIPT := "(document.fullscreenEnabled || document.webkitFullscreenEnabled) && !window.matchMedia('(display-mode: fullscreen)').matches ? 'can_fill' : ''"
+# A page the player had fill the screen (its element fills it) still can: a
+# desktop browser reports such a page as `display-mode: fullscreen` too, which
+# without that element means a web app opened full screen.
+const PAGE_CAN_FILL_SCRIPT := "(document.fullscreenEnabled || document.webkitFullscreenEnabled) && (document.fullscreenElement || document.webkitFullscreenElement || !window.matchMedia('(display-mode: fullscreen)').matches) ? 'can_fill' : ''"
 
 ## The buses `GameAudio` plays on, each sending to Master. A game's bus
 ## layout may add effects to them; the core adds the ones it lacks.
@@ -142,9 +145,10 @@ func _ready() -> void:
 	ensure_audio_buses()
 	locale = GameLocales.nearest(GameLocales.system, GameLocales.supported())
 	load_settings()
-	# A browser fills the screen with a page only at the player's click.
+	# A browser fills the screen with a page only at the player's click: a web
+	# game starts as its page is.
 	if OS.has_feature("web"):
-		fullscreen = false
+		fullscreen = FullscreenWatch.is_full_screen(DisplayServer.window_get_mode())
 	WindowMemory.restore()
 	if DisplayServer.get_name() != "headless" and not OS.has_feature("mobile"):
 		_fullscreen_watch = FullscreenWatch.new()
