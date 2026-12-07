@@ -7,10 +7,14 @@ extends RefCounted
 ## random, each of the game's options (`GameOptions`: its own and its
 ## modules') at random too, a switch turned with the same chance, and, half
 ## the time, the fades the game sets (`Transition.fade_seconds`), which a
-## smoke otherwise plays without. So each seed plays under settings of its
-## own, and what only a setting away from its default shows (a fade a travel
-## waits for, text that types out slowly, a difficulty that scales a foe)
-## comes up in a sweep. The volumes, the window and the language stay as the
+## smoke otherwise plays without, and, half the time too, a clock that
+## passes the day in `DAY_SECONDS`, as a long play passes it, where the
+## game's clock runs at all and slower than that: so a run meets the evening,
+## the late night and the next day in whatever it has open. So each seed
+## plays under settings of its own, and what only a setting away from its
+## default shows (a fade a travel waits for, text that types out slowly, a
+## difficulty that scales a foe, a day that ends in a menu) comes up in a
+## sweep. The volumes, the window and the language stay as the
 ## smoke sets them: no run sees what the first two change, and the run sets
 ## the language itself.
 
@@ -29,6 +33,12 @@ const SWITCHES: Dictionary[StringName, StringName] = {
 }
 ## The script of a game's option, whose kinds it reads.
 const GAME_OPTION := "res://tiamat/core/settings/game_option.gd"
+## The real seconds a day of the game's clock takes in a run that hurries it.
+const DAY_SECONDS := 60.0
+## The script of the game's calendar, which sets how fast its clock runs.
+const GAME_CALENDAR := "res://tiamat/core/time/game_calendar.gd"
+## The script of the game's clock, which counts the minutes of a day.
+const GAME_CLOCK := "res://tiamat/core/time/game_clock.gd"
 
 ## Sets the settings of the running game (`root`'s `GameSettings`) from
 ## `random`, and the game's fades, `game_fade_seconds` a fade, half the time;
@@ -72,4 +82,16 @@ static func draw(root: Window, random: RandomNumberGenerator, game_fade_seconds:
 	if game_fade_seconds > 0.0 and random.randf() < 0.5:
 		root.get_node("Transition").set("fade_seconds", game_fade_seconds)
 		told.append("fades of %.2f s" % game_fade_seconds)
+	if random.randf() < 0.5:
+		_hurry_clock(told)
 	return told
+
+# Makes the game's clock pass a day in `DAY_SECONDS`, where it runs and runs
+# slower: its calendar is the one resource of the game, which the run keeps.
+static func _hurry_clock(told: PackedStringArray) -> void:
+	var calendar: Resource = load(GAME_CALENDAR).call("current")
+	var minute := float(calendar.get("real_seconds_per_game_minute"))
+	var hurried := DAY_SECONDS / float(load(GAME_CLOCK).get_script_constant_map()["MINUTES_PER_DAY"])
+	if minute > hurried:
+		calendar.set("real_seconds_per_game_minute", hurried)
+		told.append("a day in %d s" % roundi(DAY_SECONDS))
