@@ -13,7 +13,7 @@ const { desiredAddonExcludes, desiredAutoloads, desiredTestDirs, moduleOrder, po
 const { workerClaims, workerKeeping, workerKeepingAll } = require("./export");
 const { createGame, describeStarters, listStarters, readStarter } = require("./new_game");
 const { PRESET_NAMES, androidVersionCode, applicationId } = require("./lib/targets");
-const { runWithin, selectGames, selectScaffolds, sweepSeeds } = require("./ci");
+const { runWithin, selectGames, selectScaffolds, sweepFrames, sweepMinutes, sweepSeeds } = require("./ci");
 const { callArguments, classSummary, contentKinds, enumsOf, fieldsOf, pages, ruleKeys, signalsOf, stalePages } = require("./generate_reference");
 const { findTestScripts, hasSoak, listScaffolds, parseCount, parseSeeds, soakProblem } = require("./validate");
 
@@ -848,11 +848,12 @@ test("a soak sweep plays the seeds it is given, each once, and fails a run as a 
   assert.deepEqual(parseSeeds("7"), [7]);
   assert.deepEqual(parseSeeds("101-104, 7,103 ,9"), [101, 102, 103, 104, 7, 9], "in its order, each once");
   assert.deepEqual(parseSeeds("0-0"), [0]);
-  for (const bad of ["", "x", "5-3", "1-2-3", "-4", "1,,2", "1.5", "0-1000"]) {
+  assert.deepEqual(parseSeeds(String(Number.MAX_SAFE_INTEGER)), [Number.MAX_SAFE_INTEGER]);
+  for (const bad of ["", "x", "5-3", "1-2-3", "-4", "1,,2", "1.5", "0-1000", "9007199254740992", "9007199254740990-9007199254740992", "1e400"]) {
     assert.throws(() => parseSeeds(bad), undefined, `${bad} is no seed list`);
   }
   assert.equal(parseCount("--frames", "1200"), 1200);
-  for (const bad of ["0", "-3", "abc", "1e3", ""]) {
+  for (const bad of ["0", "-3", "abc", "1e3", "", "99999999999999999999"]) {
     assert.throws(() => parseCount("--frames", bad), undefined, `${bad} is no count`);
   }
   const ran = (fields) => ({ code: 0, signal: null, timedOut: false, output: "played\n", ...fields });
@@ -871,6 +872,15 @@ test("the weekly soak sweep plays new seeds each run in every game and every new
   assert.equal(sweepSeeds(undefined, "2"), "1008-1015", "the next run plays the next block");
   assert.equal(sweepSeeds(" 7,9 ", "5"), "7,9", "a manual run plays the seeds it is given");
   for (const bad of ["", "0", "x", "1.5"]) assert.throws(() => sweepSeeds("", bad), undefined, `run number ${bad}`);
+  assert.equal(sweepFrames("", undefined), null, "a game plays its soak's own length");
+  assert.equal(sweepFrames(undefined, "rts"), 3600, "a new game plays a game's minute, not its pull-request twenty seconds");
+  assert.equal(sweepFrames(" 600 ", "rts"), 600, "a manual run plays the length it is given");
+  assert.throws(() => sweepFrames("ten", undefined));
+  assert.equal(sweepMinutes(8, 3600, 3), 8, "a week's sweep: three rounds of a minute's play and its loads");
+  assert.ok(sweepMinutes(8, 36000, 3) <= 70, "ten minutes a run still fits a job");
+  assert.ok(sweepMinutes(8, 72000, 3) > 70, "twenty does not, and the job says so before it plays");
+  assert.equal(sweepMinutes(207, 1, 3), sweepMinutes(207, 600, 3), "a run asked for a frame still plays the soak's least ten seconds");
+  assert.ok(sweepMinutes(207, 1, 3) > 70, "so many seeds of a frame each do not fit a job either");
   const sweep = read(".github", "workflows", "soak-sweep.yml");
   const job = (name) => sweep.split(/^jobs:$/m)[1].split(/^ {2}(?=[\w-]+:$)/m).find((text) => text.startsWith(`${name}:`)) || "";
   assert.match(sweep, /^ {2}schedule:\n {4}- cron: "[^"]+"$/m, "it runs on a schedule");
@@ -879,6 +889,8 @@ test("the weekly soak sweep plays new seeds each run in every game and every new
   assert.match(job("game"), /GAME: \$\{\{ matrix\.game \}\}\n(?: {10}.*\n)* {8}run: node tools\/ci\.js soak-sweep --game "\$GAME"$/m, "the game reaches the step as data");
   assert.match(job("new-game"), /SCAFFOLD: \$\{\{ matrix\.scaffold \}\}\n(?: {10}.*\n)* {8}run: node tools\/ci\.js soak-sweep --scaffold "\$SCAFFOLD"$/m, "the new game reaches the step as data");
   assert.match(job("game"), /path: artifacts\/\$\{\{ matrix\.game \}\}\/soak$/m, "a failed run keeps its log");
+  assert.match(job("game"), /^ {4}timeout-minutes: 90$/m, "the time the plan leaves for setup and logs");
+  assert.match(job("new-game"), /^ {4}timeout-minutes: 90$/m, "the time the plan leaves for setup and logs");
   assert.match(job("new-game"), /path: artifacts\/scaffold-\$\{\{ matrix\.scaffold \}\}\/soak$/m, "a failed run keeps its log");
 });
 
