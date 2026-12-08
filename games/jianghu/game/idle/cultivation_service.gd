@@ -353,7 +353,7 @@ func _load() -> void:
 	region = clampi(SaveValues.count(saved.get("region")), 0, region_count - 1)
 	won = clampi(SaveValues.count(saved.get("won")), 0, JianghuRules.REGION_FIGHTS)
 	cleared = clampi(SaveValues.count(saved.get("cleared")), 0, region_count)
-	champion = bool(saved.get("champion", false))
+	champion = SaveValues.flag(saved.get("champion"))
 	wins = SaveValues.count(saved.get("wins"))
 	losses = SaveValues.count(saved.get("losses"))
 	fight_clock = _number(saved.get("fight_clock"))
