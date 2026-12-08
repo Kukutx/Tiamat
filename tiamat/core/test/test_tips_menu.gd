@@ -63,6 +63,21 @@ func test_the_tips_read_as_the_device_in_use_names_the_controls() -> void:
 	assert_false(pause.resume_button.disabled)
 	pause.close()
 
+func test_tips_taken_out_of_the_tree_while_shown_name_nothing_anew() -> void:
+	GameProfile.set_flag(HintData.get_shown_flag(&"fixture_b_talk"), true)
+	var pause := _pause()
+	pause.open()
+	pause.tips_button.pressed.emit()
+	var tips := pause.tips_menu
+	var shown := tips.get_texts()
+	# A scene change takes the place out of the tree, and the menus of its HUD
+	# with it; what leaves after them may change the prompts (the hotbar's).
+	remove_child(pause)
+	InputPrompts.call("_set_using_touch", true)
+	assert_eq(tips.get_texts(), shown, "out of the tree, the tips stay as they were")
+	add_child(pause)
+	pause.close()
+
 func test_the_tips_fit_each_view() -> void:
 	for id: StringName in [&"fixture_a_walk", &"fixture_b_talk", &"fixture_c_unseen"]:
 		GameProfile.set_flag(HintData.get_shown_flag(id), true)

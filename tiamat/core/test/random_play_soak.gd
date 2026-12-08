@@ -10,7 +10,11 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## and now and then walks to a thing of the place (a way elsewhere, something
 ## to use) and uses it, so it goes from place to place, with each line of the
 ## game's English a third longer, as a long translation has it
-## (`menu_fit.gd`). The part before the last (`PAD_SHARE`) it plays with a
+## (`menu_fit.gd`). A share of those steps (`MOUSE_SHARE`) it plays with the
+## mouse instead, as a desktop player does (`mouse_hand.gd`): it points near
+## the player or at a thing of the place in play, at a control of what is
+## open, or anywhere, and clicks either button, turns the wheel or drags
+## there. The part before the last (`PAD_SHARE`) it plays with a
 ## gamepad of a maker it draws (an Xbox, a PlayStation or a Nintendo pad):
 ## each action by a button or a way of a stick the input map gives it on a
 ## pad, so the prompts name the pad's buttons as its maker prints them and
@@ -94,6 +98,12 @@ const GAME_LOCALES := "res://tiamat/core/settings/game_locales.gd"
 const TOUCH_SHARE := 0.5
 ## The share of the run, before the touch part, it plays with a gamepad.
 const PAD_SHARE := 0.2
+## The share of its steps with keys (before the gamepad's part) it plays with
+## the mouse instead, as a desktop player plays with both.
+const MOUSE_SHARE := 0.25
+## How far from the player it points the mouse in play, at most, in pixels of
+## the view: about where a player aims what they use.
+const MOUSE_REACH := 40.0
 ## The gamepad it plays with.
 const PAD_DEVICE := 0
 ## The physics frames a layout that reaches outside the view is given to
@@ -104,6 +114,7 @@ const SCREEN_FIT := "res://tiamat/core/test/screen_fit.gd"
 const MENU_FIT := "res://tiamat/core/test/menu_fit.gd"
 ## Its fingers on the screen while it plays by touch.
 const TouchFingers := preload("res://tiamat/core/test/touch_fingers.gd")
+const MouseHand := preload("res://tiamat/core/test/mouse_hand.gd")
 const SaveEdits := preload("res://tiamat/core/test/save_edits.gd")
 const PlaySettings := preload("res://tiamat/core/test/play_settings.gd")
 ## How many of the values of each part of the save (a section, the header)
@@ -147,6 +158,8 @@ var _clock_from := ""
 # Whether it plays by touch now, and its fingers on the screen.
 var _by_touch := false
 var _fingers: TouchFingers
+# Its hand on the mouse, while it plays with keys.
+var _hand: MouseHand
 # Whether it plays with a gamepad now; the actions a pad presses; and the
 # pad's press of each action it holds, which its release lets go of.
 var _by_pad := false
@@ -176,6 +189,8 @@ func _run() -> void:
 	print("%s: plays with %s" % [smoke_name, ", ".join(settings)])
 	_fingers = TouchFingers.new(root)
 	_fingers.told = _tell
+	_hand = MouseHand.new(root)
+	_hand.told = _tell
 	_seed_new_games()
 	_probe = FrameCostProbe.new()
 	root.add_child(_probe)
@@ -548,6 +563,9 @@ func _press_some(actions: Array[StringName]) -> void:
 	if _by_touch:
 		await _touch_some(in_play)
 		return
+	if not _by_pad and _random.randf() < MOUSE_SHARE:
+		await _mouse_some(in_play)
+		return
 	var chosen: Array[StringName] = []
 	for _choice: int in (1 if _random.randf() < 0.7 else 2):
 		var action := _choose(actions, in_play)
@@ -633,6 +651,50 @@ func _touch_some(in_play: bool) -> void:
 	await _frames(_random.randi_range(10, 60) if in_play else _random.randi_range(2, 8))
 	_release_all()
 	await _frames(2)
+
+# With the mouse, as a desktop player plays with keys and mouse: points near
+# the player (where they aim what they use) or at a thing of the place in
+# play, at a control of what is open (a button, a slot, a battle's board)
+# where something holds them, or anywhere in the view, and there clicks either
+# button, turns the wheel, drags to another spot or only rests. Over a dialog
+# window it only moves (only Back closes one). Then lets go.
+func _mouse_some(in_play: bool) -> void:
+	var to := _mouse_spot(in_play)
+	_hand.move_to(to, _random.randi_range(1, 4))
+	var roll := _random.randf()
+	if not _has_window():
+		if roll < 0.45:
+			_hand.press(MOUSE_BUTTON_LEFT)
+		elif roll < 0.6:
+			_hand.press(MOUSE_BUTTON_RIGHT)
+		elif roll < 0.75:
+			_hand.turn_wheel(_random.randi_range(1, 3) * (1 if _random.randf() < 0.5 else -1))
+		elif roll < 0.85:
+			_hand.press(MOUSE_BUTTON_LEFT)
+			await _frames(2)
+			_hand.move_to(_mouse_spot(in_play), _random.randi_range(4, 8))
+	await _frames(_random.randi_range(2, 30) if in_play else _random.randi_range(2, 8))
+	_release_all()
+	await _frames(2)
+
+# A spot of the view for the mouse to point at (`_mouse_some()`).
+func _mouse_spot(in_play: bool) -> Vector2:
+	var view := root.get_visible_rect()
+	var spot := view.position + Vector2(_random.randf(), _random.randf()) * view.size
+	var roll := _random.randf()
+	if in_play:
+		var player := get_first_node_in_group(&"player") as Node2D
+		var things := _things()
+		if roll < 0.5 and player != null:
+			spot = player.get_global_transform_with_canvas().origin + Vector2.from_angle(_random.randf() * TAU) * _random.randf_range(0.0, MOUSE_REACH)
+		elif roll < 0.75 and not things.is_empty():
+			spot = things[_random.randi_range(0, things.size() - 1)].get_global_transform_with_canvas().origin
+	elif roll < 0.7:
+		var clickable := _hand.clickable()
+		if not clickable.is_empty():
+			var control := clickable[_random.randi_range(0, clickable.size() - 1)]
+			spot = control.get_global_transform_with_canvas() * (control.size * Vector2(_random.randf_range(0.2, 0.8), _random.randf_range(0.2, 0.8)))
+	return spot.clamp(view.position, view.end - Vector2.ONE)
 
 # The things of the place the player may walk to: what they use (an
 # `Interactable`) and the ways elsewhere (a `ScenePortal`, or the trigger of a
@@ -730,6 +792,7 @@ func _release_all() -> void:
 	for action: StringName in held:
 		_press(action, false)
 	_fingers.lift_all()
+	_hand.release_all()
 
 func _frames(count: int) -> void:
 	for _frame: int in count:

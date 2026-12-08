@@ -72,9 +72,10 @@ static func find_or_add(host: Node, id: StringName, scene_path: String) -> MenuL
 
 ## A button for one entry of a menu's list (a recipe, an item to buy): its
 ## text wraps at the menu's width instead of widening the menu past the view,
-## after `icon` (the item's, say), if any.
+## after `icon` (the item's, say), if any, and so does its tooltip within the
+## view (`ListButton`).
 static func list_button(text := "", icon: Texture2D = null) -> Button:
-	var button := Button.new()
+	var button := ListButton.new()
 	button.text = text
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.icon = icon
