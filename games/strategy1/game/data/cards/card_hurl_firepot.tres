@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://tiamat/modules/cards/data/card_data.gd" id="1_card"]
+
+[resource]
+script = ExtResource("1_card")
+id = &"hurl_firepot"
+display_name = "Hurl Firepot"
+color = Color(0.76, 0.62, 0.3, 1)
+cost = 1
+damage = 4
+affliction_id = &"burning"

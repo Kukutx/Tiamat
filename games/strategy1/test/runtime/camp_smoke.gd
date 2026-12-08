@@ -2,8 +2,9 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 
 ## Plays Iron Banners: starts a new game with its first hint, talks to the
 ## captain, picks the battle at the ford on the camp's war table (the mill
-## locked until the ford is won, and then open) and the battle in the pass
-## from the muster and leaves each, walks to the lookout
+## locked until the ford is won, and then open), the battle in the pass
+## from the muster and the duel at the gate in the duel ring and leaves each,
+## walks to the lookout
 ## and back through the portals, sleeps in the bed, saves, changes state and
 ## loads it back.
 
@@ -91,6 +92,23 @@ func _run() -> void:
 	host.cancel()
 	await process_frame
 	_check(not bool(host.is_running()), "The battle in the pass did not close")
+
+	_use(current_scene.get_node("DuelRing/Interactable"))
+	await process_frame
+	picker = current_scene.get_node("DuelRing").call("get_picker")
+	_check(picker != null and bool(picker.call("is_open")), "The duel ring did not list its duels")
+	if picker == null:
+		return
+	buttons = picker.call("get_buttons")
+	_check(buttons.size() == 2 and not bool(buttons[0].get("disabled")) and bool(buttons[1].get("disabled")), "The duel ring does not offer the gate with the warlord locked until the gate is won")
+	buttons[0].emit_signal("pressed")
+	await process_frame
+	var duels := root.find_children("*", "CardDuelGame", true, false)
+	_check(bool(host.is_running()) and host.get_active_id() == &"gate_duel" and duels.size() == 1 and int(duels[0].get("duel").get("foes").size()) == 3, "The duel ring did not open the duel at the gate with its three raiders")
+	_check(duels.size() == 1 and int(duels[0].call("get_card_buttons").size()) == 5, "The duel at the gate did not deal a hand of five")
+	host.cancel()
+	await process_frame
+	_check(not bool(host.is_running()), "The duel did not close")
 
 	await _walk_into(current_scene.get_node("ToLookout"))
 	if not await _arrive(LOOKOUT_SCENE):

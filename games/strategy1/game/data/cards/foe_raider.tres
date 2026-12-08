@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DuelFoeData" format=3]
+
+[ext_resource type="Script" path="res://tiamat/modules/cards/data/duel_foe_data.gd" id="1_foe"]
+
+[resource]
+script = ExtResource("1_foe")
+id = &"raider"
+display_name = "Raider"
+color = Color(0.72, 0.32, 0.26, 1)
+max_health = 24
+move_ids = Array[StringName]([&"hack", &"brace", &"twin_cuts"])

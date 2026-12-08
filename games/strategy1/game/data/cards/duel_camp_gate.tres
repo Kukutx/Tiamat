@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CardDuelData" format=3]
+
+[ext_resource type="Script" path="res://tiamat/modules/cards/data/card_duel_data.gd" id="1_duel"]
+
+[resource]
+script = ExtResource("1_duel")
+id = &"camp_gate"
+display_name = "Raiders at the Gate"
+deck = Array[StringName]([&"slash", &"slash", &"slash", &"slash", &"parry", &"parry", &"parry", &"parry", &"lunge", &"sweep", &"hurl_firepot", &"rally", &"second_wind", &"battle_focus"])
+foe_ids = Array[StringName]([&"raider", &"slinger", &"raider"])
+player_health = 40
+energy = 3
+hand_size = 5

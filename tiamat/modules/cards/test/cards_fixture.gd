@@ -41,6 +41,7 @@ static func foe(id: StringName, health: int, move_ids: Array[StringName]) -> Due
 static func duel(id: StringName, deck: Array[StringName], foe_ids: Array[StringName]) -> CardDuelData:
 	var entry := CardDuelData.new()
 	entry.id = id
+	entry.display_name = String(id).capitalize()
 	entry.deck = deck
 	entry.foe_ids = foe_ids
 	entry.player_health = 30

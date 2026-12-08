@@ -52,18 +52,22 @@ var is_over := false
 var won := false
 
 var _random: GameRandomStream
+# While a play, the foes' turns or a turn's opening draw resolve, the player
+# acts on none: a listener of a signal they emit waits for what it follows.
+var _resolving := false
 
 ## A duel of `duel`, the player playing `deck` (card ids; empty: the duel's
-## own) and every shuffle rolling on `random`. It starts with `start()`, so a
-## view can listen first.
-func _init(duel: CardDuelData, random: GameRandomStream, deck: Array[StringName] = []) -> void:
+## own), the foes starting with `foe_health` times their kinds' health, and
+## every shuffle rolling on `random`. It starts with `start()`, so a view can
+## listen first.
+func _init(duel: CardDuelData, random: GameRandomStream, deck: Array[StringName] = [], foe_health := 1.0) -> void:
 	data = duel
 	_random = random
 	player = DuelFighter.player(duel.player_health)
 	for foe_id: StringName in duel.foe_ids:
 		var foe := DuelFoeData.find(foe_id)
 		if foe != null:
-			foes.append(DuelFighter.foe(foe))
+			foes.append(DuelFighter.foe(foe, foe_health))
 	for card_id: StringName in (deck if not deck.is_empty() else duel.deck):
 		var card := CardData.find(card_id)
 		if card != null:
@@ -78,9 +82,9 @@ func start() -> void:
 	_begin_player_turn()
 
 ## Whether the player may play the card at `index` of their hand now: their
-## turn, the duel on and the energy for it.
+## turn, the duel on, nothing else resolving and the energy for it.
 func can_play(index: int) -> bool:
-	return not is_over and index >= 0 and index < hand.size() and hand[index].cost <= energy
+	return not is_over and not _resolving and index >= 0 and index < hand.size() and hand[index].cost <= energy
 
 ## The foes the player may aim at, those still standing.
 func get_targets() -> Array[DuelFighter]:
@@ -96,6 +100,7 @@ func get_targets() -> Array[DuelFighter]:
 func play(index: int, target := -1) -> bool:
 	if not can_play(index):
 		return false
+	_resolving = true
 	var card: CardData = hand[index]
 	hand.remove_at(index)
 	energy -= card.cost
@@ -115,6 +120,7 @@ func play(index: int, target := -1) -> bool:
 	for _drawn: int in card.draw:
 		_draw()
 	energy += card.energy
+	_resolving = false
 	card_played.emit(card, hits)
 	_check_end()
 	return true
@@ -122,15 +128,16 @@ func play(index: int, target := -1) -> bool:
 ## Ends the player's turn: the hand goes to the discard pile, each foe takes
 ## its turn, and, the duel still on, the player's next begins.
 func end_turn() -> void:
-	if is_over:
+	if is_over or _resolving:
 		return
+	_resolving = true
 	var left: Array[CardData] = hand.duplicate()
 	discard_pile.append_array(hand)
 	hand.clear()
 	hand_discarded.emit(left)
 	for foe: DuelFighter in foes:
 		if is_over:
-			return
+			break
 		if foe.is_down():
 			continue
 		foe.block = 0
@@ -140,8 +147,14 @@ func end_turn() -> void:
 		if move != null:
 			foe_moved.emit(foe, move, _hit(move, foe, [player]))
 		_check_end()
+	_resolving = false
 	if not is_over:
 		_begin_player_turn()
+
+## Gives the duel up: it ends lost.
+func forfeit() -> void:
+	if not is_over:
+		_end(false)
 
 ## What the duel would take from the player if every foe played its intent
 ## now, through the player's block: what the player sees coming.
@@ -155,12 +168,14 @@ func get_incoming_damage() -> int:
 func _begin_player_turn() -> void:
 	turn += 1
 	player.block = 0
-	if _tick(player):
-		return
-	energy = data.energy
-	for _drawn: int in data.hand_size:
-		_draw()
-	turn_started.emit(turn)
+	_resolving = true
+	if not _tick(player):
+		energy = data.energy
+		for _drawn: int in data.hand_size:
+			_draw()
+	_resolving = false
+	if not is_over:
+		turn_started.emit(turn)
 
 # Plays `card` by `user` at `aimed`: its hits on each, then its block and
 # healing for the user. For each fighter it reached, {"fighter": it,

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://tiamat/modules/cards/data/card_data.gd" id="1_card"]
+
+[resource]
+script = ExtResource("1_card")
+id = &"battle_focus"
+display_name = "Battle Focus"
+color = Color(0.76, 0.62, 0.3, 1)
+cost = 0
+aim = 2
+draw = 1
+energy = 1
+single_use = true

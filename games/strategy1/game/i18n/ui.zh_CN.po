@@ -255,3 +255,78 @@ msgstr "赢下瞭望塔之战。"
 
 msgid "Burning"
 msgstr "灼烧"
+
+msgid "Slash"
+msgstr "斩击"
+
+msgid "Parry"
+msgstr "招架"
+
+msgid "Lunge"
+msgstr "突刺"
+
+msgid "Sweep"
+msgstr "横扫"
+
+msgid "Hurl Firepot"
+msgstr "掷火罐"
+
+msgid "Rally"
+msgstr "重整旗鼓"
+
+msgid "Second Wind"
+msgstr "回气"
+
+msgid "Battle Focus"
+msgstr "战意凝神"
+
+msgid "Hack"
+msgstr "劈砍"
+
+msgid "Twin Cuts"
+msgstr "双刀连斩"
+
+msgid "Brace"
+msgstr "固守"
+
+msgid "Sling Stone"
+msgstr "投石"
+
+msgid "Toss Firepot"
+msgstr "扔火罐"
+
+msgid "Crushing Blow"
+msgstr "碎骨重击"
+
+msgid "Cleave"
+msgstr "顺劈"
+
+msgid "Raiders at the Gate"
+msgstr "营门劫掠者"
+
+msgid "The Warlord's Challenge"
+msgstr "匪首的挑战"
+
+msgid "Three raiders test the camp gate: two with blades and a slinger with firepots."
+msgstr "三名劫掠者试探营门：两人持刃，一名投石手带着火罐。"
+
+msgid "The raiders' warlord calls out the camp's captain, blade to blade."
+msgstr "劫掠者的匪首向营地队长下战书，要刀对刀一决高下。"
+
+msgid "Duel Ring"
+msgstr "决斗场"
+
+msgid "Fight a Duel"
+msgstr "进行决斗"
+
+msgid "Health Left"
+msgstr "剩余生命"
+
+msgid "Blade to Blade"
+msgstr "刀锋相对"
+
+msgid "Beat the raiders' Warlord in the duel ring."
+msgstr "在决斗场击败劫掠者的匪首。"
+
+msgid "Duels Won"
+msgstr "决斗胜场"

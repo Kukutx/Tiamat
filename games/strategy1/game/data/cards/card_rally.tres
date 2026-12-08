@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://tiamat/modules/cards/data/card_data.gd" id="1_card"]
+
+[resource]
+script = ExtResource("1_card")
+id = &"rally"
+display_name = "Rally"
+color = Color(0.38, 0.5, 0.7, 1)
+cost = 1
+aim = 2
+block = 4
+draw = 1

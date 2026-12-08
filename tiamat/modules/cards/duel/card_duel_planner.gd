@@ -6,13 +6,14 @@ extends RefCounted
 ## what may play a duel for a player who leaves it to the game. It never looks
 ## at the draw pile. Each card it picks is the first that applies of:
 ##
-## - one that fells a foe outright, at the foe with the least health it fells;
+## - one that fells a foe outright, at the foe with the least health and
+##   block (what a blow must get through) it fells;
 ## - while the foes' intents would still take health through the player's
 ##   block (`CardDuel.get_incoming_damage()`), the one that blocks the most;
 ## - one that costs nothing and draws or gives energy;
 ## - below half health, the one that heals the most;
 ## - the one that does the most damage for its energy, at every foe or, aimed
-##   at one, at the foe with the least health.
+##   at one, at the foe with the least health and block.
 ##
 ## Once none applies, it ends the turn.
 
@@ -83,7 +84,8 @@ static func _best(duel: CardDuel, playable: Array[int], worth: Callable) -> int:
 			best_worth = value
 	return best
 
-# The foes still standing, the least health first.
+# The foes still standing, the least health and block first: block takes a
+# blow before health does.
 static func _by_health(duel: CardDuel) -> Array[DuelFighter]:
 	var standing := duel.get_targets()
 	standing.sort_custom(func(a: DuelFighter, b: DuelFighter) -> bool: return a.health + a.block < b.health + b.block)

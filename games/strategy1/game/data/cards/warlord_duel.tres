@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="MiniGameDefinition" format=3]
+
+[ext_resource type="Script" path="res://tiamat/core/minigames/minigame_definition.gd" id="1_definition"]
+[ext_resource type="PackedScene" path="res://tiamat/modules/cards/view/card_duel_game.tscn" id="2_scene"]
+
+[resource]
+script = ExtResource("1_definition")
+id = &"warlord_duel"
+order = 60
+display_name = "The Warlord's Challenge"
+description = "The raiders' warlord calls out the camp's captain, blade to blade."
+score_name = "Health Left"
+score_goals = PackedInt32Array(5, 15, 25)
+scene = ExtResource("2_scene")
+music_cue_id = &"music_battle"
+condition = "MINIGAME_WON gate_duel"
+settings = {
+"duel": "warlord"
+}

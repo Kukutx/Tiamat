@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="MiniGameDefinition" format=3]
+
+[ext_resource type="Script" path="res://tiamat/core/minigames/minigame_definition.gd" id="1_definition"]
+[ext_resource type="PackedScene" path="res://tiamat/modules/cards/view/card_duel_game.tscn" id="2_scene"]
+
+[resource]
+script = ExtResource("1_definition")
+id = &"gate_duel"
+order = 50
+display_name = "Raiders at the Gate"
+description = "Three raiders test the camp gate: two with blades and a slinger with firepots."
+score_name = "Health Left"
+score_goals = PackedInt32Array(10, 20, 30)
+scene = ExtResource("2_scene")
+music_cue_id = &"music_battle"
+settings = {
+"duel": "camp_gate"
+}
