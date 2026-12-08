@@ -47,11 +47,11 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## travel, since a place loads in the background, for as many frames as the
 ## machine takes, and the run goes on from wherever play stands by then. An
 ## error or a warning the game prints fails it, as in every smoke, at the
-## step it printed it in, told with the latest presses. It accepts nothing in a
-## dialog window (a quit, a return to the title), so it plays on to its end;
-## a quit that asks nothing (`GameSession.quit_game()`) ends no run either:
-## the player starts the game again, as after the system ended it away. And
-## `AWAYS` times, at frames drawn at random, it sends the game away as a
+## step it printed it in, told with the latest presses. A dialog window (a
+## load, a return to the title, a quit) it mostly cancels, and says yes to now
+## and then (`YES_SHARE`); a quit (`GameSession.quit_game()`) ends no run: the
+## player starts the game again, as after the system ended it away, and
+## continues the slot on the title they returned to. And `AWAYS` times, at frames drawn at random, it sends the game away as a
 ## phone or a browser tab does (`_go_away()`): the game must come back to it,
 ## or start again on its title and continue the slot with a player in the
 ## world; `TURNS` times too it turns the view to another shape the game shows
@@ -112,8 +112,6 @@ const MOUSE_SHARE := 0.25
 ## How far from the player it points the mouse in play, at most, in pixels of
 ## the view: about where a player aims what they use.
 const MOUSE_REACH := 40.0
-## The gamepad it plays with.
-const PAD_DEVICE := 0
 ## The physics frames a layout that reaches outside the view is given to
 ## settle (a list just rebuilt, a line that wraps) before the run fails.
 const SETTLE_FRAMES := 3
@@ -123,6 +121,7 @@ const MENU_FIT := "res://tiamat/core/test/menu_fit.gd"
 ## Its fingers on the screen while it plays by touch.
 const TouchFingers := preload("res://tiamat/core/test/touch_fingers.gd")
 const MouseHand := preload("res://tiamat/core/test/mouse_hand.gd")
+const PadHand := preload("res://tiamat/core/test/pad_hand.gd")
 const SaveEdits := preload("res://tiamat/core/test/save_edits.gd")
 const PlaySettings := preload("res://tiamat/core/test/play_settings.gd")
 ## How many of the values of each part of the save (a section, the header)
@@ -137,6 +136,10 @@ const AWAYS := 3
 ## screen, in turn; and what it tells one the player comes back to.
 const AWAY_NOTIFICATIONS: Array[int] = [Node.NOTIFICATION_APPLICATION_FOCUS_OUT, Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT, Node.NOTIFICATION_APPLICATION_PAUSED]
 const BACK_NOTIFICATIONS: Array[int] = [Node.NOTIFICATION_APPLICATION_RESUMED, Node.NOTIFICATION_APPLICATION_FOCUS_IN, Node.NOTIFICATION_WM_WINDOW_FOCUS_IN]
+## The share of its steps over a dialog window that say yes to it
+## (`_say_yes()`): a load, a return to the title, a quit, the settings put
+## back, a sale. The rest cancel it or move along its buttons.
+const YES_SHARE := 0.1
 ## How many times, at frames drawn at random, it turns the view to another
 ## shape the game shows (`_turn_view()`), whatever is open.
 const TURNS := 2
@@ -169,10 +172,10 @@ var _fingers: TouchFingers
 # Its hand on the mouse, while it plays with keys.
 var _hand: MouseHand
 # Whether it plays with a gamepad now; the actions a pad presses; and the
-# pad's press of each action it holds, which its release lets go of.
+# pad in its hands.
 var _by_pad := false
 var _pad_actions: Array[StringName] = []
-var _pad_held: Dictionary[StringName, InputEvent] = {}
+var _pad: PadHand
 # The frames it sends the game away at, the latest first; and how many times
 # the player came back to it as it was, and started it again and continued,
 # from the autosave it wrote on leaving or from an older save.
@@ -181,9 +184,12 @@ var _came_back := 0
 var _continued := 0
 var _continued_older := 0
 # How many times the game asked to quit (`GameSession.quitting`), and how
-# many of them the player started it again after.
+# many of them the player started it again after; how many times it pressed
+# yes to a dialog window, and returned to the title.
 var _quits_asked := 0
 var _quits := 0
+var _yeses := 0
+var _titles := 0
 # The frames it turns the view at, the latest first; and the size of the
 # view it plays in, which the shapes it turns to are drawn about.
 var _turns: Array[int] = []
@@ -207,6 +213,7 @@ func _run() -> void:
 	_fingers.told = _tell
 	_hand = MouseHand.new(root)
 	_hand.told = _tell
+	_pad = PadHand.new(_random)
 	_seed_new_games()
 	var session := root.get_node("GameSession")
 	session.set(&"quits", false)
@@ -241,8 +248,14 @@ func _run() -> void:
 		# or a turn of the view moves on.
 		if not _printed_nothing(_describe()):
 			return
-		if _quits_asked > _quits and not await _quit_and_start_again():
-			return
+		if _quits_asked > _quits:
+			_quits = _quits_asked
+			if not await _play_on("quit"):
+				return
+		elif _on_title():
+			_titles += 1
+			if not await _play_on("returned to its title"):
+				return
 		# A turn due waits a while for something to be open, where a view
 		# that changes shape shows the most.
 		while not _turns.is_empty() and _played >= _turns.back() and (not _in_play() or _played >= _turns.back() + CHECK_EVERY):
@@ -266,7 +279,8 @@ func _run() -> void:
 			return
 	if await _back_to_play():
 		print("%s: played %d frames in %s, from %s to %s on the clock" % [smoke_name, _played, ", ".join(_places.keys().map(func(place: String) -> String: return place.get_file().get_basename())), _clock_from, _clock_text()])
-		print("%s: went away %d times: came back %d, started again and continued %d, %d of them from an older save than one written on leaving; quit and started again %d times" % [smoke_name, _came_back + _continued, _came_back, _continued, _continued_older, _quits])
+		print("%s: went away %d times: came back %d, started again and continued %d, %d of them from an older save than one written on leaving" % [smoke_name, _came_back + _continued, _came_back, _continued, _continued_older])
+		print("%s: said yes to a dialog window %d times, quit and started again %d times and returned to the title %d" % [smoke_name, _yeses, _quits, _titles])
 		_check_costs()
 		await _read_edited_saves()
 		_printed_nothing("as it read its save back edited and loaded the saves edited all over; %s" % _describe())
@@ -340,18 +354,22 @@ func _go_away() -> bool:
 		_continued_older += 1
 	return await _back_to_play()
 
-# The game asked to quit (`GameSession.quit_game()`, which quits nothing in
-# the run): the player starts it again (`_start_again()`), or, where the slot
-# holds no save to continue, starts a new game.
-func _quit_and_start_again() -> bool:
-	_quits = _quits_asked
+# The game left play (`how`): it quit (`GameSession.quit_game()`, which quits
+# nothing in the run), or returned to its title. The player continues the
+# slot (`_start_again()`), or starts a new game where it holds no save.
+func _play_on(how: String) -> bool:
 	_release_all()
 	await _settle()
 	if not bool(root.get_node("SaveManager").call("has_save")):
-		_tell("quit, then a new game")
+		_tell("%s, then a new game" % how)
 		return await _start_play()
-	_tell("quit and started again")
-	return await _start_again("quit") and await _back_to_play()
+	_tell("%s, then continued" % how)
+	return await _start_again(how) and await _back_to_play()
+
+# Whether the game stands on its title (its main scene, in no place), done
+# changing: the player said yes to a return to it.
+func _on_title() -> bool:
+	return _scene_name() == String(ProjectSettings.get_setting("application/run/main_scene")) and not _in_place() and not bool(root.get_node("GameSession").call("is_changing")) and not bool(root.get_node("Transition").call("is_covering"))
 
 # Waits, for as long as a new game may take, until no new game, load, travel
 # or fade changes the scene.
@@ -365,7 +383,8 @@ func _settle() -> void:
 		await _frames(1)
 
 # Starts the game again once it ended (`how`, for a failure): it returns to
-# the title, as a game started again opens on it, and continues the slot there
+# the title (where it is not there already), as a game started again opens on
+# it, and continues the slot there
 # (`GameSession.continue_game()`), or waits for the game's first scene to
 # continue it where the game has no title (a desk pet). The game must stand in
 # a place again (`_in_place()`): one a player walks, with its player in the
@@ -381,7 +400,7 @@ func _start_again(how: String) -> bool:
 		told[1] = true
 		told[2] = success
 	manager.connect(&"load_completed", on_loaded)
-	if not bool(session.call("return_to_title")):
+	if not _on_title() and not bool(session.call("return_to_title")):
 		manager.disconnect(&"load_completed", on_loaded)
 		_fail("After %d frames, the game %s did not start again on its title: %s" % [_played, how, _describe()])
 		return false
@@ -515,66 +534,20 @@ func _play_by_touch() -> void:
 func _play_by_pad(actions: Array[StringName]) -> void:
 	_release_all()
 	_by_pad = true
-	_pad_actions.assign(actions.filter(func(action: StringName) -> bool: return not _pad_events(action).is_empty()))
+	_pad_actions.assign(actions.filter(func(action: StringName) -> bool: return not PadHand.events_of(action).is_empty()))
 	# A pad of a maker drawn from the run's stream, whose buttons the prompts
 	# name as it prints them; the styles as the service names them.
 	var prompts := root.get_node("InputPrompts")
 	var styles: Dictionary = prompts.get_script().get_script_constant_map()["GamepadStyle"]
 	var style: String = styles.keys()[_random.randi_range(0, styles.size() - 1)]
-	prompts.set("_gamepad_device", PAD_DEVICE)
+	prompts.set("_gamepad_device", PadHand.DEVICE)
 	prompts.call("_set_gamepad_style", styles[style])
 	print("%s: plays with a %s gamepad from frame %d, %d of its actions on the pad" % [smoke_name, style.capitalize(), _played, _pad_actions.size()])
-
-# The presses of a gamepad the input map gives `action`: its buttons and the
-# ways of its sticks and triggers.
-static func _pad_events(action: StringName) -> Array[InputEvent]:
-	var events: Array[InputEvent] = []
-	if InputMap.has_action(action):
-		for event: InputEvent in InputMap.action_get_events(action):
-			if event is InputEventJoypadButton or event is InputEventJoypadMotion:
-				events.append(event)
-	return events
 
 # Whether pressing `action` accepts what is open: `ui_accept`, or, with a
 # gamepad, an action the pad presses with a button that accepts too.
 func _accepts(action: StringName) -> bool:
-	if action == &"ui_accept":
-		return true
-	if not _by_pad:
-		return false
-	for event: InputEvent in _pad_events(action):
-		for accept: InputEvent in _pad_events(&"ui_accept"):
-			if event.is_match(accept):
-				return true
-	return false
-
-# The pad's press of `action`, one of its buttons or stick ways at random, or
-# the release of the press it holds; null where no pad presses it.
-func _pad_event(action: StringName, pressed: bool) -> InputEvent:
-	var bound: InputEvent = null
-	if pressed:
-		var events := _pad_events(action)
-		if events.is_empty():
-			return null
-		bound = events[_random.randi_range(0, events.size() - 1)]
-		_pad_held[action] = bound
-	elif _pad_held.has(action):
-		bound = _pad_held[action]
-		_pad_held.erase(action)
-	else:
-		return null
-	if bound is InputEventJoypadButton:
-		var button := InputEventJoypadButton.new()
-		button.button_index = (bound as InputEventJoypadButton).button_index
-		button.pressed = pressed
-		button.pressure = 1.0 if pressed else 0.0
-		button.device = PAD_DEVICE
-		return button
-	var motion := InputEventJoypadMotion.new()
-	motion.axis = (bound as InputEventJoypadMotion).axis
-	motion.axis_value = signf((bound as InputEventJoypadMotion).axis_value) if pressed else 0.0
-	motion.device = PAD_DEVICE
-	return motion
+	return action == &"ui_accept" or (_by_pad and PadHand.accepts(action))
 
 # Whether nothing is wrong with what is open (`_open_problems()`) for long:
 # a problem the same a few frames later fails the run; one that changed
@@ -625,6 +598,9 @@ func _open_problems() -> PackedStringArray:
 
 # Holds one or two actions for a moment, then lets go.
 func _press_some(actions: Array[StringName]) -> void:
+	if _has_window() and _random.randf() < YES_SHARE:
+		await _say_yes()
+		return
 	var in_play := _in_play()
 	if in_play:
 		_places[_scene_name()] = true
@@ -642,15 +618,39 @@ func _press_some(actions: Array[StringName]) -> void:
 		var action := _choose(actions, in_play)
 		if not chosen.has(action):
 			chosen.append(action)
-	# A dialog window asks before what cannot be undone: a quit, a return to
-	# the title. Its cancel and its arrows are pressed, never its accept, nor
-	# what a pad presses with the button that accepts (its A, which uses too).
+	# A dialog window asks before what cannot be undone: a load, a return to
+	# the title, a quit. Its cancel and its arrows are pressed here, not its
+	# accept, nor what a pad presses with the button that accepts (its A,
+	# which uses too): the player says yes on purpose (`_say_yes()`).
 	if _has_window():
 		chosen.assign(chosen.filter(func(action: StringName) -> bool: return not _accepts(action)))
 	for action: StringName in chosen:
 		_press(action, true)
 	var hold := _random.randi_range(10, 60) if in_play else _random.randi_range(2, 8)
 	await _frames(hold)
+	_release_all()
+	await _frames(2)
+
+# Says yes to the dialog window on top, as the player does with what they
+# play with: taps its accept button by touch, clicks it with the mouse, or
+# moves the focus to it and presses accept (a pad's button for it).
+func _say_yes() -> void:
+	var windows := root.get_embedded_subwindows().filter(func(window: Window) -> bool: return window is AcceptDialog and window.visible)
+	if windows.is_empty():
+		return
+	var dialog := windows.back() as AcceptDialog
+	var ok := dialog.get_ok_button()
+	var at := Vector2(dialog.position) + ok.get_global_transform_with_canvas() * (ok.size * 0.5)
+	_yeses += 1
+	if _by_touch:
+		_fingers.press(TouchFingers.STICK, at, "yes to '%s'" % dialog.title)
+	elif not _by_pad and _random.randf() < MOUSE_SHARE:
+		_hand.move_to(at, 2)
+		_hand.press(MOUSE_BUTTON_LEFT)
+	else:
+		ok.grab_focus()
+		_press(&"ui_accept", true)
+	await _frames(4)
 	_release_all()
 	await _frames(2)
 
@@ -902,7 +902,7 @@ func _scene_name() -> String:
 	return current_scene.scene_file_path if current_scene != null else "no scene"
 
 func _press(action: StringName, pressed: bool) -> void:
-	var event: InputEvent = _pad_event(action, pressed) if _by_pad else null
+	var event: InputEvent = _pad.event(action, pressed) if _by_pad else null
 	if event == null and not (_by_pad and pressed):
 		var key := InputEventAction.new()
 		key.action = action
