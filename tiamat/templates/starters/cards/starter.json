@@ -1,0 +1,4 @@
+{
+  "description": "A world seen from above with card duels: the cards module's duel ring at the lookout plays a duel of a starter deck against two bandits",
+  "modules": ["cards"]
+}

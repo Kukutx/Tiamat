@@ -235,6 +235,29 @@ test("a new game begins from the rts starter: a war table at the lookout that pl
   }
 });
 
+test("a new game begins from the cards starter: a duel ring at the lookout that plays a card duel", () => {
+  const out = tempFile("tiamat-cards-starter-test");
+  try {
+    assert.ok(listStarters().includes("cards"), "the card duel's starter");
+    const game = createGame({ id: "probe", name: "Probe Game", starter: "cards", out });
+    assert.deepEqual(game.modules, ["cards", "damage"], "the modules the starter needs, with those they require");
+    const lookout = fs.readFileSync(gamePath(game, "game", "world", "lookout.tscn"), "utf8");
+    assert.ok(lookout.includes('minigame_id = &"duel"'), "a duel ring at the lookout plays the duel");
+    const duel = fs.readFileSync(gamePath(game, "game", "data", "cards", "duel.tres"), "utf8");
+    assert.ok(duel.includes("res://tiamat/modules/cards/view/card_duel_game.tscn"), "a card duel");
+    const content = fs.readFileSync(gamePath(game, "game", "data", "content.tres"), "utf8");
+    for (const entry of ["duel", "duel_bandits", "foe_bandit", "card_strike", "card_defend", "card_sweep", "card_stab", "card_guard"]) {
+      assert.ok(content.includes(`res://game/data/cards/${entry}.tres`), `the game's content lists ${entry}`);
+    }
+    assert.ok(fs.existsSync(gamePath(game, "game", "i18n", "duels.zh_CN.po")), "its own catalog beside the template's");
+    assert.ok(fs.existsSync(gamePath(game, "test", "unit", "test_cards_start.gd")), "and the starter's own test");
+    assert.ok(projectInSync(game));
+    assert.equal(quietly(() => checkLocalization(game)), 0);
+  } finally {
+    removeRecursive(out);
+  }
+});
+
 test("a new game begins from the farm starter: a field by the start, and the tools and seeds to farm it", () => {
   const out = tempFile("tiamat-farm-starter-test");
   try {

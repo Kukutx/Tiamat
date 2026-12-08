@@ -76,7 +76,7 @@ func describe_hits(hits: Array[Dictionary]) -> String:
 			if hit.has("affliction"):
 				var affliction := tr((hit["affliction"] as AfflictionData).display_name)
 				lines.append(tr("You suffer %s.") % affliction if you else tr("%s suffers %s.") % [who, affliction])
-			if fighter.is_down():
+			if hit.get("defeated", false):
 				lines.append(tr("You are defeated.") if you else tr("%s is defeated.") % who)
 			continue
 		var block := int(hit.get("block", 0))

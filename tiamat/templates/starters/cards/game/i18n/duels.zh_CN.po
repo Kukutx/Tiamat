@@ -1,0 +1,41 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: New Game\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Duel Ring"
+msgstr "决斗场"
+
+msgid "Fight the Bandits"
+msgstr "迎战强盗"
+
+msgid "Bandits on the Path"
+msgstr "拦路强盗"
+
+msgid "Two bandits block the path below the lookout. Play your cards to drive them off."
+msgstr "两名强盗拦在瞭望台下的小路上。打出你的牌，把他们赶走。"
+
+msgid "Health Left"
+msgstr "剩余生命"
+
+msgid "Bandit"
+msgstr "强盗"
+
+msgid "Strike"
+msgstr "斩击"
+
+msgid "Defend"
+msgstr "防御"
+
+msgid "Sweep"
+msgstr "横扫"
+
+msgid "Stab"
+msgstr "刺击"
+
+msgid "Guard"
+msgstr "防守"

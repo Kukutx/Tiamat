@@ -8,8 +8,9 @@ extends GutTest
 ## the caller's deck replaces the duel's; an unknown duel ends it at once, and
 ## a definition that names one, or a deck of unknown cards, is a content
 ## problem; the player's choice of foe strength; each fight of a duel shuffles
-## anew; a language picked mid-duel tells it all anew; the duel fits each
-## view; the words serve any view (`CardDuelText`).
+## anew; a line told again keeps what it told, and a language picked
+## mid-duel tells it all anew; the duel fits each view; the words serve any
+## view (`CardDuelText`).
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 const CardsFixture := preload("res://tiamat/modules/cards/test/cards_fixture.gd")
@@ -182,6 +183,15 @@ func test_each_fight_of_a_duel_shuffles_anew() -> void:
 	(func() -> void: await MiniGameHost.run(MINIGAME)).call()
 	assert_eq(WorldState.get_int(key), 2, "the second fight rolls on its own stream")
 
+func test_a_line_told_again_keeps_what_it_told() -> void:
+	(func() -> void: await MiniGameHost.run(PACK_MINIGAME)).call()
+	var game := _game()
+	game.duel.player.health = 10
+	game.get_end_turn_button().pressed.emit()
+	assert_true(game.duel.is_over, "the wolf's bite leaves 5, the brute's double bite fells the player")
+	var told: String = game.find_children("*", "Label", true, false).map(func(label: Node) -> String: return (label as Label).text).filter(func(text: String) -> bool: return text.contains(tr("You take %d.") % 5))[0]
+	assert_eq(told.count(tr("You are defeated.")), 1, "the brute's blow fells the player, not the wolf's told after it")
+
 func test_a_language_picked_mid_duel_tells_it_all_anew() -> void:
 	(func() -> void: await MiniGameHost.run(PACK_MINIGAME)).call()
 	var game := _game()
@@ -240,11 +250,14 @@ func _shows(game: CardDuelGame, text: String) -> bool:
 func _tells(game: CardDuelGame, text: String) -> bool:
 	return game.find_children("*", "Button", true, false).any(func(button: Node) -> bool: return (button as Button).text.split("\n").has(text))
 
-func _press(game: CardDuelGame, action: StringName) -> void:
+# Presses `action` as the player would: through the viewport, past whatever
+# has focus, to the duel.
+func _press(_game: CardDuelGame, action: StringName) -> void:
 	var event := InputEventAction.new()
 	event.action = action
 	event.pressed = true
-	game._unhandled_input(event)
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 
 # Whether `condition` holds within `seconds`. GUT's own waits stop while the
 # world is paused, as it is for a minigame; the tree's frames go on.

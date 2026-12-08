@@ -15,8 +15,9 @@ tiamat/templates/   The template tools/new_game.js creates a game from, and the 
                       that begin one in another genre (starters/platformer: a side view;
                       starters/action: a fight seen from above; starters/tactics:
                       battles on a grid; starters/rts: battles commanded as they run;
-                      starters/farm: a field to farm; starters/roguelite: runs into
-                      a cave, on the action starter)
+                      starters/cards: card duels; starters/farm: a field to farm;
+                      starters/roguelite: runs into a cave, on the action starter;
+                      starters/village: a village to settle into)
 tiamat/tiamat.json  The core's autoloads, the modules with the modules each one requires and the
                       addons and autoloads each one uses, and the addons every game links
 addons/               Vendored third-party Godot addons shared by every game (Dialogue Manager, GUT)
@@ -51,7 +52,7 @@ node tools/link.js
 
 Then open `games/<id>/project.godot` in a stable Godot 4.x editor. The shared engine baseline is `.godot-version` (currently 4.7.2); newer stable 4.x releases are allowed locally. The tooling needs Node.js 26 (the current LTS) or newer and has no other dependency; tools use `--godot-bin <path>`, else `GODOT_BIN`, else `godot` from `PATH`. Every tool says what it does and lists its options with `--help` (`node tools/export.js --help`).
 
-Create a new game, a small one that plays on the core and the modules it names (with every module they require; none without `--modules`), seen from above, from the side with `--starter platformer`, with a fight in it with `--starter action`, with battles on a grid with `--starter tactics`, with battles the player commands as they run with `--starter rts`, with a field to farm with `--starter farm`, or with runs into a cave on that fight with `--starter roguelite`, with:
+Create a new game, a small one that plays on the core and the modules it names (with every module they require; none without `--modules`), seen from above, from the side with `--starter platformer`, with a fight in it with `--starter action`, with battles on a grid with `--starter tactics`, with battles the player commands as they run with `--starter rts`, with card duels with `--starter cards`, with a field to farm with `--starter farm`, with runs into a cave on that fight with `--starter roguelite`, or with a village to settle into with `--starter village`, with:
 
 ```text
 node tools/new_game.js --id <id> --name "<Game Name>" [--description "<One line>"] [--modules <module>[,<module>...]] [--starter <starter>]
