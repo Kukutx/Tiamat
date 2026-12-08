@@ -45,7 +45,8 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## world of each new game where the game rolls a fresh one; up to its first
 ## travel, since a place loads in the background, for as many frames as the
 ## machine takes, and the run goes on from wherever play stands by then. An
-## error the game prints fails it, as in every smoke. It accepts nothing in a
+## error or a warning the game prints fails it, as in every smoke, at the
+## step it printed it in, told with the latest presses. It accepts nothing in a
 ## dialog window (a quit, a return to the title), so it plays on to its end,
 ## and `AWAYS` times, at frames drawn at random, it sends the game away as a
 ## phone or a browser tab does (`_go_away()`): the game must come back to it,
@@ -228,6 +229,7 @@ func _run() -> void:
 		print("%s: went away %d times: came back %d, started again and continued %d, %d of them from an older save than one written on leaving" % [smoke_name, _came_back + _continued, _came_back, _continued, _continued_older])
 		_check_costs()
 		await _read_edited_saves()
+		_printed_nothing("as it read its save back edited and loaded the saves edited all over; %s" % _describe())
 
 # Reads the save of where the run stands edited by hand, and loads a few
 # edited all over (`save_edits.gd`), then the save as it was: Back must still
@@ -514,6 +516,10 @@ func _pad_event(action: StringName, pressed: bool) -> InputEvent:
 # meanwhile (a picture sliding in, a list laying itself out) is still in
 # motion, and is measured again at the next check.
 func _open_is_sound() -> bool:
+	# What the game printed fails the run where it printed it, told with the
+	# latest presses.
+	if not _printed_nothing(_describe()):
+		return false
 	var before := _open_problems()
 	if before.is_empty():
 		return true

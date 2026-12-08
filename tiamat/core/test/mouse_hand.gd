@@ -17,6 +17,9 @@ extends RefCounted
 ## tells its latest presses.
 var told := Callable()
 
+# The controls the engine reads the pointer for with no script of theirs.
+const NATIVE: Array[StringName] = [&"ItemList", &"Tree", &"TabBar", &"Slider", &"ScrollBar", &"SpinBox", &"LineEdit", &"TextEdit"]
+
 var _root: Window
 # Where the pointer is, in the view.
 var _at := Vector2.ZERO
@@ -41,6 +44,8 @@ func move_to(at: Vector2, steps := 1) -> void:
 		event.button_mask = _held
 		_place(event, to)
 		Input.parse_input_event(event)
+		# Sent now: the engine would fold the motions of a frame into one.
+		Input.flush_buffered_events()
 		_at = to
 
 ## Presses the mouse button `button` where the pointer is.
@@ -72,7 +77,8 @@ func release_all() -> void:
 
 ## The controls a click may land on where something holds the player (a
 ## menu, a talk's answers, a board): the buttons that show and are open, and
-## the controls of a script of their own that read the pointer, with their
+## the controls that read the pointer (a list, a slider, a scroll bar, a
+## field, or a control of a script of its own that reads it), with their
 ## middle in the view; none of a dialog window's (only Back closes one) nor
 ## of the touch controls.
 func clickable() -> Array[Control]:
@@ -87,7 +93,7 @@ func clickable() -> Array[Control]:
 		var reads := button != null and not button.disabled
 		if button == null and control.mouse_filter != Control.MOUSE_FILTER_IGNORE:
 			# Asked of the control: its script's own methods are its instance's.
-			reads = control.has_method(&"_gui_input") or control.has_method(&"_get_drag_data")
+			reads = control.has_method(&"_gui_input") or control.has_method(&"_get_drag_data") or _is_native(control)
 		if reads and view.has_point(control.get_global_transform_with_canvas() * (control.size * 0.5)):
 			found.append(control)
 	return found
@@ -103,6 +109,12 @@ func _send(button: MouseButton, pressed: bool) -> void:
 func _place(event: InputEventMouse, at: Vector2) -> void:
 	event.position = _root.get_final_transform() * at
 	event.global_position = event.position
+
+static func _is_native(control: Control) -> bool:
+	for kind: StringName in NATIVE:
+		if control.is_class(kind):
+			return true
+	return false
 
 static func _mask_of(button: MouseButton) -> int:
 	return 1 << (button - 1)
