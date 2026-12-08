@@ -114,6 +114,9 @@ const SWEEP_SEEDS = 8;
 // The first seed of the first sweep: the seeds a pull request's soak plays,
 // and those a person picks by hand, are small numbers.
 const SWEEP_FIRST_SEED = 1000;
+// The minutes a sweep job may plan to play: the limit of each job of
+// soak-sweep.yml (90) less its setup, imports and the upload of the logs.
+const SWEEP_MINUTES = 70;
 
 // The seeds a soak sweep plays: those a manual run gives (`given`), else a
 // block of SWEEP_SEEDS seeds for each run number, so each sweep plays seeds
@@ -126,12 +129,21 @@ function sweepSeeds(given, runNumber) {
   return `${first}-${first + SWEEP_SEEDS - 1}`;
 }
 
+// About how many minutes `seeds` runs of `frames` take, `jobs` side by
+// side: a run plays its frames in real time, 60 a second, and its loads,
+// checks and saves on top, which the plan counts as half its frames again
+// and a minute more.
+function sweepMinutes(seeds, frames, jobs) {
+  return Math.ceil(Math.ceil(seeds / jobs) * ((frames / 60 / 60) * 1.5 + 1));
+}
+
 // Plays the random-play soak of one game (--game) or one new-game check
 // (--scaffold) under the sweep's seeds (INPUT_SEEDS, else sweepSeeds) and for
 // INPUT_FRAMES frames, else the soak's own length. A game without a soak
-// plays nothing.
+// plays nothing, and a manual run that asks for more than the job has time
+// for plays nothing either: the job would end before it kept any log.
 async function soakSweep({ game, scaffold }) {
-  const { hasSoak, parseCount, parseSeeds, validate } = require("./validate");
+  const { SOAK_FRAMES, defaultJobs, hasSoak, parseCount, parseSeeds, validate } = require("./validate");
   if (Boolean(game) === Boolean(scaffold)) fail("soak-sweep takes one --game or one --scaffold.");
   if (game && !hasSoak(loadGame(game))) {
     console.log(`::notice::${game} has no random-play soak; it plays no seed.`);
@@ -140,8 +152,13 @@ async function soakSweep({ game, scaffold }) {
   const seeds = sweepSeeds(process.env.INPUT_SEEDS, process.env.GITHUB_RUN_NUMBER);
   const given = String(process.env.INPUT_FRAMES || "").trim();
   const frames = given ? parseCount("INPUT_FRAMES", given) : null;
+  const playing = parseSeeds(seeds);
+  const minutes = sweepMinutes(playing.length, frames || SOAK_FRAMES, defaultJobs());
+  if (minutes > SWEEP_MINUTES) {
+    fail(`${playing.length} seeds of ${frames || SOAK_FRAMES} frames take about ${minutes} minutes here, past the ${SWEEP_MINUTES} a sweep job plays: ask for fewer seeds or frames.`);
+  }
   appendSummary(`## Soak sweep of ${game || `the new game ${scaffold}`}\n\nSeeds ${seeds}${frames ? `, ${frames} frames each` : ""}.\n`);
-  await validate({ games: game ? [game] : [], scaffold: scaffold ? [scaffold] : [], seeds: parseSeeds(seeds), frames });
+  await validate({ games: game ? [game] : [], scaffold: scaffold ? [scaffold] : [], seeds: playing, frames });
 }
 
 // The verdict of a CI run, from the results of the jobs it needs (NEEDS, the
@@ -348,7 +365,7 @@ const COMMANDS = {
   "soak-sweep": (values) => soakSweep({ game: values.game, scaffold: values.scaffold }),
 };
 
-module.exports = { releaseNotes, runWithin, selectGames, selectScaffolds, sweepSeeds };
+module.exports = { releaseNotes, runWithin, selectGames, selectScaffolds, sweepMinutes, sweepSeeds };
 
 if (require.main === module) {
   main(async () => {

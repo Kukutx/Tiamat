@@ -253,7 +253,8 @@ const FRAMES_VARIABLE = "TIAMAT_PLAY_FRAMES";
 const SOAK_FRAMES = 3600;
 
 // The seeds `text` names, in its order and each once: whole numbers and
-// ranges of them, "101-120" or "7,9,13".
+// ranges of them, "101-120" or "7,9,13", each one a JavaScript number counts
+// exactly (up to Number.MAX_SAFE_INTEGER), which the soak reads whole.
 function parseSeeds(text) {
   const seeds = [];
   for (const part of String(text).split(",")) {
@@ -261,6 +262,8 @@ function parseSeeds(text) {
     if (!match) fail(`--seeds takes whole numbers and ranges of them, such as 101-120 or 7,9,13; '${part.trim()}' is neither.`);
     const first = Number(match[1]);
     const last = match[2] === undefined ? first : Number(match[2]);
+    // Past the safe integers, adding one leaves a number as it was.
+    if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last)) fail(`--seeds: ${part.trim()} is past the largest seed, ${Number.MAX_SAFE_INTEGER}.`);
     if (last < first) fail(`--seeds: the range ${part.trim()} runs backwards.`);
     if (last - first >= MOST_SEEDS) fail(`--seeds: a sweep plays at most ${MOST_SEEDS} seeds.`);
     for (let seed = first; seed <= last; seed += 1) {
@@ -271,9 +274,9 @@ function parseSeeds(text) {
   return seeds;
 }
 
-// A whole number of at least 1 that `option` gives as `text`.
+// A whole number of at least 1 that `option` gives as `text`, a safe integer.
 function parseCount(option, text) {
-  if (!/^\d+$/.test(String(text)) || Number(text) < 1) fail(`${option} takes a whole number of at least 1, not '${text}'.`);
+  if (!/^\d+$/.test(String(text)) || Number(text) < 1 || !Number.isSafeInteger(Number(text))) fail(`${option} takes a whole number of at least 1, not '${text}'.`);
   return Number(text);
 }
 
@@ -318,14 +321,11 @@ async function playSoaks(godot, games, { seeds, frames, jobs }) {
   const failed = [];
   const homes = [];
   let next = 0;
-  const player = async (index) => {
-    // On Linux user:// lives under XDG_DATA_HOME: each player has its own.
-    const home = process.platform === "linux" ? tempFile(`tiamat-soak-home-${index}`) : null;
-    if (home) {
-      fs.mkdirSync(home, { recursive: true });
-      homes.push(home);
-    }
-    while (next < runs.length) {
+  // A player that throws (a log it cannot write) stops the others taking
+  // another run.
+  let stopped = false;
+  const play = async (home) => {
+    while (!stopped && next < runs.length) {
       const order = next;
       next += 1;
       const { game, seed } = runs[order];
@@ -345,11 +345,26 @@ async function playSoaks(godot, games, { seeds, frames, jobs }) {
       failed.push({ game, seed, order, problem, log: path.relative(rootPath(), log) });
     }
   };
-  try {
-    await Promise.all(Array.from({ length: sideBySide }, (_unused, index) => player(index)));
-  } finally {
-    for (const home of homes) removeRecursive(home);
-  }
+  const player = async (index) => {
+    try {
+      // On Linux user:// lives under XDG_DATA_HOME: each player has its own.
+      const home = process.platform === "linux" ? tempFile(`tiamat-soak-home-${index}`) : null;
+      if (home) {
+        homes.push(home);
+        fs.mkdirSync(home, { recursive: true });
+      }
+      await play(home);
+    } catch (error) {
+      stopped = true;
+      throw error;
+    }
+  };
+  // Every player ends its run before their homes go, and then the first
+  // error a player threw ends the sweep.
+  const ended = await Promise.allSettled(Array.from({ length: sideBySide }, (_unused, index) => player(index)));
+  for (const home of homes) removeRecursive(home);
+  const thrown = ended.find((outcome) => outcome.status === "rejected");
+  if (thrown) throw thrown.reason;
   console.log("");
   console.log(`Soak sweep: ${runs.length - failed.length} of ${runs.length} run(s) passed.`);
   return { runs: runs.length, failed: failed.sort((a, b) => a.order - b.order) };
@@ -502,7 +517,7 @@ async function validate({ godotBin, games = [], repository = true, gameSteps = t
   console.log(`Validation passed: ${scope.join(", ")}.`);
 }
 
-module.exports = { findTestScripts, hasSoak, listScaffolds, parseCount, parseSeeds, soakProblem, validate, validateProject };
+module.exports = { SOAK_FRAMES, defaultJobs, findTestScripts, hasSoak, listScaffolds, parseCount, parseSeeds, soakProblem, validate, validateProject };
 
 if (require.main === module) {
   main(async () => {
