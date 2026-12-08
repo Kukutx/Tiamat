@@ -9,7 +9,8 @@ extends Node
 ## night). While the session changes (`is_changing()`: a new game is set up or
 ## a save loads), what the services announce is not play; `play_started` marks
 ## the end of it. The game quits through it as well (`quit_game()`: a menu's
-## Quit, Back on a phone's title), so what must be done first hears of it.
+## Quit, Back on a phone's title), and it tells of the window closing too, so
+## what must be done first hears of either (`quitting`).
 ##
 ## The screen stays on while the time played runs, and is let sleep as the
 ## system says on the title and under the pause menu, so a phone left on a
@@ -47,8 +48,10 @@ signal passing_out(cause: StringName)
 ## Emitted when the player has passed out, woken and been saved: at home, or
 ## where they fell when home could not open.
 signal passed_out(cause: StringName, woke_at_home: bool)
-## Emitted as the player quits the game (`quit_game()`), before the tree quits:
-## what must be done before the game ends does it here.
+## Emitted as the player ends the game, before the tree quits: a quit
+## (`quit_game()`) or the window closing. What must be done before the game
+## ends does it here. Once a frame: a game that tells its nodes the window
+## closes and then quits announces it once.
 signal quitting
 
 ## The cause a defeat passes out with: the player lost what keeps them in the
@@ -72,6 +75,8 @@ var _playing := false
 var _screen_kept_on := bool(ProjectSettings.get_setting("display/window/energy_saving/keep_screen_on", true))
 # A browser's screen, which the engine keeps on nowhere.
 var _web_screen := WebScreenWake.new()
+# The frame `quitting` was last emitted in.
+var _quit_frame := -1
 
 func _ready() -> void:
 	# It counts the time played while the world is paused for play.
@@ -84,6 +89,11 @@ func _ready() -> void:
 	register_new_game_step(&"clock", NEW_GAME_ORDER_CLOCK, _reset_clock)
 	register_new_game_step(&"finish", NEW_GAME_ORDER_FINISH, WorldState.set_value.bind(NEW_GAME_FLAG, true))
 	SaveManager.load_completed.connect(_on_load_completed)
+
+func _notification(what: int) -> void:
+	# The window closing ends the game as a quit does (`AutoSave` saves on it).
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_announce_quit()
 
 func _process(delta: float) -> void:
 	var counting := _playing and not is_changing() and not InputLock.is_held(PauseMenu.MENU_ID)
@@ -170,9 +180,14 @@ func return_to_title() -> bool:
 ## saved here: the menu that quits asked the player first, and closing the
 ## window is the save point (`AutoSave`).
 func quit_game() -> void:
-	quitting.emit()
+	_announce_quit()
 	if quits:
 		get_tree().quit()
+
+func _announce_quit() -> void:
+	if _quit_frame != Engine.get_process_frames():
+		_quit_frame = Engine.get_process_frames()
+		quitting.emit()
 
 func initialize_new_game_state() -> void:
 	var starting := _starting_new_game
