@@ -51,10 +51,14 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## and `AWAYS` times, at frames drawn at random, it sends the game away as a
 ## phone or a browser tab does (`_go_away()`): the game must come back to it,
 ## or start again on its title and continue the slot with a player in the
-## world. Every `CHECK_EVERY` frames, and at the end, it checks that Back
-## (`TouchControls.back_step()`, the corner button of a phone), pressed again
-## and again, brings the game back to play from whatever is open: a menu, a
-## talk, a minigame, a dialog window. A player is never stuck. It times the
+## world; `TURNS` times too it turns the view to another shape the game shows
+## (as wide as a phone, as tall as a tablet, or back), as a window resized or
+## a tablet turned does, whatever is open, which must fit the new view, a
+## dialog window in its middle. Every `CHECK_EVERY` frames, and at the end, it
+## checks that Back (`TouchControls.back_step()`, the corner button of a
+## phone), pressed again and again, brings the game back to play from
+## whatever is open: a menu, a talk, a minigame, a dialog window. A player is
+## never stuck. It times the
 ## game's own work the while (`frame_cost_probe.gd`), in each place it plays
 ## in, travels left out: a place whose work cost more than `FRAME_BUDGET_MS` a
 ## frame, on average, in whatever the run did there (a crowd of creatures, a
@@ -130,6 +134,9 @@ const AWAYS := 3
 ## screen, in turn; and what it tells one the player comes back to.
 const AWAY_NOTIFICATIONS: Array[int] = [Node.NOTIFICATION_APPLICATION_FOCUS_OUT, Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT, Node.NOTIFICATION_APPLICATION_PAUSED]
 const BACK_NOTIFICATIONS: Array[int] = [Node.NOTIFICATION_APPLICATION_RESUMED, Node.NOTIFICATION_APPLICATION_FOCUS_IN, Node.NOTIFICATION_WM_WINDOW_FOCUS_IN]
+## How many times, at frames drawn at random, it turns the view to another
+## shape the game shows (`_turn_view()`), whatever is open.
+const TURNS := 2
 ## The actions of the menus it presses besides the game's own.
 const MENU_ACTIONS: Array[StringName] = [&"ui_accept", &"ui_cancel", &"ui_up", &"ui_down", &"ui_left", &"ui_right"]
 
@@ -173,6 +180,10 @@ var _aways: Array[int] = []
 var _came_back := 0
 var _continued := 0
 var _continued_older := 0
+# The frames it turns the view at, the latest first; and the size of the
+# view it plays in, which the shapes it turns to are drawn about.
+var _turns: Array[int] = []
+var _view_base := Vector2.ZERO
 
 func _run() -> void:
 	var asked := OS.get_environment(SEED_VARIABLE)
@@ -205,6 +216,11 @@ func _run() -> void:
 		_aways.append(_random.randi_range(BACK_WAIT, frames - 1))
 	_aways.sort()
 	_aways.reverse()
+	for _turn: int in TURNS:
+		_turns.append(_random.randi_range(1, frames - 1))
+	_turns.sort()
+	_turns.reverse()
+	_view_base = Vector2(root.content_scale_size)
 	var next_check := CHECK_EVERY
 	while _played < frames:
 		if not _by_touch and _played >= frames - int(frames * TOUCH_SHARE) and _in_play():
@@ -214,6 +230,16 @@ func _run() -> void:
 		if not await _open_is_sound():
 			return
 		await _press_some(actions)
+		# What the press printed fails the run here, before Back, a restart
+		# or a turn of the view moves on.
+		if not _printed_nothing(_describe()):
+			return
+		# A turn due waits a while for something to be open, where a view
+		# that changes shape shows the most.
+		while not _turns.is_empty() and _played >= _turns.back() and (not _in_play() or _played >= _turns.back() + CHECK_EVERY):
+			_turns.pop_back()
+			if not await _turn_view():
+				return
 		if _played >= next_check:
 			next_check += CHECK_EVERY
 			if not await _back_to_play():
@@ -434,6 +460,7 @@ func _play_by_touch() -> void:
 	root.get_node("InputPrompts").call("_set_using_touch", true)
 	var screen_fit: GDScript = load(SCREEN_FIT)
 	var phone: Vector2 = screen_fit.call("phone_size")
+	_view_base = phone
 	if bool(screen_fit.call("widens")):
 		phone.x = maxf(phone.x, roundf(phone.y * float(screen_fit.get(&"PHONE_ASPECT"))))
 	root.content_scale_size = Vector2i(phone)
@@ -736,7 +763,7 @@ func _back_to_play() -> bool:
 	for _press_count: int in BACK_MOST:
 		await _frames(BACK_WAIT)
 		if _in_play():
-			return true
+			return _printed_nothing(_describe())
 		if not _has_player() and String(touch.call("back_action")).is_empty():
 			print("%s: left play for %s after %d frames; a new game starts" % [smoke_name, _scene_name(), _played])
 			return await _start_play()
@@ -745,6 +772,46 @@ func _back_to_play() -> bool:
 		touch.call("back_step")
 	_fail("After %d frames, %d presses of Back left the game out of play: %s" % [_played, BACK_MOST, _describe()])
 	return false
+
+# Turns the view to another shape the game shows it in (`_view_shapes()`),
+# as a player resizes a window, turns a tablet or splits a phone's screen,
+# whatever is open then: what is open must fit the new view as it did the
+# old (`_open_is_sound()`, before the next press), and a dialog window keep
+# to its middle. False, with a failure, when one does not.
+func _turn_view() -> bool:
+	var shapes := _view_shapes()
+	shapes.erase(Vector2(root.content_scale_size))
+	if shapes.is_empty():
+		return true
+	var shape := shapes[_random.randi_range(0, shapes.size() - 1)]
+	_tell("view %s" % shape)
+	root.content_scale_size = Vector2i(shape)
+	print("%s: turns the view to %s at frame %d" % [smoke_name, shape, _played])
+	await _frames(SETTLE_FRAMES)
+	# A dialog window keeps to the middle of the view (`DialogCenter`); one
+	# larger than the view is told by `_open_is_sound()`.
+	var view := root.get_visible_rect()
+	for window: Window in root.get_embedded_subwindows():
+		var fits := Vector2(window.size).x <= view.size.x and Vector2(window.size).y <= view.size.y
+		if window is AcceptDialog and window.visible and fits and (Vector2(window.position) + Vector2(window.size) / 2.0).distance_to(view.get_center()) > 1.0:
+			_fail("After the view turned to %s, %s stays off its middle at %s; %s" % [shape, window.name, Rect2(window.position, window.size), _describe()])
+			return false
+	return true
+
+# The shapes of view the game shows about the size it plays in now: that
+# size, as wide as a phone held sideways where a wider screen widens it,
+# and as tall as a tablet where a taller one heightens it
+# (`screen_fit.gd`).
+func _view_shapes() -> Array[Vector2]:
+	var screen_fit: GDScript = load(SCREEN_FIT)
+	var shapes: Array[Vector2] = [_view_base]
+	var wide := Vector2(roundf(_view_base.y * float(screen_fit.get(&"PHONE_ASPECT"))), _view_base.y)
+	if bool(screen_fit.call("widens")) and wide.x > _view_base.x:
+		shapes.append(wide)
+	var tall := Vector2(_view_base.x, roundf(_view_base.x / float(screen_fit.get(&"TABLET_ASPECT"))))
+	if bool(screen_fit.call("heightens")) and tall.y > _view_base.y:
+		shapes.append(tall)
+	return shapes
 
 # What holds the game out of play, for a failure: the locks, the dialog
 # windows open, the focus and the scene.
