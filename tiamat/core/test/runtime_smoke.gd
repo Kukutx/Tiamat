@@ -12,8 +12,12 @@ extends SceneTree
 ## were, and quits with 1 when a check failed. In each place it arrives in
 ## (`_arrive()`) it times the game's own work for a while (`_time_frames()`):
 ## a place whose work grew past `FRAME_BUDGET_MS` a frame fails the smoke.
+## What the game prints as an error or a warning while the smoke runs
+## (`error_catcher.gd`) fails it too, at its end, or where a smoke asks
+## sooner (`_printed_nothing()`) with what it was doing then.
 
 const FrameCostProbe := preload("res://tiamat/core/test/frame_cost_probe.gd")
+const ErrorCatcher := preload("res://tiamat/core/test/error_catcher.gd")
 ## The most the game's own work may cost a frame, on average, in a place the
 ## smoke arrives in, in milliseconds. The games' places cost about a tenth of
 ## a millisecond: a slow machine stays far below it, and a place whose work
@@ -36,8 +40,12 @@ var save_directory := "user://runtime_smoke"
 var game_fade_seconds := 0.0
 
 var _failed := false
+# What the engine prints as an error or a warning, from the start.
+var _catcher: ErrorCatcher
 
 func _initialize() -> void:
+	_catcher = ErrorCatcher.new(smoke_name)
+	OS.add_logger(_catcher)
 	_run_smoke.call_deferred()
 
 ## The smoke's steps.
@@ -52,6 +60,16 @@ func _check(condition: bool, message: String) -> void:
 func _fail(message: String) -> void:
 	_failed = true
 	push_error("%s: %s" % [smoke_name, message])
+
+## Fails the smoke on each error or warning the game printed since it last
+## asked (`error_catcher.gd`), told with `context` (what it was doing): false
+## when there was one.
+func _printed_nothing(context := "") -> bool:
+	var printed := _catcher.take()
+	if printed.is_empty():
+		return true
+	_fail("The game printed %d error(s) or warning(s): %s%s" % [printed.size(), " | ".join(printed), "; " + context if not context.is_empty() else ""])
+	return false
 
 ## Waits until the travel to `scene_path` is over: false when it is not over
 ## within `frames` frames.
@@ -178,6 +196,8 @@ func _run_smoke() -> void:
 	await _run()
 	await _silence()
 	_cleanup()
+	_printed_nothing()
+	OS.remove_logger(_catcher)
 	if _failed:
 		quit(1)
 		return
