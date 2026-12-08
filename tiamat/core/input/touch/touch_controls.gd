@@ -146,7 +146,7 @@ func _process(delta: float) -> void:
 ## to its first) and quits when it has no step to go back.
 func go_back() -> void:
 	if not back_step():
-		get_tree().quit()
+		GameSession.quit_game()
 
 ## Goes back as `go_back()` does, short of quitting: false when there is
 ## nothing to close, pause or go back to, where going back quits.

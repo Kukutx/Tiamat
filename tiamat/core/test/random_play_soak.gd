@@ -48,8 +48,10 @@ extends "res://tiamat/core/test/runtime_smoke.gd"
 ## machine takes, and the run goes on from wherever play stands by then. An
 ## error or a warning the game prints fails it, as in every smoke, at the
 ## step it printed it in, told with the latest presses. It accepts nothing in a
-## dialog window (a quit, a return to the title), so it plays on to its end,
-## and `AWAYS` times, at frames drawn at random, it sends the game away as a
+## dialog window (a quit, a return to the title), so it plays on to its end;
+## a quit that asks nothing (`GameSession.quit_game()`) ends no run either:
+## the player starts the game again, as after the system ended it away. And
+## `AWAYS` times, at frames drawn at random, it sends the game away as a
 ## phone or a browser tab does (`_go_away()`): the game must come back to it,
 ## or start again on its title and continue the slot with a player in the
 ## world; `TURNS` times too it turns the view to another shape the game shows
@@ -155,14 +157,9 @@ var _pressed: PackedStringArray = []
 var _places: Dictionary[String, bool] = {}
 # The places it saw a player walk, by scene path: true.
 var _walked: Dictionary[String, bool] = {}
-# Times the game's own work each frame, from the start of the run.
+# Times the game's own work each frame, from the start of the run, and books
+# it to the place it was played in.
 var _probe: Node
-# What the game's own work cost in each place, by scene path: the
-# milliseconds of its frames' process work and of its physics steps, and how
-# many frames and steps it timed there.
-var _costs: Dictionary[String, PackedFloat64Array] = {}
-# The place of the frames it timed last.
-var _timed_place := ""
 # The world's clock as play started (`GameClock.get_time_text()`), told with
 # where it stands at the end, so a run tells how much of the day it played.
 var _clock_from := ""
@@ -183,6 +180,10 @@ var _aways: Array[int] = []
 var _came_back := 0
 var _continued := 0
 var _continued_older := 0
+# How many times the game asked to quit (`GameSession.quitting`), and how
+# many of them the player started it again after.
+var _quits_asked := 0
+var _quits := 0
 # The frames it turns the view at, the latest first; and the size of the
 # view it plays in, which the shapes it turns to are drawn about.
 var _turns: Array[int] = []
@@ -207,6 +208,9 @@ func _run() -> void:
 	_hand = MouseHand.new(root)
 	_hand.told = _tell
 	_seed_new_games()
+	var session := root.get_node("GameSession")
+	session.set(&"quits", false)
+	session.connect(&"quitting", func() -> void: _quits_asked += 1)
 	_probe = FrameCostProbe.new()
 	root.add_child(_probe)
 	load(MENU_FIT).call("show_text", self, load(GAME_LOCALES).get("SOURCE"), true)
@@ -237,6 +241,8 @@ func _run() -> void:
 		# or a turn of the view moves on.
 		if not _printed_nothing(_describe()):
 			return
+		if _quits_asked > _quits and not await _quit_and_start_again():
+			return
 		# A turn due waits a while for something to be open, where a view
 		# that changes shape shows the most.
 		while not _turns.is_empty() and _played >= _turns.back() and (not _in_play() or _played >= _turns.back() + CHECK_EVERY):
@@ -260,7 +266,7 @@ func _run() -> void:
 			return
 	if await _back_to_play():
 		print("%s: played %d frames in %s, from %s to %s on the clock" % [smoke_name, _played, ", ".join(_places.keys().map(func(place: String) -> String: return place.get_file().get_basename())), _clock_from, _clock_text()])
-		print("%s: went away %d times: came back %d, started again and continued %d, %d of them from an older save than one written on leaving" % [smoke_name, _came_back + _continued, _came_back, _continued, _continued_older])
+		print("%s: went away %d times: came back %d, started again and continued %d, %d of them from an older save than one written on leaving; quit and started again %d times" % [smoke_name, _came_back + _continued, _came_back, _continued, _continued_older, _quits])
 		_check_costs()
 		await _read_edited_saves()
 		_printed_nothing("as it read its save back edited and loaded the saves edited all over; %s" % _describe())
@@ -306,17 +312,12 @@ func _read_edited_saves() -> void:
 # goes, then the app pauses (the game autosaves where it can, the pause menu
 # opens over what runs unwatched, the touch controls let go), and the player
 # comes back. Half the time the game is as it was; the other half the system
-# ended it away and the player starts it again: it returns to the title, as a
-# game started again opens on it, and continues the slot there
-# (`GameSession.continue_game()`), or waits for the game's first scene to
-# continue it where the game has no title (a desk pet), from the autosave it
-# wrote on leaving where it could (a run or a minigame may hold saves back:
-# then an older one). The game must stand in a place again (`_in_place()`):
-# one a player walks, with its player in the world. False, with a failure,
-# when the game did not start again or continue.
+# ended it away and the player starts it again (`_start_again()`), from the
+# autosave it wrote on leaving where it could (a run or a minigame may hold
+# saves back: then an older one). False, with a failure, when the game did
+# not start again or continue.
 func _go_away() -> bool:
 	_release_all()
-	var manager := root.get_node("SaveManager")
 	var auto_save := root.get_node("AutoSave")
 	var written: Array[bool] = [false]
 	var on_saved := func(success: bool, _reason: String) -> void:
@@ -327,18 +328,52 @@ func _go_away() -> bool:
 	auto_save.disconnect(&"autosave_completed", on_saved)
 	for what: int in BACK_NOTIFICATIONS:
 		root.propagate_notification(what)
-	var ended := _random.randf() < 0.5 and bool(manager.call("has_save"))
+	var ended := _random.randf() < 0.5 and bool(root.get_node("SaveManager").call("has_save"))
 	_tell("away and %s" % ("ended" if ended else "back"))
 	if not ended:
 		_came_back += 1
 		return true
+	if not await _start_again("sent away and ended"):
+		return false
+	_continued += 1
+	if not written[0]:
+		_continued_older += 1
+	return await _back_to_play()
+
+# The game asked to quit (`GameSession.quit_game()`, which quits nothing in
+# the run): the player starts it again (`_start_again()`), or, where the slot
+# holds no save to continue, starts a new game.
+func _quit_and_start_again() -> bool:
+	_quits = _quits_asked
+	_release_all()
+	await _settle()
+	if not bool(root.get_node("SaveManager").call("has_save")):
+		_tell("quit, then a new game")
+		return await _start_play()
+	_tell("quit and started again")
+	return await _start_again("quit") and await _back_to_play()
+
+# Waits, for as long as a new game may take, until no new game, load, travel
+# or fade changes the scene.
+func _settle() -> void:
 	var session := root.get_node("GameSession")
 	var travel := root.get_node("WorldTravel")
 	var transition := root.get_node("Transition")
 	for _frame: int in START_MOST:
 		if not bool(session.call("is_changing")) and not bool(travel.call("is_traveling")) and not bool(transition.call("is_covering")):
-			break
+			return
 		await _frames(1)
+
+# Starts the game again once it ended (`how`, for a failure): it returns to
+# the title, as a game started again opens on it, and continues the slot there
+# (`GameSession.continue_game()`), or waits for the game's first scene to
+# continue it where the game has no title (a desk pet). The game must stand in
+# a place again (`_in_place()`): one a player walks, with its player in the
+# world. False, with a failure, when it did not.
+func _start_again(how: String) -> bool:
+	var manager := root.get_node("SaveManager")
+	var session := root.get_node("GameSession")
+	await _settle()
 	# What the load told, whether it ended, and whether it loaded.
 	var told: Array = ["", false, false]
 	var on_loaded := func(success: bool, message: String) -> void:
@@ -348,12 +383,12 @@ func _go_away() -> bool:
 	manager.connect(&"load_completed", on_loaded)
 	if not bool(session.call("return_to_title")):
 		manager.disconnect(&"load_completed", on_loaded)
-		_fail("After %d frames, the game sent away and ended did not start again on its title: %s" % [_played, _describe()])
+		_fail("After %d frames, the game %s did not start again on its title: %s" % [_played, how, _describe()])
 		return false
 	var title := String(ProjectSettings.get_setting("application/run/main_scene"))
 	for _frame: int in START_MOST:
 		await _frames(1)
-		if current_scene != null and current_scene.scene_file_path == title and not bool(transition.call("is_covering")):
+		if current_scene != null and current_scene.scene_file_path == title and not bool(root.get_node("Transition").call("is_covering")):
 			break
 	# A game with no title (a desk pet) continues the slot from its first
 	# scene itself: the run waits for that load rather than starting another.
@@ -368,58 +403,36 @@ func _go_away() -> bool:
 		loaded = bool(await session.call("continue_game"))
 	manager.disconnect(&"load_completed", on_loaded)
 	if not loaded:
-		_fail("After %d frames, the game sent away and started again did not continue the slot (%s): %s" % [_played, told[0], _describe()])
+		_fail("After %d frames, the game %s and started again did not continue the slot (%s): %s" % [_played, how, told[0], _describe()])
 		return false
-	_continued += 1
-	if not written[0]:
-		_continued_older += 1
 	await _frames(BACK_WAIT)
 	var player := get_first_node_in_group(&"player") as Node2D
 	if not _in_place():
-		_fail("After %d frames, the game continued after it was sent away opened no place, or one with no player in it: %s" % [_played, _scene_name()])
+		_fail("After %d frames, the game %s and continued opened no place, or one with no player in it: %s" % [_played, how, _scene_name()])
 		return false
 	if player != null:
-		_check(player.global_position.is_finite(), "The game continued after it was sent away put the player out of the world, at %s" % player.global_position)
-	return await _back_to_play()
+		_check(player.global_position.is_finite(), "The game %s and continued put the player out of the world, at %s" % [how, player.global_position])
+	return true
 
 # Books the frames the probe timed since it last asked to the place the
-# player is in, but leaves out those of a travel and the first in a place:
-# the work of loading and setting up a place is no frame of play there.
+# player is in (`FrameCostProbe.book()`): travels and the first frames in a
+# place left out.
 func _tally_costs() -> void:
 	var place := _scene_name()
-	var process: PackedFloat64Array = _probe.get(&"process_ms")
-	var physics: PackedFloat64Array = _probe.get(&"physics_ms")
-	_probe.set(&"process_ms", PackedFloat64Array())
-	_probe.set(&"physics_ms", PackedFloat64Array())
-	var arrived := current_scene != null and not bool(root.get_node("WorldTravel").call("is_traveling"))
-	var settled := arrived and place == _timed_place
-	# A travel forgets the place, so the first frames after it, which may
-	# still hold the arrival's work, are left out too.
-	_timed_place = place if arrived else ""
-	if not settled:
-		return
-	_places[place] = true
-	var cost: PackedFloat64Array = _costs.get(place, PackedFloat64Array([0.0, 0.0, 0.0, 0.0]))
-	for ms: float in process:
-		cost[0] += ms
-	for ms: float in physics:
-		cost[1] += ms
-	cost[2] += process.size()
-	cost[3] += physics.size()
-	_costs[place] = cost
+	if _probe.call(&"book", place, current_scene != null and not bool(root.get_node("WorldTravel").call("is_traveling"))):
+		_places[place] = true
 
 # Prints what a frame cost in each place, and fails the run where the game's
 # own work cost more than `FRAME_BUDGET_MS` a frame on average.
 func _check_costs() -> void:
 	_tally_costs()
-	for place: String in _costs:
-		var cost := _costs[place]
+	var costs: Dictionary = _probe.call(&"costs_by_place")
+	for place: String in costs:
+		var cost: PackedFloat64Array = costs[place]
 		var where := place.get_file().get_basename()
-		var process_ms := cost[0] / maxf(cost[2], 1.0)
-		var physics_ms := cost[1] / maxf(cost[3], 1.0)
-		print("Frame cost in %s: process %.2f ms, physics %.2f ms, over %d frames of play." % [where, process_ms, physics_ms, int(cost[2])])
-		_check(process_ms <= FRAME_BUDGET_MS, "The game's own process work in %s cost %.2f ms a frame in play, over the budget of %.1f ms" % [where, process_ms, FRAME_BUDGET_MS])
-		_check(physics_ms <= FRAME_BUDGET_MS, "The game's own physics work in %s cost %.2f ms a step in play, over the budget of %.1f ms" % [where, physics_ms, FRAME_BUDGET_MS])
+		print("Frame cost in %s: process %.2f ms, physics %.2f ms, over %d frames of play." % [where, cost[0], cost[1], int(cost[2])])
+		_check(cost[0] <= FRAME_BUDGET_MS, "The game's own process work in %s cost %.2f ms a frame in play, over the budget of %.1f ms" % [where, cost[0], FRAME_BUDGET_MS])
+		_check(cost[1] <= FRAME_BUDGET_MS, "The game's own physics work in %s cost %.2f ms a step in play, over the budget of %.1f ms" % [where, cost[1], FRAME_BUDGET_MS])
 
 # Starts a new game and waits until the player is in play there.
 func _start_play() -> bool:
@@ -681,27 +694,26 @@ func _walk_to_something() -> void:
 	await _frames(3)
 	_release_all()
 
-# By touch: in play, holds the stick one way, a button of the game's, or both,
-# or presses the corner button (a pause); where something holds the player,
-# what it shows (a minigame's buttons and stick), or taps one of the buttons
-# of what is open, or somewhere in the view, or the corner button (Back).
-# Then lets go.
+# By touch: holds the stick one way, a button of the game's, or both, where
+# they show (in play, and a minigame's), more often in play; or taps one of the
+# buttons of the screen (what is open, the HUD's, a game nobody walks), or
+# somewhere in the view, or presses the corner button (a pause, Back). Then
+# lets go.
 func _touch_some(in_play: bool) -> void:
 	var touch := root.get_node("TouchControls")
 	var shown: Array[StringName] = touch.call("get_shown_actions")
 	var stick := touch.call("get_stick") as Control
 	var roll := _random.randf()
-	var tappable: Array[Control] = []
-	if not in_play:
-		tappable = _fingers.tappable()
-	if roll < 0.9 and (in_play or (roll < 0.4 and not shown.is_empty())):
-		if roll < 0.65 and stick.is_visible_in_tree():
+	var tappable := _fingers.tappable()
+	var holds := 0.6 if in_play else 0.4
+	if roll < holds and (stick.is_visible_in_tree() or not shown.is_empty()):
+		if roll < holds * 0.7 and stick.is_visible_in_tree():
 			_fingers.hold_stick(Vector2.from_angle(_random.randf() * TAU))
-		if (roll >= 0.45 or not stick.is_visible_in_tree()) and not shown.is_empty():
+		if (roll >= holds * 0.5 or not stick.is_visible_in_tree()) and not shown.is_empty():
 			_fingers.hold_button(shown[_random.randi_range(0, shown.size() - 1)])
 	elif roll < 0.75 and not tappable.is_empty() and not _has_window():
 		_fingers.tap(tappable[_random.randi_range(0, tappable.size() - 1)])
-	elif roll < 0.85 and not _has_window():
+	elif roll < 0.9 and not _has_window():
 		var view := root.get_visible_rect()
 		_fingers.press(TouchFingers.STICK, view.position + Vector2(_random.randf(), _random.randf()) * view.size, "the view")
 	else:
