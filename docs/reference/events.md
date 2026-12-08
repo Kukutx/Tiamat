@@ -309,6 +309,7 @@ The signals of the foundation's autoloads. A trigger or a quest objective names 
 - `GameSession.play_started()`: Emitted when play starts after the session changed: a new game is ready, or a save finished loading. Mail checks its deliveries again here. What is announced while the session changes (`is_changing()`) is not replayed: `GameTriggers` and the quests drop it, since a load or a new game's steps set the state those events stand for.
 - `GameSession.passing_out(cause: StringName)`: Emitted when the player starts to pass out (`pass_out()`), before anything changes: a run in progress ends with it.
 - `GameSession.passed_out(cause: StringName, woke_at_home: bool)`: Emitted when the player has passed out, woken and been saved: at home, or where they fell when home could not open.
+- `GameSession.quitting()`: Emitted as the player quits the game (`quit_game()`), before the tree quits: what must be done before the game ends does it here.
 
 ## Playthrough (core)
 

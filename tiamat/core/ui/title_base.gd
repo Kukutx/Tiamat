@@ -199,7 +199,7 @@ func _on_achievements_closed() -> void:
 	_refresh_slot_ui()
 
 func _quit() -> void:
-	get_tree().quit()
+	GameSession.quit_game()
 
 # A newer version waits: the title asks once, when nothing else is over it
 # (otherwise at the next ask).

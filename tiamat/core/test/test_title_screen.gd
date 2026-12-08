@@ -2,7 +2,8 @@ extends GutTest
 
 ## The title screen every game opens on (`core/ui/title_screen.tscn`): its
 ## save slot controls and the summary of the selected slot, dated by the
-## game's calendar.
+## game's calendar; and its Quit, which quits through the session as the pause
+## menu's does.
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 
@@ -34,6 +35,19 @@ func test_its_buttons_stand_in_rows_as_full_as_each_other() -> void:
 	assert_eq(actions.columns, 3, "three in one row")
 	title.quit_button.visible = false
 	assert_eq(actions.columns, 2, "two in one row")
+
+func test_the_title_and_the_pause_menu_quit_through_the_session() -> void:
+	# A test run asks to quit without quitting (`GameSession.quits`).
+	GameSession.quits = false
+	watch_signals(GameSession)
+	var title := (load("res://tiamat/core/ui/title_screen.tscn") as PackedScene).instantiate() as GameTitleScreen
+	add_child_autofree(title)
+	title.quit_button.pressed.emit()
+	var menu := (load("res://tiamat/core/ui/pause_menu.tscn") as PackedScene).instantiate() as PauseMenu
+	add_child_autofree(menu)
+	menu.confirm_quit.confirmed.emit()
+	GameSession.quits = true
+	assert_signal_emit_count(GameSession, "quitting", 2, "the title's Quit and the pause menu's, once the player says yes")
 
 func test_a_slot_shows_where_the_player_stands_how_long_they_played_and_what_the_game_adds() -> void:
 	var title: Node = autofree((load("res://tiamat/core/ui/title_screen.tscn") as PackedScene).instantiate())

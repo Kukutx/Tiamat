@@ -8,7 +8,8 @@ extends Node
 ## when a module knocks them out (`pass_out()`: combat's defeat, lifesim's late
 ## night). While the session changes (`is_changing()`: a new game is set up or
 ## a save loads), what the services announce is not play; `play_started` marks
-## the end of it.
+## the end of it. The game quits through it as well (`quit_game()`: a menu's
+## Quit, Back on a phone's title), so what must be done first hears of it.
 ##
 ## The screen stays on while the time played runs, and is let sleep as the
 ## system says on the title and under the pause menu, so a phone left on a
@@ -46,10 +47,17 @@ signal passing_out(cause: StringName)
 ## Emitted when the player has passed out, woken and been saved: at home, or
 ## where they fell when home could not open.
 signal passed_out(cause: StringName, woke_at_home: bool)
+## Emitted as the player quits the game (`quit_game()`), before the tree quits:
+## what must be done before the game ends does it here.
+signal quitting
 
 ## The cause a defeat passes out with: the player lost what keeps them in the
 ## fight (combat's health).
 const CAUSE_DEFEAT := &"defeat"
+
+## Whether `quit_game()` ends the game. A test run that plays on through a
+## quit, as a player who starts the game again does, turns it off.
+var quits := true
 
 var _passing_out := false
 var _new_game_steps: Array[Dictionary] = []
@@ -156,6 +164,15 @@ func return_to_title() -> bool:
 	Transition.reset()
 	WorldTravel.reset()
 	return Transition.change_scene(String(ProjectSettings.get_setting("application/run/main_scene")))
+
+## Quits the game, as a menu's Quit or a phone's Back on the title asks:
+## `quitting` first, then the tree quits (unless `quits` is off). Nothing is
+## saved here: the menu that quits asked the player first, and closing the
+## window is the save point (`AutoSave`).
+func quit_game() -> void:
+	quitting.emit()
+	if quits:
+		get_tree().quit()
 
 func initialize_new_game_state() -> void:
 	var starting := _starting_new_game

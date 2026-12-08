@@ -3,7 +3,8 @@ extends GutTest
 ## The probe the runtime smokes time a place's frames with
 ## (`frame_cost_probe.gd`): it times the work every node does in a frame,
 ## whatever the tree order, paused or not, and leaves out what waits on the
-## frame's signals.
+## frame's signals; and it books the frames to the place they were played
+## in, a travel and the first frames in a place left out.
 
 const FrameCostProbe := preload("res://tiamat/core/test/frame_cost_probe.gd")
 
@@ -58,3 +59,21 @@ func test_a_paused_game_s_frames_are_timed_too() -> void:
 	assert_true(get_tree().paused, "the game was paused while the probe timed it")
 	InputLock.unlock(PAUSE)
 	assert_gt(float(probe.call(&"mean_process_ms")), 1.5, "a menu open over a paused game works each frame, and the probe times it")
+
+func test_it_books_frames_to_the_place_they_were_played_in() -> void:
+	var probe: Node = FrameCostProbe.new()
+	probe.set(&"process_ms", PackedFloat64Array([9.0]))
+	assert_false(bool(probe.call(&"book", "meadow", false)), "frames of a travel are no place's")
+	probe.set(&"process_ms", PackedFloat64Array([9.0]))
+	assert_false(bool(probe.call(&"book", "meadow", true)), "nor the first in a place, which may still set it up")
+	probe.set(&"process_ms", PackedFloat64Array([1.0, 3.0]))
+	probe.set(&"physics_ms", PackedFloat64Array([0.5]))
+	assert_true(bool(probe.call(&"book", "meadow", true)), "the next in the same place are its")
+	assert_eq((probe.get(&"process_ms") as PackedFloat64Array).size(), 0, "and it forgets what it booked")
+	probe.set(&"process_ms", PackedFloat64Array([5.0]))
+	assert_false(bool(probe.call(&"book", "mine", true)), "another place starts again")
+	var costs: Dictionary = probe.call(&"costs_by_place")
+	assert_eq(costs.size(), 1)
+	assert_true(costs.has("meadow"))
+	assert_eq(Array(costs.get("meadow", PackedFloat64Array())), [2.0, 0.5, 2.0], "a frame's process work, a step's physics work, and the frames booked")
+	probe.free()

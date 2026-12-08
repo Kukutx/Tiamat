@@ -364,7 +364,7 @@ func _return_to_title() -> void:
 		status_label.text = tr("Cannot return to the title while the scene changes")
 
 func _quit() -> void:
-	get_tree().quit()
+	GameSession.quit_game()
 
 func _on_save_completed(_success: bool, message: String) -> void:
 	if visible:

@@ -322,10 +322,16 @@ func test_on_the_title_going_back_takes_the_scene_s_step_before_quitting() -> vo
 	get_tree().current_scene = scene
 	var stepped := TouchControls.back_step()
 	var again := TouchControls.back_step()
+	# A test run asks to quit without quitting (`GameSession.quits`).
+	GameSession.quits = false
+	watch_signals(GameSession)
+	TouchControls.go_back()
+	GameSession.quits = true
 	get_tree().current_scene = before
 	assert_true(stepped, "the scene goes back a step")
 	assert_eq(scene.page, 0)
 	assert_false(again, "and then going back quits")
+	assert_signal_emit_count(GameSession, "quitting", 1, "through the session")
 	scene.free()
 
 func test_a_hud_line_draws_back_from_the_controls_that_show() -> void:

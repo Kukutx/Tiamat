@@ -81,9 +81,9 @@ func lift_all() -> void:
 	for index: int in _down.keys():
 		lift(index)
 
-## The buttons a finger may tap where something holds the player (a menu, a
-## talk's answers): those that show and are open, with their middle in the
-## view, none of a dialog window's (only Back closes one) nor of the touch
+## The buttons a finger may tap (a menu's, a talk's answers, the HUD's, those
+## of a game nobody walks): those that show and are open, with their middle in
+## the view, none of a dialog window's (only Back closes one) nor of the touch
 ## controls.
 func tappable() -> Array[Control]:
 	var controls := _controls()
