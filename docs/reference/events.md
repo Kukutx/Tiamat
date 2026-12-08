@@ -67,6 +67,11 @@ The signals of the foundation's autoloads. A trigger or a quest objective names 
 - `GameProfile.flag_changed(key: StringName, value: Variant)`
 - `GameProfile.write_failed()`: Emitted when a write of the profile file fails after the last one succeeded: once for a run of failed writes, as the player is told once. The change is kept and written again with the next one.
 
+## CardsEvents (cards)
+
+- `CardsEvents.duel_ended(card_duel_id: StringName, won: bool)`: A card duel of `card_duel_id` ended: won, or lost or given up.
+- `CardsEvents.foe_defeated(duel_foe_id: StringName)`: The player felled a foe of kind `duel_foe_id` in a card duel.
+
 ## CombatEvents (combat)
 
 - `CombatEvents.enemy_defeated(enemy_id: StringName, combat_xp: int, position: Vector2)`: A hostile creature was defeated at `position`; `combat_xp` is its `EnemyData.combat_xp` (an elite form's share of it, `EliteData.xp_scale`).

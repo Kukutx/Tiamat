@@ -157,6 +157,33 @@ theme_override_font_sizes/font_size = 8
 text = "Captain Aldis"
 horizontal_alignment = 1
 
+[node name="DuelRing" parent="." instance=ExtResource("5_station")]
+position = Vector2(0, 84)
+choices = Array[StringName]([&"gate_duel", &"warlord_duel"])
+title = "Fight a Duel"
+
+[node name="Interactable" parent="DuelRing" index="0"]
+prompt_text = "Fight a Duel"
+
+[node name="Rope" type="Polygon2D" parent="DuelRing"]
+z_index = -1
+polygon = PackedVector2Array(-16, -8, -8, -12, 8, -12, 16, -8, 16, 4, 8, 8, -8, 8, -16, 4)
+color = Color(0.55, 0.44, 0.3, 1)
+
+[node name="Sand" type="Polygon2D" parent="DuelRing"]
+z_index = -1
+polygon = PackedVector2Array(-13, -7, -7, -10, 7, -10, 13, -7, 13, 3, 7, 6, -7, 6, -13, 3)
+color = Color(0.74, 0.66, 0.48, 1)
+
+[node name="Label" type="Label" parent="DuelRing"]
+offset_left = -45.0
+offset_top = 9.0
+offset_right = 45.0
+offset_bottom = 23.0
+theme_override_font_sizes/font_size = 8
+text = "Duel Ring"
+horizontal_alignment = 1
+
 [node name="Player" parent="." instance=ExtResource("1_player")]
 position = Vector2(0, 40)
 

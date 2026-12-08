@@ -211,6 +211,7 @@ The kinds of content the core and the modules define. An entry is a `.tres` reso
 
 | Field | Type | Default | What it is |
 | --- | --- | --- | --- |
+| `display_name` | `String` | `""` | The name the player reads as the duel starts (the place, the foe). |
 | `deck` | `Array[StringName]` | `[]` | The cards the player's deck holds as the duel starts (`CardData`), a card as many times as it is listed. |
 | `foe_ids` | `Array[StringName]` | `[]` | The foes the player faces, left to right (`DuelFoeData`), a foe as many times as it is listed. |
 | `player_health` | `int`, 1 to 9999 | `40` | The player's health as the duel starts, and the most healing gives back. |

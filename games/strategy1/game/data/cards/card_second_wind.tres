@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://tiamat/modules/cards/data/card_data.gd" id="1_card"]
+
+[resource]
+script = ExtResource("1_card")
+id = &"second_wind"
+display_name = "Second Wind"
+color = Color(0.42, 0.62, 0.4, 1)
+cost = 1
+aim = 2
+heal = 8
+single_use = true

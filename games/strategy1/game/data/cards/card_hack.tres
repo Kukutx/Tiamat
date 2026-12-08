@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://tiamat/modules/cards/data/card_data.gd" id="1_card"]
+
+[resource]
+script = ExtResource("1_card")
+id = &"hack"
+display_name = "Hack"
+color = Color(0.7, 0.36, 0.3, 1)
+cost = 0
+damage = 7

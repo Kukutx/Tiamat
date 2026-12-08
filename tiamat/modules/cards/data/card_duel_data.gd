@@ -13,6 +13,8 @@ const MAX_FOES := 4
 ## The most cards a hand holds; a card drawn past it goes to the discard pile.
 const MAX_HAND := 10
 
+## The name the player reads as the duel starts (the place, the foe).
+@export var display_name := ""
 ## The cards the player's deck holds as the duel starts (`CardData`), a card
 ## as many times as it is listed.
 @export var deck: Array[StringName] = []
@@ -49,7 +51,10 @@ static func find_deck_problems(cards: Array[StringName], registry: ContentRegist
 	return problems
 
 func find_problems(registry: ContentRegistry) -> PackedStringArray:
-	var problems := find_deck_problems(deck, registry)
+	var problems := PackedStringArray()
+	if display_name.is_empty():
+		problems.append("has no display name")
+	problems.append_array(find_deck_problems(deck, registry))
 	if foe_ids.is_empty():
 		problems.append("has no foe")
 	if foe_ids.size() > MAX_FOES:

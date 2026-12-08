@@ -4,7 +4,8 @@ extends GutTest
 ## it, damage through block, cards that hit every foe or many times, draw,
 ## energy, healing and single use, the discard pile shuffled back, the foes'
 ## intents, afflictions that tick on a fighter's turn, the end of the duel,
-## and the same duel playing the same way.
+## listeners that act only once what they hear has resolved, and the same
+## duel playing the same way.
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 const CardsFixture := preload("res://tiamat/modules/cards/test/cards_fixture.gd")
@@ -166,6 +167,29 @@ func test_the_player_falls_and_the_duel_is_lost() -> void:
 	assert_eq(duel.player.health, 0)
 	assert_eq(_events.count("ended lost"), 1)
 	assert_eq(duel.turn, 1, "no turn begins after the end")
+
+func test_a_listener_acts_only_once_what_it_hears_has_resolved() -> void:
+	var duel := CardDuel.new(CardDuelData.find(&"fixture_wolf_duel"), CardsFixture.stream())
+	var tried: Array[bool] = []
+	duel.card_drawn.connect(func(_card: CardData, _kept: bool) -> void:
+		tried.append(duel.can_play(0) or duel.play(0))
+		duel.end_turn())
+	duel.foe_moved.connect(func(_foe: DuelFighter, _move: CardData, _hits: Array[Dictionary]) -> void: duel.end_turn())
+	duel.start()
+	assert_eq(tried, [false, false, false, false, false], "no card plays while the opening hand is drawn")
+	assert_eq(duel.turn, 1, "and no turn ends")
+	assert_eq(duel.hand.size(), 5)
+	duel.card_drawn.disconnect(duel.card_drawn.get_connections()[0]["callable"])
+	duel.end_turn()
+	assert_eq(duel.turn, 2, "a foe's move ends no turn of the player's")
+	var played: Array[bool] = []
+	duel.turn_started.connect(func(_turn: int) -> void: played.append(duel.play(0)))
+	duel.end_turn()
+	assert_eq(played, [true], "the turn begun, its hand plays")
+	# The listeners hold the duel that holds them: let it go.
+	for heard: Signal in [duel.card_drawn, duel.foe_moved, duel.turn_started]:
+		for connection: Dictionary in heard.get_connections():
+			heard.disconnect(connection["callable"])
 
 func test_the_same_stream_and_plays_go_the_same_way() -> void:
 	var first := _play_out(CardsFixture.stream("same"))

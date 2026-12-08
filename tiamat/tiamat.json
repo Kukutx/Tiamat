@@ -35,7 +35,10 @@
   },
   "modules": {
     "cards": {
-      "requires": ["damage"]
+      "requires": ["damage"],
+      "autoloads": {
+        "CardsEvents": "res://tiamat/modules/cards/cards_events.gd"
+      }
     },
     "combat": {
       "requires": ["damage", "items"],

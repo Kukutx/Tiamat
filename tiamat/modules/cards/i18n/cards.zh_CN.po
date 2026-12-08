@@ -6,3 +6,120 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Card Foe Strength"
+msgstr "卡牌敌人强度"
+
+msgid "Weak"
+msgstr "弱"
+
+msgid "Standard"
+msgstr "标准"
+
+msgid "Strong"
+msgstr "强"
+
+msgid "Deal %d"
+msgstr "造成 %d 伤害"
+
+msgid "Deal %d x%d"
+msgstr "造成 %d 伤害 x%d"
+
+msgid "%s to all"
+msgstr "%s（全体）"
+
+msgid "Block %d"
+msgstr "格挡 %d"
+
+msgid "Heal %d"
+msgstr "治疗 %d"
+
+msgid "Draw %d"
+msgstr "抽 %d 张"
+
+msgid "Energy +%d"
+msgstr "能量 +%d"
+
+msgid "Once"
+msgstr "一次性"
+
+msgid "%d: %s (%s)"
+msgstr "%d：%s（%s）"
+
+msgid "You"
+msgstr "你"
+
+msgid "Defeated"
+msgstr "战败"
+
+msgid "Next: %s (%s)"
+msgstr "下一步：%s（%s）"
+
+msgid "End Turn"
+msgstr "结束回合"
+
+msgid "Energy %d/%d, draw pile %d, discard %d"
+msgstr "能量 %d/%d，抽牌堆 %d，弃牌堆 %d"
+
+msgid "Coming: %d through your block."
+msgstr "来袭：%d 点会穿透你的格挡。"
+
+msgid "Your block holds what comes."
+msgstr "你的格挡能挡住来袭的攻击。"
+
+msgid "Tap a card, then tap it again to play it."
+msgstr "点一张牌，再点一次即可打出。"
+
+msgid "Pick a card to play, or end the turn."
+msgstr "选一张牌打出，或结束回合。"
+
+msgid "Tap a foe, then tap it again. {ui_cancel} goes back."
+msgstr "点一名敌人，再点一次确认。{ui_cancel} 返回。"
+
+msgid "Pick a foe. {ui_cancel} goes back."
+msgstr "选择一名敌人。{ui_cancel} 返回。"
+
+msgid "%s plays %s."
+msgstr "%s 打出 %s。"
+
+msgid "You block %d and take %d."
+msgstr "你格挡 %d，受到 %d 伤害。"
+
+msgid "You block %d."
+msgstr "你格挡 %d。"
+
+msgid "You take %d."
+msgstr "你受到 %d 伤害。"
+
+msgid "You heal %d."
+msgstr "你恢复 %d 生命。"
+
+msgid "You suffer %s."
+msgstr "你陷入%s。"
+
+msgid "You are defeated."
+msgstr "你被击倒了。"
+
+msgid "You take %d from %s."
+msgstr "你受到 %d 点伤害（%s）。"
+
+msgid "%s blocks %d and takes %d."
+msgstr "%s 格挡 %d，受到 %d 伤害。"
+
+msgid "%s blocks %d."
+msgstr "%s 格挡 %d。"
+
+msgid "%s takes %d."
+msgstr "%s 受到 %d 伤害。"
+
+msgid "%s heals %d."
+msgstr "%s 恢复 %d 生命。"
+
+msgid "%s suffers %s."
+msgstr "%s 陷入%s。"
+
+msgid "%s is defeated."
+msgstr "%s 被击倒了。"
+
+msgid "%s takes %d from %s."
+msgstr "%s 受到 %d 点伤害（%s）。"

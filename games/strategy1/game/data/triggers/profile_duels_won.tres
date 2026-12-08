@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="TriggerData" format=3]
+
+[ext_resource type="Script" path="res://tiamat/core/rules/trigger_data.gd" id="1_trigger"]
+
+[resource]
+script = ExtResource("1_trigger")
+id = &"profile_duels_won"
+event = &"CardsEvents.duel_ended"
+condition = "EVENT_ARG won true"
+actions = PackedStringArray("ADD_PROFILE_FLAG duels_won 1")

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DuelFoeData" format=3]
+
+[ext_resource type="Script" path="res://tiamat/modules/cards/data/duel_foe_data.gd" id="1_foe"]
+
+[resource]
+script = ExtResource("1_foe")
+id = &"slinger"
+display_name = "Slinger"
+color = Color(0.62, 0.46, 0.3, 1)
+max_health = 14
+move_ids = Array[StringName]([&"sling_stone", &"toss_firepot", &"sling_stone"])

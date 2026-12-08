@@ -1,8 +1,8 @@
 extends GutTest
 
 ## Iron Banners' achievements, unlocked by its triggers (`game/data/triggers/`)
-## as the player wins a battle and counts every raider defeated, and kept in
-## the player's profile across saves.
+## as the player wins a battle or a duel and counts every raider defeated, and
+## kept in the player's profile across saves.
 
 const TEST_PATH := "user://test_strategy1_achievements/profile.json"
 
@@ -47,12 +47,15 @@ func test_a_win_against_strong_foes_goes_against_the_odds() -> void:
 	assert_true(GameProfile.is_unlocked(&"against_the_odds"))
 
 func test_raiders_defeated_in_every_battle_count_toward_veteran() -> void:
-	# As if earlier battles had defeated 48.
-	GameProfile.set_flag(&"foes_defeated", 48)
+	# As if earlier battles had defeated 47.
+	GameProfile.set_flag(&"foes_defeated", 47)
 	GameTriggers.fire(&"TacticsEvents.foe_defeated", {"battle_unit_id": &"raider"})
+	assert_eq(GameProfile.get_progress(&"veteran"), 48)
+	GameTriggers.fire(&"RtsEvents.foe_defeated", {"rts_unit_id": &"raider"})
 	assert_eq(GameProfile.get_progress(&"veteran"), 49)
 	assert_false(GameProfile.is_unlocked(&"veteran"))
-	GameTriggers.fire(&"RtsEvents.foe_defeated", {"rts_unit_id": &"raider"})
+	GameTriggers.fire(&"CardsEvents.foe_defeated", {"duel_foe_id": &"raider"})
+	assert_eq(GameProfile.get_progress(&"veteran"), 50, "a raider felled in the duel ring counts too")
 	assert_true(GameProfile.is_unlocked(&"veteran"))
 
 func test_each_later_battle_has_its_own_achievement() -> void:
@@ -69,8 +72,18 @@ func test_each_later_battle_has_its_own_achievement() -> void:
 	assert_false(GameProfile.is_unlocked(&"pass_held"))
 
 func test_the_challenges_and_the_achievements_follow_the_campaign() -> void:
-	assert_eq(MiniGameDefinition.find_all().map(func(minigame: MiniGameDefinition) -> StringName: return minigame.id), [&"ford_battle", &"mill_battle", &"tower_battle", &"pass_battle", &"camp_battle"])
-	assert_eq(AchievementData.find_all().slice(0, 5).map(func(achievement: AchievementData) -> StringName: return achievement.id), [&"ford_held", &"mill_taken", &"beacon_kept", &"pass_held", &"camp_stormed"], "each battle's achievement in the order it is fought")
+	assert_eq(MiniGameDefinition.find_all().map(func(minigame: MiniGameDefinition) -> StringName: return minigame.id), [&"ford_battle", &"mill_battle", &"tower_battle", &"pass_battle", &"camp_battle", &"gate_duel", &"warlord_duel"])
+	assert_eq(AchievementData.find_all().slice(0, 6).map(func(achievement: AchievementData) -> StringName: return achievement.id), [&"ford_held", &"mill_taken", &"beacon_kept", &"pass_held", &"camp_stormed", &"blade_to_blade"], "each battle's achievement in the order it is fought, then the duel's")
+
+func test_the_warlord_beaten_in_the_duel_ring_is_blade_to_blade() -> void:
+	GameTriggers.fire(&"CardsEvents.duel_ended", {"card_duel_id": &"camp_gate", "won": true})
+	assert_false(GameProfile.is_unlocked(&"blade_to_blade"), "the gate is not the warlord")
+	GameTriggers.fire(&"CardsEvents.duel_ended", {"card_duel_id": &"warlord", "won": false})
+	assert_false(GameProfile.is_unlocked(&"blade_to_blade"), "a lost duel")
+	GameTriggers.fire(&"CardsEvents.duel_ended", {"card_duel_id": &"warlord", "won": true})
+	assert_true(GameProfile.is_unlocked(&"blade_to_blade"))
+	assert_eq(RecordData.find(&"duels_won").get_value(), 2, "the record counts the wins, not the loss")
+	assert_eq(RecordData.find(&"battles_won").get_value(), 0, "a duel is not a battle")
 
 func test_every_star_of_the_five_battles_makes_a_master_of_the_field() -> void:
 	for battle: StringName in [&"ford_battle", &"mill_battle", &"tower_battle", &"pass_battle", &"camp_battle"]:

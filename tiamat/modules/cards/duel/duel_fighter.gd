@@ -30,12 +30,13 @@ static func player(most_health: int) -> DuelFighter:
 	fighter.health = fighter.max_health
 	return fighter
 
-## A foe of `kind`, its intent its first move.
-static func foe(kind: DuelFoeData) -> DuelFighter:
+## A foe of `kind`, its intent its first move, with `health_scale` times its
+## kind's health (at least 1).
+static func foe(kind: DuelFoeData, health_scale := 1.0) -> DuelFighter:
 	var fighter := DuelFighter.new()
 	fighter.data = kind
-	fighter.max_health = kind.max_health
-	fighter.health = kind.max_health
+	fighter.max_health = maxi(roundi(kind.max_health * health_scale), 1)
+	fighter.health = fighter.max_health
 	fighter._moves = kind.get_moves()
 	fighter.intent = fighter._moves[0] if not fighter._moves.is_empty() else null
 	return fighter
