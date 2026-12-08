@@ -3,6 +3,7 @@
   "dirs": [
     "res://tiamat/core/test/",
     "res://tiamat/modules/damage/test/",
+    "res://tiamat/modules/cards/test/",
     "res://tiamat/modules/dialogue/test/",
     "res://tiamat/modules/rts/test/",
     "res://tiamat/modules/tactics/test/",

@@ -1,6 +1,7 @@
 {
   "id": "strategy1",
   "modules": [
+    "cards",
     "damage",
     "dialogue",
     "rts",

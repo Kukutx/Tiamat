@@ -32,6 +32,8 @@ tiamat/modules/rts/         Command battles in real time on an open field:   (re
                               units, maps, paths, the foes' play and the battle minigame
 tiamat/modules/tactics/     Grid battles in active time: units, actions,     (requires damage)
                               maps, the foes' play and the battle minigame
+tiamat/modules/cards/       Card duels in turns: cards, foes and the moves   (requires damage)
+                              they show ahead, the duel, and a plain way to play one
 tiamat/templates/new_game/  The project a new game starts from
 tiamat/tiamat.json        Each module's required modules, addons and autoloads, the core's autoloads,
                               and the addons every game links

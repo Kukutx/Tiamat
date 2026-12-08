@@ -137,7 +137,7 @@ ui_down={
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://tiamat/core/i18n/core.zh_CN.po", "res://tiamat/modules/damage/i18n/damage.zh_CN.po", "res://tiamat/modules/dialogue/i18n/dialogue.zh_CN.po", "res://tiamat/modules/rts/i18n/rts.zh_CN.po", "res://tiamat/modules/tactics/i18n/tactics.zh_CN.po", "res://game/i18n/ui.zh_CN.po")
+locale/translations=PackedStringArray("res://tiamat/core/i18n/core.zh_CN.po", "res://tiamat/modules/cards/i18n/cards.zh_CN.po", "res://tiamat/modules/damage/i18n/damage.zh_CN.po", "res://tiamat/modules/dialogue/i18n/dialogue.zh_CN.po", "res://tiamat/modules/rts/i18n/rts.zh_CN.po", "res://tiamat/modules/tactics/i18n/tactics.zh_CN.po", "res://game/i18n/ui.zh_CN.po")
 locale/translations_pot_files=PackedStringArray("res://game/dialogue/camp.dialogue")
 
 [layer_names]

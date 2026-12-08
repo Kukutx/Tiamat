@@ -16,6 +16,9 @@ The kinds of content the core and the modules define. An entry is a `.tres` reso
 | [trigger](#trigger) | core | `TriggerData` | `tiamat/core/rules/trigger_data.gd` |
 | [vital](#vital) | core | `VitalData` | `tiamat/core/player/vital_data.gd` |
 | [weather](#weather) | core | `WeatherData` | `tiamat/core/time/weather_data.gd` |
+| [card](#card) | cards | `CardData` | `tiamat/modules/cards/data/card_data.gd` |
+| [card_duel](#card_duel) | cards | `CardDuelData` | `tiamat/modules/cards/data/card_duel_data.gd` |
+| [duel_foe](#duel_foe) | cards | `DuelFoeData` | `tiamat/modules/cards/data/duel_foe_data.gd` |
 | [elite](#elite) | combat | `EliteData` | `tiamat/modules/combat/combat/elite_data.gd` |
 | [enemy](#enemy) | combat | `EnemyData` | `tiamat/modules/combat/combat/enemy_data.gd` |
 | [affliction](#affliction) | damage | `AfflictionData` | `tiamat/modules/damage/affliction_data.gd` |
@@ -181,6 +184,51 @@ The kinds of content the core and the modules define. An entry is a `.tres` reso
 | `particle_color` | `Color` | `Color(0.72, 0.84, 1.0, 0.36)` | The colour of what falls. |
 | `tint` | `Color` | `Color(0.0, 0.0, 0.0, 0.0)` | The colour laid over the view (alpha 0: none). |
 | `lightning` | `bool` | `false` | Whether lightning flashes now and then. |
+
+## card
+
+`CardData` (cards). A card of a card duel (`CardDuel`): a strike, a guard, a second wind. The player plays it from their hand for its `cost` in energy, and a foe plays it as its move (`DuelFoeData.move_ids`), for nothing. It does each of its effects in turn: it takes `damage` of health `hits` times from the foe it aims at, or from every foe (`aim`), each hit first through their block; it raises its player's block by `block`, which stops that much damage until their next turn; it gives back `heal` of their health; it draws `draw` more cards and gives `energy` more energy (the player's alone); and it lays an affliction (`AfflictionData`) on the foes it hits and leaves standing. A played card goes to the discard pile, or out of the duel when it is `single_use`.
+
+| Field | Type | Default | What it is |
+| --- | --- | --- | --- |
+| `display_name` | `String` | `""` | The name the player reads on the card. |
+| `texture` | `Texture2D` |  | What the card shows above its text; none: its name on a face of `color`. |
+| `color` | `Color` | `Color(0.62, 0.56, 0.46)` | With `texture`, above. |
+| `cost` | `int`, 0 to 9 | `1` | The energy its player spends to play it; a foe plays it for nothing. |
+| `aim` | `Aim` | `Aim.FOE` | What its damage reaches. Values: FOE = 0 (The one foe its player picks), ALL_FOES = 1 (Every foe still standing), SELF = 2 (None: a card of guard, healing, drawing or energy). |
+| `damage` | `int`, 0 to 999 | `0` | The health each of its hits takes, through the block of what it hits; 0: it hits nothing. |
+| `hits` | `int`, 1 to 9 | `1` | How many times it hits. |
+| `block` | `int`, 0 to 999 | `0` | How much it raises its player's block until their next turn. |
+| `heal` | `int`, 0 to 999 | `0` | How much of its player's health it gives back, never above their most. |
+| `draw` | `int`, 0 to 9 | `0` | How many more cards it draws (the player's cards alone). |
+| `energy` | `int`, 0 to 9 | `0` | How much more energy it gives this turn (the player's cards alone). |
+| `affliction_id` | `StringName` |  | What it lays on each foe it hits and leaves standing (`AfflictionData`): a burn that takes health at the start of each of their turns for as many turns as the affliction ticks (`AfflictionData.get_ticks()`); empty, nothing. |
+| `single_use` | `bool` | `false` | Whether it leaves the duel once played, rather than going to the discard pile to be drawn again. |
+
+## card_duel
+
+`CardDuelData` (cards). A card duel the player can fight (`CardDuel`): the deck they play, the foes they face and how a turn of theirs goes. A minigame definition names it in its settings ("duel"), and the caller's context may hand the player another deck ("deck": the card ids), one they built in play.
+
+| Field | Type | Default | What it is |
+| --- | --- | --- | --- |
+| `deck` | `Array[StringName]` | `[]` | The cards the player's deck holds as the duel starts (`CardData`), a card as many times as it is listed. |
+| `foe_ids` | `Array[StringName]` | `[]` | The foes the player faces, left to right (`DuelFoeData`), a foe as many times as it is listed. |
+| `player_health` | `int`, 1 to 9999 | `40` | The player's health as the duel starts, and the most healing gives back. |
+| `energy` | `int`, 1 to 9 | `3` | The energy the player has to play cards at the start of each of their turns. |
+| `hand_size` | `int`, 1 to 10 | `5` | How many cards the player draws at the start of each of their turns. |
+
+## duel_foe
+
+`DuelFoeData` (cards). A kind of foe the player meets in card duels (`CardDuelData.foe_ids`): a bandit, a wolf, a duellist. It has no hand: on each of its turns it plays its next move (`move_ids`, cards it plays for nothing), and the player sees that move a turn ahead, as its intent (`DuelFighter.intent`). Its damage reaches the player, its block, healing and afflictions its own.
+
+| Field | Type | Default | What it is |
+| --- | --- | --- | --- |
+| `display_name` | `String` | `""` | The name the player reads. |
+| `texture` | `Texture2D` |  | What it shows; none: a disc of `color` with its name's initial. |
+| `color` | `Color` | `Color(0.6, 0.35, 0.3)` | With `texture`, above. |
+| `max_health` | `int`, 1 to 9999 | `20` | Its health as the duel starts, and the most healing gives back. |
+| `move_ids` | `Array[StringName]` | `[]` | The moves it plays, one a turn, in this order and then from the first again (`CardData`). |
+| `immune_to` | `Array[StringName]` | `[]` | The afflictions that never take hold of it (`AfflictionData`). |
 
 ## elite
 

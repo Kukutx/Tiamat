@@ -34,6 +34,9 @@
     }
   },
   "modules": {
+    "cards": {
+      "requires": ["damage"]
+    },
     "combat": {
       "requires": ["damage", "items"],
       "autoloads": {

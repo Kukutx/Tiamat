@@ -348,12 +348,10 @@ async function playSoaks(godot, games, { seeds, frames, jobs }) {
   };
   const player = async (index) => {
     try {
-      // On Linux user:// lives under XDG_DATA_HOME: each player has its own.
-      const home = process.platform === "linux" ? tempFile(`tiamat-soak-home-${index}`) : null;
-      if (home) {
-        homes.push(home);
-        fs.mkdirSync(home, { recursive: true });
-      }
+      // On Linux user:// lives under XDG_DATA_HOME: each player has its own,
+      // a new folder made for it, and only a folder it made goes at the end.
+      const home = process.platform === "linux" ? fs.mkdtempSync(path.join(os.tmpdir(), `tiamat-soak-home-${index}-`)) : null;
+      if (home) homes.push(home);
       await play(home);
     } catch (error) {
       // The first error thrown, in time, is the one the sweep reports.
