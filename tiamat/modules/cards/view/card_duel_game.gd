@@ -61,12 +61,15 @@ var _hand: VBoxContainer
 var _end_turn: Button
 var _hint: Label
 var _message: Label
+# The lines of the message, each told anew in the language of the moment.
+var _lines: Array[Callable] = []
 var _text := CardDuelText.new()
 
 func setup(settings: Dictionary) -> void:
 	data = CardDuelData.find(StringName(str(settings.get("duel", ""))))
 	_build()
 	InputPrompts.prompts_changed.connect(_show_hint)
+	GameSettings.locale_changed.connect(_retell.unbind(1))
 	if data == null:
 		push_warning("CardDuelGame: unknown card duel '%s'" % settings.get("duel", ""))
 		# Deferred: the host waits for `finished` only once setup returns.
@@ -134,7 +137,7 @@ func choose_foe(index: int) -> void:
 ## Ends the player's turn, as End Turn does.
 func end_turn() -> void:
 	if _mode == Mode.HAND and duel != null and not duel.is_over:
-		_message.text = ""
+		_tell([])
 		duel.end_turn()
 
 ## The buttons of the hand's cards, in its order.
@@ -173,7 +176,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif confirm_give_up():
 			duel.forfeit()
 		else:
-			_message.text = get_give_up_prompt()
+			_tell([get_give_up_prompt])
 
 func _set_mode(mode: Mode) -> void:
 	_mode = mode
@@ -297,20 +300,23 @@ func _on_turn_started(_turn: int) -> void:
 	_set_mode(Mode.HAND)
 
 func _on_card_played(card: CardData, hits: Array[Dictionary]) -> void:
-	_message.text = "%s: %s" % [tr(card.display_name), _text.describe_hits(hits)]
+	_tell([func() -> String: return "%s: %s" % [tr(card.display_name), _text.describe_hits(hits)]])
 	if duel.is_over:
 		return
 	if _mode == Mode.HAND:
 		_set_mode(Mode.HAND)
 
 func _on_foe_moved(foe: DuelFighter, move: CardData, hits: Array[Dictionary]) -> void:
-	var line := tr("%s plays %s.") % [_text.name_of(foe), tr(move.display_name)]
-	var told := _text.describe_hits(hits)
-	_add_message("%s %s" % [line, told] if not told.is_empty() else line)
+	_add_message(func() -> String:
+		var line := tr("%s plays %s.") % [_text.name_of(foe), tr(move.display_name)]
+		var told := _text.describe_hits(hits)
+		return "%s %s" % [line, told] if not told.is_empty() else line)
 
 func _on_fighter_ailed(fighter: DuelFighter, affliction: AfflictionData, amount: int) -> void:
-	var who := _text.name_of(fighter)
-	_add_message(tr("You take %d from %s.") % [amount, tr(affliction.display_name)] if fighter.is_player() else tr("%s takes %d from %s.") % [who, amount, tr(affliction.display_name)])
+	_add_message(func() -> String:
+		if fighter.is_player():
+			return tr("You take %d from %s.") % [amount, tr(affliction.display_name)]
+		return tr("%s takes %d from %s.") % [_text.name_of(fighter), amount, tr(affliction.display_name)])
 
 func _on_fighter_defeated(fighter: DuelFighter) -> void:
 	if not fighter.is_player():
@@ -319,13 +325,34 @@ func _on_fighter_defeated(fighter: DuelFighter) -> void:
 func _on_ended(won: bool) -> void:
 	_end_left = END_SECONDS
 	_set_mode(Mode.DONE)
-	_add_message(get_outcome_text(won))
+	_add_message(get_outcome_text.bind(won))
 	CardsEvents.duel_ended.emit(data.id, won)
 
-# Adds `line` to the message line: the foes' moves of a turn follow each
-# other there (`end_turn()` clears it first).
-func _add_message(line: String) -> void:
-	_message.text = line if _message.text.is_empty() else "%s %s" % [_message.text, line]
+# Adds `line`, which tells it, to the message line: the foes' moves of a
+# turn follow each other there (`end_turn()` clears it first).
+func _add_message(line: Callable) -> void:
+	_lines.append(line)
+	_show_message()
+
+# Makes `lines`, each of which tells one, the message line.
+func _tell(lines: Array[Callable]) -> void:
+	_lines = lines
+	_show_message()
+
+func _show_message() -> void:
+	var told := PackedStringArray()
+	for line: Callable in _lines:
+		told.append(line.call())
+	_message.text = " ".join(told)
+
+# Tells everything anew in the language the player picked.
+func _retell() -> void:
+	if data != null:
+		_title.text = tr(data.display_name)
+	_end_turn.text = tr("End Turn")
+	_show_all()
+	_show_hint()
+	_show_message()
 
 func _build() -> void:
 	var panel := PanelContainer.new()

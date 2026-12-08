@@ -8,7 +8,8 @@ extends GutTest
 ## the caller's deck replaces the duel's; an unknown duel ends it at once, and
 ## a definition that names one, or a deck of unknown cards, is a content
 ## problem; the player's choice of foe strength; each fight of a duel shuffles
-## anew; the duel fits each view; the words serve any view (`CardDuelText`).
+## anew; a language picked mid-duel tells it all anew; the duel fits each
+## view; the words serve any view (`CardDuelText`).
 
 const ContentFixture := preload("res://tiamat/core/test/content_fixture.gd")
 const CardsFixture := preload("res://tiamat/modules/cards/test/cards_fixture.gd")
@@ -180,6 +181,23 @@ func test_each_fight_of_a_duel_shuffles_anew() -> void:
 	await get_tree().process_frame
 	(func() -> void: await MiniGameHost.run(MINIGAME)).call()
 	assert_eq(WorldState.get_int(key), 2, "the second fight rolls on its own stream")
+
+func test_a_language_picked_mid_duel_tells_it_all_anew() -> void:
+	(func() -> void: await MiniGameHost.run(PACK_MINIGAME)).call()
+	var game := _game()
+	game.get_end_turn_button().pressed.emit()
+	var locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("zh_CN")
+	GameSettings.locale_changed.emit("zh_CN")
+	assert_eq(game.get_end_turn_button().text, "结束回合")
+	assert_true(_shows(game, "能量 %d/%d，抽牌堆 %d，弃牌堆 %d" % [3, 3, game.duel.draw_pile.size(), game.duel.discard_pile.size()]), "the energy")
+	assert_true(_shows(game, "%s %s %s %s" % [
+		tr("%s plays %s.") % [tr("Fixture Wolf"), tr("Fixture Bite")], "你受到 5 伤害。",
+		tr("%s plays %s.") % [tr("Fixture Brute"), tr("Fixture Double Bite")], "你受到 6 伤害。"]), "and the foes' moves told before")
+	assert_true(game.get_card_buttons().all(func(button: Button) -> bool: return button.text.contains("（")), "and the hand")
+	TranslationServer.set_locale(locale)
+	GameSettings.locale_changed.emit(locale)
+	assert_eq(game.get_end_turn_button().text, "End Turn", "and back")
 
 func test_the_duel_fits_each_view_in_longer_text_too() -> void:
 	(func() -> void: await MiniGameHost.run(PACK_MINIGAME)).call()
