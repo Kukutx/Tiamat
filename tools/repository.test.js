@@ -879,6 +879,8 @@ test("the weekly soak sweep plays new seeds each run in every game and every new
   assert.equal(sweepMinutes(8, 3600, 3), 8, "a week's sweep: three rounds of a minute's play and its loads");
   assert.ok(sweepMinutes(8, 36000, 3) <= 70, "ten minutes a run still fits a job");
   assert.ok(sweepMinutes(8, 72000, 3) > 70, "twenty does not, and the job says so before it plays");
+  assert.equal(sweepMinutes(207, 1, 3), sweepMinutes(207, 600, 3), "a run asked for a frame still plays the soak's least ten seconds");
+  assert.ok(sweepMinutes(207, 1, 3) > 70, "so many seeds of a frame each do not fit a job either");
   const sweep = read(".github", "workflows", "soak-sweep.yml");
   const job = (name) => sweep.split(/^jobs:$/m)[1].split(/^ {2}(?=[\w-]+:$)/m).find((text) => text.startsWith(`${name}:`)) || "";
   assert.match(sweep, /^ {2}schedule:\n {4}- cron: "[^"]+"$/m, "it runs on a schedule");

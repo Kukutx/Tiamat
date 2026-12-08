@@ -129,12 +129,17 @@ function sweepSeeds(given, runNumber) {
   return `${first}-${first + SWEEP_SEEDS - 1}`;
 }
 
+// The fewest frames a soak plays, however few it is asked for: its
+// CHECK_EVERY (tiamat/core/test/random_play_soak.gd).
+const SOAK_LEAST_FRAMES = 600;
+
 // About how many minutes `seeds` runs of `frames` take, `jobs` side by
-// side: a run plays its frames in real time, 60 a second, and its loads,
-// checks and saves on top, which the plan counts as half its frames again
-// and a minute more.
+// side: a run plays its frames (never under SOAK_LEAST_FRAMES) in real time,
+// 60 a second, and its loads, checks and saves on top, which the plan counts
+// as half its frames again and a minute more.
 function sweepMinutes(seeds, frames, jobs) {
-  return Math.ceil(Math.ceil(seeds / jobs) * ((frames / 60 / 60) * 1.5 + 1));
+  const played = Math.max(frames, SOAK_LEAST_FRAMES);
+  return Math.ceil(Math.ceil(seeds / jobs) * ((played / 60 / 60) * 1.5 + 1));
 }
 
 // The frames each run of a sweep plays: INPUT_FRAMES (`given`), else the

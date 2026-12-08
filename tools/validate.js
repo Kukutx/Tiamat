@@ -324,6 +324,7 @@ async function playSoaks(godot, games, { seeds, frames, jobs }) {
   // A player that throws (a log it cannot write) stops the others taking
   // another run.
   let stopped = false;
+  let thrown = null;
   const play = async (home) => {
     while (!stopped && next < runs.length) {
       const order = next;
@@ -355,16 +356,16 @@ async function playSoaks(godot, games, { seeds, frames, jobs }) {
       }
       await play(home);
     } catch (error) {
+      // The first error thrown, in time, is the one the sweep reports.
+      if (!stopped) thrown = error;
       stopped = true;
-      throw error;
     }
   };
   // Every player ends its run before their homes go, and then the first
   // error a player threw ends the sweep.
-  const ended = await Promise.allSettled(Array.from({ length: sideBySide }, (_unused, index) => player(index)));
+  await Promise.all(Array.from({ length: sideBySide }, (_unused, index) => player(index)));
   for (const home of homes) removeRecursive(home);
-  const thrown = ended.find((outcome) => outcome.status === "rejected");
-  if (thrown) throw thrown.reason;
+  if (thrown) throw thrown;
   console.log("");
   console.log(`Soak sweep: ${runs.length - failed.length} of ${runs.length} run(s) passed.`);
   return { runs: runs.length, failed: failed.sort((a, b) => a.order - b.order) };
