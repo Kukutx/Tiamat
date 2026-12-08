@@ -137,21 +137,31 @@ function sweepMinutes(seeds, frames, jobs) {
   return Math.ceil(Math.ceil(seeds / jobs) * ((frames / 60 / 60) * 1.5 + 1));
 }
 
+// The frames each run of a sweep plays: INPUT_FRAMES (`given`), else the
+// soak's own length, and for a new game (`scaffold`) the minute a game's
+// soak plays (SOAK_FRAMES), since a new game plays twenty seconds to keep
+// each pull request's check short. Null leaves the length to the soak.
+function sweepFrames(given, scaffold) {
+  const { SOAK_FRAMES, parseCount } = require("./validate");
+  const text = String(given || "").trim();
+  if (text) return parseCount("INPUT_FRAMES", text);
+  return scaffold ? SOAK_FRAMES : null;
+}
+
 // Plays the random-play soak of one game (--game) or one new-game check
 // (--scaffold) under the sweep's seeds (INPUT_SEEDS, else sweepSeeds) and for
-// INPUT_FRAMES frames, else the soak's own length. A game without a soak
-// plays nothing, and a manual run that asks for more than the job has time
-// for plays nothing either: the job would end before it kept any log.
+// as many frames as sweepFrames gives. A game without a soak plays nothing,
+// and a manual run that asks for more than the job has time for plays
+// nothing either: the job would end before it kept any log.
 async function soakSweep({ game, scaffold }) {
-  const { SOAK_FRAMES, defaultJobs, hasSoak, parseCount, parseSeeds, validate } = require("./validate");
+  const { SOAK_FRAMES, defaultJobs, hasSoak, parseSeeds, validate } = require("./validate");
   if (Boolean(game) === Boolean(scaffold)) fail("soak-sweep takes one --game or one --scaffold.");
   if (game && !hasSoak(loadGame(game))) {
     console.log(`::notice::${game} has no random-play soak; it plays no seed.`);
     return;
   }
   const seeds = sweepSeeds(process.env.INPUT_SEEDS, process.env.GITHUB_RUN_NUMBER);
-  const given = String(process.env.INPUT_FRAMES || "").trim();
-  const frames = given ? parseCount("INPUT_FRAMES", given) : null;
+  const frames = sweepFrames(process.env.INPUT_FRAMES, scaffold);
   const playing = parseSeeds(seeds);
   const minutes = sweepMinutes(playing.length, frames || SOAK_FRAMES, defaultJobs());
   if (minutes > SWEEP_MINUTES) {
@@ -365,7 +375,7 @@ const COMMANDS = {
   "soak-sweep": (values) => soakSweep({ game: values.game, scaffold: values.scaffold }),
 };
 
-module.exports = { releaseNotes, runWithin, selectGames, selectScaffolds, sweepMinutes, sweepSeeds };
+module.exports = { releaseNotes, runWithin, selectGames, selectScaffolds, sweepFrames, sweepMinutes, sweepSeeds };
 
 if (require.main === module) {
   main(async () => {

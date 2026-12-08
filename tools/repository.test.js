@@ -13,7 +13,7 @@ const { desiredAddonExcludes, desiredAutoloads, desiredTestDirs, moduleOrder, po
 const { workerClaims, workerKeeping, workerKeepingAll } = require("./export");
 const { createGame, describeStarters, listStarters, readStarter } = require("./new_game");
 const { PRESET_NAMES, androidVersionCode, applicationId } = require("./lib/targets");
-const { runWithin, selectGames, selectScaffolds, sweepMinutes, sweepSeeds } = require("./ci");
+const { runWithin, selectGames, selectScaffolds, sweepFrames, sweepMinutes, sweepSeeds } = require("./ci");
 const { callArguments, classSummary, contentKinds, enumsOf, fieldsOf, pages, ruleKeys, signalsOf, stalePages } = require("./generate_reference");
 const { findTestScripts, hasSoak, listScaffolds, parseCount, parseSeeds, soakProblem } = require("./validate");
 
@@ -872,6 +872,10 @@ test("the weekly soak sweep plays new seeds each run in every game and every new
   assert.equal(sweepSeeds(undefined, "2"), "1008-1015", "the next run plays the next block");
   assert.equal(sweepSeeds(" 7,9 ", "5"), "7,9", "a manual run plays the seeds it is given");
   for (const bad of ["", "0", "x", "1.5"]) assert.throws(() => sweepSeeds("", bad), undefined, `run number ${bad}`);
+  assert.equal(sweepFrames("", undefined), null, "a game plays its soak's own length");
+  assert.equal(sweepFrames(undefined, "rts"), 3600, "a new game plays a game's minute, not its pull-request twenty seconds");
+  assert.equal(sweepFrames(" 600 ", "rts"), 600, "a manual run plays the length it is given");
+  assert.throws(() => sweepFrames("ten", undefined));
   assert.equal(sweepMinutes(8, 3600, 3), 8, "a week's sweep: three rounds of a minute's play and its loads");
   assert.ok(sweepMinutes(8, 36000, 3) <= 70, "ten minutes a run still fits a job");
   assert.ok(sweepMinutes(8, 72000, 3) > 70, "twenty does not, and the job says so before it plays");
