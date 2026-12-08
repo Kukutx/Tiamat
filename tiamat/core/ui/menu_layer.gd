@@ -21,6 +21,9 @@ extends CanvasLayer
 ## question over it just closed, a tap beside its buttons), the control of it
 ## that had the focus last takes it back, or its first open one: so a gamepad
 ## never rests on a button that does nothing, nor has nothing to move from.
+## As it closes, the control outside it that had the focus as it opened (a
+## minigame's button under the pause menu that opened as the player looked
+## away) takes it back, where nothing else took it meanwhile.
 
 ## Emitted when the menu closes.
 signal closed
@@ -47,6 +50,8 @@ var menu_id: StringName
 
 # The control of the menu that had the focus last.
 var _last_focus: Control
+# The control outside the menu that had the focus as it opened.
+var _focus_before: Control
 
 func _init(id: StringName) -> void:
 	menu_id = id
@@ -232,6 +237,9 @@ func is_open() -> bool:
 ## Shows the menu over the paused world, holding the player's controls.
 func show_menu() -> void:
 	var opened := not visible
+	if opened:
+		var owner := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+		_focus_before = owner if owner != null and not is_ancestor_of(owner) else null
 	visible = true
 	InputLock.lock(menu_id, true, self)
 	# Each frame, whatever the menu does in its own: one that extends it may
@@ -249,8 +257,22 @@ func close() -> void:
 	InputLock.unlock(menu_id)
 	if is_inside_tree() and get_tree().process_frame.is_connected(_keep_focus_open):
 		get_tree().process_frame.disconnect(_keep_focus_open)
+	_give_focus_back()
 	GameEvents.menu_closed.emit(menu_id)
 	closed.emit()
+
+# Gives the focus back to the control outside the menu that had it as the
+# menu opened, where nothing outside the menu took it meanwhile and that
+# control can still take it (it shows, and is no disabled button): what the
+# menu opened over is played with the same keys and pad again.
+func _give_focus_back() -> void:
+	var before := _focus_before
+	_focus_before = null
+	if not is_inside_tree() or not is_instance_valid(before) or not before.is_inside_tree() or not _is_open_control(before):
+		return
+	var owner := get_viewport().gui_get_focus_owner()
+	if owner == null or is_ancestor_of(owner):
+		focus(before)
 
 # Each frame the menu shows: gives the focus on from a button of the menu
 # disabled with the focus on it (`focus_past()`), to the menu's first open
