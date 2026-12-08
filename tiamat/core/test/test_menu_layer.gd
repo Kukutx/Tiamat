@@ -5,7 +5,8 @@ extends GutTest
 ## opening and closing (`GameEvents`), and `ui_cancel` closes it. Its lists
 ## draw their entries' icons, and stand beside their words in a wide view
 ## (`MenuColumns`). A thing of the world takes the game's menu, or adds one of
-## its own (`find_or_add()`).
+## its own (`find_or_add()`). As it closes, what had the focus as it opened
+## takes it back.
 
 const MenuFit := preload("res://tiamat/core/test/menu_fit.gd")
 
@@ -158,6 +159,35 @@ func test_a_menu_on_top_with_nothing_in_focus_takes_it_back() -> void:
 	assert_null(get_viewport().gui_get_focus_owner(), "a menu not on top leaves the focus alone")
 	InputLock.unlock(&"fixture_over")
 	menu.close()
+
+func test_a_menu_gives_the_focus_back_to_what_had_it_as_it_opened() -> void:
+	# A minigame's buttons under the menu, the first in focus.
+	var under := VBoxContainer.new()
+	add_child_autofree(under)
+	var held := Button.new()
+	var other := Button.new()
+	under.add_child(held)
+	under.add_child(other)
+	held.grab_focus()
+	var menu := FixtureMenu.new()
+	add_child_autofree(menu)
+	var button := Button.new()
+	menu.add_child(button)
+	menu.show_menu()
+	button.grab_focus()
+	await _frames(2)
+	menu.close()
+	assert_true(held.has_focus(), "the control that had the focus as the menu opened takes it back")
+	menu.show_menu()
+	button.grab_focus()
+	other.grab_focus()
+	menu.close()
+	assert_true(other.has_focus(), "one that took it meanwhile keeps it")
+	menu.show_menu()
+	button.grab_focus()
+	other.disabled = true
+	menu.close()
+	assert_null(get_viewport().gui_get_focus_owner(), "a button disabled meanwhile takes nothing back")
 
 func test_the_fit_names_what_reaches_outside_but_not_what_scrolls_or_is_clear() -> void:
 	var host := Control.new()

@@ -14,7 +14,10 @@ extends SceneTree
 ## a place whose work grew past `FRAME_BUDGET_MS` a frame fails the smoke.
 ## What the game prints as an error or a warning while the smoke runs
 ## (`error_catcher.gd`) fails it too, at its end, or where a smoke asks
-## sooner (`_printed_nothing()`) with what it was doing then.
+## sooner (`_printed_nothing()`) with what it was doing then. A game that
+## quits by itself before the smoke's end (a Quit button that asks nothing)
+## fails it as well, told with what the smoke last did (`_last_words()`),
+## rather than end it early with nothing failed.
 
 const FrameCostProbe := preload("res://tiamat/core/test/frame_cost_probe.gd")
 const ErrorCatcher := preload("res://tiamat/core/test/error_catcher.gd")
@@ -40,6 +43,8 @@ var save_directory := "user://runtime_smoke"
 var game_fade_seconds := 0.0
 
 var _failed := false
+# Whether the smoke reached its end, so a quit before it is the game's.
+var _ended := false
 # What the engine prints as an error or a warning, from the start.
 var _catcher: ErrorCatcher
 
@@ -51,6 +56,20 @@ func _initialize() -> void:
 ## The smoke's steps.
 func _run() -> void:
 	await process_frame
+
+# The game quit before the smoke's end: the smoke fails, as the tree is
+# already gone, with what it last did.
+func _finalize() -> void:
+	if _ended:
+		return
+	push_error("%s: the game quit before the smoke ended%s" % [smoke_name, _last_words()])
+	quit(1)
+
+## What the smoke last did, told when the game quits before its end, with
+## its separator ("; the latest presses: ..."), or "". The tree is gone by
+## then: it reads only what the smoke kept itself.
+func _last_words() -> String:
+	return ""
 
 ## Records a failure when `condition` does not hold.
 func _check(condition: bool, message: String) -> void:
@@ -198,6 +217,7 @@ func _run_smoke() -> void:
 	_cleanup()
 	_printed_nothing()
 	OS.remove_logger(_catcher)
+	_ended = true
 	if _failed:
 		quit(1)
 		return
