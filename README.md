@@ -10,7 +10,7 @@ It is also where old projects come back to life: `tools/import_unity.js` brings 
 tiamat/core/        Genre-agnostic foundation services (save, content, session, rules, settings,
                       input, audio, world travel, time, randomness, stats, profile, interactions,
                       minigames, diagnostics, and the title, pause and settings menus)
-tiamat/modules/     Optional gameplay modules: items, skills, combat, lifesim, npc_social, npc_ai, platformer, progression, roguelite, rts, tactics
+tiamat/modules/     Optional gameplay modules: items, skills, combat, lifesim, npc_social, npc_ai, platformer, progression, roguelite, rts, tactics, cards
 tiamat/templates/   The template tools/new_game.js creates a game from, and the starters
                       that begin one in another genre (starters/platformer: a side view;
                       starters/action: a fight seen from above; starters/tactics:
