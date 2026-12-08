@@ -73,14 +73,17 @@ function updateCheckLines(output) {
 }
 
 // Runs a command, mirrors its output live and returns the exit code with the
-// combined stdout/stderr text.
+// combined stdout/stderr text. With `options.timeout` (milliseconds), a
+// command still running then is stopped, and `timedOut` says so.
 function run(command, args, options = {}) {
   return new Promise((resolve, reject) => {
+    const started = Date.now();
     const child = spawn(command, args, {
       cwd: options.cwd || ROOT,
       env: options.env || process.env,
       shell: options.shell || false,
       stdio: ["ignore", "pipe", "pipe"],
+      timeout: options.timeout,
       windowsHide: true,
     });
     // The output keeps whole lines: a line one stream has not ended yet waits
@@ -118,7 +121,8 @@ function run(command, args, options = {}) {
       for (const rest of unended.values()) {
         if (rest.length > 0) chunks.push(Buffer.concat(rest), Buffer.from("\n"));
       }
-      resolve({ code: code === null ? 1 : code, signal: signal || null, output: Buffer.concat(chunks).toString("utf8") });
+      const timedOut = Boolean(options.timeout && signal && Date.now() - started >= options.timeout);
+      resolve({ code: code === null ? 1 : code, signal: signal || null, timedOut, output: Buffer.concat(chunks).toString("utf8") });
     });
   });
 }

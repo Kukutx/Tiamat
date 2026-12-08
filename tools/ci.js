@@ -109,6 +109,41 @@ function scaffolds({ changedFrom }) {
   console.log(`New-game checks: ${selected.join(", ") || "none (no shared change)"}`);
 }
 
+// How many seeds each weekly soak sweep plays in each game.
+const SWEEP_SEEDS = 8;
+// The first seed of the first sweep: the seeds a pull request's soak plays,
+// and those a person picks by hand, are small numbers.
+const SWEEP_FIRST_SEED = 1000;
+
+// The seeds a soak sweep plays: those a manual run gives (`given`), else a
+// block of SWEEP_SEEDS seeds for each run number, so each sweep plays seeds
+// no sweep before it played.
+function sweepSeeds(given, runNumber) {
+  if (String(given || "").trim()) return String(given).trim();
+  const number = Number(runNumber);
+  if (!Number.isInteger(number) || number < 1) fail(`GITHUB_RUN_NUMBER is not a run number: '${runNumber}'.`);
+  const first = SWEEP_FIRST_SEED + (number - 1) * SWEEP_SEEDS;
+  return `${first}-${first + SWEEP_SEEDS - 1}`;
+}
+
+// Plays the random-play soak of one game (--game) or one new-game check
+// (--scaffold) under the sweep's seeds (INPUT_SEEDS, else sweepSeeds) and for
+// INPUT_FRAMES frames, else the soak's own length. A game without a soak
+// plays nothing.
+async function soakSweep({ game, scaffold }) {
+  const { hasSoak, parseCount, parseSeeds, validate } = require("./validate");
+  if (Boolean(game) === Boolean(scaffold)) fail("soak-sweep takes one --game or one --scaffold.");
+  if (game && !hasSoak(loadGame(game))) {
+    console.log(`::notice::${game} has no random-play soak; it plays no seed.`);
+    return;
+  }
+  const seeds = sweepSeeds(process.env.INPUT_SEEDS, process.env.GITHUB_RUN_NUMBER);
+  const given = String(process.env.INPUT_FRAMES || "").trim();
+  const frames = given ? parseCount("INPUT_FRAMES", given) : null;
+  appendSummary(`## Soak sweep of ${game || `the new game ${scaffold}`}\n\nSeeds ${seeds}${frames ? `, ${frames} frames each` : ""}.\n`);
+  await validate({ games: game ? [game] : [], scaffold: scaffold ? [scaffold] : [], seeds: parseSeeds(seeds), frames });
+}
+
 // The verdict of a CI run, from the results of the jobs it needs (NEEDS, the
 // workflow's `needs` context as JSON): a job that failed or was cancelled
 // fails it; one skipped because the run covers no game does not. Branch
@@ -310,9 +345,10 @@ const COMMANDS = {
   "append-summary": (values) => appendSummary(fs.readFileSync(path.resolve(values.file), "utf8")),
   "publish-release": (values) => publishRelease({ game: values.game }),
   "install-browser": () => installBrowser(),
+  "soak-sweep": (values) => soakSweep({ game: values.game, scaffold: values.scaffold }),
 };
 
-module.exports = { releaseNotes, runWithin, selectGames, selectScaffolds };
+module.exports = { releaseNotes, runWithin, selectGames, selectScaffolds, sweepSeeds };
 
 if (require.main === module) {
   main(async () => {
@@ -321,6 +357,7 @@ if (require.main === module) {
       options: {
         latest: { type: "boolean", default: false },
         game: { type: "string" },
+        scaffold: { type: "string" },
         "changed-from": { type: "string" },
         "updates-available": { type: "string" },
         baseline: { type: "string" },
