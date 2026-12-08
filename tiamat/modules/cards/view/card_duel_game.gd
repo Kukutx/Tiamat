@@ -144,7 +144,8 @@ func end_turn() -> void:
 func get_card_buttons() -> Array[Button]:
 	var buttons: Array[Button] = []
 	for child: Node in _hand.get_children():
-		buttons.append(child as Button)
+		if not child.is_queued_for_deletion():
+			buttons.append(child as Button)
 	return buttons
 
 ## The buttons of the foes, in the duel's order.
@@ -223,7 +224,9 @@ func _show_all() -> void:
 	var buttons := get_card_buttons()
 	for index: int in maxi(buttons.size(), duel.hand.size()):
 		if index >= duel.hand.size():
-			_hand.remove_child(buttons[index])
+			# Hidden and freed at the frame's end: a button may go while its
+			# own press is told.
+			buttons[index].hide()
 			buttons[index].queue_free()
 			continue
 		var button := buttons[index] if index < buttons.size() else _add_card(index)

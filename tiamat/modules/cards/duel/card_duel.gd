@@ -179,9 +179,11 @@ func _begin_player_turn() -> void:
 
 # Plays `card` by `user` at `aimed`: its hits on each, then its block and
 # healing for the user. For each fighter it reached, {"fighter": it,
-# "taken": the health it took, "blocked": the block it took}, and "affliction":
-# the one it laid, when it laid one; then, for the user, "block": what it
-# raised its block by and "healed": what it gave back, when either.
+# "taken": the health it took, "blocked": the block it took, "defeated":
+# whether it fell}, and "affliction": the one it laid, when it laid one; then,
+# for the user, "block": what it raised its block by and "healed": what it
+# gave back, when either. A view tells a hit by these, not by how the fighter
+# stands later.
 func _hit(card: CardData, user: DuelFighter, aimed: Array[DuelFighter]) -> Array[Dictionary]:
 	var hits: Array[Dictionary] = []
 	var affliction := AfflictionData.find(card.affliction_id) if not card.affliction_id.is_empty() else null
@@ -195,6 +197,7 @@ func _hit(card: CardData, user: DuelFighter, aimed: Array[DuelFighter]) -> Array
 			told["blocked"] += hit["blocked"]
 		if fighter.afflict(affliction):
 			told["affliction"] = affliction
+		told["defeated"] = fighter.is_down()
 		hits.append(told)
 		if fighter.is_down():
 			fighter_defeated.emit(fighter)

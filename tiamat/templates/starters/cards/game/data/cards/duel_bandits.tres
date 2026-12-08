@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CardDuelData" format=3]
+
+[ext_resource type="Script" path="res://tiamat/modules/cards/data/card_duel_data.gd" id="1_duel"]
+
+[resource]
+script = ExtResource("1_duel")
+id = &"bandits"
+display_name = "Bandits on the Path"
+deck = Array[StringName]([&"strike", &"strike", &"strike", &"strike", &"strike", &"defend", &"defend", &"defend", &"defend", &"sweep"])
+foe_ids = Array[StringName]([&"bandit", &"bandit"])
+player_health = 30
+energy = 3
+hand_size = 5

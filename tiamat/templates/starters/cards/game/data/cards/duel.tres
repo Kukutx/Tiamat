@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="MiniGameDefinition" format=3]
+
+[ext_resource type="Script" path="res://tiamat/core/minigames/minigame_definition.gd" id="1_definition"]
+[ext_resource type="PackedScene" path="res://tiamat/modules/cards/view/card_duel_game.tscn" id="2_scene"]
+
+[resource]
+script = ExtResource("1_definition")
+id = &"duel"
+display_name = "Bandits on the Path"
+description = "Two bandits block the path below the lookout. Play your cards to drive them off."
+score_name = "Health Left"
+score_goals = PackedInt32Array(10, 18, 26)
+scene = ExtResource("2_scene")
+settings = {
+"duel": "bandits"
+}
