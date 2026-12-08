@@ -4,6 +4,8 @@
 //                          [--godot-bin <godot>] [--clean-import] [--skip-import] [--skip-soak]
 //   node tools/validate.js --scaffold <name>... [--skip-soak] [--godot-bin <godot>]
 //   node tools/validate.js --test <script> [--unit <name>] [--game <id>]... [--skip-import]
+//   node tools/validate.js --seeds <seeds> [--frames <n>] [--jobs <n>] [--game <id>]...
+//                          [--scaffold <name>]... [--skip-import] [--godot-bin <godot>]
 //
 // Repository steps run once: agent rules, layer dependencies, code guardrails
 // (tools/check_code.js), what each game's exports ship (tools/check_assets.js),
@@ -26,7 +28,19 @@
 // module and the game both have a script of that name) and nothing else,
 // after the links and the import of each selected game that runs it; --unit
 // keeps only its tests whose names contain <name>.
+//
+// --seeds sweeps: it plays the random-play soak (test/runtime/
+// random_play_soak.gd) of each selected game, all registered games by
+// default, once for each seed it names (101-120, or 7,9,13), and nothing
+// else, after the links and the import; --frames plays each run that long
+// (60 a second), and --scaffold adds the new-game checks it names, or plays
+// only those when no --game is given. On Linux up to --jobs runs play side
+// by side (by default one fewer than the cores, at most four), each with a
+// user:// of its own; elsewhere one plays after another. A run fails as a
+// Godot step does: the log of each failed run goes to artifacts/<id>/soak/,
+// and the sweep ends with the command that plays each failed seed again.
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { checkLocalization } = require("./check_localization");
 const { runSelfTest } = require("./package_release");
@@ -38,6 +52,8 @@ const { stalePages } = require("./generate_reference");
 const { linkGame } = require("./link");
 const {
   ENGINE_VERSION_RE,
+  engineErrorLines,
+  engineWarningLines,
   fail,
   godotVersion,
   importProject,
@@ -50,6 +66,7 @@ const {
   run,
   runGodotStep,
   tempFile,
+  writeText,
 } = require("./lib/common");
 const { GAME_ID_RE, gameName, gamePath, gameVersion, listGameIds, loadGame, readFoundation, resolveGames, templateGame } = require("./lib/games");
 const { projectInSync } = require("./lib/project");
@@ -224,6 +241,163 @@ async function validateTest(godot, games, { test, unit, skipImport }) {
   return ran;
 }
 
+// The most seeds one sweep plays.
+const MOST_SEEDS = 1000;
+// A game's random-play soak, which plays another run for each seed.
+const SOAK_SCRIPT = "test/runtime/random_play_soak.gd";
+// The environment variables the soak reads its seed and its length from
+// (tiamat/core/test/random_play_soak.gd).
+const SEED_VARIABLE = "TIAMAT_PLAY_SEED";
+const FRAMES_VARIABLE = "TIAMAT_PLAY_FRAMES";
+// The soak's own length, in frames, when --frames gives none.
+const SOAK_FRAMES = 3600;
+
+// The seeds `text` names, in its order and each once: whole numbers and
+// ranges of them, "101-120" or "7,9,13".
+function parseSeeds(text) {
+  const seeds = [];
+  for (const part of String(text).split(",")) {
+    const match = /^\s*(\d+)\s*(?:-\s*(\d+)\s*)?$/.exec(part);
+    if (!match) fail(`--seeds takes whole numbers and ranges of them, such as 101-120 or 7,9,13; '${part.trim()}' is neither.`);
+    const first = Number(match[1]);
+    const last = match[2] === undefined ? first : Number(match[2]);
+    if (last < first) fail(`--seeds: the range ${part.trim()} runs backwards.`);
+    if (last - first >= MOST_SEEDS) fail(`--seeds: a sweep plays at most ${MOST_SEEDS} seeds.`);
+    for (let seed = first; seed <= last; seed += 1) {
+      if (!seeds.includes(seed)) seeds.push(seed);
+    }
+  }
+  if (seeds.length > MOST_SEEDS) fail(`--seeds: a sweep plays at most ${MOST_SEEDS} seeds.`);
+  return seeds;
+}
+
+// A whole number of at least 1 that `option` gives as `text`.
+function parseCount(option, text) {
+  if (!/^\d+$/.test(String(text)) || Number(text) < 1) fail(`${option} takes a whole number of at least 1, not '${text}'.`);
+  return Number(text);
+}
+
+// Whether `game` has a random-play soak to sweep.
+function hasSoak(game) {
+  return fs.existsSync(path.join(game.root, SOAK_SCRIPT));
+}
+
+// How many runs play side by side by default: on Linux, where each takes a
+// user:// of its own (XDG_DATA_HOME), one fewer than the cores, at most four,
+// since a run plays in real time and the machine draws its frames for all;
+// elsewhere one, where runs would share user://.
+function defaultJobs() {
+  return process.platform === "linux" ? Math.max(1, Math.min(4, os.availableParallelism() - 1)) : 1;
+}
+
+// Why the soak run `result` failed, as a Godot step fails, or null: it ran
+// past `minutes`, a signal stopped it, it ended with an exit code, or it
+// printed an engine error or warning line.
+function soakProblem(result, minutes) {
+  if (result.timedOut) return `did not end within ${minutes} minutes`;
+  if (result.signal) return `was stopped by ${result.signal}`;
+  const errors = engineErrorLines(result.output);
+  const warnings = engineWarningLines(result.output);
+  const first = errors[0] || warnings[0];
+  if (result.code !== 0) return `failed with exit code ${result.code}${first ? `, first: ${first}` : ""}`;
+  if (errors.length > 0) return `emitted ${errors.length} Godot error line(s), first: ${first}`;
+  if (warnings.length > 0) return `emitted ${warnings.length} Godot warning line(s), first: ${first}`;
+  return null;
+}
+
+// Plays the soak of each of `games` for each of `seeds`, `jobs` runs side by
+// side, and returns how many ran and those that failed, in the order taken,
+// each with why and where its log is.
+async function playSoaks(godot, games, { seeds, frames, jobs }) {
+  const runs = games.flatMap((game) => seeds.map((seed) => ({ game, seed })));
+  // A run that hangs is stopped: after four times the time its frames take,
+  // and ten minutes more for the loads and checks between them.
+  const minutes = Math.ceil((Math.max(frames || SOAK_FRAMES, SOAK_FRAMES) / 60 / 60) * 4) + 10;
+  const sideBySide = Math.min(jobs, runs.length);
+  step(`Soak sweep: ${runs.length} run(s), ${sideBySide} side by side`);
+  const failed = [];
+  const homes = [];
+  let next = 0;
+  const player = async (index) => {
+    // On Linux user:// lives under XDG_DATA_HOME: each player has its own.
+    const home = process.platform === "linux" ? tempFile(`tiamat-soak-home-${index}`) : null;
+    if (home) {
+      fs.mkdirSync(home, { recursive: true });
+      homes.push(home);
+    }
+    while (next < runs.length) {
+      const order = next;
+      next += 1;
+      const { game, seed } = runs[order];
+      const env = { ...process.env, [SEED_VARIABLE]: String(seed) };
+      if (frames) env[FRAMES_VARIABLE] = String(frames);
+      else delete env[FRAMES_VARIABLE];
+      if (home) env.XDG_DATA_HOME = home;
+      const result = await run(godot, ["--headless", "--path", game.root, "-s", SOAK_SCRIPT], { env, quiet: true, timeout: minutes * 60 * 1000 });
+      const problem = soakProblem(result, minutes);
+      if (!problem) {
+        console.log(`${game.id} seed ${seed}: passed`);
+        continue;
+      }
+      const log = rootPath("artifacts", game.id, "soak", `seed-${seed}.log`);
+      writeText(log, result.output);
+      console.log(`${game.id} seed ${seed}: ${problem}`);
+      failed.push({ game, seed, order, problem, log: path.relative(rootPath(), log) });
+    }
+  };
+  try {
+    await Promise.all(Array.from({ length: sideBySide }, (_unused, index) => player(index)));
+  } finally {
+    for (const home of homes) removeRecursive(home);
+  }
+  console.log("");
+  console.log(`Soak sweep: ${runs.length - failed.length} of ${runs.length} run(s) passed.`);
+  return { runs: runs.length, failed: failed.sort((a, b) => a.order - b.order) };
+}
+
+// Sweeps the soaks of `games` and of the new-game checks `scaffolds` (created
+// for the sweep and removed after it) over `seeds`, and fails with the
+// command that plays each failed run again. Returns how many runs it played.
+async function validateSeeds(godot, games, scaffolds, { seeds, frames, jobs, skipImport }) {
+  const created = [];
+  try {
+    const { createGame } = require("./new_game");
+    const played = [];
+    for (const game of games) {
+      if (!hasSoak(game)) {
+        console.log(`${game.id} has no ${SOAK_SCRIPT}; it plays no seed.`);
+        continue;
+      }
+      step(`${game.id}: links`);
+      linkGame(game);
+      if (!skipImport) await importProject(godot, game.root, `${game.id}: headless import`);
+      played.push(game);
+    }
+    for (const scaffold of scaffolds) {
+      const out = tempFile(`tiamat-${scaffold.id}`);
+      created.push(out);
+      const game = { ...createGame({ ...scaffold, out }), scaffold: scaffold.key };
+      step(`${game.id}: links`);
+      linkGame(game);
+      await importProject(godot, game.root, `${game.id}: headless import`);
+      played.push(game);
+    }
+    if (played.length === 0) fail(`No selected game has a random-play soak (${SOAK_SCRIPT}).`);
+    const { runs, failed } = await playSoaks(godot, played, { seeds, frames, jobs });
+    if (failed.length > 0) {
+      const length = frames ? ` --frames ${frames}` : "";
+      for (const { game, seed, problem, log } of failed) {
+        const which = game.scaffold ? `--scaffold ${game.scaffold}` : `--game ${game.id}`;
+        console.error(`${game.id} seed ${seed} ${problem}. Log: ${log}. Again: node tools/validate.js --seeds ${seed}${length} ${which}`);
+      }
+      fail(`Soak sweep: ${failed.length} of ${runs} run(s) failed.`);
+    }
+    return runs;
+  } finally {
+    for (const out of created) removeRecursive(out);
+  }
+}
+
 async function validateRepository(godot, version, { scaffolds = true } = {}) {
   checkEngine(version);
 
@@ -289,11 +463,19 @@ async function validateGame(godot, game, options) {
   await validateProject(godot, game, { label: game.id, ...options });
 }
 
-async function validate({ godotBin, games = [], repository = true, gameSteps = true, scaffolds = true, scaffold = [], skipImport = false, skipSoak = false, cleanImport = false, test = null, unit = null } = {}) {
+async function validate({ godotBin, games = [], repository = true, gameSteps = true, scaffolds = true, scaffold = [], skipImport = false, skipSoak = false, cleanImport = false, test = null, unit = null, seeds = null, frames = null, jobs = null } = {}) {
   const named = scaffold.length > 0 ? selectScaffolds(scaffold) : null;
   const godot = resolveGodotBin(godotBin);
   const version = godotVersion(godot);
   console.log(`Godot: ${version}`);
+  if (seeds) {
+    // Named new-game checks alone play without the games, unless games are named too.
+    const playing = named && games.length === 0 ? [] : resolveGames(games);
+    const runs = await validateSeeds(godot, playing, named || [], { seeds, frames, jobs: jobs || defaultJobs(), skipImport });
+    console.log("");
+    console.log(`Soak sweep passed: ${runs} run(s) over ${seeds.length} seed(s).`);
+    return;
+  }
   if (named) {
     await validateScaffolds(godot, named, { skipSoak });
     console.log("");
@@ -320,7 +502,7 @@ async function validate({ godotBin, games = [], repository = true, gameSteps = t
   console.log(`Validation passed: ${scope.join(", ")}.`);
 }
 
-module.exports = { findTestScripts, listScaffolds, validate, validateProject };
+module.exports = { findTestScripts, hasSoak, listScaffolds, parseCount, parseSeeds, soakProblem, validate, validateProject };
 
 if (require.main === module) {
   main(async () => {
@@ -337,8 +519,33 @@ if (require.main === module) {
         "clean-import": { type: "boolean", default: false },
         test: { type: "string" },
         unit: { type: "string" },
+        seeds: { type: "string" },
+        frames: { type: "string" },
+        jobs: { type: "string" },
       },
     });
+    if (values.seeds !== undefined) {
+      if (values.test || values.unit || values["no-repository"] || values["no-games"] || values["no-scaffolds"] || values["skip-soak"] || values["clean-import"]) {
+        fail("--seeds plays the soaks and nothing else, and takes no other step's switch but --game, --scaffold, --frames, --jobs and --skip-import.");
+      }
+      const jobs = values.jobs === undefined ? null : parseCount("--jobs", values.jobs);
+      if (jobs > 1 && process.platform !== "linux") {
+        fail("--jobs plays runs side by side on Linux alone, where each takes a user:// of its own.");
+      }
+      await validate({
+        godotBin: values["godot-bin"],
+        games: values.game || [],
+        scaffold: values.scaffold || [],
+        skipImport: values["skip-import"],
+        seeds: parseSeeds(values.seeds),
+        frames: values.frames === undefined ? null : parseCount("--frames", values.frames),
+        jobs,
+      });
+      return;
+    }
+    if (values.frames !== undefined || values.jobs !== undefined) {
+      fail("--frames and --jobs go with --seeds.");
+    }
     if (values.scaffold && (values.game || values.test || values.unit || values["no-repository"] || values["no-games"] || values["no-scaffolds"] || values["skip-import"] || values["clean-import"])) {
       fail("--scaffold runs those new-game checks and nothing else, and takes no other step's switch but --skip-soak.");
     }

@@ -38,6 +38,8 @@ node tools/add_content.js --game <id> <file>... | --missing
 node tools/new_content.js --game <id> --kind <kind> --id <id> [--set <field>=<value>]... | --kinds
 node tools/validate.js [--game <id>]... [--no-repository] [--no-games] [--no-scaffolds] [--skip-soak] [--skip-import] [--clean-import] [--godot-bin <path>]
 node tools/validate.js --scaffold <name>... [--skip-soak] [--godot-bin <path>]
+node tools/validate.js --test <script> [--unit <name>] [--game <id>]... [--skip-import]
+node tools/validate.js --seeds <seeds> [--frames <n>] [--jobs <n>] [--game <id>]... [--scaffold <name>]... [--skip-import] [--godot-bin <path>]
 node tools/validate_rules.js --strict [--report]
 node --test "tools/*.test.js"
 node tools/check_layers.js

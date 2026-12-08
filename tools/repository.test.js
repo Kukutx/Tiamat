@@ -13,9 +13,9 @@ const { desiredAddonExcludes, desiredAutoloads, desiredTestDirs, moduleOrder, po
 const { workerClaims, workerKeeping, workerKeepingAll } = require("./export");
 const { createGame, describeStarters, listStarters, readStarter } = require("./new_game");
 const { PRESET_NAMES, androidVersionCode, applicationId } = require("./lib/targets");
-const { runWithin, selectGames, selectScaffolds } = require("./ci");
+const { runWithin, selectGames, selectScaffolds, sweepSeeds } = require("./ci");
 const { callArguments, classSummary, contentKinds, enumsOf, fieldsOf, pages, ruleKeys, signalsOf, stalePages } = require("./generate_reference");
-const { findTestScripts, listScaffolds } = require("./validate");
+const { findTestScripts, hasSoak, listScaffolds, parseCount, parseSeeds, soakProblem } = require("./validate");
 
 const read = (...parts) => fs.readFileSync(rootPath(...parts), "utf8");
 const pluginVersion = (addon) => (/^version="([^"]+)"$/m.exec(read("addons", addon, "plugin.cfg")) || [])[1];
@@ -842,6 +842,44 @@ test("a pull request runs the games it changes, every game for a shared change a
   assert.deepEqual(selectGames(all, ["games/farm1/game/a.gd", "games/farm1/README.md", "docs/A.md"]), ["farm1"]);
   assert.deepEqual(selectGames(all, ["tiamat/core/a.gd", "games/farm1/game/a.gd"]), all);
   assert.deepEqual(selectGames(all, ["tools/ci.js"]), all);
+});
+
+test("a soak sweep plays the seeds it is given, each once, and fails a run as a Godot step fails", () => {
+  assert.deepEqual(parseSeeds("7"), [7]);
+  assert.deepEqual(parseSeeds("101-104, 7,103 ,9"), [101, 102, 103, 104, 7, 9], "in its order, each once");
+  assert.deepEqual(parseSeeds("0-0"), [0]);
+  for (const bad of ["", "x", "5-3", "1-2-3", "-4", "1,,2", "1.5", "0-1000"]) {
+    assert.throws(() => parseSeeds(bad), undefined, `${bad} is no seed list`);
+  }
+  assert.equal(parseCount("--frames", "1200"), 1200);
+  for (const bad of ["0", "-3", "abc", "1e3", ""]) {
+    assert.throws(() => parseCount("--frames", bad), undefined, `${bad} is no count`);
+  }
+  const ran = (fields) => ({ code: 0, signal: null, timedOut: false, output: "played\n", ...fields });
+  assert.equal(soakProblem(ran({}), 70), null);
+  assert.equal(soakProblem(ran({ output: "Godot Engine\nERROR [GUT] nothing\n" }), 70), null, "only a line that starts so");
+  assert.match(soakProblem(ran({ output: "SCRIPT ERROR: x\nERROR: y\n" }), 70), /^emitted 2 Godot error line\(s\), first: SCRIPT ERROR: x$/);
+  assert.match(soakProblem(ran({ output: "WARNING: w\n" }), 70), /^emitted 1 Godot warning line\(s\), first: WARNING: w$/);
+  assert.match(soakProblem(ran({ code: 1, output: "ERROR: e\n" }), 70), /^failed with exit code 1, first: ERROR: e$/);
+  assert.equal(soakProblem(ran({ code: 1, signal: "SIGSEGV" }), 70), "was stopped by SIGSEGV");
+  assert.equal(soakProblem(ran({ code: 1, signal: "SIGTERM", timedOut: true }), 70), "did not end within 70 minutes");
+  assert.equal(hasSoak(loadGame(listGameIds().find((id) => fs.existsSync(rootPath("games", id, "test", "runtime", "random_play_soak.gd"))))), true);
+});
+
+test("the weekly soak sweep plays new seeds each run in every game and every new game", () => {
+  assert.equal(sweepSeeds("", "1"), "1000-1007");
+  assert.equal(sweepSeeds(undefined, "2"), "1008-1015", "the next run plays the next block");
+  assert.equal(sweepSeeds(" 7,9 ", "5"), "7,9", "a manual run plays the seeds it is given");
+  for (const bad of ["", "0", "x", "1.5"]) assert.throws(() => sweepSeeds("", bad), undefined, `run number ${bad}`);
+  const sweep = read(".github", "workflows", "soak-sweep.yml");
+  const job = (name) => sweep.split(/^jobs:$/m)[1].split(/^ {2}(?=[\w-]+:$)/m).find((text) => text.startsWith(`${name}:`)) || "";
+  assert.match(sweep, /^ {2}schedule:\n {4}- cron: "[^"]+"$/m, "it runs on a schedule");
+  assert.match(job("plan"), /run: node tools\/ci\.js games\n/, "every game");
+  assert.match(job("plan"), /run: node tools\/ci\.js scaffolds\n/, "every new game");
+  assert.match(job("game"), /GAME: \$\{\{ matrix\.game \}\}\n(?: {10}.*\n)* {8}run: node tools\/ci\.js soak-sweep --game "\$GAME"$/m, "the game reaches the step as data");
+  assert.match(job("new-game"), /SCAFFOLD: \$\{\{ matrix\.scaffold \}\}\n(?: {10}.*\n)* {8}run: node tools\/ci\.js soak-sweep --scaffold "\$SCAFFOLD"$/m, "the new game reaches the step as data");
+  assert.match(job("game"), /path: artifacts\/\$\{\{ matrix\.game \}\}\/soak$/m, "a failed run keeps its log");
+  assert.match(job("new-game"), /path: artifacts\/scaffold-\$\{\{ matrix\.scaffold \}\}\/soak$/m, "a failed run keeps its log");
 });
 
 test("the reference pages name every autoload with what it does and every rule key with what it means", () => {
