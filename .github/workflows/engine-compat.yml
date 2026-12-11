@@ -25,10 +25,12 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
 
@@ -42,7 +44,7 @@ jobs:
         run: node tools/ci.js engine-version --latest
 
       - name: Setup target Godot
-        uses: chickensoft-games/setup-godot@v2
+        uses: chickensoft-games/setup-godot@669df51f7f4c210f0b1d58fde5dd0a1b0f031c63 # v2.5.0
         with:
           version: ${{ steps.engine.outputs.version }}
           use-dotnet: false
@@ -56,4 +58,7 @@ jobs:
 
       - name: Compatibility summary
         if: always()
-        run: node tools/ci.js compat-summary --baseline "${{ steps.engine.outputs.baseline }}" --version "${{ steps.engine.outputs.version }}"
+        env:
+          BASELINE: ${{ steps.engine.outputs.baseline }}
+          ENGINE_VERSION: ${{ steps.engine.outputs.version }}
+        run: node tools/ci.js compat-summary --baseline "$BASELINE" --version "$ENGINE_VERSION"

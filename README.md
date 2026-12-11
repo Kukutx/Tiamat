@@ -103,6 +103,7 @@ GitHub Actions:
 - `.github/workflows/engine-compat.yml`: weekly validation and exports of every game against the newest stable Godot 4.x release, without moving the shared baseline.
 - `.github/workflows/soak-sweep.yml`: weekly random-play sweep of every game and every new game the repository checks create, under a block of seeds no earlier sweep played (`node tools/ci.js soak-sweep`); a manual run takes its own seeds and length, and a failed run keeps its log.
 - `.github/workflows/addon-freshness.yml`: weekly stable-tag comparison for the vendored addons; it maintains one reminder issue and never replaces addon code.
+- `.github/workflows/security.yml`: CodeQL (workflows and the Node tools), a gitleaks secret scan of the new commits, dependency review of what a pull request adds, and a zizmor audit of the workflows, on every pull request and push to `main` and weekly. Findings appear under Security → Code scanning. `.github/dependabot.yml` keeps the pinned actions and the Web smoke's npm packages current.
 
 See `docs/MODULES.md` (writing a module), `docs/RELEASE.md`, `docs/ENGINE_UPGRADES.md`, `docs/LOCALIZATION.md`, `docs/AUDIO.md`, `docs/SUPPORT.md` and the reference pages `docs/reference/autoloads.md`, `docs/reference/events.md`, `docs/reference/rules.md` and `docs/reference/content.md`, which `node tools/generate_reference.js` writes from the code.
 

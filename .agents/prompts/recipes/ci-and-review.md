@@ -22,7 +22,7 @@ Do not skip tests, swallow errors, loosen a release guard or change a secret or 
 
 ## Hosted runners that cannot start
 
-This repository runs on GitHub-hosted runners only: `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `.github/workflows/engine-compat.yml`, `.github/workflows/soak-sweep.yml` and `.github/workflows/addon-freshness.yml` have no self-hosted fallback and no runner selection variable.
+This repository runs on GitHub-hosted runners only: `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `.github/workflows/engine-compat.yml`, `.github/workflows/soak-sweep.yml`, `.github/workflows/addon-freshness.yml` and `.github/workflows/security.yml` have no self-hosted fallback and no runner selection variable.
 
 - When a hosted job seems to be blocked by billing, a spending limit, included minutes or availability, first read the job and check-run evidence. Only a job that got no runner, ran no step and carries a GitHub annotation that explicitly points at such a gate counts as a hosted outage; an ordinary failure in the code is not one.
 - Without an explicit decision by the user, do not add a self-hosted runner, a runner selection variable or a parallel workflow, and do not copy the workflows, secrets, environments or the repository. When the authorization is not enough, stay read-only and state the smallest approval that would be needed.
