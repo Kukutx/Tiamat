@@ -32,7 +32,7 @@ static func is_supported() -> bool:
 func _ready() -> void:
 	_prefs = _read_prefs()
 	_scale = _screen_scale()
-	var wanted := bool(_prefs.get("pet_mode", true))
+	var wanted := SaveValues.flag(_prefs.get("pet_mode"), true)
 	set_pet_mode(wanted and is_supported(), true)
 
 func set_pet_mode(value: bool, force := false) -> void:
