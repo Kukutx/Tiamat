@@ -56,6 +56,7 @@ const {
   engineWarningLines,
   fail,
   godotVersion,
+  engineSemVer,
   importProject,
   main,
   parseToolArgs,
@@ -96,7 +97,7 @@ function checkEngine(version) {
   if (copyright.length < 10000 || !copyright.includes("Exhaustive licensing information")) {
     fail("licenses/GODOT_COPYRIGHT.txt does not look like the official Godot copyright bundle.");
   }
-  if (!version.startsWith(baseline)) {
+  if (engineSemVer(version) !== baseline) {
     console.warn(
       `WARNING: Local Godot differs from CI baseline ${baseline}. Newer stable Godot 4.x is allowed, but run the full validation before updating the shared baseline.`,
     );

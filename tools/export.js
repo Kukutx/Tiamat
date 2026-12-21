@@ -21,6 +21,8 @@ const {
   fail,
   git,
   godotVersion,
+  engineTag,
+  engineSemVer: toSemVer,
   importProject,
   main,
   parseToolArgs,
@@ -54,7 +56,7 @@ async function prepareDriftLegalBundle(engineSemVer) {
     fs.copyFileSync(rootPath("licenses", name), path.join(temporaryRoot, name));
   }
   fs.writeFileSync(path.join(temporaryRoot, "GODOT_VERSION.txt"), `${engineSemVer}\n`, "utf8");
-  const tag = `${engineSemVer}-stable`;
+  const tag = engineTag(engineSemVer);
   await download(`https://raw.githubusercontent.com/godotengine/godot/${tag}/LICENSE.txt`, path.join(temporaryRoot, "GODOT_LICENSE.txt"));
   await download(`https://raw.githubusercontent.com/godotengine/godot/${tag}/COPYRIGHT.txt`, path.join(temporaryRoot, "GODOT_COPYRIGHT.txt"));
   const license = fs.readFileSync(path.join(temporaryRoot, "GODOT_LICENSE.txt"), "utf8");
@@ -143,11 +145,10 @@ async function exportPresets({ game, presets = PRESET_NAMES, godotBin, skipValid
   linkGame(game);
   const version = gameVersion(game);
   const engineVersion = godotVersion(godot);
-  const engineMatch = /^(\d+\.\d+\.\d+)/.exec(engineVersion);
-  if (!engineMatch) {
+  const engineSemVer = toSemVer(engineVersion);
+  if (!engineSemVer) {
     fail(`Could not resolve a stable semantic Godot version from '${engineVersion}'.`);
   }
-  const engineSemVer = engineMatch[1];
   const baseline = readTrimmed(".godot-version");
   if (!ENGINE_VERSION_RE.test(baseline)) {
     fail(`Invalid .godot-version: ${baseline}`);

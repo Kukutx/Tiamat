@@ -6,7 +6,7 @@ const path = require("node:path");
 const test = require("node:test");
 const { checkLocalization, collectNonDialogueKeys, collectPoEntries, layerLiterals, placeholderProblem, punctuationProblem, repeatProblem } = require("./check_localization");
 const { androidIconPaths, expectedRecord, staleAndroidIcon } = require("./lib/android_icon");
-const { ENGINE_VERSION_RE, removeRecursive, rootPath, tempFile } = require("./lib/common");
+const { ENGINE_VERSION_RE, engineSemVer, engineTag, removeRecursive, rootPath, tempFile } = require("./lib/common");
 const { GAME_ID_RE, assertAutoloadScripts, checkFoundation, checkGameAutoloads, gamePath, gameVersion, listGameIds, loadGame, parseReleaseTag, projectSetting, projectString, readFoundation, releaseTag, resolveGames, templateGame } = require("./lib/games");
 const { desiredLinks } = require("./link");
 const { desiredAddonExcludes, desiredAutoloads, desiredTestDirs, moduleOrder, poTranslation, projectInSync, stampedProject, syncedExportPresets, syncedGutConfig, syncedProject, installsAsWebApp, webAppOrientation } = require("./lib/project");
@@ -27,6 +27,14 @@ test("the engine baseline is a stable Godot 4 release and the legal bundle match
   for (const file of ["GODOT_LICENSE.txt", "GODOT_COPYRIGHT.txt", "TIAMAT_LICENSE.txt", "DIALOGUE_MANAGER_LICENSE.txt", "NOTO_SANS_SC_LICENSE.txt"]) {
     assert.ok(fs.existsSync(rootPath("licenses", file)), file);
   }
+});
+
+test("a minor's first release, which Godot names without a patch, is X.Y.0", () => {
+  assert.equal(engineSemVer("4.8"), "4.8.0");
+  assert.equal(engineSemVer("4.8.stable.official.abc123"), "4.8.0");
+  assert.equal(engineSemVer("4.7.1.stable.official.abc123"), "4.7.1");
+  assert.equal(engineTag("4.8.0"), "4.8-stable");
+  assert.equal(engineTag("4.7.10"), "4.7.10-stable");
 });
 
 test("shared addons carry stable versions that support the engine baseline", () => {

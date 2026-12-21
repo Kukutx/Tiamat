@@ -3,7 +3,7 @@
 const { spawn } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
-const { ENGINE_VERSION_RE, fail, git, main, parseToolArgs, readTrimmed, rootPath, run } = require("./lib/common");
+const { ENGINE_VERSION_RE, engineSemVer, fail, git, main, parseToolArgs, readTrimmed, rootPath, run } = require("./lib/common");
 const { distPath, gameName, gameVersion, listGameIds, loadGame, parseReleaseTag, releaseTag, resolveGame } = require("./lib/games");
 
 const ADDON_ISSUE_TITLE = "Addon updates available";
@@ -32,10 +32,11 @@ async function latestStableGodot() {
     fail(`Could not query the latest Godot release (${response.status}).`);
   }
   const tag = String((await response.json()).tag_name || "");
-  if (!/^4\.\d+\.\d+-stable$/.test(tag)) {
+  const match = /^(4\.\d+(?:\.\d+)?)-stable$/.exec(tag);
+  if (!match) {
     fail(`Latest Godot release is not a stable 4.x tag: ${tag}`);
   }
-  return tag.replace(/-stable$/, "");
+  return engineSemVer(match[1]);
 }
 
 // Resolves the engine version for a run: the manual override, else the newest

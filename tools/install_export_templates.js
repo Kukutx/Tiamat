@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { extractZip } = require("./lib/archive");
-const { ENGINE_VERSION_RE, download, fail, main, parseToolArgs, readTrimmed, removeRecursive, rootPath } = require("./lib/common");
+const { ENGINE_VERSION_RE, download, engineTag, fail, main, parseToolArgs, readTrimmed, removeRecursive, rootPath } = require("./lib/common");
 
 const REQUIRED_TEMPLATES = ["windows_release_x86_64.exe", "linux_release.x86_64", "macos.zip", "android_release.apk", "web_nothreads_release.zip"];
 
@@ -35,15 +35,15 @@ async function installExportTemplates({ version, cacheDirectory, force = false }
   const cache = cacheDirectory ? path.resolve(cacheDirectory) : path.join(devRoot, "export-templates");
   fs.mkdirSync(cache, { recursive: true });
 
-  const destination = path.join(templatesRoot(), `${resolvedVersion}.stable`);
+  const destination = path.join(templatesRoot(), engineTag(resolvedVersion).replace("-", "."));
   if (!force && fs.existsSync(destination) && missingTemplates(destination).length === 0) {
     console.log(`Godot ${resolvedVersion} export templates are already installed.`);
     console.log(destination);
     return;
   }
 
-  const packagePath = path.join(cache, `Godot_v${resolvedVersion}-stable_export_templates.tpz`);
-  const url = `https://github.com/godotengine/godot/releases/download/${resolvedVersion}-stable/Godot_v${resolvedVersion}-stable_export_templates.tpz`;
+  const packagePath = path.join(cache, `Godot_v${engineTag(resolvedVersion)}_export_templates.tpz`);
+  const url = `https://github.com/godotengine/godot/releases/download/${engineTag(resolvedVersion)}/Godot_v${engineTag(resolvedVersion)}_export_templates.tpz`;
   console.log(`Downloading Godot ${resolvedVersion} export templates...`);
   await download(url, packagePath);
 

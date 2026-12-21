@@ -5,7 +5,7 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const { openZip, readTar } = require("./lib/archive");
-const { fail, git, main, parseToolArgs, readTrimmed, rootPath } = require("./lib/common");
+const { engineSemVer, fail, git, main, parseToolArgs, readTrimmed, rootPath } = require("./lib/common");
 const { artifactName, distPath, gameVersion, resolveGame } = require("./lib/games");
 const { TARGET_NAMES, TARGET_PRESETS } = require("./lib/targets");
 const { targetsFor } = require("./package_release");
@@ -135,7 +135,7 @@ function validatePackage(target, file, expected) {
     }
   }
   const actualEngine = String(buildInfo.engine ?? "");
-  if (!actualEngine.startsWith(expected.engineVersion)) {
+  if (engineSemVer(actualEngine) !== expected.engineVersion) {
     fail(`${label} BUILD_INFO engine='${actualEngine}', expected '${expected.engineVersion}'`);
   }
   if (buildInfo.dirty !== false) {

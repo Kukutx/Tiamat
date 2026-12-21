@@ -4,7 +4,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { validate } = require("./validate");
-const { ENGINE_VERSION_RE, download, fail, main, parseToolArgs, rootPath } = require("./lib/common");
+const { ENGINE_VERSION_RE, download, engineTag, fail, main, parseToolArgs, rootPath } = require("./lib/common");
 
 async function updateEngineBaseline({ version, godotBin }) {
   if (!version || !ENGINE_VERSION_RE.test(version)) {
@@ -12,7 +12,7 @@ async function updateEngineBaseline({ version, godotBin }) {
   }
   const devRoot = rootPath(".dev");
   fs.mkdirSync(devRoot, { recursive: true });
-  const tag = `${version}-stable`;
+  const tag = engineTag(version);
   const tempLicense = path.join(devRoot, `godot-license-${version}.tmp`);
   const tempCopyright = path.join(devRoot, `godot-copyright-${version}.tmp`);
   try {

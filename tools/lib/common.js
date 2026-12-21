@@ -255,6 +255,17 @@ async function importProject(godotBin, project, label) {
   await runGodotStep(godotBin, label, ["--headless", "--path", project, "--import"], { retryAfterSignal: true });
 }
 
+// Godot names the first release of a minor without a patch (tag 4.8-stable, and
+// 4.8.stable from --version). Versions here are always X.Y.Z, so it is 4.8.0.
+function engineTag(version) {
+  return `${version.replace(/\.0$/, "")}-stable`;
+}
+
+function engineSemVer(reported) {
+  const match = /^(\d+\.\d+)(?:\.(\d+))?(?![.]?\d)/.exec(reported);
+  return match ? `${match[1]}.${match[2] || 0}` : null;
+}
+
 function godotVersion(godotBin) {
   const result = spawnSync(godotBin, ["--version"], { encoding: "utf8", windowsHide: true });
   if (result.error || result.status !== 0) {
@@ -400,6 +411,8 @@ module.exports = {
   runGodotStep,
   importProject,
   godotVersion,
+  engineTag,
+  engineSemVer,
   git,
   npmCommand,
   download,
