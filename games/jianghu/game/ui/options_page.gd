@@ -53,4 +53,4 @@ func _on_pet_mode_toggled(on: bool) -> void:
 func _on_quit() -> void:
 	# Closing the window is a save point (`AutoSave`); quitting goes the same way.
 	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
-	get_tree().quit()
+	GameSession.quit_game()
