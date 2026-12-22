@@ -161,12 +161,22 @@ function quietAddonUpdateChecks(project) {
   try {
     if (!fs.existsSync(path.join(project, "addons", "dialogue_manager", "plugin.cfg"))) return;
     const file = path.join(userDir, "dialogue_manager_user_config.json");
-    const config = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
+    const config = readJsonIfAny(file);
     if (config && config.check_for_updates === false) return;
     fs.mkdirSync(userDir, { recursive: true });
     fs.writeFileSync(file, JSON.stringify({ ...(config || {}), check_for_updates: false }), "utf8");
   } catch {
     // The check runs.
+  }
+}
+
+// The value a JSON file holds, or null for a file that is not there.
+function readJsonIfAny(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch (error) {
+    if (error.code === "ENOENT") return null;
+    throw error;
   }
 }
 
@@ -176,10 +186,8 @@ function markGutChecked(project, userDir) {
     if (!fs.existsSync(local)) return;
     const file = path.join(userDir, "gut_temp_directory", "versions.json");
     const now = Math.floor(Date.now() / 1000);
-    if (fs.existsSync(file)) {
-      const cached = JSON.parse(fs.readFileSync(file, "utf8"));
-      if (cached && now - Number(cached.fetch_timestamp || 0) < GUT_CHECK_FRESH_SECONDS) return;
-    }
+    const cached = readJsonIfAny(file);
+    if (cached && now - Number(cached.fetch_timestamp || 0) < GUT_CHECK_FRESH_SECONDS) return;
     const data = JSON.parse(fs.readFileSync(local, "utf8"));
     data.fetch_timestamp = now;
     fs.mkdirSync(path.dirname(file), { recursive: true });
