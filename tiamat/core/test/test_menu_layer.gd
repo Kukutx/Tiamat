@@ -125,6 +125,19 @@ func test_a_list_the_focus_leaves_at_once_shows_from_its_top() -> void:
 	assert_eq(scroll.scroll_vertical, 0, "the list it left shows from its top")
 	menu.close()
 
+func test_a_menu_gone_with_its_scene_as_it_takes_the_focus_is_left_alone() -> void:
+	var scroll := ScrollContainer.new()
+	scroll.follow_focus = true
+	var button := Button.new()
+	scroll.add_child(button)
+	add_child_autofree(scroll)
+	MenuLayer.focus(button)
+	# Out of the tree but not freed yet, as a scene being replaced is; an
+	# error printed here fails the run.
+	remove_child(scroll)
+	await wait_process_frames(2)
+	assert_false(button.has_focus())
+
 func test_a_menu_on_top_with_nothing_in_focus_takes_it_back() -> void:
 	var menu := FixtureMenu.new()
 	add_child_autofree(menu)
