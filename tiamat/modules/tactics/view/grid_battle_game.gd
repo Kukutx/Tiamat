@@ -84,6 +84,8 @@ var _message: Label
 var _goal_text := ""
 # What the side tells of units, cells and actions.
 var _text := GridBattleText.new()
+# Tells a screen reader of the cell under the cursor.
+var _spoken: SpokenLine
 
 func setup(settings: Dictionary) -> void:
 	map = BattleMapData.find(StringName(str(settings.get("map", ""))))
@@ -325,10 +327,14 @@ func _show_info() -> void:
 	var lines := _text.describe_unit(unit)
 	if _board.show_cursor:
 		lines.append_array(_text.describe_cell(battle, _board.cursor))
+	var outlook := PackedStringArray()
 	if _mode == Mode.PICK_MOVE and _board.danger.has(_board.cursor):
-		lines.append(tr("Foes can strike here."))
+		outlook.append(tr("Foes can strike here."))
 	if _mode == Mode.PICK_TARGET and _board.choices.has(_board.cursor):
-		lines.append_array(_text.describe_forecast(battle, battle.get_turn_unit(), _action, _board.cursor))
+		outlook.append_array(_text.describe_forecast(battle, battle.get_turn_unit(), _action, _board.cursor))
+	lines.append_array(outlook)
+	if _board.show_cursor:
+		_spoken.say("\n".join(_text.describe_place(battle, _board.cursor, _board.choices.has(_board.cursor)) + outlook))
 	_info.text = "\n".join(lines)
 
 # Counts down the battle time left, with a time limit.
@@ -394,6 +400,8 @@ func _on_ended(won: bool) -> void:
 	TacticsEvents.battle_ended.emit(map.id, won)
 
 func _build() -> void:
+	_spoken = SpokenLine.new()
+	add_child(_spoken)
 	var panel := PanelContainer.new()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(panel)
@@ -436,6 +444,7 @@ func _build() -> void:
 	_commands = VBoxContainer.new()
 	side.add_child(_commands)
 	_hint = Label.new()
+	_hint.accessibility_live = AccessibilityServer.LIVE_POLITE
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	side.add_child(_hint)
 	# A screen reader speaks what happens.

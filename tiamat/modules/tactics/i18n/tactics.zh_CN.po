@@ -150,3 +150,12 @@ msgstr "解除%s"
 
 msgid "%s takes %d from %s."
 msgstr "%s 受到 %d 点伤害（%s）。"
+
+msgid "Column %d, row %d"
+msgstr "第 %d 列，第 %d 行"
+
+msgid "Foe: %s"
+msgstr "敌方：%s"
+
+msgid "Out of reach"
+msgstr "够不到"

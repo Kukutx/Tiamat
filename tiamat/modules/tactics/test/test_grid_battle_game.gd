@@ -439,6 +439,22 @@ func test_the_player_chooses_how_strong_the_foes_are() -> void:
 
 # The minigame the host runs now; the one the last test cancelled may still
 # wait to be freed.
+
+func test_a_screen_reader_is_told_the_cell_under_the_cursor() -> void:
+	(func() -> void: await MiniGameHost.run(MINIGAME)).call()
+	var game := _game()
+	assert_true(await _until(func() -> bool: return game.get_mode() == GridBattleGame.Mode.COMMAND), "the knight's turn comes")
+	var spoken := game.find_children("*", "SpokenLine", true, false)[0] as SpokenLine
+	assert_eq(spoken.text, "", "a command's button is read as the focus comes to it")
+	game.choose_command(0)
+	var cursor := game.get_board().cursor
+	assert_string_starts_with(spoken.text, "Column %d, row %d" % [cursor.x + 1, cursor.y + 1])
+	assert_false(spoken.text.contains("Out of reach"), "the first cell it may move to")
+	var foe: GridUnit = game.battle.units.filter(func(unit: GridUnit) -> bool: return not game.battle.is_on_player_side(unit))[0]
+	game.get_board().cell_hovered.emit(foe.cell)
+	assert_string_contains(spoken.text, "Foe: %s" % foe.data.display_name)
+	assert_string_contains(spoken.text, "Out of reach")
+
 func _game() -> GridBattleGame:
 	for node: Node in get_tree().root.find_children("*", "GridBattleGame", true, false):
 		if not node.is_queued_for_deletion():

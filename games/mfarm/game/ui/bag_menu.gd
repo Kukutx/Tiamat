@@ -34,6 +34,8 @@ var _money: Label
 var _base_key := &""
 var _slots: Array[MFarmSlot] = []
 var _tooltip: MFarmItemTooltip
+# Tells a screen reader of the item the player takes in hand.
+@onready var _spoken := SpokenLine.new()
 var _trade: MFarmTradePanel
 var _escape_label: Label
 var _lifted: MFarmSlot
@@ -64,7 +66,8 @@ func _ready() -> void:
 	add_child(_trade)
 	_trade.visibility_changed.connect(_on_trade_shown)
 	Bags.bag_changed.connect(_on_bag_changed)
-	Bags.selected_changed.connect(func(_index: int) -> void: _refresh_slots(Bags.PLAYER))
+	add_child(_spoken)
+	Bags.selected_changed.connect(_on_selected_changed)
 	Bags.money_changed.connect(_on_money_changed)
 	InputPrompts.input_method_changed.connect(_on_input_method_changed.unbind(1))
 	InputLock.changed.connect(_follow_device)
@@ -333,6 +336,11 @@ func _on_input_method_changed() -> void:
 
 func _on_trade_shown() -> void:
 	_follow_device()
+
+func _on_selected_changed(_index: int) -> void:
+	_refresh_slots(Bags.PLAYER)
+	var item := Bags.get_selected_item()
+	_spoken.say(tr(item.display_name) if item != null else "")
 
 func _on_money_changed(money: int) -> void:
 	_money.text = str(money)

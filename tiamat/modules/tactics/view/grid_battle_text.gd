@@ -70,6 +70,23 @@ func describe_forecast(battle: AtbBattle, unit: GridUnit, action: BattleActionDa
 		lines.append(told)
 	return lines
 
+## The lines a screen reader speaks of `cell` under the cursor, which the
+## board only draws: where it is, the unit on it (`describe_unit()`), whose
+## side a foe is on first, the ground (`describe_cell()`) and, unless `open`,
+## that the command cannot pick it.
+func describe_place(battle: AtbBattle, cell: Vector2i, open: bool) -> PackedStringArray:
+	var lines := PackedStringArray([tr("Column %d, row %d") % [cell.x + 1, cell.y + 1]])
+	var unit := battle.get_unit_at(cell)
+	if unit != null:
+		var told := describe_unit(unit)
+		if not battle.is_on_player_side(unit):
+			told[0] = tr("Foe: %s") % told[0]
+		lines.append_array(told)
+	lines.append_array(describe_cell(battle, cell))
+	if not open:
+		lines.append(tr("Out of reach"))
+	return lines
+
 ## The boosts in `boosts` (stat -> amount) that change anything, as the player
 ## reads them: "Attack +2, Defense -1".
 func describe_boosts(boosts: Dictionary) -> String:

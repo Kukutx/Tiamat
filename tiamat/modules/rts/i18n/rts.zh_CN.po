@@ -105,3 +105,9 @@ msgstr "%s：坚守 %d 秒战斗时间。"
 
 msgid "%s: win within %d seconds of battle."
 msgstr "%s：须在 %d 秒战斗时间内取胜。"
+
+msgid "Foe: %s"
+msgstr "敌方：%s"
+
+msgid "HP %d/%d"
+msgstr "生命 %d/%d"

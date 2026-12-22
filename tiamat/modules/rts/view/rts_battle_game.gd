@@ -89,6 +89,9 @@ var _field: RtsBattleField
 var _clock: Label
 var _info: Label
 var _message: Label
+# Tells a screen reader of the unit the cursor comes onto.
+var _spoken: SpokenLine
+var _under_cursor: RtsUnit
 var _buttons: Array[Button] = []
 
 func setup(settings: Dictionary) -> void:
@@ -244,6 +247,22 @@ func _process(delta: float) -> void:
 			_field.cursor = (_field.cursor + direction * _cursor_speed * delta).clamp(Vector2.ZERO, battle.size)
 	battle.advance(delta * get_speed())
 	_show_clock()
+	if _field.show_cursor:
+		_speak_under_cursor()
+
+# The unit the cursor comes onto, or that comes under it: its name, a foe
+# told as one, and its health.
+func _speak_under_cursor() -> void:
+	var unit := battle.get_unit_at(_field.cursor, get_pick_slack())
+	if unit == _under_cursor:
+		return
+	_under_cursor = unit
+	if unit == null:
+		# So the same unit, met again, is told again.
+		_spoken.say("")
+		return
+	var unit_name := tr(unit.data.display_name)
+	_spoken.say("\n".join([unit_name if battle.is_on_player_side(unit) else tr("Foe: %s") % unit_name, tr("HP %d/%d") % [unit.health.current, unit.health.maximum]]))
 
 # A command comes before the field takes a click, so one the player bound to
 # a mouse button works over the field too.
@@ -415,6 +434,8 @@ func _on_ended(won: bool) -> void:
 	RtsEvents.battle_ended.emit(map.id, won)
 
 func _build() -> void:
+	_spoken = SpokenLine.new()
+	add_child(_spoken)
 	var panel := PanelContainer.new()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(panel)
@@ -457,6 +478,7 @@ func _build() -> void:
 	_show_command_names()
 	InputPrompts.prompts_changed.connect(_show_command_names)
 	_info = Label.new()
+	_info.accessibility_live = AccessibilityServer.LIVE_POLITE
 	_info.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	rows.add_child(_info)
 	# A screen reader speaks what happens.
