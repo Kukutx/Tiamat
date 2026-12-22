@@ -71,6 +71,7 @@ text = "Inventory"
 horizontal_alignment = 1
 
 [node name="InventoryList" type="ItemList" parent="Panel/VBox/Columns/InventoryColumn"]
+accessibility_name = "Inventory"
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 size_flags_vertical = 3
@@ -91,6 +92,7 @@ text = "Stored"
 horizontal_alignment = 1
 
 [node name="StorageList" type="ItemList" parent="Panel/VBox/Columns/StorageColumn"]
+accessibility_name = "Stored"
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 size_flags_vertical = 3

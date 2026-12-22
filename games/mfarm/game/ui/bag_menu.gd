@@ -193,6 +193,7 @@ func _open_base(bag_key: StringName) -> void:
 	var holder := MFarmUiArt.panel("ui_pack_02", Vector2(94, rows * 20 + 8))
 	MFarmUiArt.place(frame, holder, Vector2(5, 15))
 	var escape := TextureButton.new()
+	escape.accessibility_name = "Back"
 	escape.texture_normal = MFarmUiArt.texture("ui_button_01")
 	escape.ignore_texture_size = true
 	escape.stretch_mode = TextureButton.STRETCH_SCALE
@@ -228,6 +229,7 @@ func _build_action_bar() -> void:
 	bag_button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	bag_button.size = Vector2(20, 20)
 	bag_button.tooltip_text = "Bag"
+	bag_button.accessibility_name = "Bag"
 	bag_button.focus_mode = Control.FOCUS_NONE
 	bag_button.pressed.connect(toggle_bag)
 	MFarmUiArt.place(_action_bar, bag_button, Vector2(-22, 2))

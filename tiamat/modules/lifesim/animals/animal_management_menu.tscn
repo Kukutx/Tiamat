@@ -40,6 +40,7 @@ horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="AnimalSelect" type="OptionButton" parent="Panel/VBox"]
+accessibility_name = "Animal"
 layout_mode = 2
 text_overrun_behavior = 3
 fit_to_longest_item = false

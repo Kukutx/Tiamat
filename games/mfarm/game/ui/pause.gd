@@ -161,6 +161,7 @@ func _volume(content: Control, node_name: String, text: String, middle_y: float,
 	MFarmUiArt.place(content, words, Vector2(left, floorf(middle_y - 25 - 10)))
 	var slider := HSlider.new()
 	slider.name = node_name
+	slider.accessibility_name = text
 	slider.min_value = 0.0
 	slider.max_value = 1.0
 	slider.step = 0.05

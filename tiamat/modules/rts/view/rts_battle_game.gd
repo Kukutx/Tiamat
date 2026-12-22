@@ -459,7 +459,9 @@ func _build() -> void:
 	_info = Label.new()
 	_info.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	rows.add_child(_info)
+	# A screen reader speaks what happens.
 	_message = Label.new()
+	_message.accessibility_live = AccessibilityServer.LIVE_POLITE
 	_message.clip_text = true
 	_message.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	rows.add_child(_message)

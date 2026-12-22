@@ -438,6 +438,8 @@ func _build() -> void:
 	_hint = Label.new()
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	side.add_child(_hint)
+	# A screen reader speaks what happens.
 	_message = Label.new()
+	_message.accessibility_live = AccessibilityServer.LIVE_POLITE
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rows.add_child(_message)

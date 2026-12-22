@@ -72,6 +72,9 @@ func refresh() -> void:
 	var item := MFarmItemData.find(slot.item)
 	_icon.texture = item.icon if item != null else null
 	_amount.text = str(slot.amount) if item != null and int(slot.amount) > 1 else ""
+	# What a screen reader reads of the slot in focus: the item, then how many.
+	accessibility_name = item.display_name if item != null else "Empty space"
+	accessibility_description = _amount.text
 	_highlight.visible = bag_key == Bags.PLAYER and index == Bags.selected and item != null
 
 func get_item() -> MFarmItemData:

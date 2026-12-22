@@ -51,8 +51,8 @@ func _init() -> void:
 	_amount.text_submitted.connect(func(_text: String) -> void: _submit())
 	_amount.gui_input.connect(_on_amount_input)
 	field_bg.add_child(_amount)
-	MFarmUiArt.place(self, _button("ui_check", _submit), Vector2(140, 4))
-	MFarmUiArt.place(self, _button("ui_uncheck", close), Vector2(140, 26))
+	MFarmUiArt.place(self, _button("ui_check", "OK", _submit), Vector2(140, 4))
+	MFarmUiArt.place(self, _button("ui_uncheck", "Cancel", close), Vector2(140, 26))
 
 # Built out of the tree, the field took the height of the engine's own
 # larger text and drew the amount below its frame; in the tree it fits the
@@ -134,8 +134,10 @@ func _submit() -> void:
 			GameEvents.toast("Your bag is full")
 	close()
 
-func _button(art: String, action: Callable) -> TextureButton:
+# `spoken` is what a screen reader calls the picture.
+func _button(art: String, spoken: String, action: Callable) -> TextureButton:
 	var button := TextureButton.new()
+	button.accessibility_name = spoken
 	button.texture_normal = MFarmUiArt.texture(art)
 	button.ignore_texture_size = true
 	button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED

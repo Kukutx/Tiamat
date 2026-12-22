@@ -64,6 +64,8 @@ func _row(option: GameOption) -> Control:
 		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		slider.value_changed.connect(_choose.bind(option.id))
 		input = slider
+	# What a screen reader calls it, translated as the label is.
+	input.accessibility_name = option.display_name
 	input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(input)
 	if input is HSlider:
