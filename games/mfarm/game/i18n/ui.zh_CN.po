@@ -383,3 +383,6 @@ msgstr "你全身都湿了，小心感冒，先到处岛上跑一跑吧！"
 
 msgid "Your bag is full"
 msgstr "背包满了"
+
+msgid "Empty space"
+msgstr "空格"

@@ -60,6 +60,7 @@ func _ready() -> void:
 	settings.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	settings.size = Vector2(9, 9)
 	settings.tooltip_text = "Menu"
+	settings.accessibility_name = "Menu"
 	settings.pressed.connect(_open_menu)
 	MFarmUiArt.place(self, settings, Vector2(SIZE.x - 12, 3))
 	WorldClock.minute_changed.connect(_on_minute_changed)

@@ -209,7 +209,9 @@ func set_battery_saver(value: bool) -> void:
 ## draws with OpenGL (the Compatibility renderer), where only a renderer on a
 ## RenderingDevice (Forward+, Mobile) changes it.
 static func is_vsync_offered() -> bool:
-	return vsync_offered_on(OS.has_feature("web"), OS.has_feature("mobile"), RenderingServer.get_rendering_device() != null)
+	# Not RenderingServer.get_rendering_device(): a web build of the engine
+	# lacks it, and the script that names it does not load there.
+	return vsync_offered_on(OS.has_feature("web"), OS.has_feature("mobile"), RenderingServer.get_current_rendering_method() in ["forward_plus", "mobile"])
 
 ## Whether vsync can be turned off in a browser (`web`), on a phone (`phone`)
 ## or on a computer, drawing on a RenderingDevice (`rendering_device`) or not.

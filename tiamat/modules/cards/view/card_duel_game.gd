@@ -377,7 +377,9 @@ func _build() -> void:
 	_player.clip_text = true
 	_player.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	field.add_child(_player)
+	# A screen reader speaks what the card in focus does, and what happens.
 	_info = Label.new()
+	_info.accessibility_live = AccessibilityServer.LIVE_POLITE
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_info.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	field.add_child(_info)
@@ -406,6 +408,7 @@ func _build() -> void:
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rows.add_child(_hint)
 	_message = Label.new()
+	_message.accessibility_live = AccessibilityServer.LIVE_POLITE
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_message.max_lines_visible = 2
 	_message.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

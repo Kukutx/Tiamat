@@ -1,24 +1,36 @@
 extends Node
 
 
-## Emitted when a dialogue balloon is created and dialogue starts
+## Emitted when a dialogue balloon is created and dialogue starts.
+## This is not emitted when lines are requested directly (eg. with [method get_next_dialogue_line].
 signal dialogue_started(resource: DialogueResource)
 
-## Emitted when a cue is encountered while traversing dialogue, usually when jumping from a
+## Emitted when a cue is passed while traversing dialogue, usually when jumping from a
 ## goto line
 signal passed_cue(cue: String)
 
-## Emitted when a line of dialogue is encountered.
+## Emitted when a line of dialogue is encountered. Mutation lines don't emit this.
 signal got_dialogue(line: DialogueLine)
 
-## Emitted when a mutation is encountered.
+## Emitted when a mutation is encountered, before it is run. Mutations that are for value assignment don't emit.
 signal mutated(mutation: Dictionary)
 
 ## Emitted when waiting for input.
 signal waiting_for_input()
 
-## Emitted when waiting for input received input.
+## Emitted when waiting for input received input. This is not emitted if the wait is skipped by
+## [method skip_mutations] (listen for [signal skipped_waiting_for_input] instead).
 signal waited_for_input()
+
+## Emitted when something that was waiting for input stops waiting without receiving any input (eg. the
+## wait was skipped by [method skip_mutations]). Every [signal waiting_for_input] is followed by either
+## this or [signal waited_for_input].
+signal skipped_waiting_for_input()
+
+## Emitted when [method skip_mutations] is called, before the dialogue stops waiting for any running mutations.
+## This is emitted for every skip, whether or not anything was running. Anything that was waiting for input
+## stops waiting and emits [signal skipped_waiting_for_input] instead of [signal waited_for_input].
+signal mutations_skipped()
 
 ## Emitted when some dialogue has reached the end.
 signal dialogue_ended(resource: DialogueResource)
@@ -184,7 +196,8 @@ func _get_next_dialogue_line(resource: DialogueResource, key: String = "", extra
 			DMConstants.MutationBehaviour.Wait:
 				await _mutate(dialogue_line.mutation, dialogue_line.extra_game_states)
 			DMConstants.MutationBehaviour.DoNotWait:
-				_mutate(dialogue_line.mutation, dialogue_line.extra_game_states)
+				# Nothing is waiting for this so there is nothing to skip
+				_run_mutation(dialogue_line.mutation, dialogue_line.extra_game_states)
 			DMConstants.MutationBehaviour.Skip:
 				pass
 		if actual_next_id in [DMConstants.ID_END_CONVERSATION, DMConstants.ID_NULL, null]:
@@ -1008,8 +1021,50 @@ func _check_case_value(match_value: Variant, data: Dictionary, extra_game_states
 	return false
 
 
-# Make a change to game state or run a method
+## Stop waiting for any mutations that are currently running. Mutation methods that wait for things
+## using [method start_mutation_batch] will skip to their end. This applies to every dialogue that
+## is running at the time.
+func skip_mutations() -> void:
+	# Only skip what is running right now (and not anything that starts as a result of skipping)
+	var waiters: Array[DMWaiter] = DMWaiter.all_waiters.duplicate()
+
+	# Batches are skipped straight away and then anything that is waiting for a mutation is released
+	# afterwards (see _mutate) so that skipped mutation methods finish before the dialogue moves on.
+	mutations_skipped.emit()
+
+	DMWaiter.clear(waiters)
+
+
+## Start a batch of things to wait for that will be skipped by [method skip_mutations]. Use
+## [method DMMutationBatch.wait_for_signal] in a mutation method to wait for things in a way that can be skipped.
+func start_mutation_batch() -> DMMutationBatch:
+	return DMMutationBatch.new()
+
+
+# Make a change to game state or run a method.
 func _mutate(mutation: Dictionary, extra_game_states: Array, is_inline_mutation: bool = false) -> void:
+	var pending: DMPendingMutation = DMPendingMutation.new()
+
+	# Not awaited because skipping the mutation needs to be able to stop waiting for it
+	_mutate_pending_mutation(pending, mutation, extra_game_states, is_inline_mutation)
+
+	# Most mutations finish straight away so there is nothing to skip
+	if pending.is_finished: return
+
+	# Deferred so that any batches get skipped before the dialogue stops waiting
+	mutations_skipped.connect(pending.finish, CONNECT_DEFERRED)
+	await pending.finished
+	mutations_skipped.disconnect(pending.finish)
+
+
+# A helper method for [method _mutate]. Runs a mutation and then mark it as finished.
+func _mutate_pending_mutation(pending: DMPendingMutation, mutation: Dictionary, extra_game_states: Array, is_inline_mutation: bool) -> void:
+	await _run_mutation(mutation, extra_game_states, is_inline_mutation)
+	pending.finish()
+
+
+# Make a change to game state or run a method
+func _run_mutation(mutation: Dictionary, extra_game_states: Array, is_inline_mutation: bool = false) -> void:
 	var expression: Array[Dictionary] = mutation.expression
 
 	# Handle built in mutations
@@ -1050,9 +1105,11 @@ func _wait_for(actions: PackedStringArray) -> void:
 	add_child(waiter)
 
 	waiting_for_input.emit()
-	var action: String = await waiter.waited
-	if is_instance_valid(action):
+	var action: Variant = await waiter.waited
+	if action != null:
 		waited_for_input.emit()
+	else:
+		skipped_waiting_for_input.emit()
 
 	waiter.queue_free()
 
@@ -1170,19 +1227,28 @@ func _warn_about_state_name_collisions(target_key: String, extra_game_states: Ar
 			if script == null:
 				continue
 
+			# Only nodes have a name so anything else is described by its class (or script).
+			var state_name: String
+			if state is Node:
+				state_name = state.name
+			elif not script.get_global_name().is_empty():
+				state_name = script.get_global_name()
+			else:
+				state_name = script.resource_path.get_file()
+
 			for method: Dictionary in script.get_script_method_list():
-				if method.name == target_key and not states_with_key.has(state.name):
-					states_with_key.append(state.name)
+				if method.name == target_key and not states_with_key.has(state_name):
+					states_with_key.append(state_name)
 					break
 
 			for property: Dictionary in script.get_script_property_list():
-				if property.name == target_key and not states_with_key.has(state.name):
-					states_with_key.append(state.name)
+				if property.name == target_key and not states_with_key.has(state_name):
+					states_with_key.append(state_name)
 					break
 
 			for signal_info: Dictionary in script.get_script_signal_list():
-				if signal_info.name == target_key and not states_with_key.has(state.name):
-					states_with_key.append(state.name)
+				if signal_info.name == target_key and not states_with_key.has(state_name):
+					states_with_key.append(state_name)
 					break
 
 	if states_with_key.size() > 1:
@@ -1829,8 +1895,8 @@ func _thing_has_method(thing: Variant, method: String, args: Array) -> bool:
 
 	if thing is Script:
 		thing = thing.new()
-	if thing.get_script() and thing.get_script().resource_path.ends_with(".cs"):
-		# If we get this far then the method might be a C# method with a Task return type
+	if _is_dotnet_thing(thing):
+		# If we get this far then the method might be a C# method with a Task return type (or a static method on a nested type)
 		return _get_dotnet_dialogue_manager().ThingHasMethod(thing, method, args)
 
 	return false
@@ -1992,10 +2058,13 @@ func _set_thing_property(thing: Object, property: String, value: Variant) -> voi
 	thing.set(property, value)
 
 
-# Check if a thing is a C# script or an instance of one.
+# Check if a thing is a C# script, an instance of one, or a reference to a nested C# type.
 func _is_dotnet_thing(thing: Variant) -> bool:
 	if thing is Script:
 		return thing.resource_path.ends_with(".cs")
+	elif is_instance_valid(thing) and thing.has_meta(&"dialogue_manager_dotnet_type"):
+		# Nested C# types have no script so the dotnet bridge hands back a "dialogue_manager_dotnet_type" tagged reference.
+		return true
 	elif is_instance_valid(thing) and thing.get_script() != null:
 		return thing.get_script().resource_path.ends_with(".cs")
 	return false

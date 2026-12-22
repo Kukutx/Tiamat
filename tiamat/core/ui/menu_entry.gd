@@ -9,6 +9,7 @@ extends PanelContainer
 ## (`ScrollContainer.follow_focus`), which shows the focus as a button does;
 ## a drag on it still scrolls the list. Its words keep as far from its edge
 ## as a button's focus ring keeps a button's, so the ring never touches them.
+## A screen reader reads an entry in focus as its lines, one after another.
 
 ## The side of an entry's icon.
 const ICON_SIZE := 24.0
@@ -59,6 +60,9 @@ func add_line(text: String, translate := true) -> Label:
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lines.add_child(label)
+	var names := accessibility_labeled_by_nodes
+	names.append(get_path_to(label))
+	accessibility_labeled_by_nodes = names
 	return label
 
 ## Adds a bar under the lines filled to `value` of `maximum`, and returns it.
@@ -70,6 +74,11 @@ func add_bar(value: float, maximum: float) -> ProgressBar:
 	bar.custom_minimum_size = Vector2(0, BAR_HEIGHT)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lines.add_child(bar)
+	# A reader names the bar by the entry's first line, what it is a bar of.
+	for line: Node in _lines.get_children():
+		if line is Label:
+			bar.accessibility_labeled_by_nodes = [bar.get_path_to(line)]
+			break
 	# Asked in the entry, so a theme its menu gives counts, and before the bar
 	# takes the type, so only a theme that names the type itself answers, not
 	# the styles every theme gives a ProgressBar.

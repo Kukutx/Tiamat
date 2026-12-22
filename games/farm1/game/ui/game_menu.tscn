@@ -99,12 +99,14 @@ layout_mode = 2
 theme_override_constants/separation = 4
 
 [node name="Item" type="OptionButton" parent="Panel/Layout/HotbarEditor"]
+accessibility_name = "Item"
 layout_mode = 2
 size_flags_horizontal = 3
 text_overrun_behavior = 3
 fit_to_longest_item = false
 
 [node name="Slot" type="OptionButton" parent="Panel/Layout/HotbarEditor"]
+accessibility_name = "Hotbar slot"
 layout_mode = 2
 custom_minimum_size = Vector2(78, 0)
 text_overrun_behavior = 3

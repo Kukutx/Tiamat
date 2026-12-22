@@ -27,17 +27,55 @@ namespace DialogueManagerRuntime
 
     public partial class DialogueManager : RefCounted
     {
+        /// <summary>
+        /// Handles the <see cref="DialogueStarted"/> event.
+        /// </summary>
+        /// <param name="dialogueResource">The dialogue resource that the balloon was started with.</param>
         public delegate void DialogueStartedEventHandler(Resource dialogueResource);
+
+        /// <summary>
+        /// Handles the <see cref="PassedCue"/> event.
+        /// </summary>
+        /// <param name="cue">The name of the cue that was passed.</param>
         public delegate void PassedCueEventHandler(string cue);
+
+        /// <summary>
+        /// Handles the <see cref="GotDialogue"/> event.
+        /// </summary>
+        /// <param name="dialogueLine">The line of dialogue that was found.</param>
         public delegate void GotDialogueEventHandler(DialogueLine dialogueLine);
+
+        /// <summary>
+        /// Handles the <see cref="WaitingForInput"/> event.
+        /// </summary>
         public delegate void WaitingForInputEventHandler();
+
+        /// <summary>
+        /// Handles the <see cref="WaitedForInput"/> event.
+        /// </summary>
         public delegate void WaitedForInputEventHandler();
+
+        /// <summary>
+        /// Handles the <see cref="SkippedWaitingForInput"/> event.
+        /// </summary>
+        public delegate void SkippedWaitingForInputEventHandler();
+
+        /// <summary>
+        /// Handles the <see cref="Mutated"/> event.
+        /// </summary>
+        /// <param name="mutation">The mutation that is about to run. Its <c>is_inline</c> value says whether
+        /// it was written inline within a line of dialogue.</param>
         public delegate void MutatedEventHandler(Dictionary mutation);
 
         /// <summary>
-        /// Emitted when some dialogue has reached the end.
+        /// Handles the <see cref="MutationsSkipped"/> event.
         /// </summary>
-        /// <param name="dialogueResource">The calling dialogue resource.</param>
+        public delegate void MutationsSkippedEventHandler();
+
+        /// <summary>
+        /// Handles the <see cref="DialogueEnded"/> event.
+        /// </summary>
+        /// <param name="dialogueResource">The dialogue resource that the ended dialogue was requested from.</param>
         public delegate void DialogueEndedEventHandler(Resource dialogueResource);
 
         /// <summary>
@@ -61,20 +99,39 @@ namespace DialogueManagerRuntime
         public static event MutatedEventHandler? Mutated;
 
         /// <summary>
+        /// Emitted when <see cref="SkipMutations"/> is called, before the dialogue stops waiting for any running mutations.
+        /// This is emitted for every skip, whether or not anything was running.
+        /// </summary>
+        public static event MutationsSkippedEventHandler? MutationsSkipped;
+
+        /// <summary>
         /// Emitted when waiting for input.
         /// </summary>
         public static event WaitingForInputEventHandler? WaitingForInput;
 
         /// <summary>
-        /// Emitted when waiting for input received input.
+        /// Emitted when waiting for input received input. This is not emitted if the wait is skipped by
+        /// <see cref="SkipMutations"/> (listen for <see cref="SkippedWaitingForInput"/> instead).
         /// </summary>
         public static event WaitedForInputEventHandler? WaitedForInput;
+
+        /// <summary>
+        /// Emitted when something that was waiting for input stops waiting without receiving any input (eg. the
+        /// wait was skipped by <see cref="SkipMutations"/>). Every <see cref="WaitingForInput"/> is followed by
+        /// either this or <see cref="WaitedForInput"/>.
+        /// </summary>
+        public static event SkippedWaitingForInputEventHandler? SkippedWaitingForInput;
 
         /// <summary>
         /// Emitted when some dialogue has reached the end.
         /// </summary>
         public static event DialogueEndedEventHandler? DialogueEnded;
 
+        /// <summary>
+        /// Used internally. Emitted when a C# method called from dialogue has finished.
+        /// </summary>
+        /// <param name="id">The ID of the call that this is the result for.</param>
+        /// <param name="value">The value that the method returned, if any.</param>
         [Signal] public delegate void ResolvedEventHandler(double id, Variant value);
 
         private static readonly Random random = new();
@@ -91,7 +148,7 @@ namespace DialogueManagerRuntime
         {
             if (!MethodCache.TryGetValue(type, out var methods))
             {
-                methods = type.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public);
+                methods = type.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.FlattenHierarchy);
                 MethodCache[type] = methods;
             }
             return methods;
@@ -131,8 +188,10 @@ namespace DialogueManagerRuntime
             dm.Connect("passed_cue", Callable.From((string cue) => PassedCue?.Invoke(cue)));
             dm.Connect("got_dialogue", Callable.From((RefCounted line) => GotDialogue?.Invoke(new DialogueLine(line))));
             dm.Connect("mutated", Callable.From((Dictionary mutation) => Mutated?.Invoke(mutation)));
+            dm.Connect("mutations_skipped", Callable.From(() => MutationsSkipped?.Invoke()));
             dm.Connect("waiting_for_input", Callable.From(() => WaitingForInput?.Invoke()));
             dm.Connect("waited_for_input", Callable.From(() => WaitedForInput?.Invoke()));
+            dm.Connect("skipped_waiting_for_input", Callable.From(() => SkippedWaitingForInput?.Invoke()));
             dm.Connect("dialogue_ended", Callable.From((Resource dialogueResource) => DialogueEnded?.Invoke(dialogueResource)));
 
             dm.Connect("bridge_get_next_dialogue_line_completed", Callable.From((int callId, RefCounted? line) => OnBridgeGetNextDialogueLineCompleted(callId, line)));
@@ -390,6 +449,27 @@ namespace DialogueManagerRuntime
         }
 
 
+        /// <summary>
+        /// Stop waiting for any mutations that are currently running. Mutation methods that wait for
+        /// things using <see cref="StartMutationBatch"/> will run straight through to their end. This applies
+        /// to every dialogue that is running at the time, not just one of them.
+        /// </summary>
+        public static void SkipMutations()
+        {
+            Instance.Call("skip_mutations");
+        }
+
+
+        /// <summary>
+        /// Start a batch of things to wait for that will be skipped by <see cref="SkipMutations"/>. Declare
+        /// it with <c>using</c> so that it stops listening for skips when the mutation method ends.
+        /// </summary>
+        public static DMMutationBatch StartMutationBatch()
+        {
+            return new DMMutationBatch();
+        }
+
+
         public static Array<Dictionary> GetMembersForScript(Script script)
         {
             string typeName = script.ResourcePath.GetFile().GetBaseName();
@@ -571,21 +651,47 @@ namespace DialogueManagerRuntime
         // type that script defines in order to reflect on its static members.
         private static Type? GetTypeForThing(GodotObject thing)
         {
+            if (thing is DotnetTypeReference typeReference) return typeReference.Type;
             if (thing is not Script script) return thing.GetType();
 
             string path = script.ResourcePath;
             if (ScriptTypeCache.TryGetValue(path, out Type? cachedType)) return cachedType;
 
+            // A type can have more than one script path.
             Type? type = AppDomain.CurrentDomain.GetAssemblies()
                 .Where(assembly => assembly.IsDefined(typeof(AssemblyHasScriptsAttribute), false))
                 .SelectMany(assembly => assembly.GetTypes())
-                .FirstOrDefault(t => t.GetCustomAttribute<ScriptPathAttribute>()?.Path == path);
+                .FirstOrDefault(t => t.GetCustomAttributes<ScriptPathAttribute>(false).Any(attribute => attribute.Path == path));
 
             // Godot requires that a script's class name matches its file name so fall back to that if the attribute lookup fails.
             type ??= AssemblyTypes.FirstOrDefault(t => t.Name == path.GetFile().GetBaseName());
 
             ScriptTypeCache[path] = type;
             return type;
+        }
+
+
+        // Find the public members of a type by name, including any static members that are declared on its base classes.
+        private static MemberInfo[] GetPublicMembers(Type type, string name)
+        {
+            var memberInfos = type.GetMember(name, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.FlattenHierarchy);
+            if (memberInfos.Length > 0) return memberInfos;
+
+            // Nested types (eg. enums) aren't included when flattening the hierarchy.
+            for (Type? baseType = type.BaseType; baseType != null; baseType = baseType.BaseType)
+            {
+                Type? nestedType = baseType.GetNestedType(name, BindingFlags.Public);
+                if (nestedType != null) return [nestedType];
+            }
+
+            return memberInfos;
+        }
+
+
+        // Classes referenced by name (and nested types) have no instance to work with so only their static members are available.
+        private static bool IsStaticOnly(GodotObject thing)
+        {
+            return thing is Script || thing is DotnetTypeReference;
         }
 
 
@@ -606,7 +712,7 @@ namespace DialogueManagerRuntime
             Type? type = GetTypeForThing(thing);
             if (type == null) return false;
 
-            var memberInfos = type.GetMember(property, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public);
+            var memberInfos = GetPublicMembers(type, property);
             return memberInfos.Length > 0;
         }
 
@@ -616,9 +722,9 @@ namespace DialogueManagerRuntime
             Type? type = GetTypeForThing(thing) ?? throw new Exception($"{thing} is not a C# object or class.");
 
             // A class referenced by name has no instance to read from so only its static members are available.
-            GodotObject? target = thing is Script ? null : thing;
+            GodotObject? target = IsStaticOnly(thing) ? null : thing;
 
-            var memberInfos = type.GetMember(property, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public);
+            var memberInfos = GetPublicMembers(type, property);
             foreach (var memberInfo in memberInfos)
             {
                 if (memberInfo == null) continue;
@@ -642,6 +748,10 @@ namespace DialogueManagerRuntime
                         case Type nestedType when nestedType.IsEnum:
                             return GetEnumAsDictionary(nestedType);
 
+                        // Any other nested type is handed back as a reference so that its static members can be resolved in turn.
+                        case Type nestedType:
+                            return DotnetTypeReference.For(nestedType);
+
                         default:
                             break;
                     }
@@ -663,9 +773,9 @@ namespace DialogueManagerRuntime
             if (type == null) return false;
 
             // A class referenced by name has no instance to write to so only its static members are available.
-            GodotObject? target = thing is Script ? null : thing;
+            GodotObject? target = IsStaticOnly(thing) ? null : thing;
 
-            var memberInfos = type.GetMember(property, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public);
+            var memberInfos = GetPublicMembers(type, property);
             foreach (var memberInfo in memberInfos)
             {
                 if (memberInfo == null) continue;
@@ -805,7 +915,7 @@ namespace DialogueManagerRuntime
         {
             if (thing == null) return [];
 
-            MethodInfo? methodInfo = GetMethodInfoFor(thing, method, args) ?? GetMethodsForType(thing.GetType()).FirstOrDefault(m => m.Name == method && !m.IsSpecialName);
+            MethodInfo? methodInfo = GetMethodInfoFor(thing, method, args) ?? GetMethodsForThing(thing).FirstOrDefault(m => m.Name == method && !m.IsSpecialName);
 
             if (methodInfo == null) return [];
 
@@ -939,7 +1049,7 @@ namespace DialogueManagerRuntime
             }
 
             // invoke method and handle the result based on return type
-            object result = methodInfo.Invoke(thing, _args);
+            object result = methodInfo.Invoke(methodInfo.IsStatic ? null : thing, _args);
 
             if (result is Task taskResult)
             {
@@ -962,9 +1072,21 @@ namespace DialogueManagerRuntime
 #nullable enable
 
 
+        // Get the methods that can be called on a thing. A nested type reference has no instance so only its static methods are callable.
+        private static System.Collections.Generic.IEnumerable<MethodInfo> GetMethodsForThing(GodotObject thing)
+        {
+            if (thing is DotnetTypeReference typeReference)
+            {
+                return GetMethodsForType(typeReference.Type).Where(m => m.IsStatic);
+            }
+
+            return GetMethodsForType(thing.GetType());
+        }
+
+
         private static MethodInfo? GetMethodInfoFor(GodotObject thing, string method, Array<Variant> args)
         {
-            return GetMethodsForType(thing.GetType()).Where(m => m.Name == method).FirstOrDefault(m =>
+            return GetMethodsForThing(thing).Where(m => m.Name == method).FirstOrDefault(m =>
             {
                 ParameterInfo[] parameters = m.GetParameters();
 
@@ -1026,6 +1148,128 @@ namespace DialogueManagerRuntime
     }
 
 
+    /// <summary>
+    /// A batch of things that a mutation method waits for that can be skipped. Use <see cref="WaitForSignal"/>
+    /// in place of <c>ToSignal</c> to make each step of the mutation skippable. Declare the batch
+    /// with <c>using</c> so that it stops listening for skips when the mutation method ends.
+    /// </summary>
+    public class DMMutationBatch : IDisposable
+    {
+        private readonly RefCounted batch = DialogueManager.Instance.Call("start_mutation_batch").As<RefCounted>();
+
+
+        /// <summary>
+        /// Emitted when the batch is skipped.
+        /// </summary>
+        public event Action? Skipped;
+
+
+        public DMMutationBatch()
+        {
+            // A weak reference so that the connection doesn't keep the batch alive
+            WeakReference<DMMutationBatch> weakThis = new(this);
+            batch.Connect("skipped", Callable.From(() =>
+            {
+                if (weakThis.TryGetTarget(out DMMutationBatch? target))
+                {
+                    target.Skipped?.Invoke();
+                }
+            }));
+        }
+
+
+        /// <summary>
+        /// Whether the batch was skipped.
+        /// </summary>
+        public bool IsSkipped => (bool)batch.Get("is_skipped");
+
+
+        /// <summary>
+        /// Wait for a signal, or return straight away if this batch has been (or gets) skipped.
+        /// </summary>
+        /// <returns><c>false</c> if the batch was skipped.</returns>
+        public Task<bool> WaitForSignal(GodotObject source, StringName signal)
+        {
+            return Wait(batch.Call("wait_for_signal", new Signal(source, signal)));
+        }
+
+
+        /// <summary>
+        /// Wait for a number of seconds, or return straight away if this batch has been (or gets) skipped.
+        /// </summary>
+        /// <returns><c>false</c> if the batch was skipped.</returns>
+        public Task<bool> WaitForSeconds(double seconds)
+        {
+            return Wait(batch.Call("wait_for_seconds", seconds));
+        }
+
+
+        /// <summary>
+        /// Skip the batch. Any current or future waits will return straight away. Does nothing if the
+        /// batch has already been disposed.
+        /// </summary>
+        public void Skip()
+        {
+            batch.Call("skip");
+        }
+
+
+        /// <summary>
+        /// Mark the batch as done so that it can no longer be skipped. This is called for you at
+        /// the end of the method when the batch is declared with <c>using</c>. A batch that is never disposed
+        /// keeps listening for skips (and can emit <see cref="Skipped"/>) until it is garbage collected.
+        /// </summary>
+        public void Dispose()
+        {
+            batch.Call("finish");
+            GC.SuppressFinalize(this);
+        }
+
+
+        // The GDScript methods either return a value straight away or something that needs to be waited for.
+        private async Task<bool> Wait(Variant result)
+        {
+            if (result.VariantType != Variant.Type.Object) return (bool)result;
+
+            GodotObject state = (GodotObject)result;
+            Variant[] completed = await state.ToSignal(state, "completed");
+            return (bool)completed[0];
+        }
+    }
+
+
+    /// <summary>
+    /// A handle to a C# type that has no script of its own (eg. a nested class) so that dialogue can reach its static members.
+    /// </summary>
+    public partial class DotnetTypeReference : RefCounted
+    {
+        // The GDScript side of the bridge checks for this to know that it has to go via the dotnet side.
+        public const string MetaName = "dialogue_manager_dotnet_type";
+
+        private static readonly System.Collections.Generic.Dictionary<Type, DotnetTypeReference> Cache = [];
+
+        public Type Type { get; private set; } = typeof(object);
+
+
+        public static DotnetTypeReference For(Type type)
+        {
+            if (!Cache.TryGetValue(type, out DotnetTypeReference? reference) || !IsInstanceValid(reference))
+            {
+                reference = new DotnetTypeReference { Type = type };
+                reference.SetMeta(MetaName, type.FullName ?? type.Name);
+                Cache[type] = reference;
+            }
+            return reference;
+        }
+
+
+        public override string ToString()
+        {
+            return Type.FullName?.Replace('+', '.') ?? Type.Name;
+        }
+    }
+
+
     public partial class DialogueLine : RefCounted
     {
         /// <summary>
@@ -1066,7 +1310,7 @@ namespace DialogueManagerRuntime
         /// <summary>
         /// How long to show this line before advancing to the next. Either a float of seconds (as a string), <c>"auto"</c>, or empty string.
         /// </summary>
-        public string? Time { get; private set; }
+        public string Time { get; private set; }
 
         /// <summary>
         /// A map for speed changes when typing out the dialogue text.
@@ -1117,6 +1361,37 @@ namespace DialogueManagerRuntime
             {
                 Responses.Add(new DialogueResponse(response));
             }
+        }
+
+
+        /// <summary>
+        /// Restore a <see cref="DialogueLine"/> from a <see cref="ToSerialized"/> string, providing any extra
+        /// game states that would have been used to fetch the line in the first place.
+        /// </summary>
+        /// <param name="serializedData"></param>
+        /// <param name="extraGameStates">Array of extra nodes to expose as state to the dialogue</param>
+        /// <returns>The restored dialogue line</returns>
+        public static async Task<DialogueLine?> NewFromSerialized(string serializedData, Array<Variant>? extraGameStates = null)
+        {
+            string[] bits = serializedData.Split("=>");
+            string[] idBits = bits[0].Split("@");
+            Resource resource = ResourceLoader.Load($"uid://{idBits[0]}");
+            DialogueLine? line = await DialogueManager.GetNextDialogueLine(resource, idBits[1], extraGameStates);
+            if (line == null) return null;
+
+            line.NextId = bits[1];
+            return line;
+        }
+
+
+        /// <summary>
+        /// Serialize this <see cref="DialogueLine"/> to a string. Restore with
+        /// <see cref="NewFromSerialized"/>.
+        /// </summary>
+        /// <returns></returns>
+        public string ToSerialized()
+        {
+            return $"{Id}=>{NextId}";
         }
 
 
@@ -1180,7 +1455,12 @@ namespace DialogueManagerRuntime
     public partial class DialogueResponse(RefCounted data) : RefCounted
     {
         /// <summary>
-        /// The ID of this response
+        /// The ID of this response.
+        /// </summary>
+        public string Id { get; set; } = (string)data.Get("id");
+
+        /// <summary>
+        /// The ID of the next line.
         /// </summary>
         public string NextId { get; set; } = (string)data.Get("next_id");
 

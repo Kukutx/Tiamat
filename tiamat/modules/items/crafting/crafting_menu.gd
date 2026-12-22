@@ -72,6 +72,11 @@ func _rebuild(keep_focus := true) -> void:
 		button.focus_entered.connect(_tell_about.bind(recipe))
 		recipes_container.add_child(button)
 		buttons.append(button)
+	# Up from the first recipe is the amount, however far the list scrolled.
+	var order: Array[Control] = [amount_button]
+	order.append_array(buttons)
+	order.append(close_button)
+	MenuLayer.chain_focus(order)
 	MenuLayer.focus_kept(buttons, kept, close_button)
 
 # A recipe's button: what it makes and takes, for as many times as one press

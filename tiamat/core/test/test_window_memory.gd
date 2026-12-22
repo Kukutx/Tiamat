@@ -118,3 +118,22 @@ func test_a_web_game_filling_the_screen_turns_it_the_way_the_game_is_held() -> v
 	assert_eq(WebScreenTurn.turn_for(DisplayServer.SCREEN_SENSOR), "", "a game held any way up turns no screen")
 	assert_eq(WebScreenTurn.turn_for(-1), "")
 	assert_false(WebScreenTurn.new().follow(DisplayServer.SCREEN_SENSOR_LANDSCAPE), "off the web, no browser to turn")
+
+func test_the_engine_s_full_screen_shortcut_is_followed_and_reaches_nothing_else() -> void:
+	var watch := FullscreenWatch.new()
+	add_child_autofree(watch)
+	watch.asked()
+	watch_signals(watch)
+	var key := InputEventKey.new()
+	key.keycode = KEY_ENTER
+	key.pressed = true
+	get_viewport().push_input(key)
+	assert_false(get_viewport().is_input_handled(), "Enter alone is the game's")
+	key = InputEventKey.new()
+	key.keycode = KEY_ENTER
+	key.alt_pressed = true
+	key.pressed = true
+	get_viewport().push_input(key)
+	assert_true(get_viewport().is_input_handled(), "Alt+Enter answers no menu and no talk")
+	await get_tree().process_frame
+	assert_signal_emit_count(watch, "looked", 1, "and the setting follows the window at once")

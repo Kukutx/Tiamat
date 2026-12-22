@@ -209,11 +209,13 @@ func _build_slots(content: Control) -> void:
 		lines.add_theme_constant_override(&"line_spacing", -1)
 		lines.size = card.size
 		card.add_child(lines)
+		card.accessibility_labeled_by_nodes = [card.get_path_to(lines)]
 		var delete := Button.new()
 		delete.name = "Delete"
 		delete.flat = true
 		delete.text = "×"
 		delete.tooltip_text = "Delete Save"
+		delete.accessibility_name = "Delete Save"
 		delete.add_theme_font_override(&"font", MFarmUiArt.FONT)
 		# Unifont's own size, so the cross stays sharp.
 		delete.add_theme_font_size_override(&"font_size", 16)

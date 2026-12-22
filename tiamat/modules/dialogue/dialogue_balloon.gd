@@ -19,7 +19,8 @@ extends CanvasLayer
 ## at a question, Back ends the conversation with it unanswered, as it does
 ## with no question ahead. A long line makes the panel grow upwards. While a
 ## line takes a moment to come (a chat's, from a language model) the panel
-## shows an ellipsis.
+## shows an ellipsis. A screen reader speaks each line whole, with its
+## speaker, as it starts to type out (`SpokenLine`).
 ##
 ## The world is paused while it shows (the conversation's lock), so the
 ## balloon runs while paused, and it reads input only while that lock is on
@@ -78,9 +79,12 @@ var _skip_asked := false
 @onready var _line_timer := Timer.new()
 @onready var _mutation_timer := Timer.new()
 @onready var _pending_timer := Timer.new()
+# Tells a screen reader each line whole, as it starts to type out.
+@onready var _spoken := SpokenLine.new()
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_spoken)
 	_panel.hide()
 	_responses.response_selected.connect(_on_response_selected)
 	_panel.gui_input.connect(_on_panel_gui_input)
@@ -232,6 +236,8 @@ func _show_line(line: DialogueLine) -> void:
 	_line_label.seconds_per_step = GameSettings.get_seconds_per_character()
 	_line_label.dialogue_line = line
 	_panel.show()
+	var words := _line_label.get_parsed_text()
+	_spoken.say(words if line.character.is_empty() else tr("%s: %s") % [_name_label.text, words])
 	var shown := _asked
 	if not line.text.is_empty():
 		_line_label.type_out()

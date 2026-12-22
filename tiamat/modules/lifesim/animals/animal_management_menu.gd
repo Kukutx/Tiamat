@@ -48,6 +48,9 @@ func _ready() -> void:
 	rename_button.pressed.connect(_rename_selected)
 	sell_button.pressed.connect(_request_sell)
 	close_button.pressed.connect(close)
+	# The field takes left and right for its text, so down from it is the
+	# button that takes the name.
+	MenuLayer.chain_focus([animal_select, name_edit, rename_button] as Array[Control])
 	confirm_sell.confirmed.connect(_sell_selected)
 	AnimalState.ownership_changed.connect(_on_ownership_changed)
 	AnimalState.housing_fed.connect(_on_housing_fed)

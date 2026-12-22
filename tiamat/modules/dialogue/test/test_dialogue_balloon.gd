@@ -144,6 +144,12 @@ func test_a_line_types_out_at_the_text_speed_and_a_press_shows_the_rest_then_the
 	await wait_until(func() -> bool: return balloon.get_line() != first, 1.0)
 	assert_eq(balloon.get_line().text, "Will you help me?", "the next press shows the next line")
 
+func test_a_screen_reader_is_told_a_line_whole_as_it_starts_to_type() -> void:
+	var balloon := await _start("start")
+	assert_true(balloon.is_typing())
+	assert_eq(balloon.find_children("*", "SpokenLine", true, false).map(func(line: SpokenLine) -> String: return line.text),
+			["Fixture: Good morning, it is a fine day to walk along the river."])
+
 func test_instant_text_shows_a_line_at_once_and_waits_for_a_press() -> void:
 	GameSettings.text_speed = GameSettingsService.TextSpeed.INSTANT
 	var balloon := await _start("start")

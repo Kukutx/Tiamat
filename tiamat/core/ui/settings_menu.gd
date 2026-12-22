@@ -324,14 +324,20 @@ func _refresh_controls() -> void:
 			continue
 		var action: StringName = row.get_meta(&"action")
 		(row.get_child(0) as Label).text = GameSettings.bindings.get_label(action)
-		(row.get_child(1) as Button).text = _binding_text(action, false)
+		_show_binding(row.get_child(1) as Button, action, false)
 		var gamepad := row.get_child(2) as Button
 		if gamepad != null:
-			gamepad.text = _binding_text(action, true)
+			_show_binding(gamepad, action, true)
+
+# Shows what `action` is bound to on `button`, which a screen reader reads
+# after the control's name.
+func _show_binding(button: Button, action: StringName, gamepad: bool) -> void:
+	button.text = _binding_text(action, gamepad)
+	button.accessibility_name = GameSettings.bindings.get_label(action)
 
 func _binding_button(action: StringName, gamepad: bool) -> Button:
 	var button := Button.new()
-	button.text = _binding_text(action, gamepad)
+	_show_binding(button, action, gamepad)
 	button.custom_minimum_size = Vector2(BINDING_WIDTH, 0)
 	button.clip_text = true
 	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

@@ -21,6 +21,15 @@
 //   mobile_file_logging    a phone writes its log as a computer does
 //                          ([debug] file_logging/enable_file_logging.mobile),
 //                          so a support report copied there holds it;
+//   auto_focus_strategy    the arrows and a gamepad go to the control most in
+//                          line with the one in focus ([gui] common/
+//                          auto_focus_strategy, Godot's Balloon), which the
+//                          core's menus are laid out for; Godot leaves a
+//                          project that does not say so on the older way;
+//   ignore_joypad_on_unfocused_application
+//                          a gamepad plays the game only while its window has
+//                          the focus ([input_devices] joypads/), so one used
+//                          in another program moves nothing here;
 //   name_localized         the game's name in each language its catalogs
 //                          translate config/name to ([application]
 //                          config/name_localized) in its own catalogs
@@ -297,6 +306,8 @@ function syncedProject(text, game, foundation = readFoundation()) {
   setValue(sections, "rendering", "textures/vram_compression/import_etc2_astc", "true");
   setValue(sections, "application", "config/quit_on_go_back", "false");
   setValue(sections, "debug", "file_logging/enable_file_logging.mobile", "true");
+  setValue(sections, "gui", "common/auto_focus_strategy", "1");
+  setValue(sections, "input_devices", "joypads/ignore_joypad_on_unfocused_application", "true");
   const name = getValue(sections, "application", "config/name");
   if (name) {
     let gameName = "";

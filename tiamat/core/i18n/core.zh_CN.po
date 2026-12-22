@@ -633,3 +633,6 @@ msgstr "（%s）"
 
 msgid "[%s]"
 msgstr "【%s】"
+
+msgid "Save Slots"
+msgstr "存档位"

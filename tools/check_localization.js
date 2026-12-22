@@ -128,6 +128,8 @@ const SCENE_PROPERTIES = [
   "cancel_button_text",
   "placeholder_text",
   "tooltip_text",
+  "accessibility_name",
+  "accessibility_description",
   "pending_text",
   "completed_text",
   "save_block_reason",

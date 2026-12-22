@@ -17,7 +17,7 @@ extends Label
 ## show in full once play goes on; messages show meanwhile. Hints the player
 ## turns off (`GameSettings.hints`) go: one on show, and those waiting, which,
 ## never read, count as not shown, to show another time once hints are back
-## on.
+## on. A screen reader speaks each message as it shows (a polite live region).
 
 ## How long a message stays.
 @export_range(0.1, 30.0, 0.1) var seconds_per_message := 2.5
@@ -54,6 +54,7 @@ var _hint_id := &""
 
 func _ready() -> void:
 	text = ""
+	accessibility_live = AccessibilityServer.LIVE_POLITE
 	if wraps:
 		autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if outlined:

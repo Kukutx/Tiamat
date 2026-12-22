@@ -2255,3 +2255,6 @@ msgstr "中毒"
 
 msgid "As a gift: %s"
 msgstr "作为礼物：%s"
+
+msgid "Hotbar slot"
+msgstr "热栏格位"

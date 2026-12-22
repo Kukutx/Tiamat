@@ -104,6 +104,7 @@ const SETTLE_FRAMES := 3
 ## The checks of the game's screens whose measures it shares.
 const SCREEN_FIT := "res://tiamat/core/test/screen_fit.gd"
 const MENU_FIT := "res://tiamat/core/test/menu_fit.gd"
+const SPOKEN_NAMES := "res://tiamat/core/test/spoken_names.gd"
 const SaveEdits := preload("res://tiamat/core/test/save_edits.gd")
 const PlaySettings := preload("res://tiamat/core/test/play_settings.gd")
 ## How many of the values of each part of the save (a section, the header)
@@ -528,7 +529,7 @@ func _open_is_sound() -> bool:
 # What is wrong with what is open: the parts of what holds the player (a
 # menu, a talk's balloon, a minigame's screen) and the dialog windows that
 # reach outside the view, each with its rect (a list's rows that scroll are
-# none); and, played with keys, what holds the player with controls to use
+# none), the controls a screen reader has no name for; and, played with keys, what holds the player with controls to use
 # (a menu, a talk's answers) without one of its own in focus, or with a
 # disabled one, as a gamepad needs.
 func _open_problems() -> PackedStringArray:
@@ -539,6 +540,8 @@ func _open_problems() -> PackedStringArray:
 	if holder is Control or holder is CanvasLayer:
 		for part: String in menu_fit.call("find_overflow", holder, view):
 			problems.append("%s reaches outside the view" % part)
+		for part: String in (load(SPOKEN_NAMES) as GDScript).call("find_unnamed", holder):
+			problems.append("a screen reader has no name for %s" % part)
 		# A dialog window over it holds the focus meanwhile.
 		if not _by_touch and not _has_window() and _has_open_control(holder):
 			var focus: String = menu_fit.call("find_focus_problem", holder)

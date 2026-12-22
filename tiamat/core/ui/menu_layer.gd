@@ -111,7 +111,8 @@ static func focus(control: Control) -> void:
 	if scroll == null:
 		return
 	await control.get_tree().process_frame
-	if not is_instance_valid(control) or not is_instance_valid(scroll):
+	# The menu may have gone with its scene meanwhile (back to the title).
+	if not is_instance_valid(control) or not is_instance_valid(scroll) or not control.is_inside_tree():
 		return
 	if not control.has_focus():
 		var owner := control.get_viewport().gui_get_focus_owner()
