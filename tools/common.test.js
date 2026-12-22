@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { ToolError, ToolHelp, engineErrorLines, engineWarningLines, godotUserDataDir, parseToolArgs, quietAddonUpdateChecks, run, runGodotStep, toolDescription } = require("./lib/common");
+const { ToolError, ToolHelp, engineErrorLines, engineWarningLines, godotUserDataDir, parseToolArgs, quietAddonUpdateChecks, run, runGodotStep, tempFile, toolDescription } = require("./lib/common");
 
 test("engine errors fail a step, GUT's online version check does not", () => {
   const output = [
@@ -215,4 +215,14 @@ test("every tool says what it does with --help, and does nothing else", () => {
     checked += 1;
   }
   assert.ok(checked >= 15, `only ${checked} tools were checked`);
+});
+
+test("a temporary path is this run's own and lies where nobody else can write", () => {
+  const first = tempFile("tiamat-probe");
+  const second = tempFile("tiamat-probe");
+  assert.notEqual(first, second);
+  assert.ok(!fs.existsSync(first), "the caller makes it");
+  const root = path.dirname(first);
+  assert.equal(path.dirname(second), root);
+  if (process.platform !== "win32") assert.equal(fs.statSync(root).mode & 0o077, 0, "closed to others");
 });

@@ -315,8 +315,19 @@ function removeRecursive(target) {
   fs.rmSync(target, { recursive: true, force: true });
 }
 
+let tempRoot = "";
+let tempCount = 0;
+
+// A path for a temporary file or directory, not made yet. It lies in a
+// directory of this run's own, which nobody else on the machine can read or
+// put a link in and which goes, with what is left in it, as the tool ends.
 function tempFile(prefix) {
-  return path.join(os.tmpdir(), `${prefix}-${process.pid}-${Date.now()}`);
+  if (!tempRoot) {
+    tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "tiamat-"));
+    process.on("exit", () => removeRecursive(tempRoot));
+  }
+  tempCount += 1;
+  return path.join(tempRoot, `${prefix}-${tempCount}`);
 }
 
 // Lines of a tool's file that only bring in other modules.
