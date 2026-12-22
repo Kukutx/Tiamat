@@ -457,6 +457,20 @@ func test_the_player_chooses_how_strong_the_foes_are() -> void:
 # wait to be freed.
 # A left press at `from`, a move to `to` and the release there, as the field
 # takes them.
+
+func test_a_screen_reader_is_told_the_unit_the_cursor_comes_onto() -> void:
+	(func() -> void: await MiniGameHost.run(MINIGAME)).call()
+	var game := _game()
+	var spoken := game.find_children("*", "SpokenLine", true, false)[0] as SpokenLine
+	var raider := game.battle.units[2]
+	game.get_field().show_cursor = true
+	game.get_field().cursor = raider.position
+	await wait_process_frames(2)
+	assert_string_starts_with(spoken.text, "Foe: %s\nHP " % raider.data.display_name)
+	game.get_field().cursor = game.battle.size
+	await wait_process_frames(2)
+	assert_eq(spoken.text, "")
+
 func _press_and_move(field: RtsBattleField, from: Vector2, to: Vector2) -> void:
 	var press := InputEventMouseButton.new()
 	press.button_index = MOUSE_BUTTON_LEFT

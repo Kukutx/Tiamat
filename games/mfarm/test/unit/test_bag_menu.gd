@@ -55,6 +55,20 @@ func test_the_close_tag_names_the_device_s_way_to_close() -> void:
 	assert_ne(tag.text, "ESC")
 	menu.close()
 
+func test_a_screen_reader_is_told_the_item_taken_in_hand() -> void:
+	var menu := MFarmBagMenu.new()
+	add_child_autofree(menu)
+	await get_tree().process_frame
+	var spoken := menu.find_children("*", "SpokenLine", true, false)[0] as SpokenLine
+	var item: MFarmItemData = ContentRegistry.active.get_entries(MFarmItemData.KIND)[0]
+	for index: int in Bags.get_slots(Bags.PLAYER).size():
+		Bags.take_from_slot(Bags.PLAYER, index, int(Bags.get_slot(Bags.PLAYER, index).amount))
+	Bags.add_item(Bags.PLAYER, item.id, 1)
+	Bags.select(0)
+	assert_eq(Bags.get_selected_item(), item)
+	assert_eq(spoken.text, tr(item.display_name))
+	Bags.take_from_slot(Bags.PLAYER, 0, 1)
+
 func test_bags_open_on_a_gamepad_give_their_lock_back_as_a_scene_change_takes_them() -> void:
 	InputPrompts.call("_set_using_gamepad", true)
 	var menu := MFarmBagMenu.new()

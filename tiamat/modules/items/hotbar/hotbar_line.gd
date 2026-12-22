@@ -13,6 +13,8 @@ extends HudLine
 ## one on `LEFT_OUT` picks the last slot left out, which brings it into view;
 ## the press goes no further (it uses no tool). A press beside the slots, or
 ## while the player cannot act (`InputLock`), passes on to the game.
+## A screen reader speaks the slot the player picks: its number and its item
+## (`describe_slot()`).
 
 ## What begins the line in place of the slots it leaves out.
 const LEFT_OUT := "\u2026"
@@ -20,6 +22,10 @@ const LEFT_OUT := "\u2026"
 # The parts the line's text shows, as it last told them, which a press and the
 # underline find their slots in until it tells them again.
 var _shown: Array[Dictionary] = []
+var _spoken := SpokenLine.new()
+
+func _init() -> void:
+	add_child(_spoken)
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
@@ -30,11 +36,23 @@ func _ready() -> void:
 func _watch() -> void:
 	watch(Hotbar.changed)
 	watch(Hotbar.selected_slot_changed)
+	Hotbar.selected_slot_changed.connect(_speak_slot)
 	watch(InventoryState.changed)
 
 func _get_parts() -> PackedStringArray:
 	_shown = _shown_parts()
 	return PackedStringArray([_joined(_shown)])
+
+## Slot `index` in words: "1:Hoe", "5:Parsnip Seeds x12", or its number alone
+## while it is empty.
+static func describe_slot(index: int) -> String:
+	for part: Dictionary in Hotbar.get_slot_parts():
+		if int(part["slot"]) == index:
+			return String(part["text"]).trim_prefix(">").strip_edges()
+	return str(index + 1)
+
+func _speak_slot(index: int, _item_id: StringName) -> void:
+	_spoken.say(describe_slot(index))
 
 ## The slot whose part of the line is at `x`, in the line's own coordinates,
 ## or -1 beside every part. A part reaches halfway into the space on each side

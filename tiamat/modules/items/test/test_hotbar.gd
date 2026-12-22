@@ -186,6 +186,19 @@ func test_a_press_finds_the_slot_the_line_shows_until_it_tells_again() -> void:
 	assert_eq(line.get_slot_at(on_left_out), 1, "a second press before the line tells again finds what it still shows")
 	Hotbar.load_save_data(saved)
 
+func test_a_screen_reader_is_told_the_slot_picked() -> void:
+	Hotbar.reset_new_game()
+	var line: HotbarLine = add_child_autofree(HotbarLine.new())
+	Hotbar.set_slot_item(1, &"fixture_hoe")
+	Hotbar.set_slot_item(2, &"")
+	var spoken := line.find_children("*", "SpokenLine", true, false)[0] as SpokenLine
+	Hotbar.select_slot(1)
+	assert_eq(spoken.text, HotbarLine.describe_slot(1))
+	assert_string_starts_with(spoken.text, "2:Fixture Hoe")
+	Hotbar.select_slot(2)
+	assert_eq(spoken.text, "3", "an empty slot is its number")
+	Hotbar.reset_new_game()
+
 static func _item(id: StringName) -> ItemData:
 	var item := ItemData.new()
 	item.id = id
