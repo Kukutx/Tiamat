@@ -76,7 +76,7 @@ func test_unit_run_does_not_inherit_the_saved_language_settings_or_profile() -> 
 
 func test_project_uses_web_compatible_renderer() -> void:
 	var project := _read_text("res://project.godot")
-	assert_true(project.contains('config/features=PackedStringArray("4.7", "GL Compatibility")'))
+	assert_true(project.contains('config/features=PackedStringArray("4.8", "GL Compatibility")'))
 	assert_true(project.contains('renderer/rendering_method="gl_compatibility"'))
 
 func test_export_presets_cover_supported_release_targets() -> void:

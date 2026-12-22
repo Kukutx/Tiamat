@@ -702,6 +702,8 @@ test("a module's autoloads follow the modules it requires, between the core's", 
   assert.ok(!project.includes("Stale="), "the autoloads are replaced, not merged");
   assert.ok(project.includes('[application]\n\nconfig/name="Probe"\n'), "the game's own settings stay");
   assert.ok(project.includes('[editor_plugins]\n\nenabled=PackedStringArray("res://addons/gut/plugin.cfg")'));
+  assert.ok(project.includes("[gui]\n\ncommon/auto_focus_strategy=1\n"), "the arrows go to the control most in line");
+  assert.ok(project.includes("[input_devices]\n\njoypads/ignore_joypad_on_unfocused_application=true\n"), "a gamepad plays only the window in focus");
 });
 
 test("a game's name in each language its own catalogs give names its window and its phone app", () => {

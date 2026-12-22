@@ -39,7 +39,9 @@ This keeps builds reproducible while allowing regular engine upgrades. `.github/
 
 ## Current baseline
 
-The current shared validation baseline is Godot 4.7.2. Each game's feature marker is 4.7 because the test stack now uses GUT 9.7.1, which targets Godot 4.7.x. Every game uses the Compatibility renderer so the same 2D codebase can target Windows, Linux, macOS, Android and Web; Godot 4 Web exports require the Compatibility/WebGL 2 rendering path.
+The current shared validation baseline is Godot 4.8 (`4.8.0` in `.godot-version`, `4.8-stable` upstream). Each game's feature marker is 4.8. The test stack uses GUT 9.7.1, whose upstream version list names it for Godot 4.7 and every later 4.x.
+
+`node tools/link.js` puts every game on two settings Godot 4.8 turns on for new projects and leaves off in older ones: the arrows and a gamepad move the focus to the control most in line (`gui/common/auto_focus_strategy`, Balloon), and a gamepad plays the game only while its window has the focus (`input_devices/joypads/ignore_joypad_on_unfocused_application`). Two things Godot 4.8 changes for code and tests: a button answers a finger only by its `InputEventScreenTouch`, never by the mouse the engine makes of it, so a test taps with a touch event; and Alt+Enter fills the screen (`ui_toggle_fullscreen`), which `FullscreenWatch` keeps from the game and the settings follow. Every game uses the Compatibility renderer so the same 2D codebase can target Windows, Linux, macOS, Android and Web; Godot 4 Web exports require the Compatibility/WebGL 2 rendering path.
 
 ## Addon policy
 
@@ -47,4 +49,4 @@ Do not upgrade a dependency only because a newer major version exists. Prefer th
 
 Run `node tools/check_addon_updates.js` to compare vendored versions against upstream stable tags. `.github/workflows/addon-freshness.yml` runs the same check weekly and maintains a single upgrade-reminder issue when an update is available; it intentionally never mutates addon source automatically.
 
-Dialogue Manager is on v4.2.0. The v3→v4 migration has been completed: Tiamat uses `DialogueResource.cues`/`first_cue`, authored line/response translations use `msgctxt "dialogue"`, and the release PCK verifier preserves the v4 runtime `nodes/` dependencies while excluding editor/debugger tooling. GUT is on the 9.7 line to match Godot 4.7.
+Dialogue Manager is on v4.3.0. The v3→v4 migration has been completed: Tiamat uses `DialogueResource.cues`/`first_cue`, authored line/response translations use `msgctxt "dialogue"`, and the release PCK verifier preserves the v4 runtime `nodes/` dependencies while excluding editor/debugger tooling. GUT is on the 9.7 line, upstream's newest; `addons/gut/versions.json` is upstream's own later copy, without which GUT's editor plugin asks for another version when a project opens in Godot 4.8.

@@ -135,12 +135,10 @@ func _hide_layers_over_the_test() -> void:
 			layer.visible = false
 			_hidden.append(layer)
 
+# The first finger down or up, with the mouse the engine makes of it.
 func _click(at: Vector2, pressed: bool) -> void:
-	var click := InputEventMouseButton.new()
-	click.device = InputEvent.DEVICE_ID_EMULATION
-	click.button_index = MOUSE_BUTTON_LEFT
-	click.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
-	click.pressed = pressed
-	click.position = get_tree().root.get_final_transform() * at
-	click.global_position = click.position
-	get_viewport().push_input(click)
+	var touch := InputEventScreenTouch.new()
+	touch.position = get_tree().root.get_final_transform() * at
+	touch.pressed = pressed
+	Input.parse_input_event(touch)
+	Input.flush_buffered_events()

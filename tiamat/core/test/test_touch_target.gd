@@ -110,17 +110,17 @@ func test_a_tap_beside_a_small_button_presses_it() -> void:
 	_tap(Vector2(80, 105))
 	assert_eq(presses.size(), 1, "one further off does not")
 	_click(Vector2(92, 105), true)
-	_move(Vector2(96, 103))
+	_drag(Vector2(96, 103))
 	_click(Vector2(96, 103), false)
 	assert_eq(presses.size(), 2, "a finger that wobbles beside it still presses it")
 	_click(Vector2(92, 105), true)
-	_move(Vector2(40, 105))
+	_drag(Vector2(40, 105))
 	_click(Vector2(40, 105), false)
 	assert_eq(presses.size(), 2, "one that slides away lets go of it")
 	InputPrompts.call("_set_using_touch", false)
-	_tap(Vector2(92, 105), 0)
+	_tap(Vector2(92, 105), false)
 	assert_eq(presses.size(), 2, "the mouse clicks only on the button")
-	_tap(Vector2(105, 105), 0)
+	_tap(Vector2(105, 105), false)
 	assert_eq(presses.size(), 3)
 
 func test_a_control_of_the_game_s_own_in_the_group_gets_a_reach() -> void:
@@ -172,25 +172,34 @@ func _hide_layers_over_the_test() -> void:
 			layer.visible = false
 			_hidden.append(layer)
 
-# A tap of the first finger, as the mouse events the engine makes of it.
-func _tap(at: Vector2, device := InputEvent.DEVICE_ID_EMULATION) -> void:
-	_click(at, true, device)
-	_click(at, false, device)
+# A tap of the first finger, or, with `finger` false, a click of the mouse.
+func _tap(at: Vector2, finger := true) -> void:
+	_click(at, true, finger)
+	_click(at, false, finger)
 
-func _click(at: Vector2, pressed: bool, device := InputEvent.DEVICE_ID_EMULATION) -> void:
+# A finger is sent as the screen sends it, with the mouse the engine makes of
+# it; a button answers the finger alone (Godot 4.8).
+func _click(at: Vector2, pressed: bool, finger := true) -> void:
+	var on_screen := get_tree().root.get_final_transform() * at
+	if finger:
+		var touch := InputEventScreenTouch.new()
+		touch.position = on_screen
+		touch.pressed = pressed
+		_send(touch)
+		return
 	var click := InputEventMouseButton.new()
-	click.device = device
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
 	click.pressed = pressed
-	click.position = get_tree().root.get_final_transform() * at
-	click.global_position = click.position
-	get_viewport().push_input(click)
+	click.position = on_screen
+	click.global_position = on_screen
+	_send(click)
 
-func _move(to: Vector2) -> void:
-	var motion := InputEventMouseMotion.new()
-	motion.device = InputEvent.DEVICE_ID_EMULATION
-	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
-	motion.position = get_tree().root.get_final_transform() * to
-	motion.global_position = motion.position
-	get_viewport().push_input(motion)
+func _drag(to: Vector2) -> void:
+	var drag := InputEventScreenDrag.new()
+	drag.position = get_tree().root.get_final_transform() * to
+	_send(drag)
+
+func _send(event: InputEvent) -> void:
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
