@@ -43,6 +43,7 @@ Each statement below was confirmed either by running Godot 4.7.2 headless or by 
 ## P2
 
 - Scripts are statically typed: typed variables, parameters and return values, typed arrays, `:=` where the type is obvious. Every project makes a declaration without a type an error (`gdscript/warnings/untyped_declaration=2`, written by `node tools/link.js`), a `for` variable whose type the engine cannot infer included (`for path: String in [...]`); a runtime script under `test/runtime/`, which names no class, types such values `Variant`.
+- Gameplay code asks the 2D space with the `*_into()` queries (`intersect_shape_into()`, `intersect_ray_into()`) and a result object it keeps: the calls that return dictionaries take three to five times as long. A result kept in a `static var` is read before any code that may ask again.
 - A script that other code refers to declares `class_name`; signals are declared at the top and carry typed parameters.
 - Ids are `StringName` literals (`&"turnip"`). A value that arrived from a dictionary or a signal with a looser type is converted with `StringName(String(value))` before it is used as an id; one read from a save, which a hand edit may have made a number or a list, with `SaveValues.id()` (see `save.md`).
 - Player-visible text never appears as a bare literal assigned to a control; see `.agents/rules/localization.md`.
