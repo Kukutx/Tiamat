@@ -46,6 +46,10 @@ signal hurt_player(player: SideViewPlayer)
 ## How far below its feet the ground ahead may be for it to walk on.
 const EDGE_PROBE := 4.0
 
+# What the last look for the ground ahead met, kept so a look each frame
+# allocates no result of its own.
+static var _ground := PhysicsIntersectRayResult2D.new()
+
 var _direction := -1.0
 # The shapes it stands on, whose front foot looks for the ground ahead, and
 # their copies that touch the player.
@@ -123,7 +127,7 @@ func _at_edge() -> bool:
 		return false
 	var x := (reach.end.x if _direction > 0.0 else reach.position.x) + _direction
 	var query := PhysicsRayQueryParameters2D.create(Vector2(x, reach.get_center().y), Vector2(x, reach.end.y + EDGE_PROBE), collision_mask, [get_rid()])
-	return get_world_2d().direct_space_state.intersect_ray(query).is_empty()
+	return not get_world_2d().direct_space_state.intersect_ray_into(query, _ground)
 
 # What its enabled shapes cover, as they stand in the world, turned and
 # scaled with it: the bounds of their bounds.

@@ -57,6 +57,9 @@ var reach := 120.0
 var color := Color(1.0, 0.62, 0.25)
 ## The layers of the world's walls, which stop it (the games' layer 1).
 var wall_mask := 1
+# What the last ray of any shot or look met (`wall_between()`), kept so a ray
+# allocates no result of its own.
+static var _met := PhysicsIntersectRayResult2D.new()
 var _flown := 0.0
 var _spent := false
 # The hurtboxes it touches that a wall stood between it and, tried again each
@@ -136,14 +139,16 @@ func _physics_process(delta: float) -> void:
 ## a fast shot never passes through a thin wall.
 static func wall_between(space: PhysicsDirectSpaceState2D, from: Vector2, to: Vector2, mask: int) -> bool:
 	var query := PhysicsRayQueryParameters2D.create(from, to, mask)
+	var hit := space.intersect_ray_into(query, _met)
+	if not hit:
+		return false
 	var passed: Array[RID] = []
-	var hit := space.intersect_ray(query)
 	# Each actor met is passed over once, so the ray ends at a wall or clear.
-	while not hit.is_empty() and hit["collider"] is CharacterBody2D:
-		passed.append(hit["rid"])
+	while hit and _met.get_collider() is CharacterBody2D:
+		passed.append(_met.get_collider_rid())
 		query.exclude = passed
-		hit = space.intersect_ray(query)
-	return not hit.is_empty()
+		hit = space.intersect_ray_into(query, _met)
+	return hit
 
 ## How long the streak behind it is drawn now, past its ball: its `trail`, or
 ## less while its tip would reach behind where it was thrown.

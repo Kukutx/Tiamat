@@ -41,6 +41,10 @@ const KNOCKBACK_SECONDS := 0.16
 ## How many hits `foes_in()` with no limit first asks the space for.
 const UNLIMITED_ROOM := 32
 
+# What `foes_in()` last found, kept so a swing or an aim allocates no result
+# of its own.
+static var _found := PhysicsIntersectShapeResult2D.new()
+
 ## The actor's faction.
 @export var faction: StringName
 ## The color the actor flashes when hit, over 1 to brighten it (a white
@@ -100,13 +104,15 @@ static func foes_in(space: PhysicsDirectSpaceState2D, shape: Shape2D, at: Transf
 	# With no limit, asked again with room for twice as many while the space
 	# fills what it was given.
 	var room := most if most > 0 else UNLIMITED_ROOM
-	var hits := space.intersect_shape(query, room)
-	while most <= 0 and hits.size() >= room:
+	_found.max_intersections = room
+	space.intersect_shape_into(query, _found)
+	while most <= 0 and _found.get_intersection_count() >= room:
 		room *= 2
-		hits = space.intersect_shape(query, room)
+		_found.max_intersections = room
+		space.intersect_shape_into(query, _found)
 	var foes: Array[Hurtbox] = []
-	for hit: Dictionary in hits:
-		var hurtbox := hit["collider"] as Hurtbox
+	for index: int in _found.get_intersection_count():
+		var hurtbox := _found.get_collider(index) as Hurtbox
 		if hurtbox != null and hurtbox.enabled and FactionData.are_hostile(faction, hurtbox.faction) and not foes.has(hurtbox):
 			foes.append(hurtbox)
 	return foes
